@@ -1,5 +1,7 @@
 /** The local preview can relay explicitly configured servers that reject browser CORS. */
 import { tracedFetch } from "../features/diagnostics/trace-fetch";
+import { sharingFetch } from "./network-sharing-core";
+import { networkSharingPermissions } from "./network-sharing";
 let previewOrigins: Promise<readonly string[]> | undefined;
 const previewProviderFetch: typeof fetch = async (input, init) => {
   const url = new URL(
@@ -40,7 +42,8 @@ const previewProviderFetch: typeof fetch = async (input, init) => {
   Object.defineProperty(response, "url", { value: url.toString() });
   return response;
 };
-export const providerFetch = tracedFetch(
-  previewProviderFetch,
-  "Model HTTP request",
+export const providerFetch = sharingFetch(
+  tracedFetch(previewProviderFetch, "Model HTTP request"),
+  networkSharingPermissions,
+  "ai",
 );

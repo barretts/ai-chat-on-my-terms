@@ -1,11 +1,28 @@
 import { describe, expect, it } from "vitest";
 import {
   curatedCatalog,
+  appStoreCatalog,
   parseModelCatalog,
   searchCatalog,
 } from "../src/index.js";
 
 describe("versioned model catalog", () => {
+  it("offers only the reviewed, pinned Apache-licensed artifacts in the store recommendations", () => {
+    expect(appStoreCatalog.models.map((model) => model.id)).toEqual([
+      "qwen/qwen3.5-0.8b-q4_k_m",
+      "qwen/qwen3.5-2b-q4_k_m",
+      "qwen/qwen3.5-4b-q4_k_m",
+    ]);
+    for (const model of appStoreCatalog.models) {
+      expect(model.license.id).toBe("apache-2.0");
+      expect(model.license.commercialUse).toBe("allowed");
+      expect(model.source.revision).toMatch(/^[a-f0-9]{40}$/);
+      expect(model.artifact?.sha256).toMatch(/^[a-f0-9]{64}$/);
+    }
+    expect(curatedCatalog.models.length).toBeGreaterThan(
+      appStoreCatalog.models.length,
+    );
+  });
   it("rejects malformed and duplicate manifest entries", () => {
     expect(() =>
       parseModelCatalog({ schemaVersion: 2, revision: "x", models: [] }),

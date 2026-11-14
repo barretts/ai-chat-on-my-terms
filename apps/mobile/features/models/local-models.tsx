@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { Linking, Platform, StyleSheet, View } from "react-native";
 import { Dialog, Icon, List, Portal, Text, useTheme } from "react-native-paper";
 import type { ReactNode } from "react";
 import {
@@ -8,7 +8,10 @@ import {
   NativeActivity,
   useWorkspaceLayout,
 } from "@locallab/ui-native-primitives";
-import { curatedCatalog, type CatalogModel } from "@locallab/models-catalog";
+import {
+  appStoreCatalog as curatedCatalog,
+  type CatalogModel,
+} from "@locallab/models-catalog";
 import {
   downloadLocalModel,
   listInstalledModels,
@@ -251,6 +254,32 @@ export function LocalModelsSection({
               Download size is exact. Speed and memory fit depend on your phone
               and current conditions.
             </Text>
+            <NativeButton
+              accessibilityLabel={`Read license for ${model.name}`}
+              onPress={() =>
+                void Linking.openURL(model.license.url).catch(() =>
+                  setError(
+                    "Could not open the model license. Check your connection and try again.",
+                  ),
+                )
+              }
+            >
+              Read model license
+            </NativeButton>
+            <NativeButton
+              accessibilityLabel={`Open publisher information for ${model.name}`}
+              onPress={() =>
+                void Linking.openURL(
+                  `https://huggingface.co/${model.source.repository}`,
+                ).catch(() =>
+                  setError(
+                    "Could not open the publisher page. Check your connection and try again.",
+                  ),
+                )
+              }
+            >
+              Publisher and model information
+            </NativeButton>
           </View>
         </List.Accordion>
       </NativeSurface>

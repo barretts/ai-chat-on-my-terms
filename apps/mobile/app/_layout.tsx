@@ -8,6 +8,7 @@ import { MessengerDesktop } from "../features/themes/messenger-desktop";
 import { installNativeAbortCompatibility } from "../platform/abort-compatibility";
 import { AppLockProvider } from "../features/app-lock/provider";
 import { BackupProvider } from "../features/backup/provider";
+import { NetworkSharingDialog } from "../platform/network-sharing";
 import { AccountProvider } from "../features/account/provider";
 import { DiagnosticsProvider } from "../features/diagnostics/provider";
 import { BillingProvider, useBilling } from "../features/billing/provider";
@@ -84,9 +85,8 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AppThemeProvider>
-        <AppearanceBehaviorProvider
-          batterySource={reactNativeBatterySource()}
-        >
+        <NetworkSharingDialog />
+        <AppearanceBehaviorProvider batterySource={reactNativeBatterySource()}>
           <AccountProvider>
             <BillingProvider>
               <CommunityProvider>

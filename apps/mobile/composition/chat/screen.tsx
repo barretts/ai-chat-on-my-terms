@@ -64,6 +64,7 @@ import type { PersonaGroupIntent } from "@locallab/personas-library";
 import { createLocalChatPort } from "../../platform/local-chat-provider";
 import { createId as createChatId } from "../../platform/crypto";
 import { providerFetch } from "../../platform/provider-fetch";
+import { requestNetworkSharing } from "../../platform/network-sharing";
 import { writeClipboardMarkdown } from "../../platform/clipboard";
 import { SpeechPanel } from "../../features/speech/screen";
 import {
@@ -241,6 +242,7 @@ import { ArchivesScreen } from "../../features/archives/screen";
 import {
   SQLiteChatProviderRegistry,
   createRegisteredChatProvider,
+  registeredSharingEndpoint,
   safeChatProvider,
   selectedCapabilities,
   type ChatProviderRegistration,
@@ -673,7 +675,11 @@ export default function CompleteChatScreen() {
         const setup = new SQLiteOpenAIEndpointSetupRepository(database);
         const blobs = await openMobileBlobStore(database);
         await blobs.recoverImports();
-        const media = await createMediaRuntime({ db: database, blobs });
+        const media = await createMediaRuntime({
+          db: database,
+          blobs,
+          fetchImpl: providerFetch,
+        });
         const composition = await initializeMobileChatComposition(database);
         const identities = await initializePersonaMemoryChat(
           database,
@@ -1504,6 +1510,13 @@ export default function CompleteChatScreen() {
         const selected =
           personaBinding.registration ??
           (await runtime.registry.selected(runtime.conversationId));
+        const sharingEndpoint = selected
+          ? registeredSharingEndpoint(selected)
+          : undefined;
+        if (sharingEndpoint) {
+          await requestNetworkSharing(sharingEndpoint);
+          admission.assertActive();
+        }
         // Refresh each send: the same model can be restarted with a different limit.
         const detectedContext = selected
           ? await discoverRegisteredModelContext(selected, {
@@ -1657,6 +1670,8 @@ export default function CompleteChatScreen() {
             setShowSetup(true);
             throw new Error("Set up your OpenAI endpoint before sending.");
           }
+          await requestNetworkSharing(saved.endpointUrl);
+          admission.assertActive();
           modelId = runtime.fallbackModelId ?? saved.modelId;
           providerId = "00000000-0000-7000-8000-000000000021";
           connectionId = runtime.connectionId;

@@ -200,6 +200,18 @@ export interface ChatProviderFactoryOptions {
   resolveMedia?: (id: string) => Promise<{ mimeType: string; base64: string }>;
 }
 
+/** Resolve the same effective destination used by the adapter, including provider defaults. */
+export function registeredSharingEndpoint(
+  registration: ChatProviderRegistration,
+): string | undefined {
+  if (
+    ["local-gguf", "mlx-ios", "mac-gguf", "mac-mlx"].includes(registration.kind)
+  )
+    return undefined;
+  return checkedUrl(registration.endpoint ?? defaultEndpoint(registration.kind))
+    .origin;
+}
+
 /** Binds each adapter to the saved exact connection; no provider fallback is introduced. */
 export function createRegisteredChatProvider(
   registration: ChatProviderRegistration,

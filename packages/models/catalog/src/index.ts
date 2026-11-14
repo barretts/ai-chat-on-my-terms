@@ -415,6 +415,17 @@ export const curatedCatalog: ModelCatalog = ModelCatalogSchema.parse({
   ],
 });
 
+/** Store recommendations have pinned artifacts and reviewed permissive licenses. */
+export const appStoreCatalog: ModelCatalog = {
+  ...curatedCatalog,
+  revision: "2026-11-13.app-store.1",
+  models: curatedCatalog.models.filter((model) =>
+    phoneModels.some(
+      (phone) => model.id === `qwen/qwen3.5-${phone.size.toLowerCase()}-q4_k_m`,
+    ),
+  ),
+};
+
 export function parseModelCatalog(input: unknown): ModelCatalog {
   return ModelCatalogSchema.parse(input);
 }
