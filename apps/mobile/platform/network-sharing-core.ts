@@ -7,7 +7,9 @@ export interface SharingDestination {
 
 export function sharingCancelled(): Error {
   return Object.assign(
-    new Error("Data sharing was not allowed. Your message has not been sent."),
+    new Error(
+      "Data sharing was not allowed. This request was not sent to the service.",
+    ),
     {
       name: "AbortError",
     },

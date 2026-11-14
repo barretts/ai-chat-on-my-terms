@@ -40,10 +40,14 @@ const NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_-]{0,63}$/;
 
 function parseStoredRow(raw: string): McpServerRow {
   if (raw.length > 8192)
-    throw new Error("The saved MCP server entry is too large. Remove and re-add it.");
+    throw new Error(
+      "The saved MCP server entry is too large. Remove and re-add it.",
+    );
   const parsed: unknown = JSON.parse(raw);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
-    throw new Error("The saved MCP server entry is unreadable. Remove and re-add it.");
+    throw new Error(
+      "The saved MCP server entry is unreadable. Remove and re-add it.",
+    );
   const value = parsed as Record<string, unknown>;
   if (
     typeof value.label !== "string" ||
@@ -60,7 +64,9 @@ function parseStoredRow(raw: string): McpServerRow {
       (name) => !NAME_PATTERN.test(name),
     )
   )
-    throw new Error("The saved MCP server entry is unreadable. Remove and re-add it.");
+    throw new Error(
+      "The saved MCP server entry is unreadable. Remove and re-add it.",
+    );
   const label = value.label;
   const url = validateMcpUrl(value.url);
   const row: McpServerRow = {
@@ -70,7 +76,10 @@ function parseStoredRow(raw: string): McpServerRow {
     enabled: value.enabled,
     toolEnabled: value.toolEnabled as Record<string, boolean>,
   };
-  if (typeof value.authRef === "string" && /^sec_[0-9a-f-]{36}$/i.test(value.authRef))
+  if (
+    typeof value.authRef === "string" &&
+    /^sec_[0-9a-f-]{36}$/i.test(value.authRef)
+  )
     return { ...row, authRef: value.authRef };
   return row;
 }
@@ -108,7 +117,9 @@ export class SQLiteMcpServerStore {
   async save(row: McpServerRow): Promise<void> {
     await this.ensureSchema();
     if (!/^[0-9a-f-]{36}$/i.test(row.id))
-      throw new Error("The MCP server id is invalid. Remove and re-add the server.");
+      throw new Error(
+        "The MCP server id is invalid. Remove and re-add the server.",
+      );
     const url = validateMcpUrl(row.url);
     if (!LABEL_PATTERN.test(row.label))
       throw new Error("Use a plain server name up to 80 characters.");
@@ -116,11 +127,10 @@ export class SQLiteMcpServerStore {
       Object.keys(row.toolEnabled).some((name) => !NAME_PATTERN.test(name)) ||
       Object.values(row.toolEnabled).some((flag) => typeof flag !== "boolean")
     )
-      throw new Error("A discovered tool name is invalid. Check the server again.");
-    if (
-      row.authRef !== undefined &&
-      !/^sec_[0-9a-f-]{36}$/i.test(row.authRef)
-    )
+      throw new Error(
+        "A discovered tool name is invalid. Check the server again.",
+      );
+    if (row.authRef !== undefined && !/^sec_[0-9a-f-]{36}$/i.test(row.authRef))
       throw new Error("The saved credential reference is invalid.");
     const stored = {
       label: row.label,
@@ -174,6 +184,7 @@ export async function collectMcpTools(
   store: SQLiteMcpServerStore,
   secrets: SecretStore,
   signal: AbortSignal,
+  options: { fetch?: typeof fetch } = {},
 ): Promise<McpCollectResult> {
   const tools: RegisteredTool[] = [];
   const outcomes: McpServerOutcome[] = [];
@@ -181,12 +192,15 @@ export async function collectMcpTools(
   for (const row of await store.load()) {
     if (!row.enabled) continue;
     const headers = await resolveMcpHeaders(secrets, row);
-    const client = new McpHttpClient({
-      id: row.id,
-      label: row.label,
-      url: row.url,
-      ...(Object.keys(headers).length ? { headers } : {}),
-    });
+    const client = new McpHttpClient(
+      {
+        id: row.id,
+        label: row.label,
+        url: row.url,
+        ...(Object.keys(headers).length ? { headers } : {}),
+      },
+      options,
+    );
     try {
       await client.initialize(signal);
       const mapped = await createMcpTools(client, {

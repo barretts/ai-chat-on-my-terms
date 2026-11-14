@@ -447,6 +447,46 @@ export function LocalModelsSection({
           );
         })
       )}
+      {installed.filter(
+        (item) => !models.some((model) => model.id === item.catalogId),
+      ).length > 0 ? (
+        <NativeSurface
+          accessibilityLabel="Other models already on this device"
+          style={{ padding: 14, gap: 8 }}
+        >
+          <Text variant="titleMedium">Other models on this device</Text>
+          <Text>
+            These are your existing downloads. They are separate from the store
+            recommendations.
+          </Text>
+          {installed
+            .filter(
+              (item) => !models.some((model) => model.id === item.catalogId),
+            )
+            .map((item) => (
+              <View key={item.blobId} style={{ gap: 8, paddingVertical: 8 }}>
+                <Text selectable>{item.name}</Text>
+                <Text>
+                  {formatBytes(item.sizeBytes)} · Ready on this device
+                </Text>
+                <NativeButton
+                  accessibilityLabel={`Use existing ${item.name} for offline chat`}
+                  disabled={!!busy}
+                  onPress={() => void useModel(item)}
+                >
+                  Use in chat
+                </NativeButton>
+                <NativeButton
+                  accessibilityLabel={`Remove existing ${item.name} download`}
+                  disabled={!!busy}
+                  onPress={() => setRemove(item)}
+                >
+                  Remove download
+                </NativeButton>
+              </View>
+            ))}
+        </NativeSurface>
+      ) : null}
       {!phone && controller.current && (
         <NativeButton
           accessibilityLabel="Cancel phone model download"

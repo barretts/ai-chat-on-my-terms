@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Drive only the dedicated XCTest runner through devicectl file transfer."""
+import fcntl
 import json
 import subprocess
 import sys
@@ -9,6 +10,8 @@ import uuid
 from pathlib import Path
 
 device, action, *arguments = sys.argv[1:]
+lock = open(f"/tmp/locallab-native-driver-{device}.lock", "w")
+fcntl.flock(lock, fcntl.LOCK_EX)
 command = {"id": str(uuid.uuid4()), "action": action}
 for argument in arguments:
     key, value = argument.split("=", 1)

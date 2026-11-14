@@ -1803,6 +1803,12 @@ export default function CompleteChatScreen() {
               (tool) => toolPolicy.tools[tool.name] !== false,
             )
           : [];
+        // A person can take longer than a network timeout to read a sharing prompt.
+        // Obtain each enabled tool server's consent before starting discovery's deadline.
+        for (const server of await runtime.mcpServers.load()) {
+          if (server.enabled) await requestNetworkSharing(server.url);
+        }
+        admission.assertActive();
         const mcpDeadline = new AbortController();
         const mcpTimer = setTimeout(() => mcpDeadline.abort(), 15_000);
         let mcpCollected: Awaited<ReturnType<typeof collectMcpTools>>;
@@ -1811,6 +1817,7 @@ export default function CompleteChatScreen() {
             runtime.mcpServers,
             runtime.secrets,
             mcpDeadline.signal,
+            { fetch: providerFetch },
           );
         } finally {
           // The 15 s window bounds initialize AND tools/list together:

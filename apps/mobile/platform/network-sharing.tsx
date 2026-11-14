@@ -80,6 +80,12 @@ export function NetworkSharingDialog() {
             >
               {current?.origin}
             </Text>
+            {current?.origin.startsWith("http:") ? (
+              <Text style={{ marginTop: 12 }}>
+                This HTTP connection is not encrypted. Others on the network may
+                be able to read or change the data and credentials you send.
+              </Text>
+            ) : null}
             <Text style={{ marginTop: 16 }}>
               {current?.purpose === "research"
                 ? "Web research sends search queries, requested page addresses and network information to this service. Queries may include information from your conversation."

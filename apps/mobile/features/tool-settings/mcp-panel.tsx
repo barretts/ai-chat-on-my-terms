@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, Switch, Text, View } from "react-native";
 import { TextInput } from "react-native-paper";
-import { NativeButton, useWorkspaceLayout } from "@locallab/ui-native-primitives";
+import {
+  NativeButton,
+  useWorkspaceLayout,
+} from "@locallab/ui-native-primitives";
 import type { SecretRef, SecretStore } from "@locallab/security-secrets";
 import { McpHttpClient, mcpErrorResult } from "@locallab/tools-mcp-http";
-import {
-  resolveMcpHeaders,
-  validateMcpUrl,
-} from "./mcp-servers";
+import { providerFetch } from "../../platform/provider-fetch";
+import { requestNetworkSharing } from "../../platform/network-sharing";
+import { resolveMcpHeaders, validateMcpUrl } from "./mcp-servers";
 import type { McpServerRow, SQLiteMcpServerStore } from "./mcp-servers";
 
 /**
@@ -80,7 +82,9 @@ export function McpServersSection({
       );
     } catch (cause) {
       setNotice(
-        cause instanceof Error ? cause.message : "The server could not be added.",
+        cause instanceof Error
+          ? cause.message
+          : "The server could not be added.",
       );
     }
   }
@@ -101,15 +105,20 @@ export function McpServersSection({
     setNotice("");
     setBusyId(row.id);
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 10_000);
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
+      await requestNetworkSharing(row.url);
+      timer = setTimeout(() => controller.abort(), 10_000);
       const headers = await resolveMcpHeaders(secrets, row);
-      const client = new McpHttpClient({
-        id: row.id,
-        label: row.label,
-        url: row.url,
-        ...(Object.keys(headers).length ? { headers } : {}),
-      });
+      const client = new McpHttpClient(
+        {
+          id: row.id,
+          label: row.label,
+          url: row.url,
+          ...(Object.keys(headers).length ? { headers } : {}),
+        },
+        { fetch: providerFetch },
+      );
       try {
         await client.initialize(controller.signal);
         const discovery = await client.discoverTools(controller.signal);

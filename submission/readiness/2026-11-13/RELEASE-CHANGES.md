@@ -24,3 +24,13 @@ The November preparation requires a replacement for build 32 because a source au
 - Xcode advertises both Mac Catalyst and Designed for iPad/iPhone destinations. Opening the raw store IPA payload directly failed with an executable-format error; this is not evidence of successful Mac compatibility. A supported Mac build/install/test route remains required.
 
 No App Review submission or public release is authorized by this record. Age/privacy declaration edits await the owner's specific approval following an automatic approval-review rejection; unrelated preparation continues.
+
+## Final transport review
+
+Build 33 completed successfully as an intermediate candidate. A final audit identified MCP discovery/tool calls that still used the global transport. Route those through the consent-aware fetcher and obtain permission before the bounded discovery timeout starts. Existing downloaded models outside the new recommendation set also retain explicit use/removal controls. Sharing cancellation text refers to the declined service request rather than incorrectly claiming that an earlier AI request was never sent, and HTTP destinations disclose lack of transport encryption.
+
+The final composition/catalog/MCP suite passes 43 files / 327 tests; mobile typechecking passes. Build 33 is not the final release candidate and has not been uploaded. The next signed build includes these final source changes.
+
+Physical baseline: the normal native download installed the 532.5 MB Qwen3.5 0.8B artifact, and the local model completed streaming. For the synthetic arithmetic prompt, the actual assistant response was “The result is 4.” A prior exact-string instruction was not followed by the small model; its response was still generated locally and must not be represented as an exact-match pass. Network-disconnected proof and verification on the replacement build remain separate checks.
+
+Owner approved the specific age-rating declarations and the five-category linked-for-app-functionality, non-tracking App Privacy disclosure. The age questionnaire is saved with an 18+ override. Content-rights attestation awaits its separate owner approval.
