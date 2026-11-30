@@ -1,3 +1,5 @@
+import { isOutputLimitFinish } from "@locallab/contracts/run-events";
+
 export interface UserTranscriptMessage {
   id: string;
   role: "user";
@@ -34,9 +36,8 @@ export function assistantStatusLabel(
     case "running":
       return "Generating response";
     case "completed":
-      return message.finishReason === "length" ||
-        message.finishReason === "max_tokens"
-        ? "Output limit reached. Increase maximum output tokens in Settings and retry."
+      return isOutputLimitFinish(message.finishReason)
+        ? "Output limit reached. Check the context window and Maximum output tokens in Settings."
         : "Response complete";
     case "canceled":
       return "Response stopped";

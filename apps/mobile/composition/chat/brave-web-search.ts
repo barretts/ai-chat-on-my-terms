@@ -2,11 +2,14 @@ import type { SecretRef, SecretStore } from "@locallab/security-secrets";
 import { httpResponseError } from "@locallab/network-http";
 import { registerDiagnosticSecret } from "../../features/diagnostics/sanitization";
 import {
+  authorizeResearchRequest,
   boundedText,
   plainHtml,
   publicPageUrl,
+  researchSharingError,
   WebResearchError,
   type createWebResearchClient,
+  type ResearchAuthorization,
   type WebSource,
 } from "./web-research";
 
@@ -20,6 +23,7 @@ export function createBraveResearchClient(options: {
   secrets: SecretStore;
   credentialRef: SecretRef | null;
   timeoutMs?: number;
+  authorize?: ResearchAuthorization;
 }): ReturnType<typeof createWebResearchClient> {
   return {
     fetchPage: options.publicClient.fetchPage.bind(options.publicClient),
@@ -37,36 +41,41 @@ export function createBraveResearchClient(options: {
         throw new WebResearchError(
           "Add and save your Brave Search API key in Web search settings, or choose Public search.",
         );
+      if (signal.aborted)
+        throw new WebResearchError("Web research was canceled.", "canceled");
+      let token: string;
+      try {
+        const headers = await options.secrets.resolveHeaders(
+          BRAVE_SEARCH_ORIGIN,
+          [options.credentialRef],
+        );
+        token = headers[BRAVE_SEARCH_HEADER] ?? "";
+        if (!token) throw new Error("Missing search token");
+      } catch (cause) {
+        throw new WebResearchError(
+          "Your saved Brave Search key is unavailable. Enter and save it again in Web search settings, or choose Public search.",
+          "request",
+          { cause },
+        );
+      }
+      if (options.authorize)
+        await authorizeResearchRequest(
+          options.authorize,
+          BRAVE_SEARCH_ORIGIN,
+          signal,
+        );
+      if (signal.aborted)
+        throw new WebResearchError("Web research was canceled.", "canceled");
+      registerDiagnosticSecret(token);
       const controller = new AbortController();
       const cancel = () => controller.abort();
       signal.addEventListener("abort", cancel, { once: true });
-      if (signal.aborted) cancel();
       let timedOut = false;
       const timer = setTimeout(() => {
         timedOut = true;
         controller.abort();
       }, options.timeoutMs ?? 20_000);
       try {
-        if (signal.aborted)
-          throw new WebResearchError("Web research was canceled.", "canceled");
-        let token: string | undefined;
-        try {
-          const headers = await options.secrets.resolveHeaders(
-            BRAVE_SEARCH_ORIGIN,
-            [options.credentialRef],
-          );
-          token = headers[BRAVE_SEARCH_HEADER];
-          if (!token) throw new Error("Missing search token");
-        } catch (cause) {
-          throw new WebResearchError(
-            "Your saved Brave Search key is unavailable. Enter and save it again in Web search settings, or choose Public search.",
-            "request",
-            { cause },
-          );
-        }
-        if (controller.signal.aborted)
-          throw new WebResearchError("Web research was canceled.", "canceled");
-        registerDiagnosticSecret(token);
         const url = `${BRAVE_SEARCH_ORIGIN}/res/v1/web/search?q=${encodeURIComponent(normalized)}&count=5&extra_snippets=true`;
         const response = await options.fetcher(url, {
           method: "GET",
@@ -153,6 +162,8 @@ export function createBraveResearchClient(options: {
       } catch (cause) {
         if (signal.aborted)
           throw new WebResearchError("Web research was canceled.", "canceled");
+        const sharingError = researchSharingError(cause);
+        if (sharingError) throw sharingError;
         if (timedOut)
           throw new WebResearchError(
             "Brave Search timed out. Try again later or choose Public search.",

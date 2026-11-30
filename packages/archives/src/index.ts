@@ -7,11 +7,38 @@ export interface ArchiveMessage {
   id: string;
   role: string;
   parts: readonly unknown[];
+  participantId?: string | null;
   variants?: readonly {
     id: string;
     parts: readonly unknown[];
     selected?: boolean;
   }[];
+}
+export interface ArchiveGroupParticipant {
+  id: string;
+  personaId: string | null;
+  providerConnectionId: string | null;
+  modelId: string | null;
+  displayName: string;
+  accentColor: string;
+  systemPrompt: string;
+  voice: Readonly<Record<string, unknown>> | null;
+  toolsEnabled: boolean;
+  drunk: boolean;
+}
+export interface ArchiveGroupRoom {
+  id: string;
+  name: string;
+  scenario: string;
+  userDisplayName: string;
+  settings: {
+    conversationMode: "discussion" | "independent";
+    speakerOrder: "round-robin" | "dice" | "topic-interest";
+    replyDisplay: "complete" | "live";
+    sharedModelId: string | null;
+    responseLimitTokens: number;
+  };
+  participants: readonly ArchiveGroupParticipant[];
 }
 export interface ArchiveConversation {
   id: string;
@@ -19,10 +46,12 @@ export interface ArchiveConversation {
   createdAt?: string;
   updatedAt?: string;
   messages: readonly ArchiveMessage[];
+  groupRooms?: readonly ArchiveGroupRoom[];
+  preferredRoomId?: string;
 }
 export interface ArchiveSnapshot {
   schema: "locallab-chat-archive";
-  version: 1;
+  version: 1 | 2;
   exportedAt: string;
   conversations: readonly ArchiveConversation[];
   assets: readonly { path: string; mimeType: string; sha256?: string }[];
@@ -200,7 +229,7 @@ export async function exportAllChatsZip(
   const cleanConversations = conversations.map(sanitizeConversation);
   const manifest: ArchiveSnapshot = {
     schema: "locallab-chat-archive",
-    version: 1,
+    version: cleanConversations.some(hasGroupFields) ? 2 : 1,
     exportedAt,
     conversations: cleanConversations,
     assets: safeAssets.map(({ path, mimeType }) => ({ path, mimeType })),
@@ -252,12 +281,16 @@ export async function importAllChatsZip(
   if (
     !isRecord(manifest) ||
     manifest.schema !== "locallab-chat-archive" ||
-    manifest.version !== 1 ||
+    (manifest.version !== 1 && manifest.version !== 2) ||
     !Array.isArray(manifest.conversations) ||
     !Array.isArray(manifest.assets)
   )
     throw new ArchiveValidationError(
       "Unsupported or malformed chat archive manifest",
+    );
+  if (manifest.version === 1 && manifest.conversations.some(hasGroupFields))
+    throw new ArchiveValidationError(
+      "Group data requires chat archive version 2",
     );
   const conversations = manifest.conversations as ArchiveConversation[];
   const assets: ArchiveAsset[] = [];
@@ -284,6 +317,19 @@ export async function importAllChatsZip(
     conversations,
     assets,
   };
+}
+
+function hasGroupFields(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    (Object.hasOwn(value, "groupRooms") ||
+      Object.hasOwn(value, "preferredRoomId") ||
+      (Array.isArray(value.messages) &&
+        value.messages.some(
+          (message) =>
+            isRecord(message) && Object.hasOwn(message, "participantId"),
+        )))
+  );
 }
 
 function safeAssetPath(path: string): string {

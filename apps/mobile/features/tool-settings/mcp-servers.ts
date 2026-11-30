@@ -1,11 +1,17 @@
 import type { RegisteredTool } from "@locallab/tools-engine";
 import {
   McpHttpClient,
+  McpTimeoutError,
   createMcpTools,
   mcpErrorResult,
+  type McpDiscovery,
 } from "@locallab/tools-mcp-http";
 import type { SecretRef, SecretStore } from "@locallab/security-secrets";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import { SharingPermissionError } from "../../platform/network-sharing-core";
+import { requestNetworkSharing } from "../../platform/network-sharing-state";
+import { mcpProviderFetch } from "../../platform/provider-fetch";
+import { TOOL_SETTINGS_CATALOG } from "./settings";
 
 export interface McpServerRow {
   readonly id: string;
@@ -175,65 +181,223 @@ export interface McpCollectResult {
   finalize(): Promise<void>;
 }
 
-/**
- * Builds loop tools from explicitly enabled servers and tools only. A failed
- * server degrades to "no tools from it" with an honest outcome; it is never
- * silently replaced, and its enablement is left untouched.
- */
-export async function collectMcpTools(
-  store: SQLiteMcpServerStore,
+export function eligibleMcpServers(
+  rows: readonly McpServerRow[],
+): McpServerRow[] {
+  return rows.filter(
+    (row) =>
+      row.enabled &&
+      Object.keys(row.toolEnabled).some((name) => isEnabledMcpTool(row, name)),
+  );
+}
+
+function isEnabledMcpTool(row: McpServerRow, name: string): boolean {
+  return (
+    row.toolEnabled[name] === true && !Object.hasOwn(TOOL_SETTINGS_CATALOG, name)
+  );
+}
+
+interface McpDiscoveryOptions {
+  readonly authorize?: typeof requestNetworkSharing;
+  readonly fetch?: typeof fetch;
+}
+
+async function waitForOperation<T>(
+  work: Promise<T>,
+  signal: AbortSignal,
+): Promise<T> {
+  let cancel!: () => void;
+  const canceled = new Promise<never>((_, reject) => {
+    cancel = () => reject(signal.reason);
+    signal.addEventListener("abort", cancel, { once: true });
+    if (signal.aborted) cancel();
+  });
+  try {
+    return await Promise.race([canceled, work]);
+  } finally {
+    signal.removeEventListener("abort", cancel);
+  }
+}
+
+async function withDiscoveryDeadline<T>(
+  signal: AbortSignal,
+  milliseconds: number,
+  discover: (discoverySignal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  signal.throwIfAborted();
+  const controller = new AbortController();
+  const cancel = () => controller.abort(signal.reason);
+  signal.addEventListener("abort", cancel, { once: true });
+  const timer = setTimeout(
+    () => controller.abort(new McpTimeoutError("MCP discovery timed out.")),
+    milliseconds,
+  );
+  try {
+    return await discover(controller.signal);
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", cancel);
+  }
+}
+
+async function createMcpClient(
+  row: McpServerRow,
   secrets: SecretStore,
   signal: AbortSignal,
-  options: { fetch?: typeof fetch } = {},
+  fetcher: typeof fetch,
+): Promise<McpHttpClient> {
+  const headers = await waitForOperation(
+    resolveMcpHeaders(secrets, row),
+    signal,
+  );
+  signal.throwIfAborted();
+  return new McpHttpClient(
+    {
+      id: row.id,
+      label: row.label,
+      url: row.url,
+      ...(Object.keys(headers).length ? { headers } : {}),
+    },
+    { fetch: fetcher },
+  );
+}
+
+/** User-initiated checks can discover tools even on a disabled server. */
+export async function checkMcpServer(
+  row: McpServerRow,
+  secrets: SecretStore,
+  signal: AbortSignal,
+  options: McpDiscoveryOptions = {},
+): Promise<McpDiscovery> {
+  await (options.authorize ?? requestNetworkSharing)(row.url, signal);
+  let client: McpHttpClient | undefined;
+  try {
+    return await withDiscoveryDeadline(
+      signal,
+      10_000,
+      async (discoverySignal) => {
+        client = await createMcpClient(
+          row,
+          secrets,
+          discoverySignal,
+          options.fetch ?? mcpProviderFetch,
+        );
+        await waitForOperation(
+          client.initialize(discoverySignal),
+          discoverySignal,
+        );
+        return await waitForOperation(
+          client.discoverTools(discoverySignal),
+          discoverySignal,
+        );
+      },
+    );
+  } finally {
+    await client?.dispose();
+  }
+}
+
+function mcpToolServerId(id: string): string {
+  // Older clients saved v4 IDs. Preserve the saved server key and adapt its
+  // version nibble for the tool registry's UUIDv7-shaped identifier contract.
+  const pattern =
+    /^([0-9a-f]{8}-[0-9a-f]{4}-)[47]([0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i;
+  if (!pattern.test(id))
+    throw new Error("This MCP server's saved ID is invalid.");
+  return id.replace(
+    pattern,
+    (_match, prefix: string, suffix: string) => `${prefix}7${suffix}`,
+  );
+}
+
+/** Preflight one saved snapshot, then discover only tools on approved origins. */
+export async function prepareMcpToolsForRun(
+  rows: readonly McpServerRow[],
+  secrets: SecretStore,
+  signal: AbortSignal,
+  options: McpDiscoveryOptions = {},
 ): Promise<McpCollectResult> {
-  const tools: RegisteredTool[] = [];
+  const decisions = new Map<string, boolean>();
+  const approved: McpServerRow[] = [];
+  for (const row of eligibleMcpServers(rows)) {
+    signal.throwIfAborted();
+    const origin = new URL(row.url).origin;
+    if (!decisions.has(origin)) {
+      try {
+        await (options.authorize ?? requestNetworkSharing)(row.url, signal);
+        decisions.set(origin, true);
+      } catch (cause) {
+        if (
+          !(cause instanceof SharingPermissionError) ||
+          cause.reason !== "declined"
+        )
+          throw cause;
+        decisions.set(origin, false);
+      }
+    }
+    if (decisions.get(origin)) approved.push(row);
+  }
+  signal.throwIfAborted();
+
+  const toolsByName = new Map<string, RegisteredTool | null>();
   const outcomes: McpServerOutcome[] = [];
   const live: McpHttpClient[] = [];
-  for (const row of await store.load()) {
-    if (!row.enabled) continue;
-    const headers = await resolveMcpHeaders(secrets, row);
-    const client = new McpHttpClient(
-      {
-        id: row.id,
-        label: row.label,
-        url: row.url,
-        ...(Object.keys(headers).length ? { headers } : {}),
-      },
-      options,
-    );
-    try {
-      await client.initialize(signal);
-      const mapped = await createMcpTools(client, {
-        serverId: row.id,
-        signal,
+  const finalize = async () => {
+    await Promise.all(live.splice(0).map((client) => client.dispose()));
+  };
+  try {
+    if (approved.length > 0)
+      await withDiscoveryDeadline(signal, 15_000, async (discoverySignal) => {
+        for (const row of approved) {
+          if (discoverySignal.aborted) break;
+          let client: McpHttpClient | undefined;
+          try {
+            const serverId = mcpToolServerId(row.id);
+            client = await createMcpClient(
+              row,
+              secrets,
+              discoverySignal,
+              options.fetch ?? mcpProviderFetch,
+            );
+            live.push(client);
+            const mapped = await waitForOperation(
+              createMcpTools(client, { serverId, signal: discoverySignal }),
+              discoverySignal,
+            );
+            for (const tool of mapped) {
+              if (!isEnabledMcpTool(row, tool.name)) continue;
+              // Conflicting names would make the turn fail or route a call
+              // ambiguously. Keep neither definition in the tool registry.
+              toolsByName.set(
+                tool.name,
+                toolsByName.has(tool.name) ? null : tool,
+              );
+            }
+            outcomes.push({
+              row,
+              reachable: true,
+              discovered: mapped.map((tool) => tool.name),
+            });
+          } catch (cause) {
+            if (cause instanceof SharingPermissionError) throw cause;
+            outcomes.push({
+              row,
+              reachable: false,
+              discovered: [],
+              error: mcpErrorResult(cause).error.message,
+            });
+            void client?.dispose();
+          }
+        }
       });
-      const enabledTools = mapped.filter(
-        (tool) => row.toolEnabled[tool.name] === true,
-      );
-      tools.push(...enabledTools);
-      outcomes.push({
-        row,
-        reachable: true,
-        discovered: mapped.map((tool) => tool.name),
-      });
-      live.push(client);
-    } catch (cause) {
-      outcomes.push({
-        row,
-        reachable: false,
-        discovered: [],
-        error: mcpErrorResult(cause).error.message,
-      });
-      await client.dispose().catch(() => undefined);
-    }
-    if (signal.aborted) break;
+    signal.throwIfAborted();
+  } catch (cause) {
+    await finalize();
+    throw cause;
   }
   return {
-    tools,
+    tools: [...toolsByName.values()].filter((tool) => tool !== null),
     outcomes,
-    finalize: async () => {
-      for (const client of live.splice(0))
-        await client.dispose().catch(() => undefined);
-    },
+    finalize,
   };
 }

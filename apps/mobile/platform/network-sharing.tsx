@@ -1,61 +1,30 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Keyboard, ScrollView, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, Dialog, Portal, Text } from "react-native-paper";
+import type { SharingDestination } from "./network-sharing-core";
 import {
-  SessionSharingPermissions,
-  type SharingDestination,
-} from "./network-sharing-core";
-
-interface Prompt extends SharingDestination {
-  complete(accepted: boolean): void;
-}
-
-let prompt: Prompt | null = null;
-const listeners = new Set<() => void>();
-const notify = () => {
-  for (const listener of listeners) listener();
-};
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
-const snapshot = () => prompt;
-
-export const networkSharingPermissions = new SessionSharingPermissions(
-  (destination) =>
-    new Promise<boolean>((resolve) => {
-      const current: Prompt = {
-        ...destination,
-        complete(accepted) {
-          if (prompt !== current) return;
-          prompt = null;
-          notify();
-          resolve(accepted);
-        },
-      };
-      prompt = current;
-      notify();
-    }),
-);
-
-export const requestNetworkSharing = (endpoint: string) =>
-  networkSharingPermissions.request(endpoint, "ai");
-
-export function resetNetworkSharingPermissions(): void {
-  networkSharingPermissions.reset();
-  prompt?.complete(false);
-}
+  currentSharingPrompt,
+  subscribeToSharingPrompt,
+} from "./network-sharing-state";
 
 /** Mounted once for native, iPad-on-Mac and web: resizing does not replace a pending permission request. */
 export function NetworkSharingDialog() {
-  const current = useSyncExternalStore(subscribe, snapshot, snapshot);
+  const current = useSyncExternalStore(
+    subscribeToSharingPrompt,
+    currentSharingPrompt,
+    currentSharingPrompt,
+  );
+  const [previousDestination, setPreviousDestination] =
+    useState<SharingDestination | null>(null);
+  const destination = current ?? previousDestination;
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   useEffect(() => {
-    if (current) Keyboard.dismiss();
+    if (!current) return;
+    const { origin, purpose } = current;
+    setPreviousDestination({ origin, purpose });
+    Keyboard.dismiss();
   }, [current]);
   return (
     <Portal>
@@ -78,16 +47,16 @@ export function NetworkSharingDialog() {
               selectable
               testID="network-sharing-destination"
             >
-              {current?.origin}
+              {destination?.origin}
             </Text>
-            {current?.origin.startsWith("http:") ? (
+            {destination?.origin.startsWith("http:") ? (
               <Text style={{ marginTop: 12 }}>
                 This HTTP connection is not encrypted. Others on the network may
                 be able to read or change the data and credentials you send.
               </Text>
             ) : null}
             <Text style={{ marginTop: 16 }}>
-              {current?.purpose === "research"
+              {destination?.purpose === "research"
                 ? "Web research sends search queries, requested page addresses and network information to this service. Queries may include information from your conversation."
                 : "Requests to this service may include your message, conversation history, instructions, selected memories, attachments, images, audio and tool results. Your saved credentials are used to authenticate with this destination."}
             </Text>
@@ -98,8 +67,8 @@ export function NetworkSharingDialog() {
             </Text>
             <Text style={{ marginTop: 12 }}>
               Permission lasts until you close the app. You can reset sharing
-              permissions in Settings. Declining keeps this request on your
-              device.
+              permissions in Settings. If you decline, this request will not be
+              sent to the service shown above.
             </Text>
           </ScrollView>
         </Dialog.ScrollArea>

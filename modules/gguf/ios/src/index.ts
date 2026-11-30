@@ -4,6 +4,13 @@ import type { LlamaContext } from "llama.rn";
 import { createLlamaStreamDecoder, type StreamDeltas } from "./stream-decoder";
 import { nativeChatRequest, nativeToolCalls } from "./tool-protocol";
 
+export const GGUF_SAMPLING_DEFAULTS = Object.freeze({
+  temperature: 0.7,
+  top_p: 0.95,
+  top_k: 40,
+  penalty_repeat: 1,
+});
+
 type RunEventFields = RunEvent extends infer Event
   ? Event extends RunEvent
     ? Omit<Event, "runId" | "sequence" | "timestamp">
@@ -60,12 +67,20 @@ export type GgufInferenceOptions = {
     >;
   };
   maxContextSize?: number;
+  /** Time allowed without native output after the request has been queued. */
+  generationIdleTimeoutMs?: number;
 };
 
 /** Converts the shared RunRequest stream contract to the pinned llama.rn API. */
 export function createGgufInferencePort(
   options: GgufInferenceOptions,
 ): InferencePort {
+  const generationIdleTimeoutMs = boundedInteger(
+    options.generationIdleTimeoutMs,
+    120_000,
+    1,
+    300_000,
+  );
   const active = new Set<{
     cancel(): Promise<void>;
     resourcesDrained: Promise<void>;
@@ -91,6 +106,14 @@ export function createGgufInferencePort(
       let canceled = false;
       let settled = false;
       let cancelPromise: Promise<void> | undefined;
+      let idleTimer: ReturnType<typeof setTimeout> | undefined;
+      let idleFailure: Error | undefined;
+      let nativeFinished = false;
+      let wake: (() => void) | undefined;
+      const notify = () => {
+        wake?.();
+        wake = undefined;
+      };
       let resolveDrained!: () => void;
       let rejectDrained!: (error: unknown) => void;
       const resourcesDrained = new Promise<void>((resolve, reject) => {
@@ -102,8 +125,22 @@ export function createGgufInferencePort(
       const cancel = async () => {
         if (settled || canceled) return;
         canceled = true;
+        clearTimeout(idleTimer);
         cancelPromise = run ? run.stop() : Promise.resolve();
+        notify();
         await cancelPromise;
+      };
+      const refreshIdleTimer = () => {
+        clearTimeout(idleTimer);
+        if (!run || canceled || nativeFinished || settled) return;
+        idleTimer = setTimeout(() => {
+          if (canceled || nativeFinished || settled || signal.aborted) return;
+          idleFailure = typedError(
+            "timeout",
+            "On-device generation stopped making progress. Retry this message or choose another model.",
+          );
+          void cancel().catch(() => undefined);
+        }, generationIdleTimeoutMs);
       };
       const onAbort = () => {
         void cancel().catch(() => undefined);
@@ -120,6 +157,12 @@ export function createGgufInferencePort(
           });
           return;
         }
+        yield emit({
+          type: "LoadProgress",
+          fraction: 0,
+          detail: "Checking on-device model",
+        });
+        if (canceled || signal.aborted) throw new Error("Generation stopped");
         const model = parseManagedModel(request.modelId);
         lease = await options.files.acquire(model, signal);
         if (canceled || signal.aborted) {
@@ -169,6 +212,14 @@ export function createGgufInferencePort(
           Math.min(256, thermalGpuBound),
         );
         const runtime = options.runtime ?? (await loadRuntime());
+        yield emit({
+          type: "LoadProgress",
+          fraction: 0,
+          detail: nCtx < chosenContext
+            ? `Loading on-device model with ${nCtx} of ${chosenContext} requested context tokens`
+            : "Loading on-device model",
+        });
+        if (canceled || signal.aborted) throw new Error("Generation stopped");
         context = await runtime.initLlama(
           {
             model: lease.uri,
@@ -177,9 +228,6 @@ export function createGgufInferencePort(
             n_gpu_layers: nGpuLayers,
             n_parallel: 1,
             use_mlock: false,
-          },
-          (fraction) => {
-            void fraction;
           },
         );
         if (canceled || signal.aborted) {
@@ -190,6 +238,14 @@ export function createGgufInferencePort(
           });
           return;
         }
+
+        yield emit({
+          type: "LoadProgress",
+          fraction: 1,
+          contextAllocation: { requested: chosenContext, allocated: nCtx },
+          detail: "Preparing on-device generation",
+        });
+        if (canceled || signal.aborted) throw new Error("Generation stopped");
 
         // Queued completions require parallel mode in llama.rn 0.12.4.
         // One slot retains the full selected context for this foreground
@@ -213,7 +269,7 @@ export function createGgufInferencePort(
         const params = request.parameters;
         const penaltyRepeat = boundedNumber(
           params["penalty_repeat"],
-          1.0,
+          GGUF_SAMPLING_DEFAULTS.penalty_repeat,
           0,
           2,
         );
@@ -228,9 +284,9 @@ export function createGgufInferencePort(
             1,
             8192,
           ),
-          temperature: boundedNumber(params["temperature"], 0.7, 0, 2),
-          top_p: boundedNumber(params["top_p"], 0.95, 0, 1),
-          top_k: boundedInteger(params["top_k"], 40, 0, 1000),
+          temperature: boundedNumber(params["temperature"], GGUF_SAMPLING_DEFAULTS.temperature, 0, 2),
+          top_p: boundedNumber(params["top_p"], GGUF_SAMPLING_DEFAULTS.top_p, 0, 1),
+          top_k: boundedInteger(params["top_k"], GGUF_SAMPLING_DEFAULTS.top_k, 0, 1000),
           penalty_repeat: penaltyRepeat,
           // llama.rn names verified in lib/typescript/types.d.ts (0.12.4):
           // top_k, penalty_last_n, penalty_repeat - not repeat_penalty.
@@ -256,11 +312,6 @@ export function createGgufInferencePort(
           ...(messages.length ? {} : { prompt }),
         };
         const queued: RunEvent[] = [];
-        let wake: (() => void) | undefined;
-        const notify = () => {
-          wake?.();
-          wake = undefined;
-        };
         const decoder = createLlamaStreamDecoder({
           toolsEnabled: tools.length > 0,
         });
@@ -269,28 +320,76 @@ export function createGgufInferencePort(
             queued.push(emit({ type: "ReasoningDelta", text: reasoning }));
           if (text) queued.push(emit({ type: "TextDelta", text }));
         };
+        yield emit({
+          type: "PromptProgress",
+          fraction: 0,
+          detail: "Preparing on-device prompt",
+        });
+        if (canceled || signal.aborted) throw new Error("Generation stopped");
+        if (nCtx < chosenContext) {
+          const formatted = completionParams.messages.length
+            ? await context.getFormattedChat(completionParams.messages, undefined, {
+                ...(tools.length ? { jinja: true, tools, tool_choice: "auto" } : {}),
+                enable_thinking: completionParams.enable_thinking,
+                reasoning_format: completionParams.reasoning_format,
+                ...(completionParams.response_format
+                  ? { response_format: completionParams.response_format }
+                  : {}),
+              })
+            : { prompt };
+          if (canceled || signal.aborted) throw new Error("Generation stopped");
+          const { tokens } = await context.tokenize(formatted.prompt);
+          if (canceled || signal.aborted) throw new Error("Generation stopped");
+
+          // The public tokenizer omits the optional beginning-of-sequence token.
+          const replyCapacity = nCtx - tokens.length - 1;
+          if (replyCapacity < 1)
+            throw typedError(
+              "context-full",
+              `The on-device runtime allocated ${nCtx} context tokens instead of ${chosenContext}. The formatted prompt uses ${tokens.length} tokens before the reply. Shorten the current message or instructions, or compact the chat history before retrying.`,
+            );
+          const requestedReplyLimit = completionParams.n_predict;
+          completionParams.n_predict = Math.min(requestedReplyLimit, replyCapacity);
+          yield emit({
+            type: "PromptProgress",
+            fraction: 1,
+            detail: "Starting on-device reply",
+            nativeBudget: {
+              formattedInputTokens: tokens.length,
+              replyLimit: completionParams.n_predict,
+              requestedReplyLimit,
+            },
+          });
+          if (canceled || signal.aborted) throw new Error("Generation stopped");
+        }
         const pending = await context.parallel.completion(
           completionParams,
           (_id, token) => {
-            queueDeltas(decoder.push(token));
+            if (canceled || signal.aborted) return;
+            const deltas = decoder.push(token);
+            if (deltas.reasoning || deltas.text) refreshIdleTimer();
+            queueDeltas(deltas);
             notify();
           },
         );
         run = pending;
-        // Abort may race while llama.rn creates the request handle.
-        if (canceled) {
-          cancelPromise = pending.stop();
-          await cancelPromise;
-        }
-        const resultPromise = pending.promise;
-        const streamPromise = resultPromise.then(
+        const streamPromise = pending.promise.then(
           (value) => ({ value }),
           (error: unknown) => ({ error }),
         );
-        void streamPromise.then(notify);
-        // Drain queued token events while waiting for completion, with no polling delay.
-        while (true) {
-          while (queued.length) yield queued.shift()!;
+        void streamPromise.then(() => {
+          nativeFinished = true;
+          clearTimeout(idleTimer);
+          notify();
+        });
+        // The native cancel API removes the result callback, so its completion
+        // promise may stay pending even after the queued work has been stopped.
+        if (canceled) cancelPromise = pending.stop();
+        else refreshIdleTimer();
+        while (!canceled && !signal.aborted) {
+          while (queued.length && !canceled && !signal.aborted)
+            yield queued.shift()!;
+          if (canceled || signal.aborted) break;
           const outcome = await Promise.race([
             streamPromise,
             new Promise<undefined>((resolve) => {
@@ -303,9 +402,10 @@ export function createGgufInferencePort(
           }
           break;
         }
-        while (queued.length) yield queued.shift()!;
+        while (queued.length && !canceled && !signal.aborted) yield queued.shift()!;
         settled = true;
         if (cancelPromise) await cancelPromise;
+        if (idleFailure && !signal.aborted) throw idleFailure;
         if (canceled || signal.aborted)
           yield emit({ type: "RunCanceled", reason: "aborted" });
         else {
@@ -366,10 +466,10 @@ export function createGgufInferencePort(
         }
       } catch (error) {
         settled = true;
-        if (canceled || signal.aborted)
+        if (signal.aborted || (canceled && !idleFailure))
           yield emit({ type: "RunCanceled", reason: "aborted" });
         else {
-          const mapped = mapError(error);
+          const mapped = mapError(idleFailure ?? error);
           yield emit({
             type: "RunFailed",
             error: {
@@ -380,13 +480,15 @@ export function createGgufInferencePort(
           });
         }
       } finally {
+        clearTimeout(idleTimer);
         signal.removeEventListener("abort", onAbort);
         try {
-          // An abandoned iterator must stop and drain the queued completion too.
+          // Context release joins the native processing thread and drains tasks.
+          // Keep the file leased until release finishes, even if cancellation
+          // removed the JS callback and the completion promise never settles.
           if (run && (!settled || canceled)) {
             if (!canceled) await cancel().catch(() => undefined);
             await cancelPromise?.catch(() => undefined);
-            await run.promise.catch(() => undefined);
           }
           settled = true;
           if (context) await context.release();

@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Text, useTheme } from "react-native-paper";
 import { useSupport } from "./provider";
 import { PublicSupportLinks } from "./public-links";
 
 export function SupportSection() {
+  const { colors } = useTheme();
   const support = useSupport();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -85,12 +87,16 @@ export function SupportSection() {
       <Text style={styles.title}>New feature request</Text>
       <TextInput
         testID="support-title"
+        style={{ color: colors.onSurface }}
+        placeholderTextColor={colors.onSurfaceVariant}
         placeholder="Title"
         value={title}
         onChangeText={setTitle}
       />
       <TextInput
         testID="support-body"
+        style={{ color: colors.onSurface }}
+        placeholderTextColor={colors.onSurfaceVariant}
         placeholder="Describe what you need (no chat content is sent unless you paste it)"
         value={body}
         onChangeText={setBody}
@@ -149,7 +155,7 @@ export function SupportSection() {
         </Pressable>
       )}
       {(message ?? support.error) !== null ? (
-        <Text style={styles.error}>{message ?? support.error}</Text>
+        <Text style={{ color: colors.error }}>{message ?? support.error}</Text>
       ) : null}
     </View>
   );
@@ -161,5 +167,4 @@ const styles = StyleSheet.create({
   product: { gap: 4 },
   actions: { flexDirection: "row", gap: 12 },
   muted: { opacity: 0.6 },
-  error: { color: "#b00020" },
 });

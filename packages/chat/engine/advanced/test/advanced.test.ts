@@ -113,6 +113,7 @@ describe("advanced chat engine", () => {
           ...contextOptions,
           tokenBudget: 18,
           reservedOutputTokens: 4,
+          reservedToolTokens: 3,
         },
         resolveBinding: async (_id, saved) => {
           assert.equal(saved, "m");
@@ -149,6 +150,15 @@ describe("advanced chat engine", () => {
       assert.deepEqual(run.contextUsage.omittedMessageIds, [
         "018f0000-0000-7000-8000-000000000110",
       ]);
+      const saved = db.prepare("SELECT parameters_json FROM runs WHERE id=?")
+        .get(run.runId) as { parameters_json: string };
+      assert.deepEqual(JSON.parse(saved.parameters_json).contextSummary, {
+        estimatedInputTokens: run.contextUsage.inputTokens,
+        chatBudget: 18,
+        reservedOutputTokens: 4,
+        reservedToolTokens: 3,
+        omittedMessages: 1,
+      });
       assert.equal(run.contextUsage.tokenBudget, 18);
       assert.equal(
         (
@@ -225,6 +235,50 @@ describe("advanced chat engine", () => {
       assert.deepEqual(
         rows.map((row) => row.status),
         ["completed"],
+      );
+    } finally {
+      db.close();
+    }
+  });
+
+  it("preserves a capped reply without dispatching a second request when disabled", async () => {
+    const db = await createDb();
+    try {
+      let calls = 0;
+      let idSequence = 0x240;
+      const port = createProvider(async function* (request) {
+        calls++;
+        yield event(request, "RunStarted", 0);
+        yield event(request, "TextDelta", 1, { text: "A capped reply" });
+        yield event(request, "RunCompleted", 2, { finishReason: "max_output_tokens" });
+      });
+      const engine = new AdvancedChatEngine({
+        db: adapter(db),
+        context: contextOptions,
+        retryAfterOutputLimit: false,
+        createId: () =>
+          `018f0000-0000-7000-8000-${(idSequence++).toString(16).padStart(12, "0")}`,
+      });
+      const run = await engine.send({
+        conversationId,
+        text: "Use the configured response limit",
+        binding: { ...binding, port },
+      });
+      const received: RunEvent[] = [];
+      for await (const value of run.events) received.push(value);
+      assert.equal(calls, 1);
+      assert.deepEqual(
+        received.map((value) => value.type),
+        ["RunStarted", "TextDelta", "RunCompleted"],
+      );
+      assert.equal(
+        received[1]?.type === "TextDelta" ? received[1].text : undefined,
+        "A capped reply",
+      );
+      const terminal = received.at(-1);
+      assert.equal(
+        terminal?.type === "RunCompleted" ? terminal.finishReason : undefined,
+        "max_output_tokens",
       );
     } finally {
       db.close();

@@ -25,6 +25,14 @@ export interface ChatBinding {
   readonly port: ProviderPort;
 }
 
+export interface RunContextSummary {
+  readonly estimatedInputTokens: number;
+  readonly chatBudget: number;
+  readonly reservedOutputTokens: number;
+  readonly reservedToolTokens: number;
+  readonly omittedMessages: number;
+}
+
 export interface SendInput {
   conversationId: string;
   text: string;
@@ -35,6 +43,7 @@ export interface SendInput {
     [key: string]: unknown;
   }[];
   binding: ChatBinding;
+  contextSummary?: RunContextSummary;
   parameters?: Readonly<Record<string, unknown>>;
   permittedTools?: readonly string[];
   attachmentRefs?: readonly string[];
@@ -538,6 +547,7 @@ export class ChatEngine {
           JSON.stringify({
             parameters: safeParameters(input.parameters ?? {}),
             binding: storedBinding(input.binding),
+            ...(input.contextSummary ? { contextSummary: input.contextSummary } : {}),
             userMessageId: ids.userMessageId,
             assistantMessageId: ids.assistantMessageId,
             ...(this.options.generationOwner

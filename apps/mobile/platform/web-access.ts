@@ -1,7 +1,7 @@
 import { fetch as expoFetch } from "expo/fetch";
 import { tracedFetch } from "../features/diagnostics/trace-fetch";
 import { sharingFetch } from "./network-sharing-core";
-import { networkSharingPermissions } from "./network-sharing";
+import { networkSharingPermissions } from "./network-sharing-state";
 
 /** Web research uses its own credential-free transport, never provider headers. */
 export const webAccessFetch: typeof fetch = sharingFetch(
@@ -22,4 +22,5 @@ export const webAccessFetch: typeof fetch = sharingFetch(
   ),
   networkSharingPermissions,
   "research",
+  { prompt: false },
 );

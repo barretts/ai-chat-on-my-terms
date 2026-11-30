@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import wsModule from "ws";
 import assert from "node:assert/strict";
+import { once } from "node:events";
+import { Socket } from "node:net";
 import { test } from "node:test";
 import {
   OpeningChannel,
@@ -21,19 +22,21 @@ import {
   type RelayAuditEvent,
   type RelayLimits,
   CLOSE_POLICY_VIOLATION,
+  DEFAULT_RELAY_LIMITS,
   RELAY_VERSION,
 } from "../src/index.js";
+import { RelayBackpressure } from "../src/backpressure.js";
 
 class TestSocket {
   private readonly socket: WebSocket;
   private readonly queue: string[] = [];
   private waiter: { resolve: (value: string) => void } | undefined;
   readonly opened: Promise<void>;
-  readonly closed: Promise<{ code: number }>;
+  readonly closed: Promise<{ code: number; reason: string }>;
 
   constructor(url: string) {
     const open = Promise.withResolvers<void>();
-    const closed = Promise.withResolvers<{ code: number }>();
+    const closed = Promise.withResolvers<{ code: number; reason: string }>();
     this.opened = open.promise;
     this.closed = closed.promise;
     this.socket = new WebSocket(url);
@@ -49,7 +52,9 @@ class TestSocket {
         this.queue.push(text);
       }
     });
-    this.socket.addEventListener("close", (event: CloseEvent) => closed.resolve({ code: event.code }));
+    this.socket.addEventListener("close", (event: CloseEvent) =>
+      closed.resolve({ code: event.code, reason: event.reason }),
+    );
   }
 
   send(text: string): void {
@@ -60,8 +65,15 @@ class TestSocket {
     const head = this.queue.shift();
     if (head !== undefined) return Promise.resolve(head);
     const pending = Promise.withResolvers<string>();
-    this.waiter = { resolve: pending.resolve };
-    return pending.promise;
+    this.waiter = pending;
+    const timeout = setTimeout(
+      () => pending.reject(new Error("timed out waiting for a forwarded frame")),
+      2_000,
+    );
+    return pending.promise.finally(() => {
+      clearTimeout(timeout);
+      if (this.waiter === pending) this.waiter = undefined;
+    });
   }
 
   get queueLength(): number {
@@ -81,9 +93,14 @@ async function startRelay(limits?: Partial<RelayLimits>): Promise<{
   auditEvents: () => RelayAuditEvent[];
 }> {
   const relay = createRelayServer({ limits });
-  const listening = Promise.withResolvers<void>();
-  relay.server.listen(0, "127.0.0.1", listening.resolve);
-  await listening.promise;
+  try {
+    const listening = once(relay.server, "listening");
+    relay.server.listen(0, "127.0.0.1");
+    await listening;
+  } catch (error) {
+    await relay.close();
+    throw error;
+  }
   const address = relay.server.address();
   if (address === null || typeof address === "string") throw new Error("expected tcp address");
   return {
@@ -287,8 +304,8 @@ test("rate limits close noisy connections and stop forwarding", async () => {
   }
 });
 
-test("companion reconnect keeps framing and session sequences intact", async () => {
-  const relay = await startRelay();
+test("companion reconnect at route capacity keeps session sequences intact", async () => {
+  const relay = await startRelay({ maxRoutes: 1 });
   try {
     const pairing = makePairing();
     const first = await connectedCompanion(relay, pairing);
@@ -311,42 +328,125 @@ test("companion reconnect keeps framing and session sequences intact", async () 
   }
 });
 
-test("slow clients get backpressure without losing or corrupting frames", async () => {
-  const relay = await startRelay({ highWaterBytes: 1 });
-  const pairing = makePairing();
-  const companion = new wsModule(companionUrl(relay.base, pairing.qr, "companion-credential-32-bytes!!"));
-  const companionOpen = Promise.withResolvers<void>();
-  companion.on("open", () => companionOpen.resolve());
-  const received: string[] = [];
-  companion.on("message", (data) => received.push(data.toString("utf8")));
+test("backpressure counts one episode until the destination has drained", async () => {
+  const flow = new RelayBackpressure(64);
+  const source = new Socket();
+  const target = { _socket: new Socket(), bufferedAmount: 63 };
+  assert.equal(flow.pauseIfNeeded(source, target), false);
+  target.bufferedAmount = 64;
+  assert.equal(flow.pauseIfNeeded(source, target), true);
+  assert.equal(flow.pauseIfNeeded(source, target), false);
+  assert.equal(source.isPaused(), true);
+  assert.equal(target._socket.listenerCount("drain"), 1);
+
+  target._socket.emit("drain");
+  assert.equal(source.isPaused(), true);
+  const attemptedResume = once(source, "resume");
+  source.resume();
+  await attemptedResume;
+  assert.equal(source.isPaused(), true);
+
+  target.bufferedAmount = 0;
+  flow.checkDrain(source, target);
+  assert.equal(source.isPaused(), false);
+  assert.equal(target._socket.listenerCount("drain"), 0);
+  assert.equal(source.listenerCount("resume"), 0);
+  target.bufferedAmount = 64;
+  assert.equal(flow.pauseIfNeeded(source, target), true);
+  target.bufferedAmount = 0;
+  target._socket.emit("drain");
+  assert.equal(source.isPaused(), false);
+  source.destroy();
+  target._socket.destroy();
+});
+
+test("backpressure disconnects release the other end and clean up listeners", async () => {
+  const flow = new RelayBackpressure(64);
+  const source = new Socket();
+  const departed = { _socket: new Socket(), bufferedAmount: 64 };
+  assert.equal(flow.pauseIfNeeded(source, departed), true);
+
+  const targetClosed = once(departed._socket, "close");
+  departed._socket.destroy();
+  await targetClosed;
+  assert.equal(source.isPaused(), false);
+  assert.equal(source.listenerCount("close"), 0);
+  assert.equal(departed._socket.listenerCount("drain"), 0);
+
+  const replacement = { _socket: new Socket(), bufferedAmount: 64 };
+  assert.equal(flow.pauseIfNeeded(source, replacement), true);
+  const sourceClosed = once(source, "close");
+  source.destroy();
+  await sourceClosed;
+  assert.equal(replacement._socket.listenerCount("close"), 0);
+  assert.equal(replacement._socket.listenerCount("drain"), 0);
+  replacement._socket.destroy();
+});
+
+test("a sequence of sealed frames arrives intact and in order", async () => {
+  const relay = await startRelay();
   try {
-    await companionOpen.promise;
-    companion._socket.pause();
+    const pairing = makePairing();
+    const companion = await connectedCompanion(relay, pairing);
     const mobile = new TestSocket(mobileUrl(relay.base, pairing.qr));
     await mobile.opened;
     const chunk: EncryptedPayload = { tag: "binary-chunk", transferId: "0198f2a3-0000-7000-8000-0000000000d3", index: 0, bytesBase64Url: "A".repeat(11_000) };
     for (let sequence = 0; sequence < 16; sequence += 1) {
       mobile.send(JSON.stringify(sealPayload(chunk, pairing.m2c.directionKey, pairing.m2c.nonceKey, pairing.qr.companionRouteId, "0198f2a3-0000-7000-8000-0000000000d4", sequence)));
     }
-    await sleep(50);
-    assert.ok(relay.metrics().backpressureEpisodes >= 1);
-    assert.ok(received.length < 16);
-    companion._socket.resume();
-    while (received.length < 16) await sleep(20);
     const fromMobile = new OpeningChannel(pairing.m2c.directionKey, pairing.m2c.nonceKey, pairing.qr.companionRouteId);
     for (let sequence = 0; sequence < 16; sequence += 1) {
-      const frame = JSON.parse(received[sequence] ?? "") as EncryptedRelayFrameV1;
+      const frame = JSON.parse(await companion.next()) as EncryptedRelayFrameV1;
       assert.equal(frame.sequence, sequence);
       assert.deepEqual(fromMobile.open(frame), chunk);
     }
+    assert.equal(relay.metrics().framesForwarded, 16);
   } finally {
-    companion.close();
     await relay.close();
   }
 });
 
-test("expired routes are swept and their peers are closed", async () => {
-  const relay = await startRelay({ routeTtlMs: 400, sweepIntervalMs: 100 });
+test("route capacity is a positive safe integer", () => {
+  assert.equal(DEFAULT_RELAY_LIMITS.maxRoutes, 1_024);
+  for (const maxRoutes of [0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.throws(
+      () => createRelayServer({ limits: { maxRoutes } }),
+      /RELAY_MAX_ROUTES must be a positive safe integer/,
+    );
+  }
+});
+
+test("disconnected routes count toward the allocation limit", { timeout: 5_000 }, async () => {
+  const relay = await startRelay({ maxRoutes: 1 });
+  try {
+    const original = makePairing();
+    const first = await connectedCompanion(relay, original);
+    first.close();
+    await first.closed;
+    assert.equal(relay.metrics().activeRoutes, 1);
+
+    const next = makePairing();
+    const refused = await connectedCompanion(relay, next);
+    assert.deepEqual(await refused.closed, {
+      code: CLOSE_POLICY_VIOLATION,
+      reason: "route limit",
+    });
+    assert.equal(relay.metrics().activeRoutes, 1);
+    assert.equal(relay.metrics().connectionRejections["route limit"], 1);
+    assert.ok(relay.auditEvents().some((event) => event.kind === "rejected" && event.reason === "route limit"));
+
+    await connectedCompanion(relay, original);
+    const mobile = new TestSocket(mobileUrl(relay.base, original.qr));
+    await mobile.opened;
+    assert.equal(relay.metrics().activeRoutes, 1);
+    assert.equal(relay.metrics().activeConnections, 2);
+  } finally {
+    await relay.close();
+  }
+});
+
+test("expired routes release capacity and their peers are closed", { timeout: 5_000 }, async () => {
+  const relay = await startRelay({ maxRoutes: 1, routeTtlMs: 400, sweepIntervalMs: 100 });
   try {
     const pairing = makePairing();
     const companion = await connectedCompanion(relay, pairing);
@@ -356,6 +456,8 @@ test("expired routes are swept and their peers are closed", async () => {
     assert.equal(relay.metrics().activeRoutes, 1);
     assert.equal((await companionClose).code, CLOSE_POLICY_VIOLATION);
     assert.equal(relay.metrics().activeRoutes, 0);
+    await connectedCompanion(relay, makePairing());
+    assert.equal(relay.metrics().activeRoutes, 1);
   } finally {
     await relay.close();
   }

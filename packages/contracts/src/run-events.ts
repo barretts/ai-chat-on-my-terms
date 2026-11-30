@@ -15,11 +15,20 @@ export const RunEventSchema = z.discriminatedUnion("type", [
   EventBaseSchema.extend({
     type: z.literal("LoadProgress"),
     fraction: z.number().min(0).max(1),
+    contextAllocation: z.object({
+      requested: z.number().int().positive(),
+      allocated: z.number().int().positive(),
+    }).strict().optional(),
     detail: z.string().optional(),
   }),
   EventBaseSchema.extend({
     type: z.literal("PromptProgress"),
     fraction: z.number().min(0).max(1),
+    nativeBudget: z.object({
+      formattedInputTokens: z.number().int().nonnegative(),
+      replyLimit: z.number().int().positive(),
+      requestedReplyLimit: z.number().int().positive(),
+    }).strict().optional(),
     detail: z.string().optional(),
   }),
   EventBaseSchema.extend({
@@ -142,3 +151,9 @@ export const RunRequestSchema = z
   })
   .strict();
 export type RunRequest = z.infer<typeof RunRequestSchema>;
+
+export function isOutputLimitFinish(reason: string | undefined): boolean {
+  return /length|max[_ -]?(?:output[_ -]?)?tokens|token[_ -]?limit/i.test(
+    reason ?? "",
+  );
+}

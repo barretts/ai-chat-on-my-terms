@@ -10,8 +10,9 @@ import {
 import type { SecretRef, SecretStore } from "@locallab/security-secrets";
 import { braveSearchFetch } from "../../platform/brave-search-fetch";
 import { webAccessFetch } from "../../platform/web-access";
-import { providerFetch } from "../../platform/provider-fetch";
+import { researchProviderFetch } from "../../platform/provider-fetch";
 import {
+  DEFAULT_WEB_RESEARCH_MODE,
   createConfiguredWebResearchClient,
   resolveEffectiveWebResearchMode,
   saveWebResearchConfiguration,
@@ -21,6 +22,7 @@ import {
   type WebResearchMode,
 } from "./web-research-settings";
 import { BRAVE_SEARCH_ORIGIN } from "./brave-web-search";
+import { stopForResearchConsent } from "./web-research";
 import { describeError } from "../../features/diagnostics/errors";
 import { ErrorNotice } from "../../features/diagnostics/error-notice";
 
@@ -49,7 +51,7 @@ export function WebResearchSettingsPanel({
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [missingKey, setMissingKey] = useState(false);
-  const [mode, setMode] = useState<WebResearchMode>("auto");
+  const [mode, setMode] = useState<WebResearchMode>(DEFAULT_WEB_RESEARCH_MODE);
   const [override, setOverride] = useState<WebResearchMode | null>(null);
   const mounted = useRef(true);
   const operation = useRef(false);
@@ -71,7 +73,7 @@ export function WebResearchSettingsPanel({
         if (!mounted.current) return;
         setSaved(value);
         setProvider(value.provider);
-        setMode(value.mode ?? "auto");
+        setMode(value.mode ?? DEFAULT_WEB_RESEARCH_MODE);
         setEndpoint(value.endpoint ?? "");
         if (value.credentialRef) {
           const keyOrigin =
@@ -180,7 +182,7 @@ export function WebResearchSettingsPanel({
       if (!mounted.current) return;
       setSaved(result.value);
       setProvider(result.value.provider);
-      setMode(result.value.mode ?? "auto");
+      setMode(result.value.mode ?? DEFAULT_WEB_RESEARCH_MODE);
       setKey("");
       setEndpoint(result.value.endpoint ?? "");
       setMissingKey(
@@ -270,7 +272,7 @@ export function WebResearchSettingsPanel({
         secrets,
         publicFetch: webAccessFetch,
         searchApiFetch: braveSearchFetch,
-        providerFetch,
+        providerFetch: researchProviderFetch,
       });
       const results = await client.search(
         "Expo documentation",
@@ -285,6 +287,7 @@ export function WebResearchSettingsPanel({
     } catch (cause) {
       if (mounted.current) {
         if (controller.signal.aborted) setStatus("Search test canceled.");
+        else if (stopForResearchConsent(cause)) setStatus(cause.message);
         else
           setError(
             describeError(cause, {
@@ -304,7 +307,7 @@ export function WebResearchSettingsPanel({
     key.trim().length > 0 ||
     provider !== saved.provider ||
     (provider === "searxng" && endpoint.trim() !== (saved.endpoint ?? "")) ||
-    mode !== (saved.mode ?? "auto");
+    mode !== (saved.mode ?? DEFAULT_WEB_RESEARCH_MODE);
   return (
     <ScrollView
       ref={scroll}
@@ -542,7 +545,7 @@ export function WebResearchSettingsPanel({
         </Text>
         <Text variant="bodyMedium">
           This chat currently uses{" "}
-          {resolveEffectiveWebResearchMode(saved.mode ?? "auto", override)}{" "}
+          {resolveEffectiveWebResearchMode(saved.mode ?? DEFAULT_WEB_RESEARCH_MODE, override)}{" "}
           {override ? "(set for this chat)" : "(the app-wide mode)"}.
         </Text>
         <NativeDropdown

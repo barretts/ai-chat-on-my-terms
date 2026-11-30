@@ -6,9 +6,11 @@ import {
   type SearxngSearchOutcome,
 } from "@locallab/tools-searxng";
 import {
+  authorizeResearchRequest,
   plainHtml,
   publicPageUrl,
   WebResearchError,
+  type ResearchAuthorization,
   type WebSource,
 } from "./web-research";
 
@@ -30,6 +32,7 @@ export function createSearxngResearchClient(options: {
   endpoint: string | null;
   fetcher: typeof fetch;
   timeoutMs?: number;
+  authorize?: ResearchAuthorization;
 }): WebResearchClientLike {
   if (options.endpoint === null)
     throw new WebResearchError(
@@ -62,6 +65,10 @@ export function createSearxngResearchClient(options: {
         } catch {
           headers = {};
         }
+      if (options.authorize)
+        await authorizeResearchRequest(options.authorize, endpoint, signal);
+      if (signal.aborted)
+        throw new WebResearchError("Web research was canceled.", "canceled");
       const client = new SearxngClient(
         {
           baseUrl: endpoint,
@@ -70,7 +77,10 @@ export function createSearxngResearchClient(options: {
             ? {}
             : { timeoutMs: options.timeoutMs }),
         },
-        { fetch: options.fetcher },
+        {
+          fetch: (input, init) =>
+            options.fetcher(input, { ...init, credentials: "omit" }),
+        },
       );
       let outcome: SearxngSearchOutcome;
       try {

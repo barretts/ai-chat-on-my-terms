@@ -23,7 +23,10 @@ const request = (parameters: Record<string, unknown> = {}): RunRequest => ({
   json: false,
 });
 
-function setup(overrides: Partial<GgufInferenceOptions> = {}) {
+function setup(
+  overrides: Partial<GgufInferenceOptions> = {},
+  formattedTokenCount = 2,
+) {
   const calls: Array<Record<string, unknown>> = [];
   const files: ManagedModelFiles = overrides.files ?? {
     async acquire(model) {
@@ -37,6 +40,14 @@ function setup(overrides: Partial<GgufInferenceOptions> = {}) {
     },
   };
   const context = {
+    async getFormattedChat(_messages: unknown, _template: unknown, options: unknown) {
+      calls.push({ format: options });
+      return { prompt: "formatted test prompt" };
+    },
+    async tokenize(prompt: string) {
+      assert.equal(prompt, "formatted test prompt");
+      return { tokens: Array(formattedTokenCount).fill(1) };
+    },
     parallel: {
       async enable(params: Record<string, unknown>) {
         calls.push({ enable: params });
@@ -110,8 +121,26 @@ test("loads only a managed blob, clamps parameters, streams ordered deltas, then
     events.push(event);
   assert.deepEqual(
     events.map((event) => event.type),
-    ["RunStarted", "TextDelta", "Usage", "RunCompleted"],
+    [
+      "RunStarted", "LoadProgress", "LoadProgress", "LoadProgress",
+      "PromptProgress", "PromptProgress", "TextDelta", "Usage", "RunCompleted",
+    ],
   );
+  assert.ok(events.some(
+    (event) => event.type === "LoadProgress" &&
+      event.fraction === 1 &&
+      event.contextAllocation?.allocated === 666 &&
+      event.contextAllocation.requested === 4096 &&
+      event.detail === "Preparing on-device generation",
+  ));
+  const promptBudget = events.find(
+    (event) => event.type === "PromptProgress" && event.fraction === 1,
+  );
+  assert.deepEqual(promptBudget?.type === "PromptProgress" && promptBudget.nativeBudget, {
+    formattedInputTokens: 2,
+    replyLimit: 663,
+    requestedReplyLimit: 8192,
+  });
   const load = calls.find((call) => "load" in call)?.["load"] as Record<
     string,
     unknown
@@ -123,9 +152,30 @@ test("loads only a managed blob, clamps parameters, streams ordered deltas, then
     "completion"
   ] as Record<string, unknown>;
   assert.equal(completion["temperature"], 2);
-  assert.equal(completion["n_predict"], 8192);
+  assert.equal(completion["n_predict"], 663);
   assert.ok(calls.some((call) => "released" in call));
   assert.ok(calls.some((call) => "contextReleased" in call));
+});
+
+test("rejects a formatted prompt that leaves no reply space in the reduced native context", async () => {
+  const { calls, port } = setup({
+    memory: { async availableBytes() { return 1_000_000_000; } },
+  }, 665);
+  const events = [];
+  for await (const event of port.startRun(
+    request({ contextWindow: 4096, max_output_tokens: 512 }),
+    new AbortController().signal,
+  )) events.push(event);
+  const terminal = events.at(-1);
+  assert.equal(terminal?.type, "RunFailed");
+  assert.equal(terminal?.type === "RunFailed" && terminal.error.code, "context-full");
+  assert.match(
+    terminal?.type === "RunFailed" ? terminal.error.message : "",
+    /allocated 666 context tokens instead of 4096.*uses 665 tokens/,
+  );
+  assert.ok(!calls.some((call) => "completion" in call));
+  assert.ok(calls.some((call) => "contextReleased" in call));
+  assert.ok(calls.some((call) => "released" in call));
 });
 
 test("forwards top_k/penalty_repeat and adds penalty_last_n only when penalties are on", async () => {
@@ -239,6 +289,140 @@ test("cancels a live native request and emits a single terminal cancellation", a
   const events = await eventsPromise;
   assert.equal(stops, 1);
   assert.equal(events.at(-1)?.type, "RunCanceled");
+});
+
+test("Stop releases a queued request even when native removes its result callback", { timeout: 2000 }, async () => {
+  const enteredCompletion = deferred<void>();
+  const enteredRelease = deferred<void>();
+  const releaseContext = deferred<void>();
+  let releasedFile = false;
+  let stops = 0;
+  const context = {
+    parallel: {
+      async completion() {
+        enteredCompletion.resolve();
+        return {
+          requestId: 1,
+          promise: new Promise(() => {}),
+          async stop() { stops++; },
+        };
+      },
+    },
+    async release() {
+      enteredRelease.resolve();
+      await releaseContext.promise;
+    },
+  } as unknown as LlamaContext;
+  const { port } = setup({
+    runtime: { async initLlama() { return context; } },
+    files: {
+      async acquire() {
+        return {
+          uri: "file:///private/fixture.gguf",
+          async release() { releasedFile = true; },
+        };
+      },
+    },
+  });
+  const controller = new AbortController();
+  const collected = (async () => {
+    const events = [];
+    for await (const event of port.startRun(request(), controller.signal))
+      events.push(event);
+    return events;
+  })();
+
+  await enteredCompletion.promise;
+  controller.abort();
+  try {
+    await enteredRelease.promise;
+    assert.equal(stops, 1);
+    assert.equal(releasedFile, false);
+  } finally {
+    releaseContext.resolve();
+  }
+  const events = await collected;
+  assert.equal(events.at(-1)?.type, "RunCanceled");
+  assert.equal(releasedFile, true);
+  await port.dispose();
+});
+
+test("a silent queued generation fails with a recoverable timeout and releases the model", { timeout: 2000 }, async () => {
+  let stops = 0;
+  let released = false;
+  const context = {
+    parallel: {
+      async completion() {
+        return {
+          requestId: 1,
+          promise: new Promise(() => {}),
+          async stop() { stops++; },
+        };
+      },
+    },
+    async release() { released = true; },
+  } as unknown as LlamaContext;
+  const { port, calls } = setup({
+    generationIdleTimeoutMs: 10,
+    runtime: { async initLlama() { return context; } },
+  });
+  const events = [];
+  for await (const event of port.startRun(request(), new AbortController().signal))
+    events.push(event);
+  const terminal = events.at(-1);
+  assert.equal(stops, 1);
+  assert.equal(terminal?.type, "RunFailed");
+  assert.ok(terminal?.type === "RunFailed");
+  assert.equal(terminal.error.code, "timeout");
+  assert.equal(terminal.error.recoverable, true);
+  assert.equal(released, true);
+  assert.ok(calls.some((call) => "released" in call));
+  await port.dispose();
+});
+
+test("streamed progress refreshes the native idle timeout", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const queued = deferred<void>();
+  const completion = deferred<{ content: string }>();
+  let onToken!: (id: number, token: { token: string; content: string }) => void;
+  let stops = 0;
+  const context = {
+    parallel: {
+      async completion(_options: unknown, callback: typeof onToken) {
+        onToken = callback;
+        queued.resolve();
+        return {
+          requestId: 1,
+          promise: completion.promise,
+          async stop() { stops++; },
+        };
+      },
+    },
+    async release() {},
+  } as unknown as LlamaContext;
+  const { port } = setup({
+    generationIdleTimeoutMs: 100,
+    runtime: { async initLlama() { return context; } },
+  });
+  const collected = (async () => {
+    const events = [];
+    for await (const event of port.startRun(request(), new AbortController().signal))
+      events.push(event);
+    return events;
+  })();
+  await queued.promise;
+  await Promise.resolve();
+  t.mock.timers.tick(80);
+  onToken(1, { token: "A", content: "A" });
+  t.mock.timers.tick(80);
+  onToken(1, { token: "B", content: "AB" });
+  t.mock.timers.tick(80);
+  assert.equal(stops, 0);
+  completion.resolve({ content: "AB" });
+  const events = await collected;
+  assert.equal(events.at(-1)?.type, "RunCompleted");
+  t.mock.timers.tick(100);
+  assert.equal(stops, 0);
 });
 
 test("rejects path-like and non-blob model references without touching runtime", async () => {
@@ -361,7 +545,10 @@ test("native completion enables its slot before dispatch and maps app context/ou
   assert.deepEqual(calls, ["load", "enable", "completion", "context release"]);
   assert.deepEqual(
     events.map((event) => event.type),
-    ["RunStarted", "TextDelta", "Usage", "RunCompleted"],
+    [
+      "RunStarted", "LoadProgress", "LoadProgress", "LoadProgress",
+      "PromptProgress", "TextDelta", "Usage", "RunCompleted",
+    ],
   );
   assert.equal(
     events.find((event) => event.type === "TextDelta")?.text,
@@ -419,6 +606,8 @@ test("abort during native slot admission never dispatches and disposal waits for
     .startRun(request(), controller.signal)
     [Symbol.asyncIterator]();
   assert.equal((await iterator.next()).value?.type, "RunStarted");
+  for (let stage = 0; stage < 3; stage++)
+    assert.equal((await iterator.next()).value?.type, "LoadProgress");
   const next = iterator.next();
   await enteredAdmission.promise;
   controller.abort();

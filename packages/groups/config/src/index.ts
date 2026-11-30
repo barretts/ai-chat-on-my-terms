@@ -285,9 +285,11 @@ export class SQLiteGroupConfigStore {
     `);
   }
 
+  /** The caller can supply its existing transaction to save the room atomically with other data. */
   async saveRoom(
     draft: GroupRoomDraft,
     createId: () => string,
+    transaction?: SQLiteDatabasePort,
   ): Promise<string> {
     const roomId = draft.id ?? EntityIdSchema.parse(createId());
     const conversationId = EntityIdSchema.parse(draft.conversationId);
@@ -297,8 +299,8 @@ export class SQLiteGroupConfigStore {
       if (participant.providerConnectionId !== null)
         EntityIdSchema.parse(participant.providerConnectionId);
     }
-    await dbTransaction(this.db, async (transaction) => {
-      await transaction.runAsync(
+    const writeRoom = async (scoped: SQLiteDatabasePort) => {
+      await scoped.runAsync(
         `INSERT INTO group_rooms(id,name,conversation_id,scenario,user_display_name)
          VALUES(?,?,?,?,?)
          ON CONFLICT(id) DO UPDATE SET
@@ -310,7 +312,7 @@ export class SQLiteGroupConfigStore {
         draft.scenario,
         draft.userDisplayName,
       );
-      await transaction.runAsync(
+      await scoped.runAsync(
         `INSERT INTO group_room_settings(
            room_id,conversation_mode,speaker_order,reply_display,
            shared_model_id,response_limit_tokens)
@@ -328,7 +330,7 @@ export class SQLiteGroupConfigStore {
         draft.settings.sharedModelId,
         draft.settings.responseLimitTokens,
       );
-      const previousSeats = await transaction.getAllAsync<{ id: string }>(
+      const previousSeats = await scoped.getAllAsync<{ id: string }>(
         "SELECT id FROM group_participants WHERE group_room_id=?",
         roomId,
       );
@@ -339,7 +341,7 @@ export class SQLiteGroupConfigStore {
             ? EntityIdSchema.parse(createId())
             : EntityIdSchema.parse(participant.id);
         keptSeats.add(participantId);
-        await transaction.runAsync(
+        await scoped.runAsync(
           `INSERT INTO group_participants(
              id,group_room_id,persona_id,provider_connection_id,model_id,
              display_name,accent_color,system_prompt,voice_json,tools_enabled,turn_order)
@@ -364,13 +366,13 @@ export class SQLiteGroupConfigStore {
           index,
         );
         if (participant.drunk)
-          await transaction.runAsync(
+          await scoped.runAsync(
             `INSERT INTO group_participant_prefs(participant_id,drunk)
              VALUES(?,1) ON CONFLICT(participant_id) DO UPDATE SET drunk=1`,
             participantId,
           );
         else
-          await transaction.runAsync(
+          await scoped.runAsync(
             "DELETE FROM group_participant_prefs WHERE participant_id=?",
             participantId,
           );
@@ -378,16 +380,18 @@ export class SQLiteGroupConfigStore {
       for (const seat of previousSeats) {
         if (keptSeats.has(seat.id)) continue;
         // Drivers do not always enforce foreign keys; clear prefs explicitly.
-        await transaction.runAsync(
+        await scoped.runAsync(
           "DELETE FROM group_participant_prefs WHERE participant_id=?",
           seat.id,
         );
-        await transaction.runAsync(
+        await scoped.runAsync(
           "DELETE FROM group_participants WHERE id=?",
           seat.id,
         );
       }
-    });
+    };
+    if (transaction) await writeRoom(transaction);
+    else await dbTransaction(this.db, writeRoom);
     return roomId;
   }
 

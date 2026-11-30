@@ -10,7 +10,7 @@ declare module "ws" {
     readonly bufferedAmount: number;
     /** Private in ws 7.x (promoted to public in 8.x); used for byte-level flow control. */
     readonly _socket: Socket;
-    send(data: string | Uint8Array): void;
+    send(data: string | Uint8Array, callback?: (error?: Error) => void): void;
     ping(): void;
     close(code?: number, reason?: string): void;
     terminate(): void;

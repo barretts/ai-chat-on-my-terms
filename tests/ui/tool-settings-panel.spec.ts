@@ -1,14 +1,20 @@
 import { expect, test } from "@playwright/test";
 
-test("the Tools settings panel works with no network traffic at all", async ({
+test("the Tools settings panel works without external network traffic", async ({
   page,
 }, testInfo) => {
   const runtimeErrors: string[] = [];
   page.on("pageerror", (cause) => runtimeErrors.push(cause.message));
   const external: string[] = [];
+  const mcpUrl = "http://127.0.0.1:39111/mcp";
+  let mcpRequests = 0;
   await page.route("**/*", (route) => {
-    const host = new URL(route.request().url()).hostname;
-    if (!["localhost", "127.0.0.1", "[::1]", "::1"].includes(host))
+    const url = new URL(route.request().url());
+    if (url.href === mcpUrl || url.searchParams.get("url") === mcpUrl) {
+      mcpRequests += 1;
+      return route.abort();
+    }
+    if (!["localhost", "127.0.0.1", "[::1]", "::1"].includes(url.hostname))
       external.push(route.request().url());
     return route.continue();
   });
@@ -39,7 +45,7 @@ test("the Tools settings panel works with no network traffic at all", async ({
   // MCP servers: explicit add, disabled by default, honest offline answers.
   await expect(page.getByTestId("tool-settings-mcp")).toBeVisible();
   await page.getByLabel("MCP server name").fill("Local check");
-  await page.getByLabel("MCP server URL").fill("http://127.0.0.1:39111/mcp");
+  await page.getByLabel("MCP server URL").fill(mcpUrl);
   await button("Add MCP server").click();
   const mcpSwitch = page.getByRole("switch", {
     name: "Enable MCP server Local check",
@@ -47,9 +53,20 @@ test("the Tools settings panel works with no network traffic at all", async ({
   await expect(mcpSwitch).toBeVisible();
   await expect(mcpSwitch).not.toBeChecked();
   await button("Check MCP server Local check").click();
+  await expect(page.getByTestId("network-sharing-destination")).toHaveText(
+    new URL(mcpUrl).origin,
+  );
+  await button("Not now").click();
+  await expect(page.getByTestId("tool-settings-mcp-notice")).toContainText(
+    "Check skipped because sharing was declined",
+  );
+  expect(mcpRequests).toBe(0);
+  await button("Check MCP server Local check").click();
+  await page.getByTestId("allow-network-sharing").click();
   await expect(page.getByTestId("tool-settings-mcp-notice")).toContainText(
     "Could not reach MCP server",
   );
+  expect(mcpRequests).toBeGreaterThan(0);
   await button("Remove MCP server Local check").click();
   await expect(mcpSwitch).toHaveCount(0);
 

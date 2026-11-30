@@ -28,8 +28,10 @@ jobs:
         run: pnpm test:contracts
       - name: SQLite migration smoke
         run: pnpm test:schema
-      - name: Pairing, relay, and service contract smoke
+      - name: Pairing and service contract smoke
         run: pnpm test:service-contracts
+      - name: Relay routing and backpressure fixtures
+        run: pnpm --filter @locallab/relay test
       - name: Fragmented streams, fake native ports, and redacted recordings
         run: pnpm --filter @locallab/testkit test
       - name: Expo transport and SQLite adapter fixtures
@@ -48,6 +50,21 @@ jobs:
         run: pnpm test:projection
       - name: Group room settings, ordering policies, and turn guards
         run: pnpm test:groups
+      - name: Chat composition and platform transport fixtures
+        run: |
+          pnpm test:chat-composition
+          pnpm test:mobile-platform
+      - name: Chat archives and encrypted backup fixtures
+        run: |
+          pnpm test:archives
+          pnpm test:backup
+      - name: HTTP, MCP, and tool settings fixtures
+        run: |
+          pnpm test:network
+          pnpm test:tools-mcp-http
+          pnpm test:tools-searxng
+          pnpm test:tool-settings
+
 # This workflow provides fast fixture evidence only. Playwright/Maestro and real
 # device, OS, backend, and service evidence belong to T159A-H and T160-T169.
 # A green fixture job must never be reported as device or live-backend proof.

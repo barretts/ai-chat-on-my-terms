@@ -13,6 +13,7 @@ import {
   withWebResearch,
 } from "./web-research";
 import { toRecoverableChatError } from "@locallab/chat-integration";
+import { SessionSharingPermissions } from "../../platform/network-sharing-core";
 
 const html = `<div><a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fdocs.expo.dev%2F">Expo &amp; docs</a><a class="result__snippet">Official <b>documentation</b>.</a></div>
 <a class="result__a" href="https://example.com/article">Example</a><span class="result__snippet">Second result.</span>
@@ -384,6 +385,97 @@ it("shares one deadline between HTML and Lite attempts", async () => {
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("excludes both sharing prompts from the shared search network budget", async () => {
+  vi.useFakeTimers();
+  try {
+    const first = Promise.withResolvers<void>();
+    const second = Promise.withResolvers<void>();
+    const authorize = vi.fn(async (origin: string) =>
+      origin === "https://html.duckduckgo.com" ? first.promise : second.promise,
+    );
+    const fetcher = vi.fn<typeof fetch>(async (url) => {
+      const htmlAttempt = String(url).includes("html.duckduckgo");
+      await new Promise((resolve) => setTimeout(resolve, htmlAttempt ? 40 : 9));
+      return new Response(
+        htmlAttempt ? "<html>Changed format</html>" : liteHtml,
+      );
+    });
+    const outcome = createWebResearchClient(fetcher, 50, authorize).search(
+      "Question",
+      signal(),
+    );
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(fetcher).not.toHaveBeenCalled();
+    first.resolve();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(authorize.mock.calls.map(([origin]) => origin)).toEqual([
+      "https://html.duckduckgo.com",
+      "https://lite.duckduckgo.com",
+    ]);
+    second.resolve();
+    await vi.advanceTimersByTimeAsync(9);
+    expect((await outcome)[0]?.url).toBe("https://docs.expo.dev/");
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("stops an explicitly requested turn on decline even if Lite was already approved", async () => {
+  const confirm = vi.fn(
+    async ({ origin }: { origin: string }) =>
+      origin === "https://lite.duckduckgo.com",
+  );
+  const sharing = new SessionSharingPermissions(confirm);
+  await sharing.request("https://lite.duckduckgo.com", "research");
+  const authorize = vi.fn((origin: string, caller: AbortSignal) =>
+    sharing.request(origin, "research", caller),
+  );
+  const fetcher = vi.fn<typeof fetch>();
+  const model = vi.fn();
+  const events = await collect(
+    withWebResearch(fakeProvider(model), {
+      client: createWebResearchClient(fetcher, 50, authorize),
+      text: "Search the web and read https://docs.expo.dev/",
+      search: true,
+      fetchPages: true,
+      createId,
+    }),
+  );
+  expect(events.at(-1)).toMatchObject({
+    type: "RunFailed",
+    error: {
+      message: expect.stringMatching(/sharing was declined/),
+      recoverable: true,
+    },
+  });
+  expect(authorize).toHaveBeenCalledExactlyOnceWith(
+    "https://html.duckduckgo.com",
+    expect.any(AbortSignal),
+  );
+  expect(fetcher).not.toHaveBeenCalled();
+  expect(model).not.toHaveBeenCalled();
+});
+
+it("settles promptly without transport when Stop aborts a pending sharing prompt", async () => {
+  const opened = Promise.withResolvers<void>();
+  const sharing = new SessionSharingPermissions(async () => {
+    opened.resolve();
+    return new Promise<boolean>(() => {});
+  });
+  const controller = new AbortController();
+  const fetcher = vi.fn<typeof fetch>();
+  const pending = createWebResearchClient(fetcher, 20_000, (origin, caller) =>
+    sharing.request(origin, "research", caller),
+  ).search("Question", controller.signal);
+  const outcome = expect(pending).rejects.toMatchObject({ reason: "canceled" });
+  await opened.promise;
+  controller.abort();
+  await outcome;
+  expect(fetcher).not.toHaveBeenCalled();
 });
 
 it("cancels a stalled response body when its deadline expires", async () => {

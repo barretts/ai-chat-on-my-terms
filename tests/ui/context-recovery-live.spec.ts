@@ -154,7 +154,7 @@ test("real context compaction changes only the request projection and retries th
   expect(rollText).toContain("LATEST_KEEP_ANCHOR");
   expect(rollText).toContain("FINAL_RETRY_ANCHOR");
   await expect(
-    page.getByText(/input tokens\s+-\s+[1-9]\d* messages omitted/),
+    page.getByText(/estimated input tokens used\..+[1-9]\d* messages omitted/),
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Settings", exact: true }).click();

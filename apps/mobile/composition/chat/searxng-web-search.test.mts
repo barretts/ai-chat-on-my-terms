@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import {
@@ -7,6 +7,7 @@ import {
 } from "@locallab/security-secrets";
 import { createSearxngResearchClient } from "./searxng-web-search";
 import { WebResearchError, type WebSource } from "./web-research";
+import { SharingPermissionError } from "../../platform/network-sharing-core";
 
 let requests: string[] = [];
 let authSeen: (string | null)[] = [];
@@ -74,6 +75,30 @@ function client(endpoint: string | null, secrets = keyStore(), credentialRef: Se
     ...extra,
   });
 }
+
+it("asks for the configured SearXNG origin before transmitting a query", async () => {
+  const authorize = vi.fn(async () => {
+    throw new SharingPermissionError("declined");
+  });
+  const fetcher = vi.fn<typeof fetch>();
+  const client = createSearxngResearchClient({
+    publicClient: noFallbackClient(),
+    secrets: keyStore(),
+    credentialRef: null,
+    endpoint: "https://search.example.com/private-instance",
+    authorize,
+    fetcher,
+  });
+  const signal = new AbortController().signal;
+  await expect(client.search("Question", signal)).rejects.toMatchObject({
+    reason: "sharing-declined",
+  });
+  expect(authorize).toHaveBeenCalledExactlyOnceWith(
+    "https://search.example.com",
+    signal,
+  );
+  expect(fetcher).not.toHaveBeenCalled();
+});
 
 it("maps SearXNG results into research sources from the configured server only", async () => {
   requests = [];

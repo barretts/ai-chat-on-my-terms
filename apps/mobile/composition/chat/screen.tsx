@@ -49,7 +49,10 @@ import {
 import { openMobileDatabase } from "../../platform/database-open";
 import { retryMobileDatabaseOpen } from "../../platform/database-retry";
 import { memoryModelControlPrompt } from "./persona-memory";
-import { resolvePersonaModelBinding } from "@locallab/personas-bindings";
+import {
+  readPersonaModelSettings,
+  resolvePersonaModelBinding,
+} from "@locallab/personas-bindings";
 import { SQLiteGroupConfigStore } from "@locallab/groups-config";
 import { GroupSetupPanel } from "../../features/group-setup/screen";
 import {
@@ -63,8 +66,14 @@ import { onChatTurnCompleted } from "@locallab/chat-media-hooks";
 import type { PersonaGroupIntent } from "@locallab/personas-library";
 import { createLocalChatPort } from "../../platform/local-chat-provider";
 import { createId as createChatId } from "../../platform/crypto";
-import { providerFetch } from "../../platform/provider-fetch";
-import { requestNetworkSharing } from "../../platform/network-sharing";
+import {
+  providerFetch,
+  researchProviderFetch,
+} from "../../platform/provider-fetch";
+import {
+  requestNetworkSharing,
+  requestResearchSharing,
+} from "../../platform/network-sharing-state";
 import { writeClipboardMarkdown } from "../../platform/clipboard";
 import { SpeechPanel } from "../../features/speech/screen";
 import {
@@ -102,6 +111,7 @@ import type { CapabilityMap, ProviderPort } from "@locallab/contracts/ports";
 import type { FetchLike } from "@locallab/network-http";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import { AdvancedChatEngine } from "@locallab/chat-engine-advanced";
+import { isOutputLimitFinish } from "@locallab/contracts/run-events";
 import {
   ToolLoopEngine,
   ToolRegistry,
@@ -183,7 +193,8 @@ import { ToolSettingsPanel } from "../../features/tool-settings/screen";
 import { createCurrentTimeTool } from "@locallab/tools-builtins";
 import {
   SQLiteMcpServerStore,
-  collectMcpTools,
+  eligibleMcpServers,
+  prepareMcpToolsForRun,
 } from "../../features/tool-settings/mcp-servers";
 import { SQLiteLmStudioIntegrationStore } from "../../features/tool-settings/lmstudio-integrations";
 import { Transcript } from "../../features/transcript/core/transcript";
@@ -273,6 +284,7 @@ import {
 import { webAccessFetch } from "../../platform/web-access";
 import { braveSearchFetch } from "../../platform/brave-search-fetch";
 import {
+  DEFAULT_WEB_RESEARCH_MODE,
   SQLiteWebResearchSettings,
   createConfiguredWebResearchClient,
   resolveEffectiveWebResearchMode,
@@ -281,6 +293,7 @@ import {
 import { WebResearchSettingsPanel } from "./web-research-settings-panel";
 import {
   createWebResearchClient,
+  creativeWritingRequested,
   offlineInstructionRequested,
   withWebResearch,
   WEB_FETCH_TOOL,
@@ -290,6 +303,10 @@ import { withWebResearchToolSources } from "./web-research-tool-sources";
 import {
   catalogPublisherDefaults,
   EMPTY_PRESETS,
+  formatContextSummary,
+  formatNativeContextReduction,
+  formatNativePromptBudget,
+  OUTPUT_LIMIT_NOTICE,
   resolveSettings,
   type ChatAppearance,
 } from "../../features/chat-settings";
@@ -525,6 +542,7 @@ export default function CompleteChatScreen() {
   const [appearance, setAppearance] = useState<ChatAppearance>({});
   const [contextPolicy, setContextPolicy] = useState<ContextPolicy>("roll");
   const [contextProgress, setContextProgress] = useState("");
+  const [generationStage, setGenerationStage] = useState("");
   const activeRun = useRef<{ runId: string; stop(): Promise<void> } | null>(
     null,
   );
@@ -552,18 +570,49 @@ export default function CompleteChatScreen() {
         : undefined,
     [runtime?.db, runtime?.conversationId],
   );
-  // Catalog id of the bound on-device GGUF, for publisher sampling defaults.
-  const catalogModelId = useMemo(() => {
-    const blobId =
-      registration?.kind === "local-gguf"
-        ? managedBlobIdFromModelId(registration.modelId)
-        : mode === "local"
-          ? selectedModel
-          : "";
-    return models.find((model) => model.id === blobId)?.catalogId;
-  }, [registration, mode, selectedModel, models]);
-  const selectedContextKey = registration
-    ? modelContextKey(registration)
+  const { connectionId: personaConnectionId } = readPersonaModelSettings(
+    persona?.profile,
+  );
+  const [personaRegistration, setPersonaRegistration] = useState<{
+    connectionId: string;
+    value: ChatProviderRegistration | undefined;
+  }>();
+  useEffect(() => {
+    if (!runtime || !personaConnectionId) return;
+    let active = true;
+    void runtime.registry.get(personaConnectionId).then(
+      (value) => {
+        if (active)
+          setPersonaRegistration({ connectionId: personaConnectionId, value });
+      },
+      () => {
+        if (active)
+          setPersonaRegistration({ connectionId: personaConnectionId, value: undefined });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [runtime, personaConnectionId, registration, panel]);
+  const personaModelLoaded =
+    personaRegistration?.connectionId === personaConnectionId;
+  const activeRegistration = personaConnectionId
+    ? personaModelLoaded
+      ? personaRegistration?.value
+      : undefined
+    : registration;
+  const settingsModelId =
+    activeRegistration?.modelId ??
+    (personaConnectionId
+      ? undefined
+      : mode === "local"
+        ? (selectedModel ? `blob:${selectedModel}` : undefined)
+        : runtime?.fallbackModelId ?? (configuredModel || undefined));
+  const catalogModelId = models.find(
+    (model) => model.id === managedBlobIdFromModelId(settingsModelId),
+  )?.catalogId;
+  const selectedContextKey = activeRegistration
+    ? modelContextKey(activeRegistration)
     : null;
   const currentContextKey = useRef(selectedContextKey);
   currentContextKey.current = selectedContextKey;
@@ -571,11 +620,15 @@ export default function CompleteChatScreen() {
     serverContext?.key === selectedContextKey ? serverContext : undefined;
 
   useEffect(() => {
-    if (!runtime || !registration || !supportsContextDiscovery(registration)) {
+    if (
+      !runtime ||
+      !activeRegistration ||
+      !supportsContextDiscovery(activeRegistration)
+    ) {
       setServerContext(null);
       return;
     }
-    const key = modelContextKey(registration);
+    const key = modelContextKey(activeRegistration);
     const controller = new AbortController();
     setServerContext((previous) => ({
       key,
@@ -588,7 +641,7 @@ export default function CompleteChatScreen() {
         : {}),
     }));
     void discoverRegisteredModelContext(
-      registration,
+      activeRegistration,
       { fetch: providerFetch as FetchLike, secrets: runtime.secrets },
       controller.signal,
     )
@@ -620,6 +673,7 @@ export default function CompleteChatScreen() {
   useEffect(() => {
     setClipboardResult(null);
     setAttachmentNotice("");
+    setContextProgress("");
   }, [runtime?.conversationId]);
 
   useEffect(() => {
@@ -1334,18 +1388,18 @@ export default function CompleteChatScreen() {
     let live = true;
     void (async () => {
       let caps: CapabilityMap = { streaming: "yes" };
-      if (registration) {
+      if (activeRegistration) {
         const toolsEnabled = activeServerContext?.toolsSupported === true;
         const ninferThinkingControl =
           activeServerContext?.toolsSupported === true;
         const cacheKey = JSON.stringify([
-          registration,
+          activeRegistration,
           toolsEnabled,
           ninferThinkingControl,
         ]);
         const port =
           providerCache.current.get(cacheKey) ??
-          createRegisteredChatProvider(registration, {
+          createRegisteredChatProvider(activeRegistration, {
             toolsEnabled,
             ninferThinkingControl,
             fetch: providerFetch as FetchLike,
@@ -1356,13 +1410,13 @@ export default function CompleteChatScreen() {
                 : undefined,
           });
         providerCache.current.set(cacheKey, port);
-        caps = await selectedCapabilities(port, registration.modelId);
-      } else if (mode === "local") {
+        caps = await selectedCapabilities(port, activeRegistration.modelId);
+      } else if (!personaConnectionId && mode === "local") {
         caps = await selectedCapabilities(
           createLocalChatPort(runtime.blobs),
           `blob:${selectedModel ?? ""}`,
         );
-      } else if (mode === "openai") {
+      } else if (!personaConnectionId && mode === "openai") {
         const saved = await runtime.setup.get(runtime.connectionId);
         if (saved)
           caps = await selectedCapabilities(
@@ -1402,7 +1456,8 @@ export default function CompleteChatScreen() {
     };
   }, [
     runtime,
-    registration,
+    activeRegistration,
+    personaConnectionId,
     mode,
     selectedModel,
     activeServerContext?.toolsSupported,
@@ -1469,6 +1524,10 @@ export default function CompleteChatScreen() {
         );
       const admission = foregroundAdmission.begin();
       sendPending.current = true;
+      setActiveStop(() => async () => {
+        admission.stop();
+        await activeRun.current?.stop();
+      });
       setAttachmentNotice("");
       setWorking(true);
       let finishRun!: () => void;
@@ -1514,15 +1573,16 @@ export default function CompleteChatScreen() {
           ? registeredSharingEndpoint(selected)
           : undefined;
         if (sharingEndpoint) {
-          await requestNetworkSharing(sharingEndpoint);
+          await requestNetworkSharing(sharingEndpoint, admission.signal);
           admission.assertActive();
         }
         // Refresh each send: the same model can be restarted with a different limit.
         const detectedContext = selected
-          ? await discoverRegisteredModelContext(selected, {
-              fetch: providerFetch as FetchLike,
-              secrets: runtime.secrets,
-            })
+          ? await discoverRegisteredModelContext(
+              selected,
+              { fetch: providerFetch as FetchLike, secrets: runtime.secrets },
+              admission.signal,
+            )
           : undefined;
         if (
           selected &&
@@ -1562,6 +1622,30 @@ export default function CompleteChatScreen() {
           await runtime.webSettings.readConversationOverride(
             runtime.conversationId,
           );
+        const savedToolPolicy = {
+          global: await runtime.toolSettings.load(),
+          conversation: await runtime.toolSettings.loadConversation(
+            runtime.conversationId,
+          ),
+        };
+        const offlineRequested = offlineInstructionRequested(text);
+        const mcpAllowed =
+          !offlineRequested &&
+          resolveToolPolicy({
+            ...savedToolPolicy,
+            capabilities: { tools: "yes" },
+          }).engaged;
+        const mcpCandidates = mcpAllowed
+          ? await runtime.mcpServers
+              .load()
+              .then(eligibleMcpServers)
+              .catch((cause: unknown) => {
+                traceLog.event("Read saved tool servers", "failed", {
+                  errorName: cause instanceof Error ? cause.name : "Error",
+                });
+                return [];
+              })
+          : [];
         // Autonomous research needs the adapter built with tool support, so
         // the saved Auto policy must be consulted before the port is created.
         const nativeToolsSupported =
@@ -1571,13 +1655,19 @@ export default function CompleteChatScreen() {
         const webAutoRequested =
           modelToolsSupported &&
           resolveEffectiveWebResearchMode(
-            savedWebSettings.mode ?? "auto",
+            savedWebSettings.mode ?? DEFAULT_WEB_RESEARCH_MODE,
             savedWebOverride,
           ) === "auto" &&
-          !offlineInstructionRequested(text);
+          !offlineRequested &&
+          !creativeWritingRequested(text);
+        const wantsTime =
+          /\b(?:what time is it|current time|local time|time right now)\b/i.test(text);
         const toolsEnabled =
           modelToolsSupported &&
-          (nativeToolsSupported || wantsFiles || webAutoRequested);
+          (wantsTime ||
+            wantsFiles ||
+            webAutoRequested ||
+            mcpCandidates.length > 0);
         const fileStore = workspaceFiles!;
         const existingFile = fileIntent
           ? await fileStore.read(validateWorkspacePath(fileIntent.path))
@@ -1670,7 +1760,7 @@ export default function CompleteChatScreen() {
             setShowSetup(true);
             throw new Error("Set up your OpenAI endpoint before sending.");
           }
-          await requestNetworkSharing(saved.endpointUrl);
+          await requestNetworkSharing(saved.endpointUrl, admission.signal);
           admission.assertActive();
           modelId = runtime.fallbackModelId ?? saved.modelId;
           providerId = "00000000-0000-7000-8000-000000000021";
@@ -1718,14 +1808,11 @@ export default function CompleteChatScreen() {
           "parameter.contextWindow": "yes" as const,
         };
         const toolPolicy = resolveToolPolicy({
-          global: await runtime.toolSettings.load(),
-          conversation: await runtime.toolSettings.loadConversation(
-            runtime.conversationId,
-          ),
+          ...savedToolPolicy,
           capabilities: providerCapabilities,
         });
         const webPolicy = resolveWebResearchPolicy({
-          appWideMode: savedWebSettings.mode ?? "auto",
+          appWideMode: savedWebSettings.mode ?? DEFAULT_WEB_RESEARCH_MODE,
           conversationOverride: savedWebOverride,
           capabilities: providerCapabilities,
           text,
@@ -1742,15 +1829,22 @@ export default function CompleteChatScreen() {
           modelId,
           personaId: identity.personaId,
         });
-        const publisherDefaults = catalogModelId
-          ? catalogPublisherDefaults(catalogModelId)
+        const runCatalogId = models.find(
+          (model) => model.id === managedBlobIdFromModelId(modelId),
+        )?.catalogId;
+        const publisherDefaults = runCatalogId
+          ? catalogPublisherDefaults(runCatalogId)
           : undefined;
         const settings = resolveSettings({
           presets: { ...EMPTY_PRESETS, ...presets },
           personaEnabled: identity.personaId !== DEFAULT_PERSONA_ID,
           capabilities: appCapabilities,
           ...(detectedContext
-            ? { serverContextWindow: detectedContext.contextWindowTokens }
+            ? {
+                ...(detectedContext.contextWindowTokens
+                  ? { serverContextWindow: detectedContext.contextWindowTokens }
+                  : {}),
+              }
             : {}),
           ...(publisherDefaults ? { publisherDefaults } : {}),
         });
@@ -1775,8 +1869,10 @@ export default function CompleteChatScreen() {
         }
         const nativeGguf =
           selected?.kind === "local-gguf" || (!selected && mode === "local");
-        const webEnabled = webPlan.search || webPlan.fetchPages;
-        const fileTools = toolsEnabled
+        const explicitResearch = webPlan.search || webPlan.fetchPages;
+        const automaticResearch =
+          !explicitResearch && webPolicy.automaticTools && toolPolicy.engaged;
+        const fileTools = toolsEnabled && wantsFiles
           ? createWorkspaceTools(fileStore).filter(
               (tool) => toolPolicy.tools[tool.name] !== false,
             )
@@ -1784,53 +1880,44 @@ export default function CompleteChatScreen() {
         // One autonomous turn owns its research client so search/read counts
         // and the configured provider stay per answer.
         const researchClient =
-          webEnabled || webPolicy.automaticTools
+          explicitResearch || automaticResearch
             ? await createConfiguredWebResearchClient({
                 settings: runtime.webSettings,
                 secrets: runtime.secrets,
                 publicFetch: webAccessFetch,
                 searchApiFetch: braveSearchFetch,
-                providerFetch,
+                providerFetch: researchProviderFetch,
               })
-            : createWebResearchClient(webAccessFetch);
-        const webTools = webPolicy.automaticTools
+            : createWebResearchClient(
+                webAccessFetch,
+                undefined,
+                requestResearchSharing,
+              );
+        const webTools = automaticResearch
           ? createWebResearchTools(researchClient).filter(
               (tool) => toolPolicy.tools[tool.name] !== false,
             )
           : [];
-        const timeTools = toolsEnabled
+        const timeTools = toolsEnabled && wantsTime
           ? [createCurrentTimeTool()].filter(
               (tool) => toolPolicy.tools[tool.name] !== false,
             )
           : [];
-        // A person can take longer than a network timeout to read a sharing prompt.
-        // Obtain each enabled tool server's consent before starting discovery's deadline.
-        for (const server of await runtime.mcpServers.load()) {
-          if (server.enabled) await requestNetworkSharing(server.url);
-        }
+        const mcpCollected =
+          toolPolicy.engaged && mcpCandidates.length
+            ? await prepareMcpToolsForRun(
+                mcpCandidates,
+                runtime.secrets,
+                admission.signal,
+              )
+            : undefined;
+        mcpFinalize = mcpCollected?.finalize ?? null;
         admission.assertActive();
-        const mcpDeadline = new AbortController();
-        const mcpTimer = setTimeout(() => mcpDeadline.abort(), 15_000);
-        let mcpCollected: Awaited<ReturnType<typeof collectMcpTools>>;
-        try {
-          mcpCollected = await collectMcpTools(
-            runtime.mcpServers,
-            runtime.secrets,
-            mcpDeadline.signal,
-            { fetch: providerFetch },
-          );
-        } finally {
-          // The 15 s window bounds initialize AND tools/list together:
-          // collectMcpTools propagates the signal into discovery, and the
-          // owned timer is cleared even when setup throws or aborts.
-          clearTimeout(mcpTimer);
-        }
-        mcpFinalize = mcpCollected.finalize;
         const loopTools = [
           ...fileTools,
           ...webTools,
           ...timeTools,
-          ...mcpCollected.tools,
+          ...(mcpCollected?.tools ?? []),
         ];
         const toolReservation = loopTools.length
           ? conservativeTokenCount([
@@ -1866,10 +1953,9 @@ export default function CompleteChatScreen() {
           requestedBudget,
           detectedContext?.contextWindowTokens ?? requestedBudget,
         );
-        const webReservation =
-          webEnabled && !webPolicy.automaticTools
-            ? Math.min(2000, Math.floor(budget / 3))
-            : 0;
+        const webReservation = explicitResearch
+          ? Math.min(2000, Math.floor(budget / 3))
+          : 0;
         const chatBudget = budget - webReservation - toolReservation;
         if (chatBudget < 2)
           throw new ContextBudgetError(
@@ -1878,9 +1964,10 @@ export default function CompleteChatScreen() {
         const configuredOutputTokens =
           typeof settings.outbound.max_output_tokens === "number"
             ? Math.max(1, settings.outbound.max_output_tokens)
-            : settings.outbound.reasoning === true
-              ? 4096
-              : 2048;
+            : Math.min(
+                Math.floor(chatBudget / 2),
+                settings.outbound.reasoning === true ? 4096 : 2048,
+              );
         const reservation = Math.min(
           chatBudget - 1,
           configuredOutputTokens,
@@ -1898,6 +1985,7 @@ export default function CompleteChatScreen() {
             globalEnabled: toolPolicy.engaged,
             capabilities: providerCapabilities,
             roundLimit: toolPolicy.roundLimit,
+            finishWithCollectedEvidence: webTools.length === loopTools.length,
             maxToolCalls: 12,
             deadlineMs: 300_000,
             maxArgumentBytes: 1_000_000,
@@ -1931,8 +2019,8 @@ export default function CompleteChatScreen() {
         const generationPort = withWebResearch(documentPort, {
           client: researchClient,
           text,
-          search: webPlan.search && !webPolicy.automaticTools,
-          fetchPages: webPlan.fetchPages && !webPolicy.automaticTools,
+          search: webPlan.search,
+          fetchPages: webPlan.fetchPages,
           ...(webPlan.searchQuery !== undefined
             ? { searchQuery: webPlan.searchQuery }
             : {}),
@@ -1944,8 +2032,10 @@ export default function CompleteChatScreen() {
           db: runtime.db,
           createId: createChatId,
           generationOwner: runtime.generationSession.owner,
+          retryAfterOutputLimit: false,
           context: {
             tokenBudget: chatBudget,
+            reservedToolTokens: toolReservation + webReservation,
             reservedOutputTokens: reservation,
             policy: requestedPolicy ?? contextPolicy,
           },
@@ -2057,7 +2147,6 @@ export default function CompleteChatScreen() {
         activeRun.current = handle;
         if (!screenMounted.current || AppState.currentState !== "active")
           await handle.stop();
-        setActiveStop(() => () => handle.stop());
         try {
           const captured = await runtime.identities.personas.captureRun(
             runtime.conversationId,
@@ -2096,17 +2185,60 @@ export default function CompleteChatScreen() {
             );
           }
           setContextProgress(
-            `${handle.contextUsage.inputTokens} / ${handle.contextUsage.tokenBudget} input tokens  -  ${handle.contextUsage.omittedMessageIds.length} messages omitted`,
+            formatContextSummary({
+              estimatedInputTokens: handle.contextUsage.inputTokens,
+              chatBudget: handle.contextUsage.tokenBudget,
+              reservedOutputTokens: handle.contextUsage.reservedOutputTokens,
+              reservedToolTokens: toolReservation + webReservation,
+              omittedMessages: handle.contextUsage.omittedMessageIds.length,
+            }) ?? "",
           );
           let runFailed = false;
           let runCanceled = false;
           let finalAssistant = "";
+          let showingGenerationStage = false;
           for await (const event of handle.events) {
             if (event.type === "RunFailed") runFailed = true;
+            if (
+              nativeGguf &&
+              (event.type === "LoadProgress" || event.type === "PromptProgress")
+            ) {
+              if (event.detail) {
+                showingGenerationStage = true;
+                setGenerationStage(event.detail);
+              }
+              const budgetDetail = event.type === "LoadProgress"
+                ? formatNativeContextReduction(event.contextAllocation)
+                : formatNativePromptBudget(event.nativeBudget);
+              if (budgetDetail)
+                setContextProgress((usage) =>
+                  usage.includes(budgetDetail) ? usage : `${usage} ${budgetDetail}`,
+                );
+              traceLog.event(
+                event.type === "PromptProgress"
+                  ? "Prepare on-device prompt"
+                  : event.fraction === 1
+                    ? "Prepare on-device generation"
+                    : "Load on-device model",
+                "start",
+              );
+            }
+            if (
+              showingGenerationStage &&
+              (event.type === "TextDelta" || event.type === "ReasoningDelta")
+            ) {
+              showingGenerationStage = false;
+              setGenerationStage("");
+            }
             if (event.type === "RunStarted")
               traceLog.event("Generate response", "start");
-            if (event.type === "RunCompleted")
+            if (event.type === "RunCompleted") {
               traceLog.event("Generate response", "complete");
+              if (isOutputLimitFinish(event.finishReason))
+                setContextProgress((usage) =>
+                  `${usage} ${OUTPUT_LIMIT_NOTICE}`,
+                );
+            }
             if (event.type === "RunCanceled") {
               runCanceled = true;
               traceLog.event("Generate response", "cancelled");
@@ -2243,11 +2375,13 @@ export default function CompleteChatScreen() {
           throw toRecoverableChatError(cause);
         } finally {
           activeRun.current = null;
-          setActiveStop(null);
           await loadTranscript();
         }
       } finally {
+        setGenerationStage("");
         if (mcpFinalize !== null) await mcpFinalize().catch(() => undefined);
+        admission.finish();
+        setActiveStop(null);
         sendPending.current = false;
         setWorking(false);
         finishRun();
@@ -2258,6 +2392,7 @@ export default function CompleteChatScreen() {
       contextPolicy,
       loadTranscript,
       mode,
+      models,
       runtime,
       selectedModel,
       users,
@@ -2317,6 +2452,7 @@ export default function CompleteChatScreen() {
   /** Stops the streaming reply, if any, and waits until the run has fully settled. */
   const stopActiveReply = async () => {
     const settled = runSettled.current;
+    foregroundAdmission.stop();
     await activeRun.current?.stop();
     await settled;
   };
@@ -3386,6 +3522,11 @@ export default function CompleteChatScreen() {
           )}
         </ChatControlsShell>
       </View>
+      {generationStage ? (
+        <Text accessibilityLiveRegion="polite" style={{ paddingHorizontal: 12 }}>
+          {generationStage}
+        </Text>
+      ) : null}
       {error ? (
         <View style={{ backgroundColor: theme.colors.background }}>
           <View style={{ padding: 12 }}>
@@ -3724,18 +3865,25 @@ export default function CompleteChatScreen() {
           hideBackButton={layout.phone}
           db={runtime.db}
           conversationId={runtime.conversationId}
-          {...(registration?.modelId ||
-          (mode === "local"
-            ? selectedModel
-            : (runtime.fallbackModelId ?? configuredModel))
+          {...(settingsModelId ? { modelId: settingsModelId } : {})}
+          {...(activeRegistration
             ? {
-                modelId:
-                  registration?.modelId ??
-                  (mode === "local"
-                    ? `blob:${selectedModel}`
-                    : (runtime.fallbackModelId ?? configuredModel)),
+                modelLabel: activeRegistration.label,
+                modelConnectionId: activeRegistration.id,
+                modelSource: personaConnectionId ? "Persona" : "This chat",
               }
-            : {})}
+            : personaConnectionId
+              ? {
+                  modelLabel: personaModelLoaded
+                    ? "Persona model unavailable"
+                    : "Checking Persona model…",
+                }
+              : {})}
+          onOpenConnections={() =>
+            setPanel(personaConnectionId ? "personas" : "providers")
+          }
+          onOpenWebSearch={() => setPanel("research")}
+          webSettings={runtime.webSettings}
           capabilities={capabilities}
           {...(activeServerContext?.tokens
             ? { serverContextWindow: activeServerContext.tokens }

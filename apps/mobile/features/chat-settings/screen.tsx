@@ -29,6 +29,7 @@ import {
   NativeButton,
   useWorkspaceLayout,
 } from "@locallab/ui-native-primitives";
+import { GGUF_SAMPLING_DEFAULTS } from "@locallab/gguf-ios";
 import { useAppTheme } from "../themes/provider";
 import { AppearanceBehaviorSection } from "../appearance-behavior/section";
 import { AppLockSection } from "../app-lock/section";
@@ -80,6 +81,13 @@ const RESPONSE_CONTROLS = new Set([
 export interface ChatSettingsScreenProps {
   conversationId: string;
   modelId?: string;
+  modelLabel?: string;
+  modelSource?: "This chat" | "Persona";
+  modelHistoryStatus?: string;
+  recordedSampling?: string;
+  onOpenConnections?: () => void;
+  onOpenWebSearch?: () => void;
+  webResearchStatus?: string;
   /** Catalog id of the bound on-device model; enables publisher sampling defaults. */
   catalogModelId?: string;
   personaId?: string;
@@ -240,9 +248,6 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
         ...(props.serverContextWindow
           ? { serverContextWindow: props.serverContextWindow }
           : {}),
-        ...(props.serverMaxOutputTokens
-          ? { serverMaxOutputTokens: props.serverMaxOutputTokens }
-          : {}),
         ...(publisherDefaults ? { publisherDefaults } : {}),
       }),
     [
@@ -250,7 +255,6 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
       props.personaEnabled,
       props.capabilities,
       props.serverContextWindow,
-      props.serverMaxOutputTokens,
       publisherDefaults,
     ],
   );
@@ -267,10 +271,7 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
       ...(props.serverContextWindow
         ? { serverContextWindow: props.serverContextWindow }
         : {}),
-      ...(props.serverMaxOutputTokens
-        ? { serverMaxOutputTokens: props.serverMaxOutputTokens }
-        : {}),
-      ...(publisherDefaults ? { publisherDefaults } : {}),
+      ...(publisherDefaults && scope !== "global" ? { publisherDefaults } : {}),
     });
   }, [
     presets,
@@ -278,7 +279,6 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
     props.personaEnabled,
     props.capabilities,
     props.serverContextWindow,
-    props.serverMaxOutputTokens,
     publisherDefaults,
   ]);
 
@@ -303,9 +303,6 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
         ...(props.serverContextWindow
           ? { serverContextWindow: props.serverContextWindow }
           : {}),
-        ...(props.serverMaxOutputTokens
-          ? { serverMaxOutputTokens: props.serverMaxOutputTokens }
-          : {}),
         ...(publisherDefaults ? { publisherDefaults } : {}),
       }).effective;
       const after = resolveSettings({
@@ -314,9 +311,6 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
         capabilities: props.capabilities,
         ...(props.serverContextWindow
           ? { serverContextWindow: props.serverContextWindow }
-          : {}),
-        ...(props.serverMaxOutputTokens
-          ? { serverMaxOutputTokens: props.serverMaxOutputTokens }
           : {}),
         ...(publisherDefaults ? { publisherDefaults } : {}),
       }).effective;
@@ -362,7 +356,6 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
       props.capabilities,
       props.personaEnabled,
       props.serverContextWindow,
-      props.serverMaxOutputTokens,
       publisherDefaults,
       props.store,
       identity,
@@ -558,6 +551,8 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
         },
       ];
   const SwitchControl = phone ? PaperSwitch : Switch;
+  const runtimeDefaults: Readonly<Record<string, number | undefined>> =
+    props.modelId?.startsWith("blob:") ? GGUF_SAMPLING_DEFAULTS : {};
 
   return (
     <ScrollView
@@ -612,70 +607,52 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
           {props.contextProgress}
         </Text>
       ) : null}
-      <Text accessibilityRole="header" style={styles.section}>
-        App theme
-      </Text>
-      {phone ? (
-        <SegmentedButtons
-          value={themePreference}
-          onValueChange={(value) =>
-            changeTheme(value as "system" | "light" | "dark")
-          }
-          buttons={(["system", "light", "dark"] as const).map((value) => ({
-            value,
-            label: value[0]!.toUpperCase() + value.slice(1),
-            accessibilityLabel: `Use ${value} app theme`,
-            style: { minHeight: 44 },
-            labelStyle: { letterSpacing: 0 },
-          }))}
-          style={styles.themeControl}
-        />
-      ) : (
+      <View style={styles.card}>
+        <Text style={styles.hint}>
+          Active model: {props.modelLabel ?? props.modelId ?? "No model selected"}
+          {props.modelSource ? ` · From ${props.modelSource}` : ""}
+        </Text>
+        {props.modelHistoryStatus ? (
+          <Text style={styles.hint}>{props.modelHistoryStatus}</Text>
+        ) : null}
+        {props.recordedSampling ? (
+          <Text style={styles.hint}>{props.recordedSampling}</Text>
+        ) : null}
+        {props.webResearchStatus ? (
+          <Text style={styles.hint}>{props.webResearchStatus}</Text>
+        ) : null}
         <View style={styles.row}>
-          {(["system", "light", "dark"] as const).map((value) => (
+          {props.onOpenConnections ? (
             <NativeButton
-              key={value}
-              accessibilityLabel={`Use ${value} app theme`}
-              accessibilityState={{ selected: themePreference === value }}
-              mode={themePreference === value ? "contained" : "outlined"}
-              onPress={() => changeTheme(value)}
+              mode="outlined"
+              accessibilityLabel="Change chat model"
+              onPress={props.onOpenConnections}
             >
-              {value[0]!.toUpperCase() + value.slice(1)}
+              Change chat model
             </NativeButton>
-          ))}
+          ) : null}
+          {props.onOpenWebSearch ? (
+            <NativeButton
+              mode="outlined"
+              accessibilityLabel="Web search settings"
+              onPress={props.onOpenWebSearch}
+            >
+              Web search settings
+            </NativeButton>
+          ) : null}
         </View>
-      )}
-      <View style={styles.row}>
-        <NativeButton
-          mode="outlined"
-          accessibilityLabel="Open the theme editor"
-          onPress={() => openThemeEditor()}
-        >
-          Customize theme…
-        </NativeButton>
       </View>
-      <AppearanceBehaviorSection />
-      <AppLockSection />
-      <BackupSection />
-      <AccountSection />
-      <BillingSection />
-      <CommunitySection />
-      <SupportSection />
-      <AnalyticsSection />
-      {/* Native-only: the bench effect reads Paths.document, which the
-          expo-file-system web stub throws on. */}
-      {Platform.OS !== "web" ? <DevBenchSection /> : null}
       <SettingsSection
         phone={phone}
         title="Settings scope"
         description={`${SCOPES.find((item) => item.id === scope)?.label ?? "This chat"} · choose where edits apply`}
         icon="layers-outline"
       >
-        {phone ? (
-          <Text style={styles.hint}>
-            Chat values override Persona, Model, and Global defaults.
-          </Text>
-        ) : null}
+        <Text style={styles.hint}>
+          {scope === "chat"
+            ? "Effective settings for this chat. Chat overrides take priority over Persona, Model, and Global values."
+            : "Values shown include inherited settings up to the selected scope."}
+        </Text>
         <View style={styles.row}>
           {SCOPES.map((item) => (
             <Pressable
@@ -749,7 +726,8 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
               !settingsUnavailable &&
               !(scope === "persona" && props.personaEnabled === false) &&
               (decision?.enabled ?? false);
-            const value = displayed.effective[control.key];
+            const resolvedValue = displayed.effective[control.key];
+            const value = resolvedValue ?? runtimeDefaults[control.key];
             const origin = displayed.origins[control.key];
             const active = Object.prototype.hasOwnProperty.call(
               presets[scope].explicitlySet,
@@ -764,17 +742,29 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
                       ? "From server"
                       : origin
                         ? `From ${SCOPES.find((item) => item.id === origin)?.label}`
-                        : "Default"}
+                        : resolvedValue === undefined
+                          ? "Runtime default"
+                          : "Model publisher default"}
                   </Text>
                 </View>
-                {control.key === "contextWindow" &&
-                props.serverContextStatus ? (
+                {control.key === "contextWindow" ? (
                   <Text accessibilityLiveRegion="polite" style={styles.hint}>
                     {props.serverContextStatus === "checking"
                       ? "Checking the server context limit..."
                       : props.serverContextWindow
                         ? `Server context: ${props.serverContextWindow.toLocaleString("en-US")} tokens. Used automatically unless you set Context window.`
-                        : "The server context limit is unavailable. The automatic fallback is 4,096 tokens; set Context window to match your server."}
+                        : props.serverContextStatus === "unavailable"
+                          ? "The server limit is unavailable. The app uses 4,096 tokens unless you set a context window."
+                          : "The app uses 4,096 tokens by default. The selected runtime may enforce a lower limit."}
+                  </Text>
+                ) : null}
+                {control.key === "max_output_tokens" ? (
+                  <Text style={styles.hint}>
+                    The app requests up to 2,048 reply tokens by default, or
+                    4,096 with reasoning. Available context may lower this.
+                    {props.serverMaxOutputTokens
+                      ? ` The server allows at most ${props.serverMaxOutputTokens.toLocaleString("en-US")} reply tokens.`
+                      : ""}
                   </Text>
                 ) : null}
                 {!decision || decision.value !== "yes" ? (
@@ -1098,6 +1088,12 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
               ? "Keep longer conversations manageable. Your saved messages stay in history."
               : "Compaction creates a request projection; saved transcript history is retained."}
           </Text>
+          <Text style={styles.hint}>
+            If history was omitted, use Compact and retry. If the current
+            message and instructions are already too large, shorten them,
+            reduce Maximum output tokens, or increase Context window within
+            your model's active limit.
+          </Text>
           <View style={styles.row}>
             {(["roll", "cut-middle", "summarize"] as const).map((policy) => (
               <Pressable
@@ -1186,6 +1182,59 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
           ) : null}
         </View>
       </SettingsSection>
+      <Text accessibilityRole="header" style={styles.section}>
+        App theme
+      </Text>
+      {phone ? (
+        <SegmentedButtons
+          value={themePreference}
+          onValueChange={(value) =>
+            changeTheme(value as "system" | "light" | "dark")
+          }
+          buttons={(["system", "light", "dark"] as const).map((value) => ({
+            value,
+            label: value[0]!.toUpperCase() + value.slice(1),
+            accessibilityLabel: `Use ${value} app theme`,
+            style: { minHeight: 44 },
+            labelStyle: { letterSpacing: 0 },
+          }))}
+          style={styles.themeControl}
+        />
+      ) : (
+        <View style={styles.row}>
+          {(["system", "light", "dark"] as const).map((value) => (
+            <NativeButton
+              key={value}
+              accessibilityLabel={`Use ${value} app theme`}
+              accessibilityState={{ selected: themePreference === value }}
+              mode={themePreference === value ? "contained" : "outlined"}
+              onPress={() => changeTheme(value)}
+            >
+              {value[0]!.toUpperCase() + value.slice(1)}
+            </NativeButton>
+          ))}
+        </View>
+      )}
+      <View style={styles.row}>
+        <NativeButton
+          mode="outlined"
+          accessibilityLabel="Open the theme editor"
+          onPress={() => openThemeEditor()}
+        >
+          Customize theme…
+        </NativeButton>
+      </View>
+      <AppearanceBehaviorSection />
+      <AppLockSection />
+      <BackupSection />
+      <AccountSection />
+      <BillingSection />
+      <CommunitySection />
+      <SupportSection />
+      <AnalyticsSection />
+      {/* Native-only: the bench effect reads Paths.document, which the
+          expo-file-system web stub throws on. */}
+      {Platform.OS !== "web" ? <DevBenchSection /> : null}
       {diagnostics ? (
         <View style={{ gap: 8 }}>
           <Text accessibilityRole="header" style={styles.section}>

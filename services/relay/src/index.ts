@@ -1,4 +1,4 @@
-import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import wsModule from "ws";
 import type { WebSocket } from "ws";
@@ -10,6 +10,7 @@ import {
   validateRelayFrameSize,
 } from "@locallab/service-contracts/relay";
 import { mobileRouteTicketHash } from "@locallab/remote-crypto";
+import { RelayBackpressure } from "./backpressure.js";
 
 export const RELAY_VERSION = "0.1.0";
 export const CLOSE_POLICY_VIOLATION = 1008;
@@ -18,6 +19,7 @@ export const CLOSE_MESSAGE_TOO_BIG = 1009;
 export type RelayLimits = {
   maxFrameBytes: number;
   maxConnections: number;
+  maxRoutes: number;
   messagesPerSecond: number;
   bytesPerSecond: number;
   highWaterBytes: number;
@@ -30,6 +32,7 @@ export type RelayLimits = {
 export const DEFAULT_RELAY_LIMITS: RelayLimits = {
   maxFrameBytes: MAX_RELAY_FRAME_BYTES,
   maxConnections: 64,
+  maxRoutes: 1_024,
   messagesPerSecond: 100,
   bytesPerSecond: 4_194_304,
   highWaterBytes: 524_288,
@@ -104,7 +107,7 @@ function sha256Hex(value: string): string {
  * Opaque relay: forwards validated EncryptedRelayFrameV1 messages between the
  * paired companion and mobile connections for a route. It authenticates peers
  * (companion credential hash, mobile route-ticket HMAC), enforces size, rate,
- * connection and expiry limits, applies backpressure, and persists nothing:
+ * connection, route and expiry limits, applies backpressure, and persists nothing:
  * all state is in-memory and frame content is never parsed beyond its routing
  * envelope. Replay/sequence protection is a peer-layer concern (see
  * @locallab/remote-crypto OpeningChannel); the relay stays stateless per frame.
@@ -113,9 +116,13 @@ export function createRelayServer(
   options: { limits?: Partial<RelayLimits>; onAudit?: (event: RelayAuditEvent) => void } = {},
 ): { server: Server; close: () => Promise<void>; metrics: () => RelayMetrics; auditEvents: () => RelayAuditEvent[] } {
   const limits: RelayLimits = { ...DEFAULT_RELAY_LIMITS, ...options.limits };
+  if (!Number.isSafeInteger(limits.maxRoutes) || limits.maxRoutes < 1) {
+    throw new RangeError("RELAY_MAX_ROUTES must be a positive safe integer");
+  }
   const startedMs = Date.now();
   const routes = new Map<string, RouteState>();
   const peers = new Map<WebSocket, PeerState>();
+  const backpressure = new RelayBackpressure(limits.highWaterBytes);
   const auditRing: RelayAuditEvent[] = [];
   const rejectionCounts: Record<string, number> = {};
   let framesForwarded = 0;
@@ -202,15 +209,12 @@ export function createRelayServer(
   }
 
   function sendFrame(target: WebSocket, source: WebSocket, text: string, bytes: number, routeId: string): void {
-    if (target.bufferedAmount >= limits.highWaterBytes) {
+    // A write can clear a low configured watermark without emitting socket drain.
+    target.send(text, () => backpressure.checkDrain(source._socket, target));
+    if (backpressure.pauseIfNeeded(source._socket, target)) {
       backpressureEpisodes += 1;
       audit("backpressure", { routeId, bytes });
-      source._socket.pause();
-      target._socket.once("drain", () => {
-        source._socket.resume();
-      });
     }
-    target.send(text);
     framesForwarded += 1;
     bytesForwarded += bytes;
     audit("frame-forwarded", { routeId, bytes });
@@ -322,6 +326,11 @@ export function createRelayServer(
         return;
       }
       if (route === undefined) {
+        if (routes.size >= limits.maxRoutes) {
+          reject("route limit", { routeId, role });
+          socket.close(CLOSE_POLICY_VIOLATION, "route limit");
+          return;
+        }
         route = {
           routeId,
           credentialHash,

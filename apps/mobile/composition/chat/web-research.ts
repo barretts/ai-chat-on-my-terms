@@ -2,6 +2,7 @@ import type { ProviderPort } from "@locallab/contracts/ports";
 import type { RunEvent } from "@locallab/contracts/run-events";
 import { errorDetails, httpResponseError } from "@locallab/network-http";
 import { sanitizeDiagnosticText } from "../../features/diagnostics/sanitization";
+import { SharingPermissionError } from "../../platform/network-sharing-core";
 
 export const WEB_FETCH_TOOL = "web_fetch";
 export interface WebSource {
@@ -23,6 +24,7 @@ export class WebResearchError extends Error {
       | "network"
       | "timeout"
       | "canceled"
+      | "sharing-declined"
       | "size" = "request",
     details?: { cause?: unknown; responseBody?: string },
   ) {
@@ -45,6 +47,50 @@ export class WebResearchError extends Error {
     );
     this.name = "WebResearchError";
   }
+}
+
+export type ResearchAuthorization = (
+  origin: string,
+  signal: AbortSignal,
+) => Promise<void>;
+
+export function researchSharingError(
+  cause: unknown,
+): WebResearchError | undefined {
+  if (!(cause instanceof SharingPermissionError)) return undefined;
+  if (cause.reason === "declined")
+    return new WebResearchError(
+      "Web research was skipped because sharing was declined.",
+      "sharing-declined",
+    );
+  return new WebResearchError("Web research was canceled.", "canceled");
+}
+
+export function stopForResearchConsent(
+  cause: unknown,
+): cause is WebResearchError & {
+  reason: "sharing-declined" | "canceled";
+} {
+  return (
+    cause instanceof WebResearchError &&
+    (cause.reason === "sharing-declined" || cause.reason === "canceled")
+  );
+}
+
+export async function authorizeResearchRequest(
+  authorize: ResearchAuthorization,
+  endpoint: string,
+  signal: AbortSignal,
+): Promise<void> {
+  if (signal.aborted)
+    throw new WebResearchError("Web research was canceled.", "canceled");
+  try {
+    await authorize(new URL(endpoint).origin, signal);
+  } catch (cause) {
+    throw researchSharingError(cause) ?? cause;
+  }
+  if (signal.aborted)
+    throw new WebResearchError("Web research was canceled.", "canceled");
 }
 
 /** Public documents only. Local servers remain in the separate provider transport. */
@@ -223,12 +269,16 @@ export async function boundedText(
 export function createWebResearchClient(
   fetcher: typeof fetch,
   timeoutMs = 20_000,
+  authorize?: ResearchAuthorization,
 ) {
   const read = async (
     url: string,
     signal: AbortSignal,
     remainingMs = timeoutMs,
+    onElapsed?: (elapsedMs: number) => void,
   ) => {
+    if (authorize) await authorizeResearchRequest(authorize, url, signal);
+    const startedAt = Date.now();
     const controller = new AbortController();
     const cancel = () => controller.abort();
     signal.addEventListener("abort", cancel, { once: true });
@@ -269,6 +319,8 @@ export function createWebResearchClient(
     } catch (cause) {
       if (signal.aborted)
         throw new WebResearchError("Web research was canceled.", "canceled");
+      const sharingError = researchSharingError(cause);
+      if (sharingError) throw sharingError;
       if (timedOut)
         throw new WebResearchError(
           "Web research timed out. Try again or use a different page.",
@@ -284,6 +336,7 @@ export function createWebResearchClient(
     } finally {
       clearTimeout(timer);
       signal.removeEventListener("abort", cancel);
+      onElapsed?.(Math.max(0, Date.now() - startedAt));
     }
   };
   return {
@@ -291,12 +344,13 @@ export function createWebResearchClient(
       const normalized = query.replace(/\s+/g, " ").trim().slice(0, 500);
       if (!normalized)
         throw new WebResearchError("Write a search question before sending.");
-      const deadline = Date.now() + timeoutMs;
+      let remainingMs = timeoutMs;
+      const attempt = (url: string) =>
+        read(url, signal, remainingMs, (elapsed) => (remainingMs -= elapsed));
       try {
         return parseSearchResults(
-          await read(
+          await attempt(
             `https://html.duckduckgo.com/html/?q=${encodeURIComponent(normalized)}`,
-            signal,
           ),
         );
       } catch (cause) {
@@ -308,19 +362,18 @@ export function createWebResearchClient(
             cause.reason,
           ) ||
           signal.aborted ||
-          Date.now() >= deadline
+          remainingMs <= 0
         )
           throw cause;
         try {
           return parseSearchResults(
-            await read(
+            await attempt(
               `https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(normalized)}`,
-              signal,
-              deadline - Date.now(),
             ),
           );
         } catch (fallback) {
-          if (signal.aborted) throw fallback;
+          if (signal.aborted || stopForResearchConsent(fallback))
+            throw fallback;
           throw new WebResearchError(
             "Both public search formats failed. Try again, choose Brave Search, or read a public link.",
             fallback instanceof WebResearchError ? fallback.reason : "network",
@@ -536,6 +589,13 @@ function needsPreviousTopic(topic: string): boolean {
 export function offlineInstructionRequested(text: string): boolean {
   return /\b(?:do\s+not|don't|dont|never|avoid|without|skip|no)\s+(?:(?:use|using|access|accessing|search|searching|browse|browsing|check|checking|look(?:s|ed|ing)?|fetch(?:es|ing)?|open(?:s|ing)?|read|reads|reading)\s+)?(?:(?:this|that|it|these|those|the|any)\s+)?(?:up\s+)?(?:on\s+(?:the\s+)?)?(?:web(?:\s+search)?|internet|online)\b|\b(?:answer|respond|stay|work)\s+(?:strictly\s+)?offline\b/i.test(
     actionableProse(text),
+  );
+}
+
+/** Creative drafting can proceed without grounding unless the user asks for it. */
+export function creativeWritingRequested(text: string): boolean {
+  return /^(?:please\s+)?(?:(?:can|could|would|will)\s+you\s+)?(?:write|draft|compose|tell|invent|make up)\s+(?:me\s+)?(?:an?\s+)?(?:(?:short|bedtime|fictional|original)\s+)*(?:story|poem|fable|fairy tale|song|limerick)\b/i.test(
+    actionableProse(text).trim(),
   );
 }
 
@@ -793,7 +853,7 @@ export function withWebResearch<C>(
               });
             }
           } catch (cause) {
-            if (signal.aborted) throw cause;
+            if (signal.aborted || stopForResearchConsent(cause)) throw cause;
             lastFailure = failure(cause);
             yield emit({
               type: "ToolResult",
@@ -875,7 +935,7 @@ export function withWebResearch<C>(
                 });
               }
             } catch (cause) {
-              if (signal.aborted) throw cause;
+              if (signal.aborted || stopForResearchConsent(cause)) throw cause;
               lastFailure = failure(cause);
               // A failed page must not discard other pages or search snippets.
               yield emit({

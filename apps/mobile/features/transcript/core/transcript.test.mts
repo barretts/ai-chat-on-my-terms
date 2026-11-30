@@ -20,6 +20,9 @@ describe("native transcript rows", () => {
     expect(
       assistantStatusLabel({ ...message, finishReason: "max_tokens" }),
     ).toContain("Output limit reached");
+    expect(
+      assistantStatusLabel({ ...message, finishReason: "max_output_tokens" }),
+    ).toContain("Output limit reached");
     expect(assistantStatusLabel({ ...message, finishReason: "stop" })).toBe(
       "Response complete",
     );

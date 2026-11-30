@@ -1,8 +1,12 @@
 /** The desktop preview relays two fixed public services to avoid browser CORS. */
 import { tracedFetch } from "../features/diagnostics/trace-fetch";
-export const webAccessFetch: typeof fetch = tracedFetch((input, init) => {
+import { sharingFetch } from "./network-sharing-core";
+import { networkSharingPermissions } from "./network-sharing-state";
+import { hasLocalPreviewOrigin } from "./preview-relay";
+
+const fetchPublicWeb = tracedFetch((input, init) => {
   const target = String(input);
-  if (["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname)) {
+  if (hasLocalPreviewOrigin(window.location)) {
     const url = new URL("/_locallab/web", window.location.origin);
     url.searchParams.set("url", target);
     return fetch(url, {
@@ -25,3 +29,10 @@ export const webAccessFetch: typeof fetch = tracedFetch((input, init) => {
     ...(init?.signal ? { signal: init.signal } : {}),
   });
 }, "Public web HTTP request");
+
+export const webAccessFetch = sharingFetch(
+  fetchPublicWeb,
+  networkSharingPermissions,
+  "research",
+  { prompt: false },
+);

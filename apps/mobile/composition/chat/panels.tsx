@@ -23,7 +23,16 @@ import { LibraryScreen } from "../../features/library/screen";
 import type { LibraryFeatureProps } from "../../features/library";
 import { ChatSettingsScreen } from "../../features/chat-settings/screen";
 import type { PersonaAvatarPort } from "../../features/personas";
-import type { ChatSettingsStore } from "../../features/chat-settings";
+import { isOutputLimitFinish } from "@locallab/contracts/run-events";
+import {
+  describeChatModelHistory,
+  describeRecordedSampling,
+  formatContextSummary,
+  formatNativeContextReduction,
+  formatNativePromptBudget,
+  OUTPUT_LIMIT_NOTICE,
+  type ChatSettingsStore,
+} from "../../features/chat-settings";
 import { SQLiteChatSettingsStore } from "./settings-store";
 import {
   resolveSearchSource,
@@ -37,6 +46,12 @@ import type {
   ChatSemanticQueryPort,
 } from "./panels/search";
 
+import {
+  DEFAULT_WEB_RESEARCH_MODE,
+  describeWebResearchMode,
+  type WebResearchSettingsStore,
+} from "./web-research-settings";
+
 export type ChatPanel = "library" | "settings" | "search";
 export type { ChatSearchSource, ChatSemanticQueryPort } from "./panels/search";
 
@@ -46,6 +61,12 @@ export interface ChatPanelsProps {
   db: SQLiteDatabasePort;
   conversationId: string;
   modelId?: string;
+  modelLabel?: string;
+  modelSource?: "This chat" | "Persona";
+  modelConnectionId?: string;
+  onOpenConnections?: () => void;
+  onOpenWebSearch?: () => void;
+  webSettings?: Pick<WebResearchSettingsStore, "read" | "readConversationOverride">;
   /** Catalog id of the bound on-device model, for publisher sampling defaults. */
   catalogModelId?: string;
   personaId?: string;
@@ -86,6 +107,140 @@ export interface ChatPanelsProps {
 export function ChatPanels(props: ChatPanelsProps) {
   const theme = useTheme();
   const [error, setError] = useState("");
+  const [webResearchStatus, setWebResearchStatus] = useState<string>();
+  useEffect(() => {
+    const settings = props.webSettings;
+    if (props.panel !== "settings" || !settings) return;
+    let active = true;
+    setWebResearchStatus(undefined);
+    void Promise.all([
+      settings.read(),
+      settings.readConversationOverride(props.conversationId),
+    ]).then(([saved, override]) => {
+      if (active)
+        setWebResearchStatus(describeWebResearchMode(
+          saved.mode ?? DEFAULT_WEB_RESEARCH_MODE,
+          override,
+        ));
+    }).catch(() => {
+      if (active) setWebResearchStatus("Web research settings could not be read.");
+    });
+    return () => { active = false; };
+  }, [props.conversationId, props.panel, props.webSettings]);
+  const [modelHistory, setModelHistory] = useState<{
+    conversationId: string;
+    lastModelId?: string;
+    lastProviderId?: string;
+    usedOtherModel?: boolean;
+    context?: string;
+    sampling?: string;
+  }>();
+  useEffect(() => {
+    if (props.panel !== "settings") return;
+    let active = true;
+    const conversationId = props.conversationId;
+    void props.db
+      .getFirstAsync<{
+        model_id: string;
+        provider_id: string;
+        used_other: number;
+        context_summary: string | null;
+        finish_reason: string | null;
+        context_allocation: string | null;
+        native_budget: string | null;
+        sampling: string | null;
+      }>(
+        `SELECT m.name AS model_id, m.provider_id,
+            CASE WHEN json_type(r.parameters_json, '$.contextSummary') = 'object'
+              THEN json_extract(r.parameters_json, '$.contextSummary')
+            END AS context_summary,
+            CASE WHEN json_type(r.parameters_json, '$.parameters') = 'object'
+              THEN json_object(
+                'temperature', json_extract(r.parameters_json, '$.parameters.temperature'),
+                'top_p', json_extract(r.parameters_json, '$.parameters.top_p'),
+                'top_k', json_extract(r.parameters_json, '$.parameters.top_k'),
+                'min_p', json_extract(r.parameters_json, '$.parameters.min_p'),
+                'penalty_repeat', json_extract(r.parameters_json, '$.parameters.penalty_repeat'),
+                'repeat_penalty', json_extract(r.parameters_json, '$.parameters.repeat_penalty'),
+                'reasoning_effort', json_extract(r.parameters_json, '$.parameters.reasoning_effort')
+              )
+            END AS sampling,
+            json_extract(r.parameters_json, '$.events[#-1].finishReason') AS finish_reason,
+            (
+              SELECT json_extract(native_event.value, '$.contextAllocation')
+              FROM json_each(r.parameters_json, '$.events') native_event
+              WHERE json_extract(native_event.value, '$.type') = 'LoadProgress'
+                AND json_type(native_event.value, '$.contextAllocation') = 'object'
+                AND json_extract(native_event.value, '$.contextAllocation.allocated')
+                  < json_extract(native_event.value, '$.contextAllocation.requested')
+              ORDER BY native_event.key DESC LIMIT 1
+            ) AS context_allocation,
+            (
+              SELECT json_extract(native_event.value, '$.nativeBudget')
+              FROM json_each(r.parameters_json, '$.events') native_event
+              WHERE json_extract(native_event.value, '$.type') = 'PromptProgress'
+                AND json_type(native_event.value, '$.nativeBudget') = 'object'
+              ORDER BY native_event.key DESC LIMIT 1
+            ) AS native_budget,
+            EXISTS (
+              SELECT 1 FROM runs earlier
+              WHERE earlier.conversation_id = r.conversation_id
+                AND earlier.model_id <> r.model_id
+            ) AS used_other
+          FROM runs r JOIN models m ON m.id = r.model_id
+          WHERE r.conversation_id = ?
+          ORDER BY r.created_at DESC, r.id DESC LIMIT 1`,
+        conversationId,
+      )
+      .then((row) => {
+        if (!active) return;
+        const summary = row?.context_summary
+          ? formatContextSummary(JSON.parse(row.context_summary))
+          : undefined;
+        const reduction = row?.context_allocation
+          ? formatNativeContextReduction(JSON.parse(row.context_allocation))
+          : undefined;
+        const context = [
+          summary,
+          reduction,
+          row?.native_budget
+            ? formatNativePromptBudget(JSON.parse(row.native_budget))
+            : undefined,
+          isOutputLimitFinish(row?.finish_reason ?? undefined) ? OUTPUT_LIMIT_NOTICE : undefined,
+        ].filter(Boolean).join(" ");
+        const sampling = row?.sampling
+          ? describeRecordedSampling(JSON.parse(row.sampling))
+          : undefined;
+        setModelHistory({
+          conversationId,
+          ...(context ? { context } : {}),
+          ...(sampling ? { sampling } : {}),
+          ...(row
+            ? {
+                lastModelId: row.model_id,
+                lastProviderId: row.provider_id,
+                usedOtherModel: row.used_other !== 0,
+              }
+            : {}),
+        });
+      })
+      .catch(() => {
+        if (active) setModelHistory(undefined);
+      });
+    return () => {
+      active = false;
+    };
+  }, [props.db, props.panel, props.conversationId, props.refreshKey]);
+  const history =
+    modelHistory?.conversationId === props.conversationId ? modelHistory : undefined;
+  const contextProgress = props.contextProgress || history?.context;
+  const modelHistoryStatus = history
+    ? describeChatModelHistory({
+        ...history,
+        currentModelId: props.modelId,
+        currentConnectionId: props.modelConnectionId,
+      })
+    : undefined;
   const library = useMemo(
     () => props.library ?? new SQLiteConversationLibrary(props.db),
     [props.library, props.db],
@@ -183,6 +338,13 @@ export function ChatPanels(props: ChatPanelsProps) {
             : {})}
           personaEnabled={!!props.personaId && (props.personaEnabled ?? true)}
           {...(props.modelId ? { modelId: props.modelId } : {})}
+          {...(props.modelLabel ? { modelLabel: props.modelLabel } : {})}
+          {...(props.modelSource ? { modelSource: props.modelSource } : {})}
+          {...(modelHistoryStatus ? { modelHistoryStatus } : {})}
+          {...(history?.sampling ? { recordedSampling: history.sampling } : {})}
+          {...(props.onOpenConnections ? { onOpenConnections: props.onOpenConnections } : {})}
+          {...(props.onOpenWebSearch ? { onOpenWebSearch: props.onOpenWebSearch } : {})}
+          {...(webResearchStatus ? { webResearchStatus } : {})}
           {...(props.catalogModelId
             ? { catalogModelId: props.catalogModelId }
             : {})}
@@ -204,9 +366,7 @@ export function ChatPanels(props: ChatPanelsProps) {
           {...(props.onPendingSettingsWrites
             ? { onPendingWrites: props.onPendingSettingsWrites }
             : {})}
-          {...(props.contextProgress
-            ? { contextProgress: props.contextProgress }
-            : {})}
+          {...(contextProgress ? { contextProgress } : {})}
           {...(props.contextPolicy
             ? { contextPolicy: props.contextPolicy }
             : {})}

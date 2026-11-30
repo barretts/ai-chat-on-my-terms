@@ -7,6 +7,7 @@ import {
 } from "@locallab/security-secrets";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import {
+  describeWebResearchMode,
   resolveEffectiveWebResearchMode,
   resolveWebResearchPolicy,
   saveWebResearchConfiguration,
@@ -54,11 +55,11 @@ function keyStore(): SecretStore {
   );
 }
 
-it("defaults the app-wide mode to auto and persists manual or off across reopening", async () => {
+it("defaults the app-wide mode to manual and persists manual or off across reopening", async () => {
   const database = new DatabaseSync(":memory:");
   try {
     const settings = new SQLiteWebResearchSettings(sqlitePort(database));
-    expect(await settings.read()).toMatchObject({ mode: "auto" });
+    expect(await settings.read()).toMatchObject({ mode: "manual" });
     await settings.save({
       provider: "public",
       credentialRef: null,
@@ -79,7 +80,7 @@ it("defaults the app-wide mode to auto and persists manual or off across reopeni
     });
     expect(await settings.read()).toMatchObject({ mode: "off" });
     await settings.save({ provider: "public", credentialRef: null });
-    expect(await settings.read()).toMatchObject({ mode: "auto" });
+    expect(await settings.read()).toMatchObject({ mode: "manual" });
   } finally {
     database.close();
   }
@@ -101,7 +102,7 @@ it("upgrades an installed table without a mode column without touching the provi
       provider: "brave",
       credentialRef: ref,
       endpoint: null,
-      mode: "auto",
+      mode: "manual",
     });
     await settings.save({ provider: "brave", credentialRef: ref, mode: "off" });
     expect(
@@ -543,4 +544,28 @@ it("refuses to persist a SearXNG selection whose address cannot be used", async 
   } finally {
     database.close();
   }
+});
+
+it("attributes the effective web mode to its saved scope", () => {
+  expect(describeWebResearchMode("manual", null)).toContain("Manual (app default)");
+  expect(describeWebResearchMode("manual", "auto")).toContain("Auto (this chat)");
+  expect(describeWebResearchMode("auto", "off")).toContain("Off (this chat)");
+});
+
+
+it("keeps the reported story prompt offline in Auto while honoring an explicit search", () => {
+  const input = {
+    appWideMode: "auto",
+    conversationOverride: null,
+    capabilities: { tools: "yes" },
+    text: "write me a short story about ",
+  } as const;
+  expect(resolveWebResearchPolicy(input)).toMatchObject({
+    automaticTools: false,
+    intent: { search: false, fetchPages: false },
+  });
+  expect(resolveWebResearchPolicy({ ...input, searchEnabled: true })).toMatchObject({
+    automaticTools: false,
+    intent: { search: true },
+  });
 });

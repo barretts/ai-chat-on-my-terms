@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { ToolRegistry, type ToolExecutionContext } from "@locallab/tools-engine";
 import { WebResearchError, WEB_FETCH_TOOL } from "./web-research";
 import {
@@ -46,6 +46,33 @@ it("registers under stable names with object schemas", () => {
   expect(names).toEqual([WEB_SEARCH_TOOL, WEB_FETCH_TOOL]);
 });
 
+it("lets model continuation proceed while suppressing every later web request after a decline", async () => {
+  const search = vi.fn(async () => {
+    throw new WebResearchError("Sharing was declined.", "sharing-declined");
+  });
+  const fetchPage = vi.fn(client().fetchPage);
+  const [searchTool, fetchTool] = createWebResearchTools({ search, fetchPage });
+  if (!searchTool || !fetchTool) throw new Error("expected both research tools");
+  const skipped = {
+    ok: true,
+    value: {
+      webResearchSkipped: "declined",
+      message: expect.stringMatching(/Continue with the information you have/),
+    },
+  };
+  expect(await searchTool.execute({ query: "First" }, context())).toMatchObject(
+    skipped,
+  );
+  expect(
+    await fetchTool.execute({ url: "https://example.com/a" }, context()),
+  ).toMatchObject(skipped);
+  expect(await searchTool.execute({ query: "Again" }, context())).toMatchObject(
+    skipped,
+  );
+  expect(search).toHaveBeenCalledTimes(1);
+  expect(fetchPage).not.toHaveBeenCalled();
+});
+
 it("rejects malformed arguments before any network access", () => {
   const tools = createWebResearchTools(client());
   const search = tools[0];
@@ -62,6 +89,25 @@ it("rejects malformed arguments before any network access", () => {
   expect(() => fetch?.parseInput({ url: "x".repeat(2049) })).toThrow(
     /2048 characters/,
   );
+});
+
+it("skips repeated searches and page reads within one answer", async () => {
+  const search = vi.fn(client().search);
+  const fetchPage = vi.fn(client().fetchPage);
+  const [searchTool, fetchTool] = createWebResearchTools({ search, fetchPage });
+  if (!searchTool || !fetchTool) throw new Error("expected both research tools");
+  await searchTool.execute({ query: "Current Expo SDK" }, context());
+  const repeatedSearch = await searchTool.execute(
+    { query: "current  expo sdk" },
+    context(),
+  );
+  const url = "https://example.com/a";
+  await fetchTool.execute({ url }, context());
+  const repeatedRead = await fetchTool.execute({ url }, context());
+  expect(repeatedSearch).toMatchObject({ ok: true, value: { message: expect.stringContaining("already attempted") } });
+  expect(repeatedRead).toMatchObject({ ok: true, value: { message: expect.stringContaining("already requested") } });
+  expect(search).toHaveBeenCalledTimes(1);
+  expect(fetchPage).toHaveBeenCalledTimes(1);
 });
 
 it("caps searches per turn without failing the loop", async () => {

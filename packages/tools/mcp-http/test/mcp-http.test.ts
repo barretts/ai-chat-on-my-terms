@@ -1,5 +1,5 @@
 import http from "node:http";
-import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
   McpAuthError,
@@ -533,6 +533,50 @@ describe("honest transport failures", () => {
 });
 
 describe("cancellation", () => {
+  it("bounds a stalled session teardown and rejects redirects on DELETE", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetcher = vi.fn<typeof fetch>(async (_input, init) => {
+        if (init?.method === "DELETE") return new Promise<Response>(() => {});
+        const request = JSON.parse(String(init?.body)) as { id?: number };
+        if (request.id === undefined)
+          return new Response(null, { status: 202 });
+        return Response.json(
+          {
+            jsonrpc: "2.0",
+            id: request.id,
+            result: { protocolVersion: "2025-03-26" },
+          },
+          { headers: { "mcp-session-id": "fixture-session" } },
+        );
+      });
+      const client = new McpHttpClient(
+        {
+          id: "fixture",
+          label: "Fixture",
+          url: "https://mcp.example.invalid/mcp",
+        },
+        { fetch: fetcher },
+      );
+      await client.initialize(new AbortController().signal);
+      const closing = client.dispose();
+      expect(client.dispose()).toBe(closing);
+      const requests = fetcher.mock.calls.filter(
+        ([, init]) => init?.method === "DELETE",
+      );
+      expect(requests).toHaveLength(1);
+      expect(requests[0]?.[1]).toMatchObject({
+        redirect: "error",
+        credentials: "omit",
+      });
+      await vi.advanceTimersByTimeAsync(2_000);
+      await closing;
+      expect(requests[0]?.[1]?.signal?.aborted).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("surfaces AbortError and always disposes the owned session", async () => {
     const fixture = await startMcpFixture({ callKeepsOpen: true });
     const client = new McpHttpClient(config(fixture));

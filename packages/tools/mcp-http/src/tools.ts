@@ -65,7 +65,10 @@ export async function createMcpTools(
   const serverId = opts.serverId ?? client.config.id;
   const tools: RegisteredTool[] = [];
   for (const tool of discovery.tools) {
-    const parameters = tool.inputSchema;
+    const parameters: Record<string, unknown> = {
+      ...tool.inputSchema,
+      type: "object",
+    };
     const description = tool.description ?? tool.title ?? tool.name;
     const name = tool.name;
     const registered: RegisteredTool = {

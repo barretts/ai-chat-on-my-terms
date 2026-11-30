@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { answerSharingPrompt } from "./research-sharing-fixture";
 
 test("Brave settings save securely, test only on request, recover missing browser keys and remain usable on a phone", async ({
   page,
@@ -76,6 +77,13 @@ test("Brave settings save securely, test only on request, recover missing browse
   await page
     .getByRole("button", { name: "Test saved web search service", exact: true })
     .click();
+  await answerSharingPrompt(page, "https://api.search.brave.com", "decline");
+  await expect(page.getByText(/sharing was declined/)).toBeVisible();
+  expect(searches).toHaveLength(0);
+  await page
+    .getByRole("button", { name: "Test saved web search service", exact: true })
+    .click();
+  await answerSharingPrompt(page, "https://api.search.brave.com");
   await expect(
     page.getByText(/Search connected\. 1 result returned/),
   ).toBeVisible();

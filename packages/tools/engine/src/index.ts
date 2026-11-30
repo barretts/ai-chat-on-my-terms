@@ -35,6 +35,8 @@ export interface RegisteredTool {
   readonly description: string;
   readonly parameters: Readonly<Record<string, unknown>>;
   readonly enabled: boolean;
+  /** True when the tool skipped a repeated request and returned no new evidence. */
+  readonly isDuplicateResult?: (output: unknown) => boolean;
   /** A registered parser validates the arguments before any tool executes. */
   readonly parseInput: (input: unknown) => unknown;
   readonly execute: (
@@ -50,6 +52,8 @@ export interface ToolRunPolicy {
   readonly capabilities: CapabilityMap;
   /** null removes the round cap, retaining the deadline and resource limits. */
   readonly roundLimit?: number | null;
+  /** Allow one final reply after the last tool round or a round of only duplicates. */
+  readonly finishWithCollectedEvidence?: boolean;
   readonly deadlineMs?: number;
   readonly maxToolCalls?: number;
   readonly maxGeneratedCharacters?: number;
@@ -397,19 +401,25 @@ export class ToolLoopEngine {
     };
     try {
       yield emit({ type: "RunStarted" });
+      let duplicateRound = false;
       for (let round = 1; ; round++) {
         check();
-        if (roundLimit !== null && round > roundLimit)
+        const roundLimitReached = roundLimit !== null && round > roundLimit;
+        const finalReply =
+          (roundLimitReached || duplicateRound) &&
+          policy.finishWithCollectedEvidence === true;
+        if (roundLimitReached && !finalReply)
           throw new ToolEngineError(
             "quota",
             "Tool generation reached its round limit.",
           );
+        const availableTools = finalReply ? [] : tools;
         assertBytes(
           context,
           maxContextBytes,
           "The tool conversation exceeds its context size limit.",
         );
-        const definitions = tools.map((tool) => ({
+        const definitions = availableTools.map((tool) => ({
           name: tool.name,
           description: tool.description,
           parameters: tool.parameters,
@@ -424,9 +434,17 @@ export class ToolLoopEngine {
           ...request,
           runId: createId(),
           parameters,
-          permittedTools: tools.map((tool) => tool.name),
+          permittedTools: availableTools.map((tool) => tool.name),
           context: [
             ...context,
+            ...(finalReply
+              ? [{
+                  kind: "user",
+                  value: duplicateRound
+                    ? "The last tool round repeated earlier requests. Answer the original request using the results already available. Explain if the evidence is insufficient."
+                    : "The tool round limit is reached. Answer the original request using the results already available. Explain if the evidence is insufficient.",
+                }]
+              : []),
             ...(definitions.length
               ? [{ kind: "tool-definitions", value: definitions }]
               : []),
@@ -515,7 +533,7 @@ export class ToolLoopEngine {
               "The provider cannot execute a registered client tool.",
             );
           if (event.type === "ToolCall") {
-            const tool = byName.get(event.name);
+            const tool = finalReply ? undefined : byName.get(event.name);
             if (!tool)
               throw new ToolEngineError(
                 "permission",
@@ -693,6 +711,9 @@ export class ToolLoopEngine {
             calls: results,
           }),
         );
+        duplicateRound =
+          policy.finishWithCollectedEvidence === true &&
+          results.every(({ name, output }) => byName.get(name)?.isDuplicateResult?.(output) === true);
       }
     } catch (error) {
       const failure = failureFor(error);
@@ -784,6 +805,7 @@ function snapshotPolicy(input: ToolRunPolicy): ToolRunPolicy {
     ["globalEnabled", policy.globalEnabled],
     ["chatEnabled", policy.chatEnabled],
     ["participantEnabled", policy.participantEnabled],
+    ["finishWithCollectedEvidence", policy.finishWithCollectedEvidence],
   ] as const) {
     if (
       (name === "globalEnabled" || value !== undefined) &&

@@ -1,13 +1,21 @@
 import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { DatabaseSync } from "node:sqlite";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import type { SecureValuePort } from "@locallab/security-secrets";
 import { HostScopedSecretStore } from "@locallab/security-secrets";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import { ToolRegistry } from "@locallab/tools-engine";
+import {
+  SessionSharingPermissions,
+  SharingPermissionError,
+  sharingFetch,
+} from "../../platform/network-sharing-core";
 import {
   SQLiteMcpServerStore,
-  collectMcpTools,
+  checkMcpServer,
+  eligibleMcpServers,
+  prepareMcpToolsForRun,
   resolveMcpHeaders,
   validateMcpUrl,
 } from "./mcp-servers";
@@ -50,6 +58,10 @@ function memorySecrets(): SecureValuePort {
 }
 
 const sampleId = "00000000-0000-4000-8000-000000000001";
+const fixtureOptions = {
+  authorize: async () => {},
+  fetch: (...args: Parameters<typeof fetch>) => fetch(...args),
+};
 
 it("saves, reloads and removes MCP server rows", async () => {
   const store = new SQLiteMcpServerStore(memorySqlite());
@@ -221,10 +233,11 @@ it("makes zero calls for disabled servers and keeps discovery non-automatic", as
       toolEnabled: {},
     });
     const secrets = new HostScopedSecretStore(memorySecrets(), "mcp-test");
-    const result = await collectMcpTools(
-      store,
+    const result = await prepareMcpToolsForRun(
+      await store.load(),
       secrets,
       new AbortController().signal,
+      fixtureOptions,
     );
     expect(result.tools).toHaveLength(0);
     expect(result.outcomes).toEqual([]);
@@ -236,17 +249,24 @@ it("makes zero calls for disabled servers and keeps discovery non-automatic", as
       enabled: true,
       toolEnabled: {},
     });
-    const discovered = await collectMcpTools(
-      store,
+    const discovered = await prepareMcpToolsForRun(
+      await store.load(),
       secrets,
       new AbortController().signal,
+      fixtureOptions,
     );
     expect(discovered.tools).toHaveLength(0);
-    expect(discovered.outcomes[0]).toMatchObject({
-      reachable: true,
-      discovered: ["echo"],
-    });
+    expect(discovered.outcomes).toEqual([]);
+    expect(fixture.requests).toEqual([]);
     await discovered.finalize();
+    const [row] = await store.load();
+    const manual = await checkMcpServer(
+      { ...row!, enabled: false },
+      secrets,
+      new AbortController().signal,
+      fixtureOptions,
+    );
+    expect(manual.tools.map((tool) => tool.name)).toEqual(["echo"]);
   } finally {
     await fixture.close();
   }
@@ -264,23 +284,28 @@ it("exposes only explicitly enabled tools and executes them", async () => {
       toolEnabled: { echo: true },
     });
     const secrets = new HostScopedSecretStore(memorySecrets(), "mcp-test");
-    const result = await collectMcpTools(
-      store,
+    const result = await prepareMcpToolsForRun(
+      await store.load(),
       secrets,
       new AbortController().signal,
+      fixtureOptions,
     );
     expect(result.tools.map((tool) => tool.name)).toEqual(["echo"]);
     const tool = result.tools[0];
     if (!tool) throw new Error("missing echo tool");
-    expect(tool.serverId).toBe(sampleId);
+    expect(tool.serverId).toBe("00000000-0000-7000-8000-000000000001");
+    expect(() => new ToolRegistry().register(tool)).not.toThrow();
     expect(tool.parameters).toMatchObject({ type: "object" });
     expect(() => tool.parseInput({ nope: 1 })).toThrow();
-    const outcome = await tool.execute({ text: "hi" }, {
-      invocationId: "i1",
-      conversationId: "c1",
-      runId: "r1",
-      signal: new AbortController().signal,
-    });
+    const outcome = await tool.execute(
+      { text: "hi" },
+      {
+        invocationId: "i1",
+        conversationId: "c1",
+        runId: "r1",
+        signal: new AbortController().signal,
+      },
+    );
     expect(outcome, JSON.stringify(outcome)).toMatchObject({ ok: true });
     if (outcome.ok) {
       const value = outcome.value as { text?: string };
@@ -302,10 +327,11 @@ it("reports unreachable servers honestly without changing enablement", async () 
     toolEnabled: { echo: true },
   });
   const secrets = new HostScopedSecretStore(memorySecrets(), "mcp-test");
-  const result = await collectMcpTools(
-    store,
+  const result = await prepareMcpToolsForRun(
+    await store.load(),
     secrets,
     new AbortController().signal,
+    fixtureOptions,
   );
   expect(result.tools).toHaveLength(0);
   expect(result.outcomes).toHaveLength(1);
@@ -313,4 +339,240 @@ it("reports unreachable servers honestly without changing enablement", async () 
   expect(result.outcomes[0]?.error).toBeTruthy();
   const rows = await store.load();
   expect(rows[0]?.enabled).toBe(true);
+});
+
+function serverRow(
+  index: number,
+  url: string,
+  options: Partial<McpServerRow> = {},
+): McpServerRow {
+  return {
+    id: `0193f2a0-1234-7abc-8def-${String(index).padStart(12, "0")}`,
+    label: `Fixture ${index}`,
+    url,
+    enabled: true,
+    toolEnabled: { echo: true },
+    ...options,
+  };
+}
+
+function mockMcpFetch(names: readonly string[] = ["echo"]) {
+  return vi.fn<typeof fetch>(async (_input, init) => {
+    if (init?.method === "DELETE") return new Response(null, { status: 204 });
+    const { id, method } = JSON.parse(String(init?.body)) as {
+      id: number;
+      method: string;
+    };
+    if (method === "notifications/initialized")
+      return new Response(null, { status: 202 });
+    const result =
+      method === "initialize"
+        ? { protocolVersion: "2025-03-26" }
+        : { tools: names.map((name) => ({ name })) };
+    return Response.json(
+      { jsonrpc: "2.0", id, result },
+      { headers: { "mcp-session-id": "fixture-session" } },
+    );
+  });
+}
+
+it("asks once per origin and isolates declined servers and missing credentials", async () => {
+  const declined = serverRow(1, "https://declined.example.invalid/mcp");
+  const disabled = serverRow(2, "https://disabled.example.invalid/mcp", {
+    enabled: false,
+  });
+  const empty = serverRow(3, "https://empty.example.invalid/mcp", {
+    toolEnabled: { echo: false },
+  });
+  const staleCredential = serverRow(
+    4,
+    "https://allowed.example.invalid/stale",
+    {
+      authRef: `sec_${sampleId}`,
+    },
+  );
+  const allowed = serverRow(5, "https://allowed.example.invalid/mcp", {
+    toolEnabled: { echo: true, web_search: true },
+  });
+  const sibling = serverRow(6, "https://declined.example.invalid/sibling");
+  const reserved = serverRow(7, "https://reserved.example.invalid/mcp", {
+    toolEnabled: { web_search: true },
+  });
+  const secrets = new HostScopedSecretStore(memorySecrets(), "mcp-test");
+  const authorize = vi.fn(async (url: string) => {
+    if (url === declined.url) throw new SharingPermissionError("declined");
+  });
+  const fetcher = mockMcpFetch(["echo", "web_search"]);
+  const rows = [
+    declined,
+    disabled,
+    empty,
+    staleCredential,
+    allowed,
+    sibling,
+    reserved,
+  ];
+  expect(eligibleMcpServers(rows)).toEqual([
+    declined,
+    staleCredential,
+    allowed,
+    sibling,
+  ]);
+
+  const result = await prepareMcpToolsForRun(
+    rows,
+    secrets,
+    new AbortController().signal,
+    {
+      authorize,
+      fetch: fetcher,
+    },
+  );
+  expect(authorize.mock.calls.map(([url]) => url)).toEqual([
+    declined.url,
+    staleCredential.url,
+  ]);
+  expect(fetcher.mock.calls.map(([url]) => url)).toEqual(
+    Array(3).fill(allowed.url),
+  );
+  expect(
+    result.outcomes.map(({ row, reachable }) => [row.id, reachable]),
+  ).toEqual([
+    [staleCredential.id, false],
+    [allowed.id, true],
+  ]);
+  expect(result.tools.map(({ name }) => name)).toEqual(["echo"]);
+  const tool = result.tools[0];
+  expect(tool?.serverId).toBe(allowed.id);
+  expect(tool?.parameters).toEqual({ type: "object" });
+  expect(() => new ToolRegistry().register(tool!)).not.toThrow();
+  await result.finalize();
+});
+
+it("omits conflicting remote tool names without failing discovery", async () => {
+  const rows = [
+    serverRow(1, "https://tools.example.invalid/first"),
+    serverRow(2, "https://tools.example.invalid/second"),
+  ];
+  const result = await prepareMcpToolsForRun(
+    rows,
+    new HostScopedSecretStore(memorySecrets(), "mcp-test"),
+    new AbortController().signal,
+    { authorize: async () => {}, fetch: mockMcpFetch() },
+  );
+  expect(result.outcomes.map(({ reachable }) => reachable)).toEqual([
+    true,
+    true,
+  ]);
+  expect(result.tools).toEqual([]);
+  await result.finalize();
+});
+
+it("can cancel discovery setup while waiting for consent", async () => {
+  const prompting = Promise.withResolvers<void>();
+  const controller = new AbortController();
+  const row = serverRow(1, "https://tools.example.invalid/mcp");
+  const permissions = new SessionSharingPermissions(() => {
+    prompting.resolve();
+    return new Promise<boolean>(() => {});
+  });
+  const fetcher = mockMcpFetch();
+  const pending = prepareMcpToolsForRun(
+    [row],
+    new HostScopedSecretStore(memorySecrets(), "mcp-test"),
+    controller.signal,
+    {
+      authorize: (endpoint, signal) =>
+        permissions.request(endpoint, "ai", signal),
+      fetch: fetcher,
+    },
+  );
+  const rejected = expect(pending).rejects.toMatchObject({ reason: "aborted" });
+  await prompting.promise;
+  controller.abort();
+  await rejected;
+  expect(fetcher).not.toHaveBeenCalled();
+});
+
+it("uses a single discovery deadline that starts after consent", async () => {
+  vi.useFakeTimers();
+  try {
+    const started = Promise.withResolvers<void>();
+    const consent = Promise.withResolvers<void>();
+    const row = serverRow(1, "https://tools.example.invalid/mcp");
+    const fetcher = vi.fn<typeof fetch>(async () => {
+      started.resolve();
+      return new Promise<Response>(() => {});
+    });
+    const pending = prepareMcpToolsForRun(
+      [row],
+      new HostScopedSecretStore(memorySecrets(), "mcp-test"),
+      new AbortController().signal,
+      { authorize: () => consent.promise, fetch: fetcher },
+    );
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(fetcher).not.toHaveBeenCalled();
+    consent.resolve();
+    await started.promise;
+    await vi.advanceTimersByTimeAsync(15_000);
+    const result = await pending;
+    expect(result.tools).toEqual([]);
+    expect(result.outcomes[0]?.error).toBe("MCP discovery timed out.");
+    await result.finalize();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("cancels an in-flight discovery and does not try the next server", async () => {
+  const started = Promise.withResolvers<AbortSignal>();
+  const controller = new AbortController();
+  const fetcher = vi.fn<typeof fetch>(async (_input, init) => {
+    started.resolve(init!.signal!);
+    return new Promise<Response>(() => {});
+  });
+  const pending = prepareMcpToolsForRun(
+    [
+      serverRow(1, "https://tools.example.invalid/first"),
+      serverRow(2, "https://tools.example.invalid/second"),
+    ],
+    new HostScopedSecretStore(memorySecrets(), "mcp-test"),
+    controller.signal,
+    { authorize: async () => {}, fetch: fetcher },
+  );
+  const canceled = expect(pending).rejects.toMatchObject({ name: "AbortError" });
+  const discoverySignal = await started.promise;
+  controller.abort();
+  await canceled;
+  expect(discoverySignal.aborted).toBe(true);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+});
+
+it("finishes session cleanup without dispatching or prompting after a reset", async () => {
+  const row = serverRow(1, "https://tools.example.invalid/mcp");
+  const confirm = vi.fn(async () => true);
+  const permissions = new SessionSharingPermissions(confirm);
+  const fetcher = mockMcpFetch();
+  const result = await prepareMcpToolsForRun(
+    [row],
+    new HostScopedSecretStore(memorySecrets(), "mcp-test"),
+    new AbortController().signal,
+    {
+      authorize: (endpoint, signal) =>
+        permissions.request(endpoint, "ai", signal),
+      fetch: sharingFetch(fetcher, permissions, "ai", {
+        prompt: false,
+        allMethods: true,
+      }),
+    },
+  );
+  expect(result.tools).toHaveLength(1);
+  permissions.reset();
+  await Promise.all([result.finalize(), result.finalize()]);
+  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(fetcher.mock.calls.map(([, init]) => init?.method)).toEqual([
+    "POST",
+    "POST",
+    "POST",
+  ]);
 });

@@ -1,7 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text, useTheme } from "react-native-paper";
 import { useBilling } from "./provider";
 
 export function BillingSection() {
+  const { colors } = useTheme();
   const billing = useBilling();
 
   if (!billing.available)
@@ -45,7 +47,7 @@ export function BillingSection() {
       <Pressable testID="billing-restore" disabled={billing.busy} onPress={() => void billing.restore()}>
         <Text>Restore purchases</Text>
       </Pressable>
-      {billing.error !== null ? <Text style={styles.error}>{billing.error}</Text> : null}
+      {billing.error !== null ? <Text style={{ color: colors.error }}>{billing.error}</Text> : null}
       {billing.available && billing.canPurchase
         ? null
         : (
@@ -62,5 +64,4 @@ const styles = StyleSheet.create({
   title: { fontWeight: "600" },
   product: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
   muted: { opacity: 0.6 },
-  error: { color: "#b00020" },
 });

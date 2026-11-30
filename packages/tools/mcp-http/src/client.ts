@@ -12,6 +12,7 @@ import { isRecord } from "./type-guards";
 const TOOL_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_-]{0,63}$/;
 const MCP_PROTOCOL_VERSION = "2025-03-26";
 const MAX_REDIRECT_HOPS = 5;
+const SESSION_TEARDOWN_MS = 2_000;
 /** Ceiling for one SSE frame, with or without its terminating blank line. */
 const MAX_SSE_FRAME_CHARS = 4 * 1024 * 1024;
 const TRANSPORT_SUMMARY =
@@ -86,8 +87,8 @@ interface SignalPair {
 /**
  * HTTP MCP client speaking Streamable HTTP first with a legacy SSE fallback.
  *
- * Security policy (non-negotiable): every request is issued with
- * `redirect: "manual"`. Configured headers are attached only while the
+ * Discovery and tool calls handle redirects manually. Teardown rejects
+ * redirects. Configured headers are attached only while the
  * effective request URL keeps the origin of {@link McpServerConfig.url};
  * same-origin redirects are followed up to 5 hops, cross-origin redirects are
  * refused with a protocol error and the foreign origin is never contacted.
@@ -99,6 +100,7 @@ export class McpHttpClient {
   private messageEndpoint?: string;
   private initializedFlag = false;
   private disposed = false;
+  private disposal?: Promise<void>;
   private nextId = 1;
   private legacyStream: AbortController | undefined;
   private readonly legacyPending = new Map<
@@ -277,8 +279,11 @@ export class McpHttpClient {
 
   /** Ends the server-side session (DELETE when a Streamable HTTP session id
    * was issued); teardown errors are swallowed. Idempotent. */
-  async dispose(): Promise<void> {
-    if (this.disposed) return;
+  dispose(): Promise<void> {
+    return (this.disposal ??= this.closeSession());
+  }
+
+  private async closeSession(): Promise<void> {
     this.disposed = true;
     this.initializedFlag = false;
     if (this.legacyStream) {
@@ -287,20 +292,34 @@ export class McpHttpClient {
       const closed = new McpProtocolError(
         `The MCP server "${this.config.label}" client has been disposed.`,
       );
-      for (const pending of this.legacyPending.values())
-        pending.reject(closed);
+      for (const pending of this.legacyPending.values()) pending.reject(closed);
       this.legacyPending.clear();
       stream.abort();
     }
     if (!this.sessionId) return;
+    const controller = new AbortController();
+    let timer!: ReturnType<typeof setTimeout>;
+    const deadline = new Promise<void>((resolve) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        resolve();
+      }, SESSION_TEARDOWN_MS);
+    });
     try {
-      const response = await this.fetchImpl(this.config.url, {
-        method: "DELETE",
-        headers: this.baseHeaders(true),
-      });
-      await response.body?.cancel();
+      await Promise.race([
+        deadline,
+        this.fetchImpl(this.config.url, {
+          method: "DELETE",
+          headers: this.baseHeaders(true),
+          credentials: "omit",
+          redirect: "error",
+          signal: controller.signal,
+        }).then((response) => response.body?.cancel()),
+      ]);
     } catch {
       // Session teardown is best effort; nothing to report upward.
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -405,6 +424,8 @@ export class McpHttpClient {
     let target = initialTarget;
     try {
       for (let hop = 0; ; hop += 1) {
+        if (pair.signal.aborted)
+          throw this.classifyFailure(pair.signal.reason, pair.signal);
         const headers = this.baseHeaders(target.origin === baseOrigin);
         headers["Accept"] = "application/json, text/event-stream";
         headers["Content-Type"] = "application/json";
@@ -420,6 +441,8 @@ export class McpHttpClient {
         } catch (cause) {
           throw this.classifyFailure(cause, pair.signal);
         }
+        if (pair.signal.aborted)
+          throw this.classifyFailure(pair.signal.reason, pair.signal);
         if (response.status >= 300 && response.status < 400) {
           await response.body?.cancel();
           const location = response.headers.get("location");
@@ -922,11 +945,8 @@ export class McpHttpClient {
     if (
       (cause instanceof Error || cause instanceof DOMException) &&
       cause.name === "AbortError"
-    ) {
-      const error = new Error("The MCP request was canceled.");
-      error.name = "AbortError";
-      return error;
-    }
+    )
+      return cause;
     return new McpOfflineError(
       `Could not reach MCP server "${this.config.label}": ${
         cause instanceof Error ? cause.message : String(cause)

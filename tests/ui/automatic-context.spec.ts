@@ -1,4 +1,5 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { answerSharingPrompt } from "./research-sharing-fixture";
 
 const modelId = "auto-context-fixture";
 
@@ -12,6 +13,7 @@ async function installContextFixtures(
   page: Page,
   testInfo: TestInfo,
   capacities: Record<string, number>,
+  finishReason = "stop",
 ) {
   const requests: FixtureRequest[] = [];
   const discoveries: string[] = [];
@@ -53,7 +55,7 @@ async function installContextFixtures(
     const reply = `Response from ${url.hostname}.`;
     return route.fulfill({
       headers: { ...headers, "content-type": "text/event-stream" },
-      body: `data: ${JSON.stringify({ choices: [{ delta: { content: reply }, finish_reason: null }] })}\n\ndata: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n`,
+      body: `data: ${JSON.stringify({ choices: [{ delta: { content: reply }, finish_reason: null }] })}\n\ndata: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: finishReason }] })}\n\ndata: [DONE]\n\n`,
     });
   });
   return { requests, discoveries, runtimeErrors, blockedOrigins };
@@ -123,6 +125,90 @@ async function returnToChat(page: Page) {
   await button(page, "Return to conversation").click();
 }
 
+test("phone saves a capped reply and restores the budget after a reload", async ({
+  page,
+}, testInfo) => {
+  const origin = "https://saved-budget-fixture.example";
+  const fixture = await installContextFixtures(
+    page,
+    testInfo,
+    { [origin]: 8192 },
+    "length",
+  );
+  await page.goto("/");
+  await button(page, "Continue without a model").click();
+  await addConnection(page, "Saved budget fixture", `${origin}/v1`);
+  await page.getByRole("textbox", { name: "Message", exact: true }).fill("Say hello");
+  await page.getByTestId("advanced-composer-send").click();
+  await answerSharingPrompt(page, origin);
+  await expect(page.getByText(/Output limit reached/)).toBeVisible();
+  expect(fixture.requests).toHaveLength(1);
+
+  await page.goto("/chat?panel=settings");
+  await expect(
+    page.getByText(/Last request · .*8192 total context, 2048 reserved for the reply/),
+  ).toBeVisible();
+  await expect(page.getByText(/The reply reached its token limit/)).toBeVisible();
+  await expect(page.getByText(/Web research is Manual \(app default\)/)).toBeVisible();
+  await expect(page.getByText(/Active model: Saved budget fixture/)).toBeVisible();
+  await expect(
+    page.getByText("The current selection matches the model used in this chat."),
+  ).toBeVisible();
+  await expect(page.getByText("The last request let the model or provider choose its sampling defaults.")).toBeVisible();
+  expect(fixture.requests).toHaveLength(1);
+});
+
+test("a manual phone search does not carry into the next message", async ({
+  page,
+}, testInfo) => {
+  const origin = "https://one-turn-search-fixture.example";
+  const fixture = await installContextFixtures(page, testInfo, { [origin]: 8192 });
+  const webRequests: string[] = [];
+  await page.route("**/_locallab/web?**", async (route) => {
+    const destination = new URL(route.request().url()).searchParams.get("url")!;
+    webRequests.push(destination);
+    if (destination.includes("duckduckgo"))
+      return route.fulfill({
+        contentType: "text/html",
+        body: '<a class="result__a" href="https://search-evidence.example/">Fixture result</a><a class="result__snippet">Fixture evidence.</a>',
+      });
+    await route.fulfill({
+      contentType: "application/json",
+      json: { code: 200, data: {
+        title: "Fixture result",
+        url: "https://search-evidence.example/",
+        content: "Page evidence for this reply.",
+        httpStatus: 200,
+      } },
+    });
+  });
+
+  await page.goto("/");
+  await button(page, "Continue without a model").click();
+  await addConnection(page, "One-turn search fixture", `${origin}/v1`);
+  const showTools = button(page, "Show message tools");
+  if (await showTools.isVisible()) await showTools.click();
+  await page.getByRole("switch", { name: "Web search", exact: true }).click();
+  const closeTools = page.getByRole("button", { name: /^(Close|Hide) message tools$/ });
+  if (await closeTools.first().isVisible()) await closeTools.first().click();
+
+  const input = page.getByRole("textbox", { name: "Message", exact: true });
+  const send = page.getByTestId("advanced-composer-send");
+  await input.fill("Find a source for topic A");
+  await send.click();
+  await answerSharingPrompt(page, origin);
+  await answerSharingPrompt(page, "https://html.duckduckgo.com");
+  await answerSharingPrompt(page, "https://r.jina.ai");
+  await expect(page.getByText("Response complete", { exact: true })).toBeVisible();
+  expect(webRequests).toHaveLength(2);
+
+  await input.fill("Say hello");
+  await send.click();
+  await expect(page.getByText("Response complete", { exact: true })).toHaveCount(2);
+  expect(webRequests).toHaveLength(2);
+  expect(fixture.requests).toHaveLength(2);
+});
+
 test("phone uses server context for a large special character persona and restores it after an explicit override", async ({
   page,
 }, testInfo) => {
@@ -160,6 +246,7 @@ test("phone uses server context for a large special character persona and restor
   const send = page.getByTestId("advanced-composer-send");
   await message.fill(draft);
   await send.click();
+  await answerSharingPrompt(page, origin);
   await expect(page.getByTestId("assistant-response-text")).toHaveAttribute(
     "aria-label",
     "Response from automatic-context-fixture.example.",

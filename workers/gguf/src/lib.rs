@@ -234,7 +234,8 @@ mod tests {
 
     #[test]
     fn sidecar_launch_failure_is_reported() {
-        let model = std::env::temp_dir().join(format!("locallab-{}.gguf", std::process::id()));
+        let model =
+            std::env::temp_dir().join(format!("locallab-launch-{}.gguf", std::process::id()));
         std::fs::write(&model, b"test").unwrap();
         let mut worker = Worker::new("locallab-no-such-llama-server", 18081).unwrap();
         assert!(matches!(
@@ -247,15 +248,20 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn abnormal_exit_is_reported_as_a_crash() {
-        let model = std::env::temp_dir().join(format!("locallab-{}.gguf", std::process::id()));
+        use std::time::{Duration, Instant};
+
+        let model = std::env::temp_dir().join(format!("locallab-exit-{}.gguf", std::process::id()));
         std::fs::write(&model, b"test").unwrap();
-        let mut worker = Worker::new("/bin/false", 18082).unwrap();
+        let mut worker = Worker::new("false", 18082).unwrap();
         worker.start(&model, Backend::Cpu).unwrap();
-        std::thread::sleep(std::time::Duration::from_millis(50));
-        assert!(matches!(
-            worker.status(),
-            Err(WorkerError::SidecarExited(_))
-        ));
+        let deadline = Instant::now() + Duration::from_secs(2);
+        loop {
+            match worker.status() {
+                Err(WorkerError::SidecarExited(1)) => break,
+                Ok(_) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(10)),
+                status => panic!("expected the sidecar to exit with code 1, got {status:?}"),
+            }
+        }
         let _ = std::fs::remove_file(model);
     }
 }

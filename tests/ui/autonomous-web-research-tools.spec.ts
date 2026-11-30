@@ -1,8 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { answerSharingPrompt } from "./research-sharing-fixture";
 
-test("phone autonomous web tools search, read, answer and cite", async ({
-  page,
-}, testInfo) => {
+async function exerciseAutonomousResearch(
+  page: Page,
+  testInfo: TestInfo,
+  sharing: "allow" | "decline" | "duplicate" | "creative",
+) {
   await page.setViewportSize({ width: 440, height: 956 });
   const endpoint = "https://autonomous-web-fixture.example/v1";
   const sourceUrl = "https://docs.expo.dev/";
@@ -100,16 +103,27 @@ test("phone autonomous web tools search, read, answer and cite", async ({
     const body = request.postDataJSON() as (typeof requests)[number];
     requests.push(body);
     let bodyText: string;
-    if (requests.length === 1) {
+    if (sharing === "creative") {
+      expect(body.tools ?? []).toEqual([]);
+      bodyText = textBody("What would you like the story to be about?");
+    } else if (requests.length === 1) {
       // The capable model decides to search on its own.
       bodyText = toolCallBody("web_search", { query: "current Expo SDK" });
     } else if (requests.length === 2) {
       expect(body.messages.some((message) => message.role === "tool")).toBe(
         true,
       );
-      bodyText = toolCallBody("web_fetch", { url: sourceUrl });
+      if (sharing === "decline")
+        expect(JSON.stringify(body.messages)).toContain("sharing was declined");
+      bodyText = sharing === "duplicate"
+        ? toolCallBody("web_search", { query: "current Expo SDK" })
+        : toolCallBody("web_fetch", { url: sourceUrl });
     } else {
-      bodyText = textBody("The current Expo SDK is confirmed by the docs.");
+      bodyText = textBody(
+        sharing === "decline"
+          ? "I can answer without fresh web research."
+          : "The current Expo SDK is confirmed by the docs.",
+      );
     }
     return route.fulfill({
       headers: { ...headers, "content-type": "text/event-stream" },
@@ -181,12 +195,38 @@ test("phone autonomous web tools search, read, answer and cite", async ({
   await expect(
     page.getByRole("textbox", { name: "Message", exact: true }),
   ).toBeVisible();
+  const showTools = button("Show message tools");
+  if (await showTools.isVisible()) await showTools.click();
+  await button("Web research settings").click();
+  await button("Mode for this chat").click();
+  await button("Choose Auto · with capable models").click();
+  await expect(page.getByText(/auto \(set for this chat\)/i)).toBeVisible();
+  await page
+    .getByRole("button", { name: /^(Return to (conversation|chat)|Back to chat)$/ })
+    .first()
+    .click();
   const message = page.getByRole("textbox", { name: "Message", exact: true });
   const send = page.getByTestId("advanced-composer-send");
 
   // A plain current-information question, no chips and no web keywords.
-  await message.fill("What is the current Expo SDK?");
+  await message.fill(sharing === "creative" ? "write me a short story about " : "What is the current Expo SDK?");
   await send.click();
+  await answerSharingPrompt(page, new URL(endpoint).origin);
+  if (sharing === "creative") {
+    await expect(page.getByTestId("assistant-response-text")).toHaveAttribute(
+      "aria-label", "What would you like the story to be about?",
+    );
+    await expect(page.getByTestId("network-sharing-dialog")).toBeHidden();
+    expect(webRequests).toHaveLength(0);
+    expect(requests).toHaveLength(1);
+    return;
+  }
+  await answerSharingPrompt(
+    page,
+    "https://html.duckduckgo.com",
+    sharing === "decline" ? "decline" : "allow",
+  );
+  if (sharing === "allow") await answerSharingPrompt(page, "https://r.jina.ai");
   await expect(page.getByTestId("assistant-response-text")).toHaveCount(1);
   await expect(
     page.getByText("Response complete", { exact: true }).last(),
@@ -196,6 +236,37 @@ test("phone autonomous web tools search, read, answer and cite", async ({
   expect(
     (requests[0].tools ?? []).map((tool) => tool.function?.name),
   ).toEqual(expect.arrayContaining(["web_search", "web_fetch"]));
+  if (sharing === "decline") {
+    expect(webRequests).toHaveLength(0);
+    expect(JSON.stringify(requests[2].messages)).toContain(
+      "sharing was declined",
+    );
+    await expect(
+      page.getByText("Web research was skipped because sharing was declined.", {
+        exact: true,
+      }),
+    ).toHaveCount(1);
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(page.getByTestId("assistant-response-text")).toHaveAttribute(
+      "aria-label",
+      "I can answer without fresh web research.",
+    );
+    await expect(page.getByTestId("network-sharing-dialog")).toBeHidden();
+    expect(runtimeErrors).toEqual([]);
+    await page.screenshot({
+      path: `${testInfo.outputDir}/phone-autonomous-research-declined.png`,
+      fullPage: true,
+    });
+    return;
+  }
+  if (sharing === "duplicate") {
+    expect(webRequests.map((item) => item.type)).toEqual(["search"]);
+    expect(requests[2].tools ?? []).toEqual([]);
+    expect(JSON.stringify(requests[2].messages)).toContain(sourceUrl);
+    expect(JSON.stringify(requests[2].messages)).toContain("repeated earlier requests");
+    expect(runtimeErrors).toEqual([]);
+    return;
+  }
   expect(webRequests.map((item) => item.type)).toEqual(["search", "fetch"]);
   // The search result reached the model as a tool message before the read.
   expect(JSON.stringify(requests[1].messages)).toContain(sourceUrl);
@@ -222,4 +293,26 @@ test("phone autonomous web tools search, read, answer and cite", async ({
   ).toBeVisible();
   expect(webRequests).toHaveLength(webBefore);
   expect(runtimeErrors).toEqual([]);
+}
+
+test("phone autonomous web tools search, read, answer and cite", async ({
+  page,
+}, testInfo) => {
+  await exerciseAutonomousResearch(page, testInfo, "allow");
+});
+
+test("declining autonomous research lets the model answer without further web requests", async ({
+  page,
+}, testInfo) => {
+  await exerciseAutonomousResearch(page, testInfo, "decline");
+});
+
+test("a duplicate autonomous search moves directly to the final answer", async ({
+  page,
+}, testInfo) => {
+  await exerciseAutonomousResearch(page, testInfo, "duplicate");
+});
+
+test("the incomplete story prompt stays offline in Auto", async ({ page }, testInfo) => {
+  await exerciseAutonomousResearch(page, testInfo, "creative");
 });

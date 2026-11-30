@@ -1,5 +1,5 @@
 import type { ProviderPort } from "@locallab/contracts/ports";
-import type { RunEvent, RunRequest } from "@locallab/contracts/run-events";
+import { isOutputLimitFinish, type RunEvent, type RunRequest } from "@locallab/contracts/run-events";
 import {
   ChatEngine,
   type AssistantRunHandle,
@@ -23,6 +23,7 @@ export interface AdvancedContextOptions {
   /** Total model window, including reserved output tokens. */
   readonly tokenBudget: number;
   readonly reservedOutputTokens: number;
+  readonly reservedToolTokens?: number;
   readonly policy: ContextPolicy;
   readonly countTokens?: (messages: readonly ContextMessage[]) => number;
   readonly summarize?: (
@@ -34,6 +35,8 @@ export interface AdvancedContextOptions {
 export interface AdvancedChatEngineOptions {
   readonly db: SQLiteDatabasePort;
   readonly context: AdvancedContextOptions;
+  /** Treat a provider-reported output cap as a terminal reply. */
+  readonly retryAfterOutputLimit?: boolean;
   /** Resolves the saved per-conversation model when send has no explicit binding. */
   readonly resolveBinding?: (
     conversationId: string,
@@ -54,7 +57,7 @@ export interface AdvancedChatEngineOptions {
   ) => Promise<RunRequest["context"]>;
 }
 
-export interface AdvancedSendInput extends Omit<SendInput, "binding"> {
+export interface AdvancedSendInput extends Omit<SendInput, "binding" | "contextSummary"> {
   readonly binding?: ChatBinding;
   readonly contextParts?: readonly import("@locallab/context").ContextPart[];
   readonly pendingContext?: RunRequest["context"];
@@ -156,9 +159,16 @@ export class AdvancedChatEngine {
       binding.modelRecordId,
       this.now(),
     );
-    const port = retryingPort(binding.port);
+    const port = retryingPort(binding.port, this.options.retryAfterOutputLimit);
     const coreInput = {
       ...input,
+      contextSummary: {
+        estimatedInputTokens: packed.estimatedInputTokens,
+        chatBudget: packed.tokenBudget,
+        reservedOutputTokens: packed.outputReservation,
+        reservedToolTokens: this.options.context.reservedToolTokens ?? 0,
+        omittedMessages: packed.omittedMessageIds.length,
+      },
       binding: {
         ...binding,
         port: contextualPort(
@@ -221,7 +231,7 @@ export class AdvancedChatEngine {
       ...(input.participantId ? { participantId: input.participantId } : {}),
       binding: {
         ...binding,
-        port: contextualPort(retryingPort(binding.port), packed.messages),
+        port: contextualPort(retryingPort(binding.port, this.options.retryAfterOutputLimit), packed.messages),
       },
       ...(input.parameters ? { parameters: input.parameters } : {}),
       ...(input.json ? { json: true } : {}),
@@ -388,12 +398,16 @@ function contextualPort(
   };
 }
 
-function retryingPort(port: ProviderPort): ProviderPort {
+function retryingPort(
+  port: ProviderPort,
+  retryAfterOutputLimit = true,
+): ProviderPort {
   return {
     listModels: (...args) => port.listModels(...args),
     getCapabilities: (...args) => port.getCapabilities(...args),
     dispose: () => port.dispose?.(),
-    startRun: (request, signal) => retryAbruptRun(port, request, signal),
+    startRun: (request, signal) =>
+      retryAbruptRun(port, request, signal, retryAfterOutputLimit),
   };
 }
 
@@ -402,6 +416,7 @@ async function* retryAbruptRun(
   port: ProviderPort,
   request: RunRequest,
   signal: AbortSignal,
+  retryAfterOutputLimit: boolean,
 ): AsyncIterable<RunEvent> {
   let sequence = 0;
   let toolUsed = false;
@@ -414,10 +429,6 @@ async function* retryAbruptRun(
       if (event.type === "ToolCall" || event.type === "ToolResult")
         toolUsed = true;
       if (event.type === "TextDelta") partial += event.text;
-      if (event.type === "RunCompleted" && isAbruptFinish(event.finishReason)) {
-        firstTerminal = event;
-        break;
-      }
       if (isTerminal(event)) {
         firstTerminal = event;
         break;
@@ -431,7 +442,9 @@ async function* retryAbruptRun(
   const abrupt =
     !firstTerminal ||
     (firstTerminal.type === "RunCompleted" &&
-      isAbruptFinish(firstTerminal.finishReason));
+      (isOutputLimitFinish(firstTerminal.finishReason)
+        ? retryAfterOutputLimit
+        : /incomplete/i.test(firstTerminal.finishReason ?? "")));
   if (!signal.aborted && abrupt && !toolUsed) {
     const continuation = withContinuation(request, partial);
     try {
@@ -473,12 +486,6 @@ function isTerminal(event: RunEvent): boolean {
     event.type === "RunCompleted" ||
     event.type === "RunCanceled" ||
     event.type === "RunFailed"
-  );
-}
-function isAbruptFinish(reason: string | undefined): boolean {
-  return (
-    !!reason &&
-    /length|max[_ -]?tokens|token[_ -]?limit|incomplete/i.test(reason)
   );
 }
 function normalizeRole(role: string): ContextMessage["role"] {

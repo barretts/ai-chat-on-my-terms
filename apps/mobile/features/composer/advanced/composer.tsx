@@ -237,6 +237,8 @@ export function AdvancedComposer({
             (item) => !payload.attachments.some((sent) => sent.id === item.id),
           ),
         );
+        setSearchEnabled(false);
+        setSelectedTools([]);
         return true;
       } catch (error) {
         const message = describeError(error, {

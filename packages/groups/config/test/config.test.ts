@@ -193,11 +193,13 @@ test("saved rooms reopen intact with turn order and opaque voice", async () => {
   assert.equal(reopened.participants.length, 2);
   // Freshly saved seats carry generated IDs; the rest round-trips intact.
   for (const [index, seat] of reopened.participants.entries()) {
+    const original = seats[index];
+    assert.ok(original);
     assert.match(seat.id ?? "", /^0195c000-0000-7000-8000-\d{12}$/);
     assert.deepEqual(seat, {
-      ...seats[index],
+      ...original,
       id: seat.id,
-      voice: seats[index].voice ? { ...seats[index].voice } : null,
+      voice: original.voice ? { ...original.voice } : null,
     });
   }
   const rooms = await config.listRooms();
@@ -422,6 +424,8 @@ test("rounds and speaker runs persist trigger, frozen order and status", async (
   const roomId = await config.saveRoom(room(seats), createId);
   const saved = await config.loadRoom(roomId);
   assert.ok(saved);
+  const [firstSeat, secondSeat] = saved.participants;
+  assert.ok(firstSeat && secondSeat);
   const round = await config.beginRound(
     roomId,
     saved.conversationId,
@@ -435,7 +439,7 @@ test("rounds and speaker runs persist trigger, frozen order and status", async (
   const finished = await config.beginSpeakerRun(
     round.id,
     2,
-    saved.participants[1].id,
+    secondSeat.id,
     "qwen/qwen3.5-2b-q4_k_m",
     createId,
   );
@@ -443,7 +447,7 @@ test("rounds and speaker runs persist trigger, frozen order and status", async (
   await config.beginSpeakerRun(
     round.id,
     0,
-    saved.participants[0].id,
+    firstSeat.id,
     null,
     createId,
   );
@@ -467,7 +471,7 @@ test("rounds and speaker runs persist trigger, frozen order and status", async (
   );
   assert.deepEqual(
     resumed.runs.map((run) => run.participantId),
-    [saved.participants[0].id, saved.participants[1].id],
+    [firstSeat.id, secondSeat.id],
   );
   database.close();
 });

@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text, useTheme } from "react-native-paper";
 import { parseThemeImport } from "@locallab/themes-schema";
 import { useCommunity } from "./provider";
 import { useAppTheme } from "../themes/provider";
 
 export function CommunitySection() {
+  const { colors } = useTheme();
   const community = useCommunity();
   const themes = useAppTheme();
   const [message, setMessage] = useState<string | null>(null);
@@ -93,7 +95,7 @@ export function CommunitySection() {
         </View>
       ) : null}
       {(message ?? community.error) !== null ? (
-        <Text style={styles.error}>{message ?? community.error}</Text>
+        <Text style={{ color: colors.error }}>{message ?? community.error}</Text>
       ) : null}
     </View>
   );
@@ -104,5 +106,4 @@ const styles = StyleSheet.create({
   title: { fontWeight: "600" },
   product: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
   muted: { opacity: 0.6 },
-  error: { color: "#b00020" },
 });

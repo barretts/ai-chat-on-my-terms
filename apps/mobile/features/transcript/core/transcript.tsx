@@ -149,6 +149,31 @@ function TranscriptRowView({
   const hasFileActivity = activity.some(
     (part) => part.type === "tool-call" && part.name.startsWith("workspace_"),
   );
+  const researchCalls = new Set(
+    activity.flatMap((part) =>
+      part.type === "tool-call" &&
+      (part.name === "web_search" || part.name === "web_fetch")
+        ? [part.invocationId]
+        : [],
+    ),
+  );
+  const skippedResearch = new Map(
+    activity.flatMap((part) => {
+      if (
+        part.type !== "tool-result" ||
+        !researchCalls.has(part.invocationId) ||
+        typeof part.output !== "object" ||
+        !part.output ||
+        !("webResearchSkipped" in part.output)
+      )
+        return [];
+      const reason = part.output.webResearchSkipped;
+      return reason === "declined" || reason === "canceled"
+        ? [[part.invocationId, reason] as const]
+        : [];
+    }),
+  );
+  const researchSkipReason = skippedResearch.values().next().value;
   const activityErrors = activity.flatMap((part) =>
     part.type === "tool-result" &&
     typeof part.output === "object" &&
@@ -207,6 +232,13 @@ function TranscriptRowView({
             {item.status === "running" ? " · working" : ""}
           </Text>
         </Pressable>
+      ) : null}
+      {researchSkipReason ? (
+        <Text accessibilityLiveRegion="polite" style={styles.detail}>
+          {researchSkipReason === "declined"
+            ? "Web research was skipped because sharing was declined."
+            : "Web research was canceled."}
+        </Text>
       ) : null}
       {!activityExpanded && !errorDisplayed && !item.error
         ? activityErrors.map((error, index) => (
@@ -297,6 +329,7 @@ function TranscriptRowView({
                 </Text>
               );
             case "tool-result":
+              if (skippedResearch.has(part.invocationId)) return null;
               return typeof part.output === "object" &&
                 part.output &&
                 "error" in part.output ? (

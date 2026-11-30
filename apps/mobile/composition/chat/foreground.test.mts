@@ -129,6 +129,7 @@ test("a background-to-foreground transition during preflight rejects the capture
     })();
     active = false;
     foreground.suspend();
+    assert.equal(admission.signal.aborted, true);
     active = true;
     preflight.release();
     await assert.rejects(pending, ForegroundRunSuspendedError);
@@ -153,6 +154,26 @@ test("a background-to-foreground transition during preflight rejects the capture
   } finally {
     chat.native.close();
   }
+});
+
+test("stopping during setup aborts preflight and prevents a queued admission", async () => {
+  const foreground = new ForegroundRunAdmission(() => true);
+  const admission = foreground.begin();
+  const start = gate();
+  let starts = 0;
+  const pending = start.promise.then(() =>
+    admission.admit(async () => {
+      starts++;
+      return { stop: async () => {} };
+    }),
+  );
+  foreground.stop();
+  assert.equal(admission.signal.aborted, true);
+  start.release();
+  await assert.rejects(pending, { name: "AbortError" });
+  assert.equal(starts, 0);
+  admission.finish();
+  assert.equal(foreground.begin().signal.aborted, false);
 });
 
 test("suspension during an awaited engine start returns a stopped handle whose events can still be drained", async () => {

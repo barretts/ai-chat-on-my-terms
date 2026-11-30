@@ -3,10 +3,13 @@ import type { CapabilityMap } from "@locallab/contracts/ports";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import {
   createWebResearchClient,
+  creativeWritingRequested,
   offlineInstructionRequested,
   resolveWebResearchIntent,
+  type ResearchAuthorization,
   type WebResearchIntent,
 } from "./web-research";
+import { requestResearchSharing } from "../../platform/network-sharing-state";
 import { createBraveResearchClient } from "./brave-web-search";
 import { BRAVE_SEARCH_ORIGIN, BRAVE_SEARCH_HEADER } from "./brave-web-search";
 import { normalizeSearxngBaseUrl } from "@locallab/tools-searxng";
@@ -14,12 +17,13 @@ import { createSearxngResearchClient } from "./searxng-web-search";
 import { describeError } from "../../features/diagnostics/errors";
 
 export type WebResearchMode = "auto" | "manual" | "off";
+export const DEFAULT_WEB_RESEARCH_MODE: WebResearchMode = "manual";
 export interface WebResearchSettings {
   provider: "public" | "brave" | "searxng";
   credentialRef: SecretRef | null;
   /** Saved SearXNG instance base URL, or null when any other service is selected. */
   endpoint: string | null;
-  /** App-wide automatic web policy. A saved or supplied missing mode defaults to auto. */
+  /** App-wide automatic web policy. A saved or supplied missing mode defaults to Manual. */
   mode?: WebResearchMode;
 }
 export interface WebResearchSettingsStore {
@@ -40,6 +44,21 @@ export function resolveEffectiveWebResearchMode(
   if (override !== null && override !== "auto" && override !== "manual" && override !== "off")
     throw new Error("Web search settings are unreadable. Save the search service again.");
   return override ?? appWide;
+}
+
+export function describeWebResearchMode(
+  appWide: WebResearchMode,
+  override: WebResearchMode | null,
+): string {
+  const mode = resolveEffectiveWebResearchMode(appWide, override);
+  const source = override ? "this chat" : "app default";
+  const description = {
+    auto: "Models with web tools can browse on their own.",
+    manual: "Browses when you ask or select a web control.",
+    off: "Web research is disabled for this chat.",
+  }[mode];
+  const label = { auto: "Auto", manual: "Manual", off: "Off" }[mode];
+  return `Web research is ${label} (${source}). ${description}`;
 }
 
 /** One turn's research facts: saved policy, actual model capability and the message. */
@@ -89,6 +108,7 @@ export function resolveWebResearchPolicy(options: {
     effectiveMode,
     automaticTools:
       !vetoed &&
+      !creativeWritingRequested(options.text) &&
       effectiveMode === "auto" &&
       options.capabilities.tools === "yes",
     intent: vetoed ? { ...intent, search: false } : intent,
@@ -195,9 +215,14 @@ export class SQLiteWebResearchSettings implements WebResearchSettingsStore {
           provider: row.provider as WebResearchSettings["provider"],
           credentialRef: row.credential_ref as SecretRef | null,
           endpoint: row.endpoint ?? null,
-          mode: (row.mode ?? "auto") as WebResearchMode,
+          mode: (row.mode ?? DEFAULT_WEB_RESEARCH_MODE) as WebResearchMode,
         }
-      : { provider: "public", credentialRef: null, endpoint: null, mode: "auto" };
+      : {
+          provider: "public",
+          credentialRef: null,
+          endpoint: null,
+          mode: DEFAULT_WEB_RESEARCH_MODE,
+        };
     validate(value);
     return value;
   }
@@ -310,7 +335,7 @@ export async function saveWebResearchConfiguration(options: {
         ? null
         : (added ?? previous.credentialRef),
       endpoint,
-      mode: options.mode ?? previous.mode ?? "auto",
+      mode: options.mode ?? previous.mode ?? DEFAULT_WEB_RESEARCH_MODE,
     };
     if (value.provider === "brave" && !value.credentialRef)
       throw new Error(
@@ -360,11 +385,14 @@ export async function createConfiguredWebResearchClient(options: {
   /** Transport for the explicitly configured SearXNG server (may be local HTTP). */
   providerFetch: typeof fetch;
   timeoutMs?: number;
+  authorize?: ResearchAuthorization;
 }) {
   const selected = await options.settings.read();
+  const authorize = options.authorize ?? requestResearchSharing;
   const publicClient = createWebResearchClient(
     options.publicFetch,
     options.timeoutMs,
+    authorize,
   );
   if (selected.provider === "brave")
     return createBraveResearchClient({
@@ -372,6 +400,7 @@ export async function createConfiguredWebResearchClient(options: {
       secrets: options.secrets,
       credentialRef: selected.credentialRef,
       fetcher: options.searchApiFetch,
+      authorize,
       ...(options.timeoutMs === undefined
         ? {}
         : { timeoutMs: options.timeoutMs }),
@@ -383,6 +412,7 @@ export async function createConfiguredWebResearchClient(options: {
       credentialRef: selected.credentialRef,
       endpoint: selected.endpoint,
       fetcher: options.providerFetch,
+      authorize,
       ...(options.timeoutMs === undefined
         ? {}
         : { timeoutMs: options.timeoutMs }),

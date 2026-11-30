@@ -1,90 +1,58 @@
-import { describe, expect, it } from "vitest";
+import { DatabaseSync } from "node:sqlite";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { nodeBackupCrypto } from "@locallab/backup/node";
 import type { BackupObjectStorePort } from "./client";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type {
+  SQLiteDatabasePort,
+  SqliteBindValue,
+} from "@locallab/storage-sqlite-core";
 import { mobileArchiveZip } from "../../composition/chat/archives/zip";
 import { createBackupClient } from "./client";
 import { snapshotDatabase } from "./db-snapshot";
 
-type Row = Record<string, unknown>;
-
-/** In-memory double that understands exactly the SQL the snapshot/restore
- * paths emit; withTransactionAsync restores a deep copy on throw, like a
- * real transaction. */
-class FakeDb implements SQLiteDatabasePort {
-  readonly tables = new Map<string, Row[]>();
-  failOnInsert: string | null = null;
-
-  constructor(rows: Record<string, Row[]>) {
-    for (const [name, list] of Object.entries(rows))
-      this.tables.set(name, list);
-  }
-
-  async execAsync(): Promise<void> {
-    return undefined;
-  }
-
-  async runAsync(sql: string, ...params: unknown[]): Promise<unknown> {
-    const del = /^DELETE FROM "([A-Za-z0-9_]+)"$/.exec(sql);
-    if (del) {
-      this.tables.set(del[1] ?? "", []);
-      return undefined;
-    }
-    const ins =
-      /^INSERT INTO "([A-Za-z0-9_]+)" \(([^)]*)\) VALUES \((\?\s*(?:,\s*\?\s*)*)\)$/.exec(
-        sql,
-      );
-    if (ins) {
-      const table = ins[1] ?? "";
-      if (this.failOnInsert === table)
-        throw new Error(`insert failed for ${table}`);
-      const columns = (ins[2] ?? "")
-        .split(",")
-        .map((c) => c.trim().replace(/"/g, ""));
-      const row: Row = {};
-      columns.forEach((column, i) => {
-        row[column] = params[i] ?? null;
-      });
-      const list = this.tables.get(table);
-      if (list === undefined) throw new Error(`no such table ${table}`);
-      list.push(row);
-      return undefined;
-    }
-    throw new Error(`unexpected sql: ${sql}`);
-  }
-
-  async getFirstAsync<T>(sql: string): Promise<T | null> {
-    const count = /^SELECT COUNT\(\*\) AS n FROM "([A-Za-z0-9_]+)"$/.exec(sql);
-    if (count) return { n: this.tables.get(count[1] ?? "")?.length ?? 0 } as T;
-    throw new Error(`unexpected sql: ${sql}`);
-  }
-
-  async getAllAsync<T>(sql: string): Promise<T[]> {
-    if (sql.startsWith("SELECT name FROM sqlite_master WHERE type = 'table'"))
-      return [...this.tables.keys()].sort().map((name) => ({ name })) as T[];
-    const all = /^SELECT \* FROM "([A-Za-z0-9_]+)"$/.exec(sql);
-    if (all) return structuredClone(this.tables.get(all[1] ?? "") ?? []) as T[];
-    throw new Error(`unexpected sql: ${sql}`);
-  }
-
-  async withTransactionAsync(
-    work: (transaction?: SQLiteDatabasePort) => Promise<void>,
-  ): Promise<void> {
-    const saved = new Map(
-      [...this.tables].map(([name, rows]) => [name, structuredClone(rows)]),
+function fixtureDatabase(): SQLiteDatabasePort {
+  const native = new DatabaseSync(":memory:");
+  onTestFinished(() => native.close());
+  native.exec(`
+    PRAGMA foreign_keys = ON;
+    CREATE TABLE conversations (id TEXT PRIMARY KEY, title TEXT, thumb BLOB);
+    CREATE TABLE chat_messages (
+      id TEXT PRIMARY KEY,
+      conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE
     );
-    try {
-      await work(this);
-    } catch (error) {
-      this.tables.clear();
-      for (const [name, rows] of saved) this.tables.set(name, rows);
-      throw error;
-    }
-  }
+    CREATE TABLE persona_profiles (id TEXT PRIMARY KEY, name TEXT NOT NULL);
+    CREATE TABLE workspace_files (path TEXT PRIMARY KEY, bytes BLOB NOT NULL);
 
-  dump(): Record<string, Row[]> {
-    return Object.fromEntries(structuredClone(this.tables));
-  }
+    INSERT INTO conversations VALUES ('c1', 'one', X'090807'), ('c2', NULL, NULL);
+    INSERT INTO chat_messages VALUES ('m1', 'c1');
+    INSERT INTO persona_profiles VALUES ('p1', 'helper');
+    INSERT INTO workspace_files VALUES ('attachments/photo.png', X'0102');
+  `);
+  const db: SQLiteDatabasePort = {
+    async execAsync(sql) {
+      native.exec(sql);
+    },
+    async runAsync(sql, ...params) {
+      return native.prepare(sql).run(...params);
+    },
+    async getFirstAsync<T>(sql: string, ...params: SqliteBindValue[]) {
+      return (native.prepare(sql).get(...params) ?? null) as T | null;
+    },
+    async getAllAsync<T>(sql: string, ...params: SqliteBindValue[]) {
+      return native.prepare(sql).all(...params) as T[];
+    },
+    async withTransactionAsync(work) {
+      native.exec("BEGIN");
+      try {
+        await work(db);
+        native.exec("COMMIT");
+      } catch (error) {
+        native.exec("ROLLBACK");
+        throw error;
+      }
+    },
+  };
+  return db;
 }
 
 const crypto = nodeBackupCrypto();
@@ -95,19 +63,6 @@ const FAST_KDF = {
   parallelism: 1,
   keyLengthBytes: 32,
 };
-
-function rows(): Record<string, Row[]> {
-  return {
-    conversations: [
-      { id: "c1", title: "one", thumb: new Uint8Array([9, 8, 7]) },
-      { id: "c2", title: null, thumb: null },
-    ],
-    persona_profiles: [{ id: "p1", name: "helper" }],
-    workspace_files: [
-      { path: "attachments/photo.png", bytes: new Uint8Array([1, 2]) },
-    ],
-  };
-}
 
 function makeStore(): BackupObjectStorePort {
   const objects = new Map<string, Uint8Array>();
@@ -121,7 +76,7 @@ function makeStore(): BackupObjectStorePort {
   };
 }
 
-function clientFor(db: FakeDb, store: BackupObjectStorePort) {
+function clientFor(db: SQLiteDatabasePort, store: BackupObjectStorePort) {
   return createBackupClient({
     db,
     crypto,
@@ -134,8 +89,9 @@ function clientFor(db: FakeDb, store: BackupObjectStorePort) {
 
 describe("encrypted backup client", () => {
   it("snapshots every table into sorted zip entries", async () => {
-    const entries = await snapshotDatabase(new FakeDb(rows()));
+    const entries = await snapshotDatabase(fixtureDatabase());
     expect(entries.map((entry) => entry.path)).toEqual([
+      "db/chat_messages.json",
       "db/conversations.json",
       "db/persona_profiles.json",
       "db/workspace_files.json",
@@ -144,72 +100,88 @@ describe("encrypted backup client", () => {
 
   it("creates, uploads, downloads and restores the whole workspace", async () => {
     const store = makeStore();
-    const db = new FakeDb(rows());
+    const db = fixtureDatabase();
     const client = clientFor(db, store);
     const { bytes, preview } = await client.create("longer passphrase");
     expect(preview.manifest.counts.chats).toBe(2);
     await client.upload("ws-1", bytes);
     expect(await client.download("ws-1")).toEqual(bytes);
 
-    const mutated = new FakeDb(rows());
+    const mutated = fixtureDatabase();
     await mutated.runAsync('DELETE FROM "conversations"');
-    mutated.tables.set("persona_profiles", [{ id: "p2", name: "drift" }]);
+    await mutated.runAsync("UPDATE persona_profiles SET name = 'drift'");
     const restored = clientFor(mutated, store);
     const downloaded = await restored.download("ws-1");
     expect(downloaded).not.toBeNull();
     const after = await restored.restore(downloaded!, "longer passphrase");
     expect(after.manifest.createdAt).toBe("2026-10-14T00:00:00.000Z");
-    const final = mutated.dump();
-    expect(Object.keys(final.conversations ?? {})).toEqual(["0", "1"]);
-    expect(final.conversations?.[0]?.title).toBe("one");
-    expect((final.conversations?.[0]?.thumb as Uint8Array)[0]).toBe(9);
-    expect(final.persona_profiles).toEqual([{ id: "p1", name: "helper" }]);
+    expect(await snapshotDatabase(mutated)).toEqual(await snapshotDatabase(db));
+    expect(await mutated.getAllAsync("PRAGMA foreign_key_check")).toEqual([]);
+    expect(await mutated.getFirstAsync("PRAGMA foreign_keys")).toEqual({
+      foreign_keys: 1,
+    });
   });
 
   it("a wrong passphrase rejects and changes nothing in the database", async () => {
     const store = makeStore();
-    const db = new FakeDb(rows());
+    const db = fixtureDatabase();
     const client = clientFor(db, store);
     const { bytes } = await client.create("right passphrase");
-    const untouched = db.dump();
+    const untouched = await snapshotDatabase(db);
     await expect(client.restore(bytes, "wrong passphrase")).rejects.toThrow();
-    expect(db.dump()).toEqual(untouched);
+    expect(await snapshotDatabase(db)).toEqual(untouched);
   });
 
   it("tampering with the ciphertext fails the tag check before restore", async () => {
     const store = makeStore();
-    const db = new FakeDb(rows());
+    const db = fixtureDatabase();
     const client = clientFor(db, store);
     const { bytes } = await client.create("right passphrase");
     const tampered = Uint8Array.from(bytes);
     const idx = tampered.length - 5;
     tampered[idx] = (tampered[idx] ?? 0) ^ 0xff;
-    const untouched = db.dump();
+    const untouched = await snapshotDatabase(db);
     await expect(
       client.restore(tampered, "right passphrase"),
     ).rejects.toThrow();
-    expect(db.dump()).toEqual(untouched);
+    expect(await snapshotDatabase(db)).toEqual(untouched);
   });
 
   it("a failing row insert rolls the whole restore back", async () => {
     const store = makeStore();
-    const db = new FakeDb(rows());
+    const db = fixtureDatabase();
     const client = clientFor(db, store);
     const { bytes } = await client.create("right passphrase");
-    const target = new FakeDb({
-      conversations: [],
-      persona_profiles: [],
-      workspace_files: [],
-    });
-    target.failOnInsert = "persona_profiles";
+    const target = fixtureDatabase();
+    await target.execAsync(`
+      UPDATE conversations SET title = 'target';
+      CREATE TRIGGER reject_restored_persona BEFORE INSERT ON persona_profiles
+      BEGIN SELECT RAISE(ABORT, 'insert failed'); END;
+    `);
+    const untouched = await snapshotDatabase(target);
     const targetClient = clientFor(target, store);
     await expect(
       targetClient.restore(bytes, "right passphrase"),
     ).rejects.toThrow(/insert failed/);
-    expect(target.dump()).toEqual({
-      conversations: [],
-      persona_profiles: [],
-      workspace_files: [],
-    });
+    expect(await snapshotDatabase(target)).toEqual(untouched);
+  });
+
+  it("rolls back a backup with an orphaned message", async () => {
+    const store = makeStore();
+    const source = fixtureDatabase();
+    await source.execAsync(`
+      PRAGMA foreign_keys = OFF;
+      UPDATE conversations SET title = 'source';
+      INSERT INTO chat_messages VALUES ('orphan', 'missing');
+    `);
+    const { bytes } = await clientFor(source, store).create("right passphrase");
+
+    const target = fixtureDatabase();
+    const untouched = await snapshotDatabase(target);
+    await expect(
+      clientFor(target, store).restore(bytes, "right passphrase"),
+    ).rejects.toThrow(/invalid foreign-key references/);
+    expect(await snapshotDatabase(target)).toEqual(untouched);
+    expect(await target.getAllAsync("PRAGMA foreign_key_check")).toEqual([]);
   });
 });

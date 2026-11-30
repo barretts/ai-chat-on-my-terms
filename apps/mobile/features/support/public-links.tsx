@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Linking, View } from "react-native";
 import { Button, Text } from "react-native-paper";
-import { resetNetworkSharingPermissions } from "../../platform/network-sharing";
+import { resetNetworkSharingPermissions } from "../../platform/network-sharing-state";
 import { OpenSourceNotices } from "./open-source-notices";
 
 export function PublicSupportLinks() {

@@ -9,21 +9,35 @@ export class ForegroundRunSuspendedError extends Error {
 
 /** A foreground transition cannot revive work captured before suspension. */
 export class ForegroundRunAdmission {
-  private epoch = 0;
+  private current: AbortController | null = null;
 
   constructor(private readonly isActive: () => boolean) {}
 
   suspend(): void {
-    this.epoch += 1;
+    this.current?.abort(new ForegroundRunSuspendedError());
+  }
+
+  stop(): void {
+    this.current?.abort();
   }
 
   begin() {
-    const epoch = this.epoch;
-    const isCurrent = () => epoch === this.epoch && this.isActive();
+    const controller = new AbortController();
+    this.current = controller;
+    const isCurrent = () =>
+      !controller.signal.aborted &&
+      this.current === controller &&
+      this.isActive();
     const assertActive = () => {
+      controller.signal.throwIfAborted();
       if (!isCurrent()) throw new ForegroundRunSuspendedError();
     };
     return {
+      signal: controller.signal,
+      stop: () => controller.abort(),
+      finish: () => {
+        if (this.current === controller) this.current = null;
+      },
       assertActive,
       admit: async <T extends { stop(): Promise<void> }>(
         start: () => Promise<T>,

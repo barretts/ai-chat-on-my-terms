@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { answerSharingPrompt } from "./research-sharing-fixture";
 
 test("web switches retrieve evidence, save clickable sources, and show recoverable failures", async ({
   page,
@@ -113,7 +114,8 @@ test("web switches retrieve evidence, save clickable sources, and show recoverab
   });
   // The panel's provider-list reload can close a freshly opened editor; retry.
   for (let attempt = 0; attempt < 4; attempt++) {
-    await add.first().click();
+    if (await editor.isVisible()) break;
+    if (await add.first().isVisible()) await add.first().click();
     if (
       await editor
         .waitFor({ state: "visible", timeout: 2500 })
@@ -249,6 +251,9 @@ test("web switches retrieve evidence, save clickable sources, and show recoverab
   if (await closeTools.count()) await closeTools.click();
   await message.fill("Find the Expo reference");
   await page.getByTestId("advanced-composer-send").click();
+  await answerSharingPrompt(page, "https://web-model-fixture.example");
+  await answerSharingPrompt(page, "https://html.duckduckgo.com");
+  await answerSharingPrompt(page, "https://r.jina.ai");
   await expect(page.getByTestId("assistant-response-text")).toHaveAttribute(
     "aria-label",
     "Evidence received and used.",
@@ -257,6 +262,10 @@ test("web switches retrieve evidence, save clickable sources, and show recoverab
     "Page evidence from the reader fixture",
   );
   expect(webRequests).toHaveLength(2);
+  if (await showTools.count()) await showTools.click();
+  await expect(search).not.toBeChecked();
+  await expect(fetchPages).not.toBeChecked();
+  if (await closeTools.count()) await closeTools.click();
   await page.getByRole("button", { name: "Show sources", exact: true }).click();
   await expect(
     page.getByRole("link", {
@@ -291,6 +300,8 @@ test("web switches retrieve evidence, save clickable sources, and show recoverab
   }
   await message.fill("Read this page https://docs.expo.dev/");
   await page.getByTestId("advanced-composer-send").click();
+  await answerSharingPrompt(page, "https://web-model-fixture.example");
+  await answerSharingPrompt(page, "https://r.jina.ai");
   await expect(page.getByTestId("assistant-response-text")).toHaveCount(2);
   expect(webRequests).toHaveLength(3);
   expect(webRequests[2]).toContain("r.jina.ai");
@@ -309,6 +320,7 @@ test("web switches retrieve evidence, save clickable sources, and show recoverab
   failSearch = true;
   await message.fill("Trigger a search service failure");
   await page.getByTestId("advanced-composer-send").click();
+  await answerSharingPrompt(page, "https://html.duckduckgo.com");
   await expect(
     page.getByText(/web service is busy or rate limited/).first(),
   ).toBeVisible();

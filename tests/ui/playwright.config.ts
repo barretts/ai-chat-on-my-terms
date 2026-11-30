@@ -6,6 +6,10 @@ const resultsDirectory = process.env.LOCALLAB_UI_RESULTS
   : resolve(__dirname, "../../tmp/mobile-ui-results");
 const previewUrl = process.env.LOCALLAB_UI_BASE_URL ?? "http://localhost:8081";
 const previewPort = new URL(previewUrl).port || "8081";
+const pnpm =
+  process.platform === "win32"
+    ? "powershell -NoProfile -File tools/run-pnpm.ps1"
+    : "pnpm";
 
 export default defineConfig({
   testDir: ".",
@@ -38,7 +42,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `powershell -NoProfile -File tools/run-pnpm.ps1 --filter @locallab/mobile exec expo start --localhost --port ${previewPort} --no-dev`,
+    command: `${pnpm} --filter @locallab/mobile exec expo start --localhost --port ${previewPort} --no-dev`,
     url: previewUrl,
     cwd: "../..",
     reuseExistingServer: true,

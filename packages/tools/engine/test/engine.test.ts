@@ -110,6 +110,7 @@ function registry(
     ok: true,
     value: { temperature: 12 },
   }),
+  isDuplicateResult?: RegisteredTool["isDuplicateResult"],
 ) {
   const tools = new ToolRegistry();
   tools.register({
@@ -133,6 +134,7 @@ function registry(
       return { city: (value as { city: string }).city };
     },
     execute,
+    ...(isDuplicateResult ? { isDuplicateResult } : {}),
   });
   return tools;
 }
@@ -190,6 +192,87 @@ function terminal(events: RunEvent[]) {
     ["RunCompleted", "RunFailed", "RunCanceled"].includes(event.type),
   );
 }
+
+test("finishes with collected evidence at the opted-in round limit, with no tool permissions", async () => {
+  let executed = 0;
+  const tools = registry(async () => {
+    executed++;
+    return { ok: true, value: { temperature: 12 } };
+  });
+  const provider = fakeProvider((child, round) =>
+    round === 1 ? calls(child) : [
+      { type: "RunStarted" },
+      { type: "TextDelta", text: "It is 12 degrees." },
+      { type: "RunCompleted", finishReason: "stop" },
+    ],
+  );
+  const events = await collect(engine(tools).startRun(
+    request,
+    provider.port,
+    { ...policy, roundLimit: 1, finishWithCollectedEvidence: true },
+    new AbortController().signal,
+  ));
+  expect(executed).toBe(1);
+  expect(provider.seen).toHaveLength(2);
+  const final = provider.seen[1]!;
+  expect(final.permittedTools).toEqual([]);
+  expect(final.parameters).not.toHaveProperty("tools");
+  expect(JSON.stringify(final.context)).toContain("temperature");
+  expect(final.context.at(-1)?.value).toContain("Answer the original request");
+  expect(events).toContainEqual(expect.objectContaining({ type: "TextDelta", text: "It is 12 degrees." }));
+  expect(terminal(events)).toEqual([expect.objectContaining({ type: "RunCompleted" })]);
+});
+
+test("rejects an extra tool call if the provider ignores the final reply budget", async () => {
+  let executions = 0;
+  const provider = fakeProvider(calls);
+  const tools = registry(async () => {
+    executions++;
+    return { ok: true, value: null };
+  });
+  const events = await collect(engine(tools).startRun(
+    request,
+    provider.port,
+    { ...policy, roundLimit: 1, finishWithCollectedEvidence: true },
+    new AbortController().signal,
+  ));
+  expect(executions).toBe(1);
+  expect(provider.seen).toHaveLength(2);
+  expect(events.filter((event) => event.type === "ToolCall")).toHaveLength(1);
+  expect(terminal(events)).toEqual([
+    expect.objectContaining({
+      type: "RunFailed",
+      error: expect.objectContaining({ code: "permission" }),
+    }),
+  ]);
+});
+
+test("a duplicate-only round triggers a final reply ahead of the round limit", async () => {
+  let executions = 0;
+  const tools = registry(async () => ({
+    ok: true,
+    value: ++executions === 1 ? { temperature: 12 } : { duplicate: true },
+  }), (output) => (
+    typeof output === "object" && output !== null && "duplicate" in output
+  ));
+  const provider = fakeProvider((child, round) =>
+    round <= 2 ? calls(child) : [
+      { type: "TextDelta", text: "The earlier result was 12 degrees." },
+      { type: "RunCompleted" },
+    ],
+  );
+  const events = await collect(engine(tools).startRun(
+    request,
+    provider.port,
+    { ...policy, roundLimit: 8, finishWithCollectedEvidence: true },
+    new AbortController().signal,
+  ));
+  expect(executions).toBe(2);
+  expect(provider.seen).toHaveLength(3);
+  expect(provider.seen[2]?.permittedTools).toEqual([]);
+  expect(provider.seen[2]?.context.at(-1)?.value).toContain("repeated earlier requests");
+  expect(terminal(events)).toEqual([expect.objectContaining({ type: "RunCompleted" })]);
+});
 
 test("provider failure fields and complete local diagnostics survive tool-loop schema projection", async () => {
   const cause = new Error(

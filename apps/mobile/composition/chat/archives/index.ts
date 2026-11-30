@@ -9,6 +9,7 @@ import {
   type ArchiveMessage,
 } from "@locallab/archives";
 import { initializeChatHistory } from "@locallab/chat-history";
+import { SQLiteGroupConfigStore } from "@locallab/groups-config";
 import { createChatId } from "../../first-run-chat";
 import {
   WORKSPACE_FILES_SQL,
@@ -21,6 +22,11 @@ import type {
   MobileArchiveOptions,
   MobileArchivePorts,
 } from "./types";
+import {
+  readArchivedGroups,
+  validEntityId,
+  validateArchivedRooms,
+} from "./group-archive";
 
 export type {
   ArchiveAttachmentDescriptor,
@@ -45,7 +51,12 @@ type StoredConversation = {
   created_at: string;
   updated_at: string;
 };
-type StoredMessage = { id: string; role: string; parts_json: string };
+type StoredMessage = {
+  id: string;
+  role: string;
+  parts_json: string;
+  participant_id: string | null;
+};
 type StoredVariant = { id: string; content_json: string; selected: number };
 type StoredWorkspaceFile = {
   path: string;
@@ -87,10 +98,13 @@ export function createMobileArchivePorts(
         (await scopedDb.getFirstAsync<{ name: string }>(
           "SELECT name FROM sqlite_master WHERE type='table' AND name='chat_workspace_files'",
         ));
+      const groups = workspaceAssets
+        ? await readArchivedGroups(scopedDb)
+        : undefined;
       let workspaceBytes = 0;
       for (const row of rows) {
         const messages = await scopedDb.getAllAsync<StoredMessage>(
-          "SELECT id,role,parts_json FROM messages WHERE conversation_id=? ORDER BY sequence",
+          "SELECT id,role,parts_json,participant_id FROM messages WHERE conversation_id=? ORDER BY sequence",
           row.id,
         );
         const archiveMessages: ArchiveMessage[] = [];
@@ -102,6 +116,9 @@ export function createMobileArchivePorts(
           archiveMessages.push({
             id: message.id,
             role: message.role,
+            ...(workspaceAssets && message.participant_id !== null
+              ? { participantId: message.participant_id }
+              : {}),
             parts: clean(JSON.parse(message.parts_json)) as unknown[],
             ...(variants.length
               ? {
@@ -120,6 +137,7 @@ export function createMobileArchivePorts(
           createdAt: row.created_at,
           updatedAt: row.updated_at,
           messages: archiveMessages,
+          ...groups?.get(row.id),
         });
         if (hasWorkspace) {
           const files = await scopedDb.getAllAsync<StoredWorkspaceFile>(
@@ -166,11 +184,14 @@ export function createMobileArchivePorts(
   ): Promise<ArchiveAsset[]> {
     const blobIds = new Set<string>();
     const attachmentIds = new Set<string>();
-    visit(conversations, (key, value) => {
-      if (typeof value !== "string") return;
-      if (BLOB_KEYS.has(key)) blobIds.add(bareBlobId(value));
-      if (key === "attachmentId") attachmentIds.add(value);
-    });
+    visit(
+      conversations.map((conversation) => conversation.messages),
+      (key, value) => {
+        if (typeof value !== "string") return;
+        if (BLOB_KEYS.has(key)) blobIds.add(bareBlobId(value));
+        if (key === "attachmentId") attachmentIds.add(value);
+      },
+    );
     const assets: ArchiveAsset[] = [...workspaceAssets];
     for (const id of attachmentIds) {
       const descriptor = await attachments?.get(id);
@@ -218,6 +239,7 @@ export function createMobileArchivePorts(
     validateConversations(input);
     const importedIds: string[] = [];
     const ids = new Map<string, string>();
+    const participants = new Map<string, Map<string, string>>();
     const blobMap = new Map<string, string>();
     const attachmentMap = new Map<string, string>();
     const stagedBlobs: string[] = [];
@@ -227,8 +249,17 @@ export function createMobileArchivePorts(
     };
     for (const conversation of input) {
       ids.set(conversation.id, createId());
+      const speakerIds = new Map<string, string>();
+      participants.set(conversation.id, speakerIds);
+      for (const room of conversation.groupRooms ?? []) {
+        ids.set(room.id, createId());
+        for (const participant of room.participants)
+          speakerIds.set(participant.id, createId());
+      }
       for (const message of conversation.messages) {
         ids.set(message.id, createId());
+        if (message.participantId && !speakerIds.has(message.participantId))
+          speakerIds.set(message.participantId, createId());
         for (const variant of message.variants ?? [])
           ids.set(variant.id, createId());
       }
@@ -307,7 +338,10 @@ export function createMobileArchivePorts(
         blobMap.set(asset.path, metadata.id);
         if (oldId) blobMap.set(oldId, metadata.id);
       }
-      const remap = (value: unknown): unknown =>
+      const remap = (
+        value: unknown,
+        speakerIds: Map<string, string>,
+      ): unknown =>
         mapValue(value, (key, item) => {
           if (typeof item !== "string") return item;
           if (BLOB_KEYS.has(key)) {
@@ -326,24 +360,46 @@ export function createMobileArchivePorts(
               );
             return mapped;
           }
-          if (["messageId", "participantId", "runId"].includes(key))
+          if (key === "participantId")
+            return speakerIds.get(item) ?? ids.get(item) ?? null;
+          if (key === "messageId" || key === "runId")
             return ids.get(item) ?? null;
           return item;
         });
-      const prepared = input.map((conversation) => ({
-        ...conversation,
-        id: ids.get(conversation.id)!,
-        messages: conversation.messages.map((message) => ({
-          ...message,
-          id: ids.get(message.id)!,
-          parts: remap(clean(message.parts)) as unknown[],
-          variants: (message.variants ?? []).map((variant) => ({
-            ...variant,
-            id: ids.get(variant.id)!,
-            parts: remap(clean(variant.parts)) as unknown[],
+      const prepared = input.map((conversation) => {
+        const id = ids.get(conversation.id)!;
+        const speakerIds = participants.get(conversation.id)!;
+        return {
+          ...conversation,
+          id,
+          groupRooms: (conversation.groupRooms ?? []).map((room) => ({
+            ...room,
+            id: ids.get(room.id)!,
+            conversationId: id,
+            participants: room.participants.map((participant) => ({
+              ...participant,
+              id: speakerIds.get(participant.id)!,
+              voice: clean(participant.voice) as typeof participant.voice,
+            })),
           })),
-        })),
-      }));
+          preferredRoomId: conversation.preferredRoomId
+            ? ids.get(conversation.preferredRoomId)
+            : undefined,
+          messages: conversation.messages.map((message) => ({
+            ...message,
+            id: ids.get(message.id)!,
+            participantId: message.participantId
+              ? speakerIds.get(message.participantId)!
+              : null,
+            parts: remap(clean(message.parts), speakerIds) as unknown[],
+            variants: (message.variants ?? []).map((variant) => ({
+              ...variant,
+              id: ids.get(variant.id)!,
+              parts: remap(clean(variant.parts), speakerIds) as unknown[],
+            })),
+          })),
+        };
+      });
       const timestamp = now();
       await db.withTransactionAsync(async (transaction) => {
         const scopedDb = transaction ?? db;
@@ -353,6 +409,9 @@ export function createMobileArchivePorts(
           scopedBlobs,
         );
         if (workspaces.size) await scopedDb.execAsync(WORKSPACE_FILES_SQL);
+        const groups = new SQLiteGroupConfigStore(scopedDb);
+        if (prepared.some((conversation) => conversation.groupRooms.length))
+          await SQLiteGroupConfigStore.initialize(scopedDb);
         for (const descriptor of descriptors) {
           const blobRef = blobMap.get(descriptor.blobRef);
           if (!blobRef)
@@ -394,6 +453,8 @@ export function createMobileArchivePorts(
             "INSERT INTO chat_history_metadata (conversation_id) VALUES (?)",
             conversation.id,
           );
+          for (const room of conversation.groupRooms)
+            await groups.saveRoom(room, createId, scopedDb);
           const originalId = input[index]!.id;
           for (const file of workspaces.get(originalId)?.files ?? [])
             await scopedDb.runAsync(
@@ -408,13 +469,14 @@ export function createMobileArchivePorts(
             );
           for (const [sequence, message] of conversation.messages.entries()) {
             await scopedDb.runAsync(
-              "INSERT INTO messages (id,conversation_id,role,parts_json,sequence,created_at) VALUES (?,?,?,?,?,?)",
+              "INSERT INTO messages (id,conversation_id,role,parts_json,sequence,created_at,participant_id) VALUES (?,?,?,?,?,?,?)",
               message.id,
               conversation.id,
               message.role,
               JSON.stringify(message.parts),
               sequence,
               timestamp,
+              message.participantId,
             );
             for (const [generation, variant] of message.variants.entries()) {
               await scopedDb.runAsync(
@@ -448,6 +510,13 @@ export function createMobileArchivePorts(
                 ownerId: message.id,
               });
           }
+        }
+        for (const conversation of prepared) {
+          if (conversation.preferredRoomId)
+            await groups.markGroupConversation(
+              conversation.id,
+              conversation.preferredRoomId,
+            );
         }
       });
     } finally {
@@ -568,7 +637,13 @@ function validateConversations(
         "Archive identifiers are missing or duplicated",
       );
     ids.add(id);
+    return id;
   };
+  const rooms = new Set<string>();
+  const seatOwners = new Map<string, string>();
+  const preferredRooms = new Set<string>();
+  const speakerReferences: { participantId: string; conversationId: string }[] =
+    [];
   let messages = 0;
   for (const conversation of input) {
     if (
@@ -577,7 +652,19 @@ function validateConversations(
       !Array.isArray(conversation.messages)
     )
       throw new ArchiveValidationError("Invalid archived conversation");
-    checkId(conversation.id);
+    const conversationId = checkId(conversation.id);
+    for (const room of validateArchivedRooms(conversation.groupRooms)) {
+      rooms.add(checkId(room.id));
+      for (const seat of room.participants)
+        seatOwners.set(checkId(seat.id), conversationId);
+    }
+    if (conversation.preferredRoomId !== undefined) {
+      if (!validEntityId(conversation.preferredRoomId))
+        throw new ArchiveValidationError(
+          "Invalid preferred group room identity",
+        );
+      preferredRooms.add(conversation.preferredRoomId);
+    }
     for (const message of conversation.messages) {
       if (
         !isRecord(message) ||
@@ -588,6 +675,17 @@ function validateConversations(
       )
         throw new ArchiveValidationError("Invalid archived message");
       checkId(message.id);
+      if (
+        message.participantId !== undefined &&
+        message.participantId !== null
+      ) {
+        if (!validEntityId(message.participantId))
+          throw new ArchiveValidationError("Invalid archived speaker identity");
+        speakerReferences.push({
+          participantId: message.participantId,
+          conversationId,
+        });
+      }
       if (++messages > 200_000)
         throw new ArchiveValidationError("Archive has too many messages");
       if (message.variants === undefined) continue;
@@ -609,6 +707,17 @@ function validateConversations(
           );
       }
     }
+  }
+  for (const room of preferredRooms) {
+    if (!rooms.has(room))
+      throw new ArchiveValidationError(
+        "Archive is missing a preferred group room",
+      );
+  }
+  for (const { participantId, conversationId } of speakerReferences) {
+    const owner = seatOwners.get(participantId);
+    if (owner ? owner !== conversationId : ids.has(participantId))
+      throw new ArchiveValidationError("Invalid archived speaker reference");
   }
 }
 function validateDescriptor(value: unknown): ArchiveAttachmentDescriptor {

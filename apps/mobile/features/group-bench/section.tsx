@@ -6,7 +6,8 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Text, useTheme } from "react-native-paper";
 import { setStringAsync } from "expo-clipboard";
 import { shareAsync } from "expo-sharing";
 import type { GrammarQuarantineEntry } from "@locallab/gguf-ios";
@@ -32,6 +33,7 @@ function nextLimit(current: LimitChoice): LimitChoice {
 }
 
 export function DevBenchSection() {
+  const { colors } = useTheme();
   const [quarantine, setQuarantine] = useState<
     readonly GrammarQuarantineEntry[]
   >([]);
@@ -233,7 +235,7 @@ export function DevBenchSection() {
           value={rounds}
           onChangeText={setRounds}
           keyboardType="number-pad"
-          style={styles.input}
+          style={[styles.input, { color: colors.onSurface, borderColor: colors.outline }]}
           testID="dev-bench-rounds"
         />
         <Pressable

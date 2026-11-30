@@ -1,8 +1,9 @@
-import { createRelayServer } from "./index.js";
+import { createRelayServer, DEFAULT_RELAY_LIMITS } from "./index.js";
 
 const port = Number(process.env.RELAY_PORT ?? 8790);
 const limits = {
   maxConnections: Number(process.env.RELAY_MAX_CONNECTIONS ?? 64),
+  maxRoutes: Number(process.env.RELAY_MAX_ROUTES ?? DEFAULT_RELAY_LIMITS.maxRoutes),
   messagesPerSecond: Number(process.env.RELAY_MSGS_PER_SEC ?? 100),
   bytesPerSecond: Number(process.env.RELAY_BYTES_PER_SEC ?? 4_194_304),
   highWaterBytes: Number(process.env.RELAY_HIGH_WATER_BYTES ?? 524_288),

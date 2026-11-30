@@ -211,6 +211,7 @@ it("backs up logical workspace files with their chats and restores them under ne
     await source.ports.exportAll();
     const archive = source.shared[0]!;
     const decoded = await importAllChatsZip(archive, mobileArchiveZip);
+    assert.equal(decoded.manifest.version, 1);
     assert.equal(decoded.assets.length, 2);
     for (const asset of decoded.assets) {
       assert.match(asset.path, /^assets\/workspaces\/[^/]+\.json$/);

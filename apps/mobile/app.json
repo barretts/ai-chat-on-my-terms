@@ -3,7 +3,7 @@
     "name": "AI Chat on My Terms",
     "slug": "locallab",
     "scheme": "locallab",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "icon": "./assets/locallab-icon.png",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
@@ -14,7 +14,7 @@
     },
     "ios": {
       "supportsTablet": true,
-      "buildNumber": "33",
+      "buildNumber": "36",
       "deploymentTarget": "17.0",
       "bundleIdentifier": "app.locallab.mobile",
       "infoPlist": {

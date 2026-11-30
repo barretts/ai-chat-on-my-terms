@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import {
   HostScopedSecretStore,
@@ -183,6 +183,36 @@ it("times out through body reading and supports cancellation before key resoluti
   expect(resolved).toBe(false);
 });
 
+it("starts the Brave network timer after the upstream sharing decision", async () => {
+  vi.useFakeTimers();
+  try {
+    const sharing = Promise.withResolvers<void>();
+    const authorize = vi.fn(() => sharing.promise);
+    const fetcher = vi.fn<typeof fetch>(async () => response());
+    const client = createBraveResearchClient({
+      publicClient: createWebResearchClient(fetch),
+      secrets,
+      credentialRef: ref,
+      timeoutMs: 10,
+      authorize,
+      fetcher,
+    });
+    const caller = signal();
+    const pending = client.search("Expo documentation", caller);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(authorize).toHaveBeenCalledExactlyOnceWith(
+      BRAVE_SEARCH_ORIGIN,
+      caller,
+    );
+    expect(fetcher).not.toHaveBeenCalled();
+    sharing.resolve();
+    expect((await pending)[0]?.title).toBe("Expo docs");
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("persists provider and opaque reference in SQLite while raw key material stays in the secure store", async () => {
   const database = new DatabaseSync(":memory:");
   try {
@@ -205,7 +235,7 @@ it("persists provider and opaque reference in SQLite while raw key material stay
       provider: "public",
       credentialRef: null,
       endpoint: null,
-      mode: "auto",
+      mode: "manual",
     });
     await saveWebResearchConfiguration({
       settings,
@@ -219,7 +249,7 @@ it("persists provider and opaque reference in SQLite while raw key material stay
       provider: "brave",
       credentialRef: ref,
       endpoint: null,
-      mode: "auto",
+      mode: "manual",
     });
     const rows = database
       .prepare("SELECT * FROM web_research_settings_local")
@@ -244,7 +274,7 @@ it("persists provider and opaque reference in SQLite while raw key material stay
       provider: "public",
       credentialRef: null,
       endpoint: null,
-      mode: "auto",
+      mode: "manual",
     });
     await expect(
       secure.resolveHeaders(BRAVE_SEARCH_ORIGIN, [ref]),
@@ -366,7 +396,7 @@ it("reports committed settings separately from failed previous-key removal", asy
     provider: "brave",
     credentialRef: ref,
     endpoint: null,
-    mode: "auto",
+    mode: "manual",
   });
   expect(result.replacedKeyRemoved).toBe(false);
   expect(result.cleanupError).toBe(cleanupCause);
@@ -378,8 +408,19 @@ it("loads the configured choice per send but never resolves a Brave key for page
   let apiRequested = false;
   const client = await createConfiguredWebResearchClient({
     settings: {
-      read: async () => ({ provider: "brave", credentialRef: ref }),
+      read: async () => ({
+        provider: "brave",
+        credentialRef: ref,
+        endpoint: null,
+      }),
       save: async () => {},
+      readConversationOverride: async () => null,
+      saveConversationOverride: async () => {},
+      removeConversationOverride: async () => {},
+    },
+    authorize: async (origin) => expect(origin).toBe("https://r.jina.ai"),
+    providerFetch: async () => {
+      throw new Error("Must not request");
     },
     secrets: {
       ...secrets,

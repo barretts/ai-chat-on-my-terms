@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { answerSharingPrompt } from "./research-sharing-fixture";
 
 test("phone follows natural web requests, reuses a follow-up topic, reads links and preserves failed drafts", async ({
   page,
@@ -160,6 +161,10 @@ test("phone follows natural web requests, reuses a follow-up topic, reads links 
   const sendAndComplete = async (text: string, count: number) => {
     await message.fill(text);
     await send.click();
+    if (count === 1) {
+      await answerSharingPrompt(page, "https://html.duckduckgo.com");
+      await answerSharingPrompt(page, "https://r.jina.ai");
+    }
     await expect(page.getByTestId("assistant-response-text")).toHaveCount(
       count,
     );
@@ -174,6 +179,22 @@ test("phone follows natural web requests, reuses a follow-up topic, reads links 
     });
   };
   const question = "What is Expo's current SDK? (check web)";
+  const alert = page
+    .getByRole("alert")
+    .filter({ hasText: "Generate response failed." });
+  await message.fill(question);
+  await send.click();
+  await answerSharingPrompt(page, new URL(endpoint).origin);
+  await answerSharingPrompt(page, "https://html.duckduckgo.com", "decline");
+  await expect(alert).toContainText(/sharing was declined/);
+  await expect(message).toHaveValue(question);
+  expect(webRequests).toHaveLength(0);
+  expect(requests).toHaveLength(0);
+  await expect(page.getByTestId("network-sharing-dialog")).toBeHidden();
+  await page.screenshot({
+    path: `${testInfo.outputDir}/phone-declined-web-research.png`,
+    fullPage: true,
+  });
   await sendAndComplete(question, 1);
   expect(webRequests.map((item) => item.type)).toEqual(["search", "fetch"]);
   expect(webRequests[0].query).toBe("What is Expo's current SDK?");
@@ -221,12 +242,9 @@ test("phone follows natural web requests, reuses a follow-up topic, reads links 
   const preservedDraft = "Find refreshed Expo documentation (check web)";
   await message.fill(preservedDraft);
   await send.click();
-  const alert = page
-    .getByRole("alert")
-    .filter({ hasText: "Generate response failed." });
   await expect(alert).toContainText("HTTP 429");
   await expect(alert).toContainText("COMPLETE-WEB-FAILURE-TAIL");
-  await expect(page.getByRole("alert")).toHaveCount(1);
+  await expect(alert).toHaveCount(1);
   await expect(message).toHaveValue(preservedDraft);
   await expect(button("Copy error").first()).toBeVisible();
   await expect(button("Fix web research")).toBeVisible();

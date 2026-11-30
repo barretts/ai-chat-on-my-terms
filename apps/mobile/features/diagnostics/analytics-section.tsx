@@ -3,7 +3,8 @@
  * own trace log, not fixtures. */
 
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text, useTheme } from "react-native-paper";
 import { traceLog } from "./trace-log";
 import {
   createAnalyticsClient,
@@ -16,6 +17,7 @@ export function AnalyticsSection(options: {
   baseUrl?: string;
   client?: AnalyticsClient;
 }) {
+  const { colors } = useTheme();
   const client =
     options.client ??
     (options.baseUrl === undefined
@@ -124,7 +126,7 @@ export function AnalyticsSection(options: {
           ))}
         </View>
       )}
-      {message !== null ? <Text style={styles.error}>{message}</Text> : null}
+      {message !== null ? <Text style={{ color: colors.error }}>{message}</Text> : null}
     </View>
   );
 }
@@ -135,5 +137,4 @@ const styles = StyleSheet.create({
   toggle: { paddingVertical: 4 },
   actions: { flexDirection: "row", gap: 12 },
   muted: { opacity: 0.6 },
-  error: { color: "#b00020" },
 });

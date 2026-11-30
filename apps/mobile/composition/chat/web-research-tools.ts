@@ -5,6 +5,7 @@ import type {
 } from "@locallab/tools-engine";
 import {
   publicPageUrl,
+  stopForResearchConsent,
   WEB_FETCH_TOOL,
   WebResearchError,
   type WebSource,
@@ -79,6 +80,17 @@ function compactSource(source: WebSource): {
   };
 }
 
+function researchSkipped(cause: WebResearchError): PortResult<unknown> {
+  return {
+    ok: true,
+    value: {
+      webResearchSkipped:
+        cause.reason === "sharing-declined" ? "declined" : "canceled",
+      message: `${cause.message} Continue with the information you have.`,
+    },
+  };
+}
+
 function researchFailure(cause: unknown): PortResult<unknown> {
   const message =
     cause instanceof WebResearchError
@@ -90,6 +102,15 @@ function researchFailure(cause: unknown): PortResult<unknown> {
   };
 }
 
+function isDuplicateResearchResult(output: unknown): boolean {
+  return (
+    output !== null &&
+    typeof output === "object" &&
+    "duplicateResearch" in output &&
+    output.duplicateResearch === true
+  );
+}
+
 /** One client per turn so search/read counters are per answer, not per app. */
 export function createWebResearchTools(
   client: {
@@ -97,12 +118,14 @@ export function createWebResearchTools(
     fetchPage(url: string, signal: AbortSignal): Promise<WebSource>;
   },
 ): readonly RegisteredTool[] {
-  let searches = 0;
-  let fetches = 0;
+  const searches = new Set<string>();
+  const fetches = new Set<string>();
+  let sharingStopped: WebResearchError | undefined;
   return [
     {
       name: WEB_SEARCH_TOOL,
       serverId: WEB_TOOL_SERVER_ID,
+      isDuplicateResult: isDuplicateResearchResult,
       description:
         "Search the public web for current, changing, or uncertain facts. Returns up to " +
         `${WEB_TOOL_LIMITS.searchResults} results with url, title and a short snippet. Search at most ${WEB_TOOL_LIMITS.searchesPerTurn} times per answer; refine one question instead of repeating it.`,
@@ -125,8 +148,18 @@ export function createWebResearchTools(
         input,
         context,
       ): Promise<PortResult<unknown>> => {
+        if (sharingStopped) return researchSkipped(sharingStopped);
         const { query } = input as { query: string };
-        if (searches >= WEB_TOOL_LIMITS.searchesPerTurn)
+        const normalizedQuery = query.trim().replace(/\s+/g, " ").toLowerCase();
+        if (searches.has(normalizedQuery))
+          return {
+            ok: true,
+            value: {
+              duplicateResearch: true,
+              message: "This query was already attempted for this answer. Use the previous result or answer with the evidence you have.",
+            },
+          };
+        if (searches.size >= WEB_TOOL_LIMITS.searchesPerTurn)
           return {
             ok: true,
             value: {
@@ -134,7 +167,7 @@ export function createWebResearchTools(
               message: `This answer already used its ${WEB_TOOL_LIMITS.searchesPerTurn} searches. Answer with the evidence you have or read one of the listed URLs.`,
             },
           };
-        searches += 1;
+        searches.add(normalizedQuery);
         try {
           if (context.signal.aborted)
             throw new WebResearchError(
@@ -158,6 +191,10 @@ export function createWebResearchTools(
           };
         } catch (cause) {
           if (context.signal.aborted) throw cause;
+          if (stopForResearchConsent(cause)) {
+            sharingStopped = cause;
+            return researchSkipped(cause);
+          }
           return researchFailure(cause);
         }
       },
@@ -165,6 +202,7 @@ export function createWebResearchTools(
     {
       name: WEB_FETCH_TOOL,
       serverId: WEB_TOOL_SERVER_ID,
+      isDuplicateResult: isDuplicateResearchResult,
       description:
         "Read one public web page as text. Use it on a promising search result URL to confirm details before answering. Public articles only; sign-in, local and challenge pages fail. Read at most " +
         `${WEB_TOOL_LIMITS.fetchesPerTurn} pages per answer.`,
@@ -187,14 +225,8 @@ export function createWebResearchTools(
         input,
         context,
       ): Promise<PortResult<unknown>> => {
+        if (sharingStopped) return researchSkipped(sharingStopped);
         const { url } = input as { url: string };
-        if (fetches >= WEB_TOOL_LIMITS.fetchesPerTurn)
-          return {
-            ok: true,
-            value: {
-              message: `This answer already read its ${WEB_TOOL_LIMITS.fetchesPerTurn} pages. Answer with the evidence you have.`,
-            },
-          };
         let validatedUrl: string;
         try {
           validatedUrl = publicPageUrl(url);
@@ -210,7 +242,22 @@ export function createWebResearchTools(
               }
             : researchFailure(cause);
         }
-        fetches += 1;
+        if (fetches.has(validatedUrl))
+          return {
+            ok: true,
+            value: {
+              duplicateResearch: true,
+              message: "This page was already requested for this answer. Use the previous result or answer with the evidence you have.",
+            },
+          };
+        if (fetches.size >= WEB_TOOL_LIMITS.fetchesPerTurn)
+          return {
+            ok: true,
+            value: {
+              message: `This answer already read its ${WEB_TOOL_LIMITS.fetchesPerTurn} pages. Answer with the evidence you have.`,
+            },
+          };
+        fetches.add(validatedUrl);
         try {
           if (context.signal.aborted)
             throw new WebResearchError(
@@ -224,6 +271,10 @@ export function createWebResearchTools(
           };
         } catch (cause) {
           if (context.signal.aborted) throw cause;
+          if (stopForResearchConsent(cause)) {
+            sharingStopped = cause;
+            return researchSkipped(cause);
+          }
           return researchFailure(cause);
         }
       },

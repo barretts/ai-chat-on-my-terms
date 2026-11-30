@@ -1,15 +1,15 @@
-import { useEffect, useState } from "react";
-import { StyleSheet, Switch, Text, View } from "react-native";
-import { TextInput } from "react-native-paper";
+import { useEffect, useRef, useState } from "react";
+import { StyleSheet, Switch, View } from "react-native";
+import { Text, TextInput } from "react-native-paper";
 import {
   NativeButton,
   useWorkspaceLayout,
 } from "@locallab/ui-native-primitives";
 import type { SecretRef, SecretStore } from "@locallab/security-secrets";
-import { McpHttpClient, mcpErrorResult } from "@locallab/tools-mcp-http";
-import { providerFetch } from "../../platform/provider-fetch";
-import { requestNetworkSharing } from "../../platform/network-sharing";
-import { resolveMcpHeaders, validateMcpUrl } from "./mcp-servers";
+import { mcpErrorResult } from "@locallab/tools-mcp-http";
+import { createId } from "../../platform/crypto";
+import { SharingPermissionError } from "../../platform/network-sharing-core";
+import { checkMcpServer, validateMcpUrl } from "./mcp-servers";
 import type { McpServerRow, SQLiteMcpServerStore } from "./mcp-servers";
 
 /**
@@ -33,6 +33,7 @@ export function McpServersSection({
   const [keyDraft, setKeyDraft] = useState("");
   const [notice, setNotice] = useState("");
   const [busyId, setBusyId] = useState("");
+  const activeCheck = useRef<AbortController | null>(null);
   useEffect(() => {
     let active = true;
     void servers
@@ -46,6 +47,9 @@ export function McpServersSection({
       });
     return () => {
       active = false;
+      const check = activeCheck.current;
+      activeCheck.current = null;
+      check?.abort();
     };
   }, [servers]);
   async function addServer() {
@@ -54,7 +58,7 @@ export function McpServersSection({
       const url = validateMcpUrl(urlDraft.trim());
       const label =
         labelDraft.trim() === "" ? new URL(url).hostname : labelDraft.trim();
-      const id = globalThis.crypto.randomUUID();
+      const id = createId();
       const authRef =
         keyDraft.trim() === ""
           ? undefined
@@ -102,42 +106,39 @@ export function McpServersSection({
     }
   }
   async function checkRow(row: McpServerRow) {
+    if (activeCheck.current) return;
+    const controller = new AbortController();
+    activeCheck.current = controller;
     setNotice("");
     setBusyId(row.id);
-    const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      await requestNetworkSharing(row.url);
-      timer = setTimeout(() => controller.abort(), 10_000);
-      const headers = await resolveMcpHeaders(secrets, row);
-      const client = new McpHttpClient(
-        {
-          id: row.id,
-          label: row.label,
-          url: row.url,
-          ...(Object.keys(headers).length ? { headers } : {}),
-        },
-        { fetch: providerFetch },
+      const discovery = await checkMcpServer(row, secrets, controller.signal);
+      if (activeCheck.current !== controller) return;
+      const merged = {
+        ...Object.fromEntries(
+          discovery.tools.map((tool) => [tool.name, false]),
+        ),
+        ...row.toolEnabled,
+      };
+      await servers.save({ ...row, toolEnabled: merged });
+      const next = await servers.load();
+      if (activeCheck.current !== controller) return;
+      setRows(next);
+      setNotice(
+        `${row.label}: reachable. ${discovery.tools.length} tool${discovery.tools.length === 1 ? "" : "s"} discovered${discovery.errors.length ? `, ${discovery.errors.length} rejected as invalid` : ""}. Turn on the ones to use.`,
       );
-      try {
-        await client.initialize(controller.signal);
-        const discovery = await client.discoverTools(controller.signal);
-        setNotice(
-          `${row.label}: reachable. ${discovery.tools.length} tool${discovery.tools.length === 1 ? "" : "s"} discovered${discovery.errors.length ? `, ${discovery.errors.length} rejected as invalid` : ""}. Turn on the ones to use.`,
-        );
-        const merged = { ...row.toolEnabled };
-        for (const tool of discovery.tools)
-          if (!(tool.name in merged)) merged[tool.name] = false;
-        await servers.save({ ...row, toolEnabled: merged });
-        setRows(await servers.load());
-      } finally {
-        await client.dispose();
-      }
     } catch (cause) {
-      setNotice(`${row.label}: ${mcpErrorResult(cause).error.message}`);
+      if (activeCheck.current === controller)
+        setNotice(
+          cause instanceof SharingPermissionError && cause.reason === "declined"
+            ? `${row.label}: Check skipped because sharing was declined.`
+            : `${row.label}: ${mcpErrorResult(cause).error.message}`,
+        );
     } finally {
-      clearTimeout(timer);
-      setBusyId("");
+      if (activeCheck.current === controller) {
+        activeCheck.current = null;
+        setBusyId("");
+      }
     }
   }
   async function removeRow(row: McpServerRow) {
@@ -200,6 +201,7 @@ export function McpServersSection({
           <View style={styles.switchRow}>
             <Switch
               value={row.enabled}
+              disabled={busyId === row.id}
               onValueChange={(value) =>
                 void updateRow({ ...row, enabled: value })
               }
@@ -212,7 +214,7 @@ export function McpServersSection({
             <NativeButton
               mode="outlined"
               onPress={() => void checkRow(row)}
-              disabled={busyId === row.id}
+              disabled={busyId !== ""}
               accessibilityLabel={`Check MCP server ${row.label}`}
               testID={`tool-settings-mcp-check-${row.id}`}
             >
@@ -220,6 +222,7 @@ export function McpServersSection({
             </NativeButton>
             <NativeButton
               mode="text"
+              disabled={busyId === row.id}
               onPress={() => void removeRow(row)}
               accessibilityLabel={`Remove MCP server ${row.label}`}
               testID={`tool-settings-mcp-remove-${row.id}`}
@@ -233,6 +236,7 @@ export function McpServersSection({
                 <View key={name} style={styles.switchRow}>
                   <Switch
                     value={row.toolEnabled[name] === true}
+                    disabled={busyId === row.id}
                     onValueChange={(value) =>
                       void updateRow({
                         ...row,
