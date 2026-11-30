@@ -56,7 +56,10 @@ export function useWorkspaceLayout() {
   return {
     width,
     fontScale,
-    phone: contentWidth < 600 || (contentHeight < 600 && touchLayout),
+    phone:
+      contentWidth < 600 ||
+      contentHeight < 480 ||
+      (contentHeight < 600 && touchLayout),
     compact: contentHeight < 700 || fontScale > 1.3 || keyboardVisible,
     keyboardVisible,
     showClock: contentWidth >= 360 && fontScale <= 1.3,
