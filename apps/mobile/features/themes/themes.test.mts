@@ -8,10 +8,8 @@ import {
   type MobilePaperTheme,
 } from "./index";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
-import type {
-  AppearanceOverrideV1,
-  ThemeV1,
-} from "@locallab/themes-schema";
+import { studioColors } from "@locallab/themes-schema";
+import type { AppearanceOverrideV1, ThemeV1 } from "@locallab/themes-schema";
 
 /** Tiny in-memory stand-in understanding only the statements the store uses. */
 function fakeThemesDb() {
@@ -26,9 +24,9 @@ function fakeThemesDb() {
     async getAllAsync<T>(sql: string, ...params: (string | number)[]) {
       if (sql.startsWith("SELECT scope, doc FROM theme_state WHERE")) {
         const doc = themeState.get(String(params[0]));
-        return (doc === undefined
-          ? []
-          : [{ scope: String(params[0]), doc }]) as T[];
+        return (
+          doc === undefined ? [] : [{ scope: String(params[0]), doc }]
+        ) as T[];
       }
       if (sql.startsWith("SELECT scope, doc FROM theme_state")) {
         return [...themeState].map(([scope, doc]) => ({
@@ -100,6 +98,43 @@ const fakePaperBase = {
     bodyMedium: { fontFamily: "System", fontSize: 14, lineHeight: 20 },
   },
 } as unknown as MobilePaperTheme;
+
+function contrast(first: string, second: string): number {
+  const luminance = (hex: string) => {
+    const channels = [1, 3, 5].map((start) => {
+      const value = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
+      return value <= 0.04045
+        ? value / 12.92
+        : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return (
+      channels[0]! * 0.2126 + channels[1]! * 0.7152 + channels[2]! * 0.0722
+    );
+  };
+  const a = luminance(first);
+  const b = luminance(second);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+it("keeps the studio's reading, code and action colors legible in both schemes", () => {
+  for (const colors of Object.values(studioColors)) {
+    expect(contrast(colors.textPrimary, colors.canvas)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+    expect(contrast(colors.textMuted, colors.surface3)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+    expect(contrast(colors.accentInk, colors.accent)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+    expect(contrast(colors.errorInk, colors.error)).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrast(colors.borderControl, colors.surface1),
+    ).toBeGreaterThanOrEqual(3);
+    for (const token of Object.values(colors.syntax))
+      expect(contrast(token, colors.codeBg)).toBeGreaterThanOrEqual(4.5);
+  }
+});
 
 describe("theme and appearance persistence", () => {
   it("per-chat overrides live only in the chat scope and never touch global defaults", async () => {

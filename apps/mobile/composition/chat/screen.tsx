@@ -486,6 +486,12 @@ export default function CompleteChatScreen() {
     [],
   );
   const [working, setWorking] = useState(false);
+  const [promptRevision, setPromptRevision] = useState<{
+    conversationId: string;
+    text: string;
+    consume(): void;
+    save(text: string): Promise<void>;
+  } | null>(null);
   const [showSetup, setShowSetup] = useState(false);
   const [configured, setConfigured] = useState(false);
   const [configuredModel, setConfiguredModel] = useState("");
@@ -542,6 +548,7 @@ export default function CompleteChatScreen() {
   const liveRuntime = useRef<ChatRuntime | null>(null);
   const lastPayload = useRef<ComposerSendPayload | null>(null);
   const lastUserMessageId = useRef<string | undefined>(undefined);
+  const lastAssistantMessageId = useRef<string | undefined>(undefined);
   const providerCache = useRef(new Map<string, ProviderPort>());
   const workspaceFiles = useMemo(
     () =>
@@ -1413,6 +1420,7 @@ export default function CompleteChatScreen() {
       setShowSetup(false);
       lastPayload.current = null;
       lastUserMessageId.current = undefined;
+      lastAssistantMessageId.current = undefined;
       if (!runtime) return;
       const conversation = await allocateChatConversation(
         runtime.history,
@@ -2026,6 +2034,7 @@ export default function CompleteChatScreen() {
         );
         lastPayload.current = payload;
         lastUserMessageId.current = handle.userMessageId;
+        lastAssistantMessageId.current = handle.assistantMessageId;
         setAttachmentNotice(
           prepared.truncatedAttachmentIds.length
             ? "Attachment text was shortened to fit this message. Original files remain saved."
@@ -2290,6 +2299,7 @@ export default function CompleteChatScreen() {
     });
     lastPayload.current = null;
     lastUserMessageId.current = undefined;
+    lastAssistantMessageId.current = undefined;
     setContextProgress("");
     if (!options.keepPanel) setPanel(null);
     setShowSetup(false);
@@ -3818,6 +3828,75 @@ export default function CompleteChatScreen() {
           <Transcript
             users={users}
             assistants={assistants}
+            {...(!working
+              ? {
+                  onEditPrompt: (message: UserTranscriptMessage) =>
+                    setPromptRevision({
+                      conversationId: runtime.conversationId,
+                      text: message.text,
+                      consume: () => setPromptRevision(null),
+                      save: async (text) => {
+                        if (sendPending.current || activeRun.current)
+                          throw new Error(
+                            "Wait for the current response before editing your prompt.",
+                          );
+                        sendPending.current = true;
+                        try {
+                          await runtime.history.editUserMessage(
+                            runtime.conversationId,
+                            message.id,
+                            text,
+                          );
+                          if (
+                            liveRuntime.current?.conversationId !==
+                            runtime.conversationId
+                          )
+                            return;
+                          if (
+                            lastUserMessageId.current === message.id &&
+                            lastPayload.current
+                          )
+                            lastPayload.current = {
+                              ...lastPayload.current,
+                              text,
+                            };
+                          setUsers((current) =>
+                            current.map((user) =>
+                              user.id === message.id ? { ...user, text } : user,
+                            ),
+                          );
+                        } finally {
+                          sendPending.current = false;
+                        }
+                      },
+                    }),
+                }
+              : {})}
+            {...(!working &&
+            lastPayload.current &&
+            lastUserMessageId.current &&
+            lastAssistantMessageId.current
+              ? {
+                  regenerateReply: {
+                    messageId: lastAssistantMessageId.current,
+                    onPress: () => {
+                      const payload = lastPayload.current;
+                      const userMessageId = lastUserMessageId.current;
+                      if (payload && userMessageId)
+                        void send(payload, userMessageId).catch(
+                          (cause: unknown) =>
+                            setError(
+                              describeError(cause, {
+                                operation: "Regenerate response",
+                                recovery:
+                                  "Check the selected model or connection, then retry.",
+                              }),
+                            ),
+                        );
+                    },
+                  },
+                }
+              : {})}
             {...(error && assistants.at(-1)?.status === "failed"
               ? { displayedErrorRunId: assistants.at(-1)!.runId }
               : {})}
@@ -3993,6 +4072,9 @@ export default function CompleteChatScreen() {
             : {})}
           key={runtime.conversationId}
           initialDraft={drafts.get(runtime.conversationId)}
+          {...(promptRevision?.conversationId === runtime.conversationId
+            ? { promptRevision }
+            : {})}
           onDraftChange={(draft) => drafts.put(runtime.conversationId, draft)}
           {...(dictationAvailability === "unavailable"
             ? {

@@ -3,6 +3,7 @@ import {
   parseOverrideImport,
   parseThemeImport,
   clampControls,
+  studioColors,
   type AppearanceOverrideV1,
   type ThemeControlsV1,
   type ThemeV1,
@@ -175,6 +176,10 @@ export type MobilePaperTheme =
   | typeof nativeTheme
   | typeof nativeDarkTheme;
 
+export type StudioPaperTheme = MobilePaperTheme & {
+  studio?: (typeof studioColors)[keyof typeof studioColors] | null;
+};
+
 /** Repaints a base Paper theme with a ThemeV1 palette and scaled reading fonts. */
 export function applyThemeV1(
   base: MobilePaperTheme,
@@ -191,10 +196,46 @@ export function applyThemeV1(
       : theme.scheme === (base.dark ? "dark" : "light")
         ? theme.palette
         : null;
+  const studio =
+    theme.id === "builtin" ? studioColors[base.dark ? "dark" : "light"] : null;
   return {
     ...base,
+    studio,
     colors: {
       ...base.colors,
+      ...(studio
+        ? {
+            onBackground: studio.textPrimary,
+            onSurfaceVariant: studio.textSecondary,
+            surfaceVariant: studio.surface2,
+            onPrimary: studio.accentInk,
+            primaryContainer: studio.accentSoft,
+            onPrimaryContainer: studio.textPrimary,
+            secondary: studio.textSecondary,
+            onSecondary: studio.canvas,
+            secondaryContainer: studio.surface2,
+            onSecondaryContainer: studio.textPrimary,
+            tertiary: studio.accent,
+            onTertiary: studio.accentInk,
+            tertiaryContainer: studio.surface2,
+            onTertiaryContainer: studio.textPrimary,
+            outline: studio.borderControl,
+            outlineVariant: studio.borderSubtle,
+            error: studio.error,
+            onError: studio.errorInk,
+            errorContainer: studio.errorSoft,
+            onErrorContainer: studio.error,
+            backdrop: studio.scrim,
+            elevation: {
+              level0: "transparent",
+              level1: studio.surface1,
+              level2: studio.surface2,
+              level3: studio.surface3,
+              level4: studio.surface3,
+              level5: studio.surface3,
+            },
+          }
+        : {}),
       ...(activePalette !== null
         ? {
             background: activePalette.background,

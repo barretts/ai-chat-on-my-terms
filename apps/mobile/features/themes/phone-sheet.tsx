@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { ScrollView, View, useWindowDimensions } from "react-native";
+import { Platform, ScrollView, View, useWindowDimensions } from "react-native";
 import { Button, Modal, Portal, Text, useTheme } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import type { StudioPaperTheme } from ".";
 
 /** A brief task overlay using Paper's modal, surfaces, and dismissal behavior. */
 export function PhoneSheet({
@@ -19,7 +20,7 @@ export function PhoneSheet({
   onClose: () => void;
   children: ReactNode;
 }) {
-  const theme = useTheme();
+  const theme = useTheme<StudioPaperTheme>();
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   return (
@@ -31,7 +32,18 @@ export function PhoneSheet({
         overlayAccessibilityLabel={`Dismiss ${title.toLowerCase()}`}
         style={{ justifyContent: "flex-end", paddingHorizontal: 12 }}
         contentContainerStyle={{
-          backgroundColor: theme.colors.surface,
+          backgroundColor: theme.studio?.surface3 ?? theme.colors.surface,
+          ...(theme.studio
+            ? {
+                borderWidth: 1,
+                borderColor: theme.studio.borderDefault,
+                ...(Platform.OS === "web"
+                  ? {
+                      boxShadow: `inset 0 1px 0 ${theme.studio.topEdgeHighlight}`,
+                    }
+                  : {}),
+              }
+            : {}),
           borderRadius: 28,
           maxHeight: Math.min(
             height * 0.85,

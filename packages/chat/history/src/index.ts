@@ -176,6 +176,42 @@ export class SQLiteChatHistory {
     );
   }
 
+  async editUserMessage(
+    conversationId: string,
+    messageId: string,
+    text: string,
+  ): Promise<void> {
+    await this.db.withTransactionAsync(async (transaction) => {
+      const db = transaction ?? this.db;
+      const predicate = "id = ? AND conversation_id = ? AND role = 'user'";
+      const row = await db.getFirstAsync<{ parts_json: string }>(
+        `SELECT parts_json FROM messages WHERE ${predicate}`,
+        messageId,
+        conversationId,
+      );
+      if (!row) throw new Error("The original prompt is unavailable.");
+      const parts = JSON.parse(row.parts_json) as {
+        type: string;
+        text?: string;
+        attachmentId?: string;
+      }[];
+      let replaced = false;
+      const updated = parts.flatMap((part) => {
+        if (part.type !== "text" || part.attachmentId) return [part];
+        if (replaced) return [];
+        replaced = true;
+        return [{ ...part, text }];
+      });
+      if (!replaced) updated.unshift({ type: "text", text });
+      await db.runAsync(
+        `UPDATE messages SET parts_json = ? WHERE ${predicate}`,
+        JSON.stringify(updated),
+        messageId,
+        conversationId,
+      );
+    });
+  }
+
   /** First generation starts selected; regeneration appends a variant without mutating prior content. */
   async addVariant(input: {
     id: string;

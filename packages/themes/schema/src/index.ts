@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { studioColors } from "./studio-colors.js";
+
+export { studioColors } from "./studio-colors.js";
 
 export const THEMES_SCHEMA_VERSION = 1;
 
@@ -105,23 +108,23 @@ export const BUILTIN_THEMES: readonly ThemeV1[] = [
     kind: "builtin",
     scheme: "light",
     palette: {
-      background: "#f8f9fb",
-      surface: "#ffffff",
-      primary: "#2f5fa8",
-      text: "#20232b",
+      background: studioColors.light.canvas,
+      surface: studioColors.light.surface1,
+      primary: studioColors.light.accent,
+      text: studioColors.light.textPrimary,
     },
     variants: {
       light: {
-        background: "#f8f9fb",
-        surface: "#ffffff",
-        primary: "#2f5fa8",
-        text: "#20232b",
+        background: studioColors.light.canvas,
+        surface: studioColors.light.surface1,
+        primary: studioColors.light.accent,
+        text: studioColors.light.textPrimary,
       },
       dark: {
-        background: "#0f1c38",
-        surface: "#16294c",
-        primary: "#a8c7fa",
-        text: "#e7eefb",
+        background: studioColors.dark.canvas,
+        surface: studioColors.dark.surface1,
+        primary: studioColors.dark.accent,
+        text: studioColors.dark.textPrimary,
       },
     },
     controls: { ...DEFAULT_CONTROLS },

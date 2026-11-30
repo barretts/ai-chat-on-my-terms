@@ -9,6 +9,7 @@ import {
 import { ErrorNotice } from "../../diagnostics/error-notice";
 import { describeError } from "../../diagnostics/errors";
 import {
+  AccessibilityInfo,
   FlatList,
   Linking,
   Pressable,
@@ -32,6 +33,7 @@ import {
   type UserTranscriptMessage,
 } from "./index";
 import { RichMarkdown } from "../rich/renderer";
+import type { StudioPaperTheme } from "../../themes";
 import { markdownCopyPayload } from "../rich/markdown";
 import {
   NativeActivity,
@@ -45,6 +47,8 @@ export interface TranscriptProps {
   /** Receives the exact source Markdown so the native clipboard adapter preserves formatting. */
   onCopyMarkdown?: (markdown: string, messageId: string) => void;
   onReadAloud?: (text: string, messageId: string) => void;
+  onEditPrompt?: (message: UserTranscriptMessage) => void;
+  regenerateReply?: { messageId: string; onPress(): void };
   /** A provenance link opens and highlights the exact original message. */
   focusMessageId?: string;
   /** The screen can provide a welcome state without changing scroll geometry. */
@@ -57,16 +61,20 @@ function TranscriptRowView({
   item,
   onCopyMarkdown,
   onReadAloud,
+  onEditPrompt,
+  onRegenerate,
   highlighted,
   errorDisplayed = false,
 }: {
   item: TranscriptRow;
   onCopyMarkdown?: TranscriptProps["onCopyMarkdown"];
   onReadAloud?: TranscriptProps["onReadAloud"];
+  onEditPrompt?: TranscriptProps["onEditPrompt"];
+  onRegenerate?: () => void;
   highlighted?: boolean;
   errorDisplayed?: boolean;
 }) {
-  const theme = useTheme();
+  const theme = useTheme<StudioPaperTheme>();
   const { phone } = useWorkspaceLayout();
   const styles = useMemo(() => createStyles(theme.colors), [theme.colors]);
   const [expandedReasoning, setExpandedReasoning] = useState<
@@ -81,6 +89,7 @@ function TranscriptRowView({
         style={[
           styles.bubble,
           styles.userBubble,
+          theme.studio && { backgroundColor: theme.studio.userBubble },
           phone && {
             alignSelf: "stretch",
             maxWidth: "100%",
@@ -118,17 +127,31 @@ function TranscriptRowView({
         ]}
       >
         {bubble}
-        {onCopyMarkdown ? (
-          <IconButton
-            icon="content-copy"
-            size={18}
-            iconColor={theme.colors.onSurfaceVariant}
-            accessibilityLabel="Copy Markdown"
-            style={styles.phoneUserCopy}
-            onPress={() =>
-              onCopyMarkdown(markdownCopyPayload(item.text), item.id)
-            }
-          />
+        {onCopyMarkdown || onEditPrompt ? (
+          <View style={styles.userActions}>
+            {onEditPrompt ? (
+              <IconButton
+                icon="pencil-outline"
+                size={18}
+                iconColor={theme.colors.onSurfaceVariant}
+                accessibilityLabel="Edit prompt"
+                style={styles.phoneUserCopy}
+                onPress={() => onEditPrompt(item)}
+              />
+            ) : null}
+            {onCopyMarkdown ? (
+              <IconButton
+                icon="content-copy"
+                size={18}
+                iconColor={theme.colors.onSurfaceVariant}
+                accessibilityLabel="Copy Markdown"
+                style={styles.phoneUserCopy}
+                onPress={() =>
+                  onCopyMarkdown(markdownCopyPayload(item.text), item.id)
+                }
+              />
+            ) : null}
+          </View>
         ) : null}
       </View>
     ) : (
@@ -401,10 +424,11 @@ function TranscriptRowView({
         </Text>
       ) : null}
       {phone &&
-      hasResponseText &&
-      (onCopyMarkdown || (onReadAloud && item.status !== "running")) ? (
+      (onRegenerate ||
+        (hasResponseText &&
+          (onCopyMarkdown || (onReadAloud && item.status !== "running")))) ? (
         <View style={styles.phoneMessageActions}>
-          {onCopyMarkdown ? (
+          {hasResponseText && onCopyMarkdown ? (
             <Button
               icon="content-copy"
               mode="text"
@@ -419,7 +443,7 @@ function TranscriptRowView({
               Copy
             </Button>
           ) : null}
-          {onReadAloud && item.status !== "running" ? (
+          {hasResponseText && onReadAloud && item.status !== "running" ? (
             <Button
               icon="volume-high"
               mode="text"
@@ -430,6 +454,18 @@ function TranscriptRowView({
               onPress={() => onReadAloud(responseText, item.id)}
             >
               Read aloud
+            </Button>
+          ) : null}
+          {onRegenerate ? (
+            <Button
+              icon="refresh"
+              mode="text"
+              compact
+              textColor={theme.colors.onSurfaceVariant}
+              contentStyle={{ minHeight: 44 }}
+              onPress={onRegenerate}
+            >
+              Regenerate
             </Button>
           ) : null}
         </View>
@@ -453,12 +489,14 @@ export function Transcript({
   onStop,
   onCopyMarkdown,
   onReadAloud,
+  onEditPrompt,
+  regenerateReply,
   focusMessageId,
   emptyContent,
   displayedErrorRunId,
 }: TranscriptProps) {
   const theme = useTheme();
-  const { phone } = useWorkspaceLayout();
+  const { phone, width } = useWorkspaceLayout();
   const styles = useMemo(() => createStyles(theme.colors), [theme.colors]);
   const list = useRef<FlatList<TranscriptRow>>(null);
   const followLatest = useRef(true);
@@ -466,6 +504,24 @@ export function Transcript({
   const followFrame = useRef<number | undefined>(undefined);
   const pendingOffset = useRef<number | undefined>(undefined);
   const [showLatest, setShowLatest] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(true);
+  useEffect(() => {
+    let mounted = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then(
+      (enabled) => {
+        if (mounted) setReduceMotion(enabled);
+      },
+      () => {},
+    );
+    const subscription = AccessibilityInfo.addEventListener(
+      "reduceMotionChanged",
+      setReduceMotion,
+    );
+    return () => {
+      mounted = false;
+      subscription?.remove();
+    };
+  }, []);
   const rows = mergeTranscriptRows(users, assistants);
   const focusedIndex = rows.findIndex((row) => row.id === focusMessageId);
   const focusAttempts = useRef(0);
@@ -563,8 +619,8 @@ export function Transcript({
 
   const scrollLatest = useCallback(() => {
     followLatest.current = true;
-    scheduleFollow(true);
-  }, [scheduleFollow]);
+    scheduleFollow(!reduceMotion);
+  }, [reduceMotion, scheduleFollow]);
 
   return (
     <View style={styles.container}>
@@ -597,6 +653,10 @@ export function Transcript({
             }
             onCopyMarkdown={onCopyMarkdown}
             onReadAloud={onReadAloud}
+            {...(onEditPrompt ? { onEditPrompt } : {})}
+            {...(item.id === regenerateReply?.messageId
+              ? { onRegenerate: regenerateReply.onPress }
+              : {})}
             highlighted={item.id === focusMessageId}
           />
         )}
@@ -632,7 +692,7 @@ export function Transcript({
         scrollEventThrottle={16}
         contentContainerStyle={[
           styles.listContent,
-          phone && { paddingHorizontal: 16, gap: 20 },
+          phone && { paddingHorizontal: width <= 340 ? 12 : 16, gap: 20 },
         ]}
         initialNumToRender={12}
         windowSize={7}
@@ -685,8 +745,8 @@ export function Transcript({
 
 const createStyles = (colors: MD3Theme["colors"]) =>
   StyleSheet.create({
-    container: { flex: 1, minHeight: 0 },
-    list: { flex: 1, minHeight: 0 },
+    container: { flex: 1, minHeight: 0, minWidth: 0 },
+    list: { flex: 1, minHeight: 0, minWidth: 0 },
     listContent: { flexGrow: 1, gap: 12, padding: 16 },
     bubble: {
       maxWidth: "92%",
@@ -703,6 +763,7 @@ const createStyles = (colors: MD3Theme["colors"]) =>
     phoneUserMessage: { alignSelf: "flex-end", maxWidth: "92%", gap: 2 },
     // The copy action already supplies separation before the next reply.
     phoneUserMessageWithActions: { marginBottom: -12 },
+    userActions: { flexDirection: "row", justifyContent: "flex-end" },
     phoneUserCopy: {
       alignSelf: "flex-end",
       width: 44,

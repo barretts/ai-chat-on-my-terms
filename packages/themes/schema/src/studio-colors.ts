@@ -1,0 +1,98 @@
+export const studioColors = {
+  dark: {
+    canvas: "#111214",
+    surface1: "#181A1E",
+    surface2: "#202329",
+    surface3: "#282C34",
+    stripBg: "#15171B",
+    codeBg: "#0D0E11",
+    inlineCodeBg: "#282C34",
+    userBubble: "#222630",
+    blockquoteBg: "rgba(123, 164, 240, 0.06)",
+    scrim: "rgba(6, 7, 9, 0.74)",
+    topEdgeHighlight: "rgba(255, 255, 255, 0.06)",
+
+    borderSubtle: "#2A2E37",
+    borderDefault: "#3B414E",
+    borderControl: "#636B7E",
+
+    textPrimary: "#F2EFE9",
+    textSecondary: "#B8B4AC",
+    textMuted: "#99958E",
+
+    accent: "#7BA4F0",
+    accentHover: "#8FB3F5",
+    accentPressed: "#6692E3",
+    accentInk: "#101622",
+    accentSoft: "rgba(123, 164, 240, 0.14)",
+    accentBorder: "rgba(123, 164, 240, 0.38)",
+
+    focusRing: "#9EC0FF",
+
+    success: "#6BCB9B",
+    successSoft: "rgba(107, 203, 155, 0.14)",
+    warning: "#E5B567",
+    warningSoft: "rgba(229, 181, 103, 0.14)",
+    error: "#F28B82",
+    errorInk: "#1C0E0E",
+    errorSoft: "rgba(242, 139, 130, 0.14)",
+
+    syntax: {
+      plain: "#E5E1D8",
+      keyword: "#8FB3F5",
+      string: "#88D4AB",
+      number: "#E5B567",
+      type: "#D4A5F5",
+      comment: "#9B9EA9",
+      property: "#A5C7FA",
+    },
+  },
+  light: {
+    canvas: "#F7F6F3",
+    surface1: "#FFFFFF",
+    surface2: "#EFECE6",
+    surface3: "#FFFFFF",
+    stripBg: "#F1EFEA",
+    codeBg: "#F3F1EC",
+    inlineCodeBg: "#E6E2D9",
+    userBubble: "#E4EAF6",
+    blockquoteBg: "rgba(43, 89, 184, 0.06)",
+    scrim: "rgba(18, 20, 26, 0.42)",
+    topEdgeHighlight: "rgba(255, 255, 255, 0.85)",
+
+    borderSubtle: "#DDD8CE",
+    borderDefault: "#C6C0B4",
+    borderControl: "#7D786E",
+
+    textPrimary: "#1A1B1E",
+    textSecondary: "#4E5058",
+    textMuted: "#666770",
+
+    accent: "#2B59B8",
+    accentHover: "#224999",
+    accentPressed: "#1B3B7C",
+    accentInk: "#FFFFFF",
+    accentSoft: "rgba(43, 89, 184, 0.10)",
+    accentBorder: "rgba(43, 89, 184, 0.34)",
+
+    focusRing: "#2B59B8",
+
+    success: "#1E7E52",
+    successSoft: "rgba(30, 126, 82, 0.11)",
+    warning: "#9A630E",
+    warningSoft: "rgba(154, 99, 14, 0.11)",
+    error: "#B9342B",
+    errorInk: "#FFFFFF",
+    errorSoft: "rgba(185, 52, 43, 0.10)",
+
+    syntax: {
+      plain: "#23252A",
+      keyword: "#2B59B8",
+      string: "#1D744C",
+      number: "#9A5B0B",
+      type: "#7438A8",
+      comment: "#616570",
+      property: "#1F5696",
+    },
+  },
+} as const;

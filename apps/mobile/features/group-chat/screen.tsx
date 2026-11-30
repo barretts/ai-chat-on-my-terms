@@ -8,6 +8,8 @@ import type {
   GroupRoomDraft,
 } from "@locallab/groups-config";
 import { ErrorNotice } from "../diagnostics/error-notice";
+import { RichMarkdown } from "../transcript/rich/renderer";
+import type { StudioPaperTheme } from "../themes";
 import {
   groupSpeakQueue,
   playGroupSpeakQueue,
@@ -46,6 +48,7 @@ export interface GroupChatScreenProps {
   speech: SpeechOutputPort;
   controller: GroupChatController;
   live: GroupSeatLive | null;
+  queuedSeats?: readonly number[];
   /** Ask routes one direct request to a participant (composer text optional). */
   onAsk: (seatIndex: number, text: string) => void;
   /** Per-seat tool permission; never a global toggle (GR-04). */
@@ -60,7 +63,7 @@ export interface GroupChatScreenProps {
 }
 
 export function GroupChatScreen(props: GroupChatScreenProps) {
-  const theme = useTheme();
+  const theme = useTheme<StudioPaperTheme>();
   const [statuses, setStatuses] = useState<
     ReadonlyMap<number, GroupSpeakStatus>
   >(new Map());
@@ -122,8 +125,8 @@ export function GroupChatScreen(props: GroupChatScreenProps) {
       <Text
         accessibilityLabel={`${name} avatar`}
         style={{
-          color: "#ffffff",
-          backgroundColor: accent,
+          color: theme.studio ? theme.colors.onPrimary : "#ffffff",
+          backgroundColor: theme.studio ? theme.colors.primary : accent,
           borderRadius: 12,
           width: 24,
           height: 24,
@@ -137,69 +140,151 @@ export function GroupChatScreen(props: GroupChatScreenProps) {
   };
 
   return (
-    <ScrollView style={{ flex: 1 }} accessibilityLabel="Group chat transcript">
-      <NativeSurface
-        accessibilityLabel="Group transcript surface"
-        style={{ padding: 16, gap: 12 }}
+    <View
+      style={{
+        flex: 1,
+        minHeight: 0,
+        backgroundColor: theme.colors.background,
+      }}
+    >
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 8,
+          paddingHorizontal: 12,
+          minHeight: 48,
+          backgroundColor: theme.colors.surface,
+        }}
       >
-        {error ? <ErrorNotice message={error} /> : null}
         {props.onBack ? (
-          <View
-            style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+          <NativeButton
+            accessibilityLabel="Back to Recent chats"
+            icon="arrow-left"
+            mode="text"
+            onPress={props.onBack}
           >
-            <NativeButton
-              accessibilityLabel="Back to Recent chats"
-              icon="arrow-left"
-              mode="text"
-              onPress={props.onBack}
+            Chats
+          </NativeButton>
+        ) : null}
+        <Text
+          variant="titleMedium"
+          accessibilityRole="header"
+          style={{ flex: 1 }}
+        >
+          {props.room.name?.trim() || "Group chat"}
+        </Text>
+      </View>
+      <View
+        style={{
+          backgroundColor: theme.studio?.stripBg ?? theme.colors.surfaceVariant,
+        }}
+      >
+        <ScrollView
+          horizontal
+          style={{ flexGrow: 0 }}
+          contentContainerStyle={{
+            paddingHorizontal: 12,
+            paddingVertical: 4,
+            gap: 12,
+          }}
+        >
+          {participants.map((seat, seatIndex) => (
+            <View
+              key={seatIndex}
+              style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
             >
-              Chats
-            </NativeButton>
-            {/* Reopening a room must say which room this is. */}
-            <Text variant="titleMedium" accessibilityRole="header">
-              {props.room.name?.trim() || "Group chat"}
-            </Text>
-          </View>
-        ) : null}
-        {props.room.scenario ? (
-          <Text variant="titleMedium">{props.room.scenario}</Text>
-        ) : null}
-        {props.roomAvatarUri ? (
-          <Image
-            source={{ uri: props.roomAvatarUri }}
-            accessibilityLabel={`Group room avatar for ${
-              props.room.name || "Group chat"
-            }`}
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              alignSelf: "flex-start",
-            }}
-          />
-        ) : null}
-        {controller.staleRound ? (
-          <View accessibilityLabel="Interrupted round notice">
+              {seatAvatar(seatIndex, seat.displayName, theme.colors.primary)}
+              <Text variant="bodySmall" accessibilityLiveRegion="polite">
+                {seat.displayName || `Participant ${seatIndex + 1}`}
+                {live?.seatIndex === seatIndex
+                  ? " · Responding"
+                  : props.queuedSeats?.includes(seatIndex)
+                    ? " · Queued"
+                    : ""}
+              </Text>
+            </View>
+          ))}
+        </ScrollView>
+      </View>
+      <ScrollView
+        style={{ flex: 1, minHeight: 0 }}
+        keyboardShouldPersistTaps="handled"
+        accessibilityLabel="Group chat transcript"
+      >
+        <NativeSurface
+          accessibilityLabel="Group transcript surface"
+          style={{ padding: 16, gap: 12 }}
+        >
+          {error ? <ErrorNotice message={error} /> : null}
+          {props.room.scenario ? (
+            <Text variant="titleMedium">{props.room.scenario}</Text>
+          ) : null}
+          {props.roomAvatarUri ? (
+            <Image
+              source={{ uri: props.roomAvatarUri }}
+              accessibilityLabel={`Group room avatar for ${
+                props.room.name || "Group chat"
+              }`}
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 20,
+                alignSelf: "flex-start",
+              }}
+            />
+          ) : null}
+          {controller.staleRound ? (
+            <View accessibilityLabel="Interrupted round notice">
+              <Text variant="bodyMedium">
+                A previous round did not finish. Completed replies are saved,
+                but the unfinished round will not resume automatically.
+              </Text>
+              <NativeButton
+                accessibilityLabel="Start a new round"
+                onPress={() => controller.onStartNewRound()}
+              >
+                Start a new round
+              </NativeButton>
+            </View>
+          ) : null}
+          {props.entries.length === 0 && !live ? (
             <Text variant="bodyMedium">
-              A previous round did not finish. Completed replies are saved, but
-              the unfinished round will not resume automatically.
+              No replies yet. Send a message to the room, or ask a participant
+              directly to start the conversation.
             </Text>
-            <NativeButton
-              accessibilityLabel="Start a new round"
-              onPress={() => controller.onStartNewRound()}
-            >
-              Start a new round
-            </NativeButton>
-          </View>
-        ) : null}
-        {props.entries.length === 0 && !live ? (
-          <Text variant="bodyMedium">
-            No replies yet. Send a message to the room, or ask a participant
-            directly to start the conversation.
-          </Text>
-        ) : null}
-        {props.entries.map((entry) => (
-          <View key={entry.id} style={{ gap: 4 }}>
+          ) : null}
+          {props.entries.map((entry) => (
+            <View key={entry.id} style={{ gap: 4 }}>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 8,
+                }}
+              >
+                {entry.speakerSeat >= 0
+                  ? seatAvatar(
+                      entry.speakerSeat,
+                      entry.speakerName,
+                      entry.accentColor || theme.colors.primary,
+                    )
+                  : null}
+                <Text
+                  variant="titleSmall"
+                  style={{
+                    color:
+                      theme.studio?.textSecondary ??
+                      (entry.accentColor || theme.colors.primary),
+                  }}
+                >
+                  {entry.speakerName}
+                </Text>
+              </View>
+              <RichMarkdown markdown={entry.text} />
+            </View>
+          ))}
+          {live ? (
             <View
               style={{
                 flexDirection: "row",
@@ -207,52 +292,108 @@ export function GroupChatScreen(props: GroupChatScreenProps) {
                 gap: 8,
               }}
             >
-              {entry.speakerSeat >= 0
-                ? seatAvatar(
-                    entry.speakerSeat,
-                    entry.speakerName,
-                    entry.accentColor || theme.colors.primary,
-                  )
-                : null}
+              {seatAvatar(
+                live.seatIndex,
+                live.displayName,
+                live.accentColor || theme.colors.primary,
+              )}
               <Text
-                variant="titleSmall"
-                style={{ color: entry.accentColor || theme.colors.primary }}
+                variant="bodySmall"
+                style={{ flex: 1 }}
+                accessibilityLiveRegion="polite"
               >
-                {entry.speakerName}
+                {live.text === ""
+                  ? `${live.displayName} is thinking…`
+                  : live.text}
               </Text>
             </View>
-            <Text>{entry.text}</Text>
+          ) : null}
+          <Text variant="bodySmall">
+            {controller.replyDisplay === "live"
+              ? "Replies stream in as each participant generates."
+              : "Replies appear when each participant finishes."}
+          </Text>
+          <Text variant="titleMedium">Ask a participant</Text>
+          <View style={{ gap: 8 }}>
+            {participants.map((seat, seatIndex) => (
+              <View
+                key={`${seat.displayName}-${seatIndex}`}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 8,
+                }}
+              >
+                {seatAvatar(
+                  seatIndex,
+                  seat.displayName || `Participant ${seatIndex + 1}`,
+                  theme.colors.primary,
+                )}
+                <NativeButton
+                  accessibilityLabel={`Ask ${seat.displayName || "participant"}`}
+                  disabled={locked || playing}
+                  onPress={() => props.onAsk(seatIndex, draft.trim())}
+                >
+                  Ask {seat.displayName || `Participant ${seatIndex + 1}`}
+                </NativeButton>
+                <Text variant="bodySmall" style={{ flex: 1 }}>
+                  Tools
+                </Text>
+                <Switch
+                  accessibilityLabel={`${
+                    seat.displayName || "Participant"
+                  } tools switch`}
+                  value={seat.toolsEnabled}
+                  disabled={locked || playing}
+                  onValueChange={(value) => toggleSeatTools(seatIndex, value)}
+                />
+              </View>
+            ))}
           </View>
-        ))}
-        {live ? (
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 8,
-            }}
+          {participants.map((seat, seatIndex) => {
+            const status = statuses.get(seatIndex);
+            if (!status || status.kind === "idle") return null;
+            return status.kind === "failed" ? (
+              <ErrorNotice
+                key={`status-${seatIndex}`}
+                message={status.message}
+              />
+            ) : (
+              <Text key={`status-${seatIndex}`} variant="bodySmall">
+                {seat.displayName}:{" "}
+                {status.kind === "queued" ? "queued" : "speaking"}
+              </Text>
+            );
+          })}
+          <NativeButton
+            accessibilityLabel="Play group replies in order"
+            disabled={playing || locked || props.entries.length === 0}
+            onPress={() => void play()}
           >
-            {seatAvatar(
-              live.seatIndex,
-              live.displayName,
-              live.accentColor || theme.colors.primary,
-            )}
-            <Text
-              variant="bodySmall"
-              style={{ flex: 1 }}
-              accessibilityLiveRegion="polite"
-            >
-              {live.text === ""
-                ? `${live.displayName} is thinking…`
-                : live.text}
-            </Text>
-          </View>
-        ) : null}
+            Play replies in order
+          </NativeButton>
+          <Text variant="bodySmall">
+            Playback follows the transcript order; each participant speaks with
+            its own voice, and a completed reply plays even while a new round
+            waits.
+          </Text>
+        </NativeSurface>
+      </ScrollView>
+      <NativeSurface
+        accessibilityLabel="Group composer surface"
+        style={{
+          padding: 12,
+          gap: 8,
+          borderTopWidth: 1,
+          borderColor: theme.colors.outlineVariant,
+        }}
+      >
         <TextInput
           label="Message the room"
           placeholder="Send one message; everyone answers in turn…"
           value={draft}
           multiline
+          style={{ maxHeight: 88 }}
           disabled={locked}
           onChangeText={setDraft}
           accessibilityLabel="Group message composer"
@@ -286,73 +427,7 @@ export function GroupChatScreen(props: GroupChatScreenProps) {
             Stop
           </NativeButton>
         </View>
-        <Text variant="bodySmall">
-          {controller.replyDisplay === "live"
-            ? "Replies stream in as each participant generates."
-            : "Replies appear when each participant finishes."}
-        </Text>
-        <Text variant="titleMedium">Ask a participant</Text>
-        <View style={{ gap: 8 }}>
-          {participants.map((seat, seatIndex) => (
-            <View
-              key={`${seat.displayName}-${seatIndex}`}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 8,
-              }}
-            >
-              {seatAvatar(
-                seatIndex,
-                seat.displayName || `Participant ${seatIndex + 1}`,
-                theme.colors.primary,
-              )}
-              <NativeButton
-                accessibilityLabel={`Ask ${seat.displayName || "participant"}`}
-                disabled={locked || playing}
-                onPress={() => props.onAsk(seatIndex, draft.trim())}
-              >
-                Ask {seat.displayName || `Participant ${seatIndex + 1}`}
-              </NativeButton>
-              <Text variant="bodySmall" style={{ flex: 1 }}>
-                Tools
-              </Text>
-              <Switch
-                accessibilityLabel={`${
-                  seat.displayName || "Participant"
-                } tools switch`}
-                value={seat.toolsEnabled}
-                disabled={locked || playing}
-                onValueChange={(value) => toggleSeatTools(seatIndex, value)}
-              />
-            </View>
-          ))}
-        </View>
-        {participants.map((seat, seatIndex) => {
-          const status = statuses.get(seatIndex);
-          if (!status || status.kind === "idle") return null;
-          return status.kind === "failed" ? (
-            <ErrorNotice key={`status-${seatIndex}`} message={status.message} />
-          ) : (
-            <Text key={`status-${seatIndex}`} variant="bodySmall">
-              {seat.displayName}:{" "}
-              {status.kind === "queued" ? "queued" : "speaking"}
-            </Text>
-          );
-        })}
-        <NativeButton
-          accessibilityLabel="Play group replies in order"
-          disabled={playing || locked || props.entries.length === 0}
-          onPress={() => void play()}
-        >
-          Play replies in order
-        </NativeButton>
-        <Text variant="bodySmall">
-          Playback follows the transcript order; each participant speaks with
-          its own voice, and a completed reply plays even while a new round
-          waits.
-        </Text>
       </NativeSurface>
-    </ScrollView>
+    </View>
   );
 }
