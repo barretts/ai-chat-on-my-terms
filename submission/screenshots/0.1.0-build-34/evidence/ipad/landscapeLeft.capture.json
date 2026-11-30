@@ -1,0 +1,9 @@
+{
+  "capturedAtUTC": "2026-11-14T06:08:21.045712+00:00",
+  "file": "landscapeLeft.png",
+  "simulatorUDID": "470F0B10-A349-4093-9B3D-CAA81D989386",
+  "display": "primary",
+  "rawFramebufferSHA256": "36afa06ac06af0cc49bc82526fec2458c0b15f20013cdc811c74ef3896467dc6",
+  "sha256": "977b6e76dc53cfa37e34a3541d89f8d385b3cb7c83788412502d9af684adba36",
+  "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+}

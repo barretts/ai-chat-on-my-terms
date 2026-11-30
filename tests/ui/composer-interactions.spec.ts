@@ -100,7 +100,7 @@ async function useFixtureProvider(page: Page, hold?: Promise<void>) {
     "https://composer-fixture.test/v1/responses",
     async (route) => {
       const headers = {
-        "access-control-allow-origin": "http://localhost:8081",
+        "access-control-allow-origin": "*",
         "access-control-allow-headers": "authorization,content-type",
         "access-control-allow-methods": "POST,OPTIONS",
         "content-type": "text/event-stream",
@@ -128,7 +128,12 @@ async function useFixtureProvider(page: Page, hold?: Promise<void>) {
     },
   );
   await openConnectionsPanel(page);
-  await page.getByRole("button", { name: "Add provider" }).click();
+  const addProvider = page.getByRole("button", { name: "Add provider" });
+  const editor = page.getByRole("region", {
+    name: "Provider connection editor",
+  });
+  await expect(addProvider.or(editor).first()).toBeVisible();
+  if (!(await editor.isVisible())) await addProvider.click();
   const other = page.getByRole("button", { name: "Other", exact: true });
   if (await other.count()) await other.click();
   const nameBox = page.getByRole("textbox", {
@@ -289,9 +294,11 @@ test("composer mode, starters and actual Return/Shift+Return behavior persist", 
 test("Copy preserves fenced Markdown, exposes denied permission, and Attach is disabled during a pending reply", async ({
   page,
   context,
+  baseURL,
 }, testInfo) => {
+  const origin = new URL(baseURL!).origin;
   await context.grantPermissions(["clipboard-read", "clipboard-write"], {
-    origin: "http://localhost:8081",
+    origin,
   });
   await openPowerChat(page);
   let release!: () => void;
@@ -350,7 +357,7 @@ test("Copy preserves fenced Markdown, exposes denied permission, and Attach is d
     await cdp.send("Browser.setPermission", {
       permission: { name: "clipboard-write", allowWithoutSanitization },
       setting: "denied",
-      origin: "http://localhost:8081",
+      origin,
       browserContextId: targetInfo.browserContextId,
     });
   await copy.click();
@@ -383,7 +390,7 @@ test("a real model's fenced code reply copies its exact streamed Markdown", asyn
   test.skip(!apiBase, "Set LOCALLAB_LIVE_API_BASE to copy a real model reply.");
   test.setTimeout(120_000);
   await context.grantPermissions(["clipboard-read", "clipboard-write"], {
-    origin: "http://localhost:8081",
+    origin: new URL(testInfo.project.use.baseURL!).origin,
   });
   await openPowerChat(page);
   await page.getByRole("button", { name: /^(Providers|Connections)$/ }).click();

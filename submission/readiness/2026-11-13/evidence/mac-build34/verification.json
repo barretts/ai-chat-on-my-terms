@@ -1,0 +1,28 @@
+{
+  "recordedAtUTC": "2026-11-14T07:14:30.976707+00:00",
+  "version": "0.1.0",
+  "build": "34",
+  "route": "Official TestFlight, iPad app on Apple silicon",
+  "hostOS": "macOS 26.7.1",
+  "installationAndLaunchVerified": true,
+  "nativeInteractionAutomation": "Blocked by XCTest Notification Center interruption handling; direct accessibility trust was false. No new permission was requested or granted.",
+  "ownerReportedFailure": "App closed after pressing Enter to send a message.",
+  "loggedFailureUTC": "2026-11-14T06:59:50.120Z",
+  "exception": "NSInternalInconsistencyException",
+  "reason": "Accessing the focus system through UIScreen is no longer supported.",
+  "stackSummary": [
+    "UIKitCore _screenBasedFocusUnsupported",
+    "UIScreen _preferredFocusedWindow",
+    "UIScreen UIKitOrientationDebugging",
+    "UIWindowScene UIKitOrientationDebugging",
+    "_UISystemAppearanceManager diagnostic callback",
+    "libsystem_trace os_state_request_for_self_impl",
+    "UIApplicationMain"
+  ],
+  "interpretation": "The captured exception occurs in Apple UIKit orientation diagnostic state capture. It does not establish that the app send handler or model inference caused it. No safe app-source repair has been demonstrated.",
+  "ownerDecision": "Keep Mac unavailable for this release.",
+  "macReleaseQualified": false,
+  "privateConversationsOrFullDiagnosticReportsCommitted": false,
+  "macAppStoreAvailabilitySaved": false,
+  "availabilityEvidence": "../../apple-mac-unavailable.jpg"
+}

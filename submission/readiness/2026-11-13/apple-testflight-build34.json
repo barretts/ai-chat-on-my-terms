@@ -1,0 +1,20 @@
+{
+  "verifiedAtUTC": "2026-11-14T05:26:02Z",
+  "appId": "6824682448",
+  "version": "0.1.0",
+  "build": "34",
+  "buildId": "acb2a10f-0dd4-461a-938a-7d417cd6be9c",
+  "processingState": "VALID",
+  "usesNonExemptEncryption": false,
+  "internalState": "IN_BETA_TESTING",
+  "buildAudienceType": "APP_STORE_ELIGIBLE",
+  "ownerGroup": {
+    "id": "cb4b5541-320a-4836-bf78-35976f8a33a3",
+    "name": "Owner",
+    "internal": true,
+    "buildAssigned": true,
+    "testerCount": 1
+  },
+  "appReviewSubmitted": false,
+  "publicReleasePerformed": false
+}

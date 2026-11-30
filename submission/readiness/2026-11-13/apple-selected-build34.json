@@ -1,0 +1,13 @@
+{
+  "verifiedAtUTC": "2026-11-14T06:00:00Z",
+  "appId": "6824682448",
+  "storeVersionId": "a0785cdf-0e39-4bf6-aa2c-2b152bbf4387",
+  "version": "0.1.0",
+  "state": "PREPARE_FOR_SUBMISSION",
+  "selectedBuild": {
+    "id": "acb2a10f-0dd4-461a-938a-7d417cd6be9c",
+    "number": "34"
+  },
+  "reviewSubmitted": false,
+  "publicRelease": false
+}

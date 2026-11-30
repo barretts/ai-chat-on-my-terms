@@ -6,9 +6,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-udid, family = sys.argv[1:]
+udid, family = sys.argv[1:3]
 tooling = Path(__file__).resolve().parent
-root = tooling.parent
+root = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else tooling.parent
 phone = family != "ipad"
 output = root / "en-US" / family
 

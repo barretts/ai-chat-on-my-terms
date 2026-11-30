@@ -6,7 +6,10 @@ export {
 } from "./theme";
 export { NativeDropdown } from "./native-dropdown";
 export { NativeActivity } from "./native-activity";
-export { useWorkspaceLayout } from "./use-workspace-layout";
+export {
+  useWorkspaceLayout,
+  useWebVisualViewportInset,
+} from "./use-workspace-layout";
 export { NativeText } from "./native-text";
 export type { NativeTextProps } from "./native-text";
 export { NativeButton } from "./native-button";

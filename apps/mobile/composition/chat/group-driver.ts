@@ -82,6 +82,7 @@ export interface GroupDriverConfig {
 
 /** UI-facing progress feed for one round. */
 export interface GroupTurnPresenter {
+  onQueue?(seatOrder: readonly number[]): void;
   /** Seat-level status; "failed" means that seat's run errored. */
   onStatus(seatIndex: number, status: "thinking" | "done" | "failed"): void;
   /** One finished user or participant row, published as it completes. */
@@ -159,10 +160,7 @@ function transcriptNote(name: string): string {
 export function stripSpeakerPrefix(text: string, name: string): string {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const leading = new RegExp(`^[ \\t]*${escaped}[ \\t]*:[ \\t]*`, "i");
-  const lineStart = new RegExp(
-    `(\\n)[ \\t]*${escaped}[ \\t]*:[ \\t]*`,
-    "gi",
-  );
+  const lineStart = new RegExp(`(\\n)[ \\t]*${escaped}[ \\t]*:[ \\t]*`, "gi");
   let out = text;
   for (let guard = 0; guard < 4; guard += 1) {
     const next = out.replace(leading, "");
@@ -356,6 +354,7 @@ export class GroupTurnDriver {
     let stopped = false;
     let lastSpoke = -1;
     let stoppedAt: number | undefined;
+    options.presenter.onQueue?.(frozenOrder);
     for (const seatIndex of frozenOrder) {
       if (this.stopping || options.signal?.aborted) {
         stopped = true;

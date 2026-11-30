@@ -1,0 +1,9 @@
+{
+  "capturedAtUTC": "2026-11-14T06:08:17.869273+00:00",
+  "file": "portrait-keyboard.png",
+  "simulatorUDID": "470F0B10-A349-4093-9B3D-CAA81D989386",
+  "display": "primary",
+  "rawFramebufferSHA256": "4fa81014b2b042e03ce05e946c5aa5f84f1448d29c38ddd547a4e33537daa23d",
+  "sha256": "9bc2815075139ed19a4c727b02f3b87fa5155cf4804a433046b6d115d0e8957c",
+  "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+}

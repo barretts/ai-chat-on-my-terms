@@ -45,6 +45,43 @@ async function setup(path: string): Promise<DatabaseSync> {
   return db;
 }
 
+test("editing a prompt updates its text in place and keeps its attachments", async () => {
+  const db = await setup(":memory:");
+  try {
+    db.exec("INSERT INTO conversations (id) VALUES ('chat'), ('other')");
+    const image = { type: "image", attachmentId: "photo" };
+    const attachment = {
+      type: "text",
+      text: "Attachment text",
+      attachmentId: "file",
+    };
+    db.prepare(
+      "INSERT INTO messages (id, conversation_id, role, parts_json, sequence) VALUES (?, 'chat', ?, ?, ?)",
+    ).run(
+      "prompt",
+      "user",
+      JSON.stringify([{ type: "text", text: "Original" }, image, attachment]),
+      0,
+    );
+    const history = new SQLiteChatHistory(adapter(db));
+    await assert.rejects(
+      history.editUserMessage("other", "prompt", "Wrong chat"),
+    );
+    await history.editUserMessage("chat", "prompt", "Revised");
+    const row = db
+      .prepare("SELECT parts_json, sequence FROM messages WHERE id = 'prompt'")
+      .get();
+    assert.equal(row?.sequence, 0);
+    assert.deepEqual(JSON.parse(String(row?.parts_json)), [
+      { type: "text", text: "Revised" },
+      image,
+      attachment,
+    ]);
+  } finally {
+    db.close();
+  }
+});
+
 test("allocation, selected regenerated variant, model metadata, and stale continuation survive reopen", async () => {
   const dir = await mkdtemp(join(tmpdir(), "locallab-history-"));
   const path = join(dir, "chat.sqlite");

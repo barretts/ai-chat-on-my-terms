@@ -6,9 +6,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-udid, family = sys.argv[1:]
+udid, family = sys.argv[1:3]
 tooling = Path(__file__).resolve().parent
-root = tooling.parent
+root = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else tooling.parent
 output = root / "evidence" / family
 output.mkdir(parents=True, exist_ok=True)
 steps = []
@@ -46,7 +46,7 @@ if "The first version is ready" not in tree:
 assert "The first version is ready" in tree, "Imported project update did not reopen"
 draft = "Resize42"
 command("tap", label="advanced-composer-input")
-command("type", text="\x7f" * 100)
+command("type", text="\b" * 100)
 tree = command("type", text=draft)
 assert draft in tree, "Draft missing before rotation"
 record("portrait-keyboard", tree)
@@ -58,7 +58,7 @@ for orientation in ("landscapeLeft", "landscapeRight", "portrait"):
     record(orientation, tree)
     capture(orientation)
 command("tap", label="advanced-composer-input")
-command("type", text="\x7f" * len(draft))
+command("type", text="\b" * len(draft))
 tree = command("tree")
 if "label: 'Hide keyboard'" in tree:
     tree = command("tap", label="Hide keyboard")
@@ -66,7 +66,9 @@ else:
     command("tap", label="Open chat menu")
     tree = command("tap", label="Close chat menu")
 assert draft not in tree, "Verification draft was not cleared"
-report = {"device": udid, "family": family, "result": "passed", "steps": steps,
+sizes = [step["windowSizePoints"] for step in steps]
+rotation_observed = sizes[0] != sizes[1] and sizes[0] == sizes[-1]
+report = {"device": udid, "family": family, "result": "passed" if rotation_observed else "draft-retained-rotation-not-observed", "rotationObserved": rotation_observed, "steps": steps,
           "draftCleared": True, "finalOrientation": "portrait"}
 (output / "verification.json").write_text(json.dumps(report, indent=2) + "\n")
 print(json.dumps(report, indent=2))

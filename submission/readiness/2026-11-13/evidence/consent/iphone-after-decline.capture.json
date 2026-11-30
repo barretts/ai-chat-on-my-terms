@@ -1,0 +1,9 @@
+{
+  "capturedAtUTC": "2026-11-14T06:55:26.584687+00:00",
+  "file": "iphone-after-decline.png",
+  "simulatorUDID": "928BDE37-3680-46F4-8005-5A73D82B672F",
+  "display": "primary",
+  "rawFramebufferSHA256": "58419423d077a45787f833f37bb27c569c73186fe3f8c8fbf6e05d185f9077fa",
+  "sha256": "3d9d8d2ec74baa915a8256af852d702402780874eb7c59be69afee2c697c345b",
+  "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+}

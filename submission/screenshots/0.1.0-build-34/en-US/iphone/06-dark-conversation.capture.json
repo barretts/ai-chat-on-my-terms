@@ -1,0 +1,9 @@
+{
+  "capturedAtUTC": "2026-11-14T06:03:23.786028+00:00",
+  "file": "06-dark-conversation.png",
+  "simulatorUDID": "928BDE37-3680-46F4-8005-5A73D82B672F",
+  "display": "primary",
+  "rawFramebufferSHA256": "40a6e9b823c3fd2986a07d13a07bf7cc02cd2034af1c647187fd0935e11e1dae",
+  "sha256": "df2b88612dd8fc5436274ca9083e7cdecefe562e3b791f8b35e216cbbc9ff52d",
+  "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+}

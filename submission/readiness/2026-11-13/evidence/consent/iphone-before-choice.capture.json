@@ -1,0 +1,9 @@
+{
+  "capturedAtUTC": "2026-11-14T06:44:20.534206+00:00",
+  "file": "iphone-before-choice.png",
+  "simulatorUDID": "928BDE37-3680-46F4-8005-5A73D82B672F",
+  "display": "primary",
+  "rawFramebufferSHA256": "0af4d00917e1c238dad004d840d1bb11f827f61ea3ad18b95fbd5803fc63cffd",
+  "sha256": "f80fb455788af529631c30bbb26a6563fe27ec435c7034e1529b38e331f83d77",
+  "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+}

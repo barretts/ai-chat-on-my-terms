@@ -7,6 +7,7 @@
     "icon": "./assets/locallab-icon.png",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
+    "backgroundColor": "#111214",
     "web": {
       "bundler": "metro",
       "output": "single",
@@ -14,7 +15,7 @@
     },
     "ios": {
       "supportsTablet": true,
-      "buildNumber": "36",
+      "buildNumber": "39",
       "deploymentTarget": "17.0",
       "bundleIdentifier": "app.locallab.mobile",
       "infoPlist": {

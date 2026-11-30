@@ -1,0 +1,38 @@
+{
+  "device": "470F0B10-A349-4093-9B3D-CAA81D989386",
+  "family": "ipad",
+  "result": "passed",
+  "rotationObserved": true,
+  "steps": [
+    {
+      "step": "portrait-keyboard",
+      "windowSizePoints": "1032.0, 1376.0",
+      "draftRetained": true,
+      "keyboardPresent": true,
+      "savedResponsePresent": true
+    },
+    {
+      "step": "landscapeLeft",
+      "windowSizePoints": "1376.0, 1032.0",
+      "draftRetained": true,
+      "keyboardPresent": true,
+      "savedResponsePresent": true
+    },
+    {
+      "step": "landscapeRight",
+      "windowSizePoints": "1376.0, 1032.0",
+      "draftRetained": true,
+      "keyboardPresent": true,
+      "savedResponsePresent": true
+    },
+    {
+      "step": "portrait",
+      "windowSizePoints": "1032.0, 1376.0",
+      "draftRetained": true,
+      "keyboardPresent": true,
+      "savedResponsePresent": true
+    }
+  ],
+  "draftCleared": true,
+  "finalOrientation": "portrait"
+}

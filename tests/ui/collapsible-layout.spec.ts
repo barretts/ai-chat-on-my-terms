@@ -1,10 +1,18 @@
 import { test, expect, type Page } from "@playwright/test";
 
+test.use({ deviceScaleFactor: 2 });
+
 const response =
   "## A useful phone conversation\n\n" +
   "You should be able to read this answer while writing your next message. Settings belong in a menu, and message tools should be available when you need them.\n\n".repeat(
     6,
-  );
+  ) +
+  "| View | Action | Status |\n| --- | --- | --- |\n| Chat | Send | Ready |\n\n" +
+  "```ts\nconst longLine = '" +
+  "a".repeat(240) +
+  "';\n```\n\n" +
+  "https://example.invalid/" +
+  "a".repeat(240);
 const safeAreaStyle =
   '[data-testid="app-safe-area"], [data-testid="phone-navigation-safe-area"] { padding-top: 62px !important; padding-bottom: 34px !important; }';
 async function settleDialog(page: Page, id: string) {
@@ -20,12 +28,15 @@ async function settleDialog(page: Page, id: string) {
 for (const size of [
   { width: 440, height: 956 },
   { width: 390, height: 844 },
+  { width: 360, height: 640 },
   { width: 320, height: 568 },
 ]) {
   test(`Paper phone chat is usable by default at ${size.width}px`, async ({
     page,
   }, testInfo) => {
     await page.setViewportSize(size);
+    if (size.width === 390 || size.width === 360)
+      await page.emulateMedia({ colorScheme: "dark" });
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     let holdReply = false;
@@ -65,9 +76,18 @@ for (const size of [
     await expect(
       page.getByRole("heading", { name: "Your connections", exact: true }),
     ).toBeVisible();
-    await button("Add provider").click();
+    const editor = page.getByRole("region", {
+      name: "Provider connection editor",
+    });
+    await expect(button("Add provider").or(editor).first()).toBeVisible();
+    if (!(await editor.isVisible())) await button("Add provider").click();
     const other = button("Other");
     if (await other.count()) await other.click();
+    const name = page.getByRole("textbox", {
+      name: "Provider name",
+      exact: true,
+    });
+    if (!(await name.isVisible())) await button("Connection settings").click();
     await page
       .getByRole("textbox", { name: "Provider name", exact: true })
       .fill("Barrett's PC");
@@ -90,13 +110,48 @@ for (const size of [
     await expect(
       page.getByText("Response complete", { exact: true }),
     ).toBeVisible();
+    await expect(page.getByLabel("Markdown table")).toBeVisible();
+    if (size.width === 390) {
+      await message.fill("An unsent draft");
+      await button("Edit prompt").click();
+      await expect(message).toHaveValue(
+        "Help me use models and voices on my phone.",
+      );
+      await button("Cancel edit").click();
+      await expect(message).toHaveValue("An unsent draft");
+      await button("Edit prompt").click();
+      await message.fill("Edited prompt");
+      await button("Save edited prompt").click();
+      await expect(page.getByLabel("Your message: Edited prompt")).toHaveCount(
+        1,
+      );
+      await expect(
+        page.getByText("Response complete", { exact: true }),
+      ).toHaveCount(1);
+      await expect(message).toHaveValue("An unsent draft");
+      await message.clear();
+      await expect(button("Regenerate")).toBeVisible();
+      await button("Regenerate").click();
+      await expect(
+        page.getByText("Response complete", { exact: true }),
+      ).toHaveCount(2);
+    }
     await page.screenshot({ path: `${testInfo.outputDir}/paper-phone.png` });
+    if (size.width === 360) {
+      const preview = await page.screenshot({
+        path: testInfo.outputPath("locallab-conversation-720x1280.png"),
+        animations: "disabled",
+        scale: "device",
+      });
+      expect(preview.readUInt32BE(16)).toBe(720);
+      expect(preview.readUInt32BE(20)).toBe(1280);
+    }
     for (const target of [
       button("Open chat menu"),
       button("Open chat history"),
       button("Start a new chat"),
       button("Show message tools"),
-      button("Read response aloud"),
+      button("Read response aloud").last(),
     ]) {
       const box = await target.boundingBox();
       expect(box!.width).toBeGreaterThanOrEqual(44);
@@ -151,6 +206,10 @@ for (const size of [
       .evaluate((element) => getComputedStyle(element).backgroundColor);
     await page.reload();
     if (size.width === 440) await page.addStyleTag({ content: safeAreaStyle });
+    if (size.width === 390)
+      await expect(page.getByLabel("Your message: Edited prompt")).toHaveCount(
+        1,
+      );
     await expect
       .poll(() =>
         page

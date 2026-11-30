@@ -7,7 +7,17 @@ export type MarkdownBlock =
   | { type: "code"; value: string; language?: string }
   | { type: "math"; value: string }
   | { type: "quote"; value: InlineNode[] }
-  | { type: "list"; ordered: boolean; items: InlineNode[][]; start?: number };
+  | { type: "list"; ordered: boolean; items: InlineNode[][]; start?: number }
+  | { type: "table"; header: InlineNode[][]; rows: InlineNode[][][] };
+
+function tableCells(line: string): string[] {
+  return line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/(?<!\\)\|$/, "")
+    .split(/(?<!\\)\|/)
+    .map((cell) => cell.trim().replace(/\\\|/g, "|"));
+}
 
 function parseInline(source: string): InlineNode[] {
   const nodes: InlineNode[] = [];
@@ -84,6 +94,8 @@ export function parseMarkdown(source: string): MarkdownBlock[] {
       const heading = line.match(/^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/);
       const quote = line.match(/^\s*>\s?(.*)$/);
       const list = line.match(/^\s*(?:[-*+]\s+|(\d+)\.\s+)(.*)$/);
+      const columns = line.includes("|") ? tableCells(line) : [];
+      const separator = columns.length ? tableCells(lines[i + 1] ?? "") : [];
       if (heading) {
         flush();
         blocks.push({
@@ -115,6 +127,21 @@ export function parseMarkdown(source: string): MarkdownBlock[] {
             ? { start: Number.isSafeInteger(start) ? start : 1 }
             : {}),
         });
+      } else if (
+        columns.length > 1 &&
+        separator.length === columns.length &&
+        separator.every((cell) => /^:?-{3,}:?$/.test(cell))
+      ) {
+        flush();
+        i += 1;
+        const rows: InlineNode[][][] = [];
+        while (lines[i + 1]?.includes("|")) {
+          const cells = tableCells(lines[i + 1] ?? "");
+          if (cells.length !== columns.length) break;
+          rows.push(cells.map(parseInline));
+          i += 1;
+        }
+        blocks.push({ type: "table", header: columns.map(parseInline), rows });
       } else paragraph.push(line);
     }
   }

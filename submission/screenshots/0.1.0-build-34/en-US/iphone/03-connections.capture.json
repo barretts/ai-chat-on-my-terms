@@ -1,0 +1,9 @@
+{
+  "capturedAtUTC": "2026-11-14T06:01:51.667956+00:00",
+  "file": "03-connections.png",
+  "simulatorUDID": "928BDE37-3680-46F4-8005-5A73D82B672F",
+  "display": "primary",
+  "rawFramebufferSHA256": "e0226859e75c811584abffc8897ef15352a3a355f76c2537f5c106b8b8bc3bcb",
+  "sha256": "d45ae5a82298eebca77b22b3a9f82b4fa671993dc0c28fd908c627307006974e",
+  "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+}

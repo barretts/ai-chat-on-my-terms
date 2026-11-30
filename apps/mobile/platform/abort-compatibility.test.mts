@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { test } from "vitest";
-import { installAbortSignalPatch } from "../node_modules/expo/src/winter/AbortSignal";
-import { DOMException as ExpoDOMException } from "../node_modules/expo/src/winter/DOMException";
+import { installAbortSignalPatch } from "expo/src/winter/AbortSignal";
+import { DOMException as ExpoDOMException } from "expo/src/winter/DOMException";
 import { ForegroundRunAdmission } from "../composition/chat/foreground";
 import { installNativeAbortCompatibility } from "./abort-compatibility";
 import { installNativeAbortCompatibility as installWebCompatibility } from "./abort-compatibility.web";
@@ -17,7 +17,7 @@ const native = rnRequire("abort-controller/dist/abort-controller") as {
 
 test("installed native AbortController supports admission checks, first reasons and Expo any propagation", async () => {
   assert.equal(rnRequire("abort-controller/package.json").version, "3.0.0");
-  assert.equal(require("expo/package.json").version, "57.0.25");
+  assert.equal(require("expo/package.json").version, "57.0.30");
   const originalController = globalThis.AbortController;
   const originalSignal = globalThis.AbortSignal;
   const originalDOMException = globalThis.DOMException;

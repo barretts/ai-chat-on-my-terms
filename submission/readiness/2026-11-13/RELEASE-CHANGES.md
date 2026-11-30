@@ -1,36 +1,34 @@
-# Replacement release candidate
+# Release candidate 0.1.0 (34)
 
-The November preparation requires a replacement for build 32 because a source audit found that remote requests lacked explicit destination-specific sharing consent.
+The replacement candidate includes source commits `d36b49c` and `da6b63e`, plus the automatic build counter 34. The screenshot manifest verifies every one of 996 shipping inputs against the actual build workspace. Marketing version, bundle ID, EAS project identity and user data formats are preserved.
 
 ## Product changes
 
-- Ask before sending content to a remote AI/service endpoint. Identify the actual origin and explain messages/history/instructions/memories, attachments, images/audio and tool results. Remember permission only for the current app session, scoped separately to each origin and to web research. A saved API key or Persona model binding does not grant permission.
-- Declining blocks the transport; cancellation remains effective while the prompt is open. The main chat preflight asks before creating a remote turn, including default provider destinations. Expose reset of sharing permissions in Settings. Accommodate safe areas, keyboard dismissal and window resizing in the new dialog.
-- Use the three pinned Apache-2.0 Qwen3.5 GGUF recommendations (0.8B, 2B, 4B) for the mobile store catalog. The broader development catalog contained explicit adult recommendations and undeclared/restricted licenses that were not appropriate to attest as store recommendations. Publisher/license links are available in model details. Existing installed blobs and user-configured connections are not deleted.
-- Bundle dependency notices from the installed production dependency graph and expose searchable open-source notices in Settings.
-- Record the assessed OS-encryption exemption in the source configuration. The cryptographic implementation is unchanged from the build-32 assessment; verify the signed replacement artifact before relying on this declaration for release.
+- Ask before sharing content with a remote AI/service origin or web-research destination. Explain the data involved, saved credentials, provider policies and possible charges. HTTP origins disclose lack of transport encryption. Permission is session-only, scoped by origin and purpose, and can be reset in Settings.
+- Preflight main-chat sharing before persisting a remote turn, including default and Persona-effective providers. Guard provider/media/web/Brave/MCP transports. Obtain MCP permission before its bounded discovery timeout. Declining or cancelling blocks the request and preserves the main-chat draft.
+- Recommend only the three pinned Apache-2.0 Qwen3.5 GGUF models (0.8B, 2B and 4B) in the mobile store catalog. Expose publisher and license links. Existing off-catalog downloads retain explicit use/remove controls.
+- Bundle 587 searchable production dependency notices. Record the previously assessed OS-backed encryption exemption in the shipping configuration; the cryptographic implementation is unchanged.
 
-## Verification before native build
+## Source and binary checks
 
-- Mobile/shared UI typecheck: passed.
-- Composition and catalog regression suite: 42 files, 321 tests passed, including six consent boundary tests. Tests requiring local servers were run with loopback access; the restricted first attempt could not bind its test servers.
-- Store configuration and scene lifecycle regression suite: six tests passed.
-- Pinned Hugging Face model cards for all three recommendations were fetched and explicitly declare `license: apache-2.0`. Artifact digests/revisions remain those in the catalog; actual model download and inference are separate runtime checks.
+Mobile/shared UI typecheck passed. Composition/catalog/MCP checks passed 43 files and 327 tests, including six consent boundary tests. Store configuration and scene lifecycle checks passed six tests. Changed-source formatting and diff checks passed at the source checkpoint. The first restricted test attempt could not bind loopback servers; the authorized loopback rerun passed. Do not describe that restricted attempt as a green full-suite run.
 
-## Runtime work in progress
+The Release simulator app has embedded JavaScript and launches without Metro. Signed production build 34 passed strict/deep signature checks, bundle/version/build/SDK/family checks, production entitlements and encryption readback. Xcode uploaded the archive successfully; Apple reports VALID, IN_BETA_TESTING and APP_STORE_ELIGIBLE. Owner is assigned. Build 34 is selected in the existing App Store draft, which remains Prepare for Submission.
 
-- Paired physical iPhone is available and unlocked. A dedicated signed XCTest driver launches the installed build 32 and opens a new verification chat without clearing history.
-- The 0.8B model is downloading through the normal native model flow. No fake provider or seeded model is used for this physical inference check.
-- Xcode advertises both Mac Catalyst and Designed for iPad/iPhone destinations. Opening the raw store IPA payload directly failed with an executable-format error; this is not evidence of successful Mac compatibility. A supported Mac build/install/test route remains required.
+## Store preparation
 
-No App Review submission or public release is authorized by this record. Age/privacy declaration edits await the owner's specific approval following an automatic approval-review rejection; unrelated preparation continues.
+All 18 current-source native PNGs were captured, validated and inspected. Apple explicitly accepts the iPhone, iPad and Duo dimensions. The owner approved replacing all 18 draft placements. Fresh Media Manager readback verified six correctly ordered images in each group. Older assets remain in Asset Library.
 
-## Final transport review
+The approved age declarations are saved with an 18+ override. Content rights is saved Yes. The owner performed the final App Privacy Publish action; portal/API readback verifies six linked-for-functionality, non-tracking types: Photos or Videos, Audio Data, Other User Content, Browsing History, Search History and User ID. Price is free across all 175 Apple territories.
 
-Build 33 completed successfully as an intermediate candidate. A final audit identified MCP discovery/tool calls that still used the global transport. Route those through the consent-aware fetcher and obtain permission before the bounded discovery timeout starts. Existing downloaded models outside the new recommendation set also retain explicit use/removal controls. Sharing cancellation text refers to the declined service request rather than incorrectly claiming that an earlier AI request was never sent, and HTTP destinations disclose lack of transport encryption.
+Mac App Store availability is saved off at the owner's request. The official TestFlight Mac installation and build-34 launch succeeded, but the owner reported a closure after Enter on macOS 26.7.1. The captured exception occurs in UIKit's orientation diagnostic state-capture callback. Mac release qualification failed; no app-source repair or Mac inference pass is claimed.
 
-The final composition/catalog/MCP suite passes 43 files / 327 tests; mobile typechecking passes. Build 33 is not the final release candidate and has not been uploaded. The next signed build includes these final source changes.
+## Runtime evidence and remaining work
 
-Physical baseline: the normal native download installed the 532.5 MB Qwen3.5 0.8B artifact, and the local model completed streaming. For the synthetic arithmetic prompt, the actual assistant response was “The result is 4.” A prior exact-string instruction was not followed by the small model; its response was still generated locally and must not be represented as an exact-match pass. Network-disconnected proof and verification on the replacement build remain separate checks.
+The physical build-32 baseline downloaded the pinned 532.5 MB 0.8B model normally and generated “The result is 4.” Cancellation worked. A prior exact-string instruction was not followed; that is not an exact-match pass. The public publisher artifact's SHA-256 matches the catalog pin. Its physical-device copy was not extracted or hashed.
 
-Owner approved the specific age-rating declarations and the five-category linked-for-app-functionality, non-tracking App Privacy disclosure. The age questionnaire is saved with an 18+ override. Content-rights attestation awaits its separate owner approval.
+The phone's TestFlight UI now shows build 34 and Open, while CoreDevice app metadata still reported 32. Final native checks are in progress using a guarded driver that exposes no existing conversation content and creates a fresh synthetic QA chat before reporting transcript text.
+
+Native iPhone simulator checks show that declining sends zero completion requests and retains the exact draft; Allow sends one request and renders the clearly labeled synthetic protocol stream; a same-origin follow-up reuses session consent. These are transport checks, not AI inference. Additional iPad/Duo consent, enlarged-text and display evidence is being completed.
+
+The website remains deferred until the other preparation is done. Reviewer notes and the final handoff will be finalized after native checks. No App Review submission or public release has been performed.

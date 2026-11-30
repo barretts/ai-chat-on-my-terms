@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Text } from "react-native-paper";
 import { AdvancedChatEngine } from "@locallab/chat-engine-advanced";
 import { SQLiteGroupConfigStore } from "@locallab/groups-config";
@@ -205,11 +205,13 @@ export default function GroupChatRoute() {
   const roomId = Array.isArray(params.roomId)
     ? params.roomId[0]
     : params.roomId;
+  const router = useRouter();
 
   const [room, setRoom] = useState<GroupRoomDraft | null>(null);
   const [entries, setEntries] = useState<GroupTranscriptEntry[]>([]);
   const [live, setLive] = useState<GroupSeatLive | null>(null);
   const [running, setRunning] = useState(false);
+  const [queuedSeats, setQueuedSeats] = useState<readonly number[]>([]);
   const [staleRoundId, setStaleRoundId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -450,8 +452,12 @@ export default function GroupChatRoute() {
             .filter((line) => line !== "")
             .join("\n\n"),
         presenter: {
+          onQueue: setQueuedSeats,
           onStatus: (seatIndex, status) => {
             if (status === "thinking") {
+              setQueuedSeats((seats) =>
+                seats.filter((seat) => seat !== seatIndex),
+              );
               const seat = room.participants[seatIndex];
               const next: GroupSeatLive = {
                 seatIndex,
@@ -509,6 +515,7 @@ export default function GroupChatRoute() {
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
       clearLive();
+      setQueuedSeats([]);
       setRunning(false);
     }
   };
@@ -544,7 +551,11 @@ export default function GroupChatRoute() {
       {error ? <ErrorNotice message={error} /> : null}
       {modelProblem ? <ErrorNotice message={modelProblem} /> : null}
       <GroupChatScreen
+        queuedSeats={queuedSeats}
         room={room}
+        onBack={() =>
+          router.canGoBack() ? router.back() : router.navigate("/")
+        }
         entries={entries}
         speech={roomSpeech}
         controller={controller}

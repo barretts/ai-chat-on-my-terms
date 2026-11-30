@@ -1,0 +1,38 @@
+{
+  "device": "928BDE37-3680-46F4-8005-5A73D82B672F",
+  "family": "iphone",
+  "result": "passed",
+  "rotationObserved": true,
+  "steps": [
+    {
+      "step": "portrait-keyboard",
+      "windowSizePoints": "440.0, 956.0",
+      "draftRetained": true,
+      "keyboardPresent": true,
+      "savedResponsePresent": true
+    },
+    {
+      "step": "landscapeLeft",
+      "windowSizePoints": "956.0, 440.0",
+      "draftRetained": true,
+      "keyboardPresent": true,
+      "savedResponsePresent": true
+    },
+    {
+      "step": "landscapeRight",
+      "windowSizePoints": "956.0, 440.0",
+      "draftRetained": true,
+      "keyboardPresent": true,
+      "savedResponsePresent": true
+    },
+    {
+      "step": "portrait",
+      "windowSizePoints": "440.0, 956.0",
+      "draftRetained": true,
+      "keyboardPresent": true,
+      "savedResponsePresent": true
+    }
+  ],
+  "draftCleared": true,
+  "finalOrientation": "portrait"
+}

@@ -1,0 +1,21 @@
+{
+  "appId": "6824682448",
+  "readbackUTC": "2026-11-14T05:56:12.600228+00:00",
+  "published": true,
+  "lastPublished": "2026-11-13T21:37:00-08:00",
+  "categoryCount": 6,
+  "categories": [
+    "Photos or Videos",
+    "Audio Data",
+    "Other User Content",
+    "Browsing History",
+    "Search History",
+    "User ID"
+  ],
+  "purposes": [
+    "App Functionality"
+  ],
+  "linkedToUser": true,
+  "usedForTracking": false,
+  "publicationAction": "Owner performed final Publish; agent verified the resulting portal state."
+}

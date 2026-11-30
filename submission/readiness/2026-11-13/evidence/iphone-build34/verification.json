@@ -1,0 +1,12 @@
+{
+  "recordedAtUTC": "2026-11-14T07:47:49.144508+00:00",
+  "appVersion": "0.1.0",
+  "installedBuild": "34",
+  "model": "iPhone 17 Pro Max",
+  "runtime": "iOS 26.6",
+  "installationEvidence": "Fresh CoreDevice app metadata now confirms 34; TestFlight details independently show 0.1.0 (34) and Open. Earlier CoreDevice readbacks were 32.",
+  "automation": "Guarded XCTest created a fresh synthetic QA chat successfully, then the wireless accessibility connection failed with kAXErrorServerNotFound. No existing conversations were returned by this guarded driver.",
+  "finalInferencePassed": false,
+  "status": "Awaiting owner-performed candidate functional checks; build-32 baseline remains separate evidence.",
+  "physicalModelFileExtracted": false
+}

@@ -1,0 +1,31 @@
+{
+  "app": "AI Chat on My Terms",
+  "version": "0.1.0",
+  "build": "32",
+  "scope": "Physical installed baseline, not final build 34 acceptance",
+  "device": {
+    "productType": "iPhone18,2",
+    "osVersion": "26.6"
+  },
+  "model": {
+    "id": "qwen/qwen3.5-0.8b-q4_k_m",
+    "bytes": 532517120,
+    "publisherSHA256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+    "publisherArtifactIndependentlyHashed": true,
+    "deviceFileHashVerified": false,
+    "provenance": "Normal app HTTPS download from pinned publisher revision; native file-size/GGUF checks; app intentionally does not rehash large downloads."
+  },
+  "checks": {
+    "nativeGeneration": "passed",
+    "arithmeticReply": "The result is 4.",
+    "stopDuringGeneration": "passed; Stop response tapped and active stop control disappeared",
+    "postCancelRequest": "accepted; completed response still to be read",
+    "networkDisconnected": "not yet verified",
+    "coldRelaunchHistory": "not yet verified"
+  },
+  "limitations": [
+    "The first exact-string instruction was not followed by the small model.",
+    "Automatic approval review rejected device-file extraction for a direct device SHA-256; no such extraction completed.",
+    "The final source must still be qualified on build 34."
+  ]
+}

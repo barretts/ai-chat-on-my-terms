@@ -1,0 +1,37 @@
+{
+  "checkedAtUTC": "2026-11-14T07:16:16.032115+00:00",
+  "candidate": "0.1.0 (34) simulator Release",
+  "transport": "Loopback synthetic protocol fixture; not AI inference.",
+  "steps": [
+    {
+      "name": "before-choice",
+      "completionRequests": 0,
+      "keyboardDismissed": true,
+      "destinationDisplayed": "http://127.0.0.1:8791",
+      "nativeScreenshot": "iphone-before-choice.png"
+    },
+    {
+      "name": "decline",
+      "dialogDismissed": true,
+      "draftRetained": true,
+      "draftVerification": "Exact text visible in full-resolution iphone-after-decline.png; AX debug description truncates editable values.",
+      "completionRequests": 0,
+      "noConversationTurnCreated": true
+    },
+    {
+      "name": "allow",
+      "completionRequests": 1,
+      "preservedDraftSent": true,
+      "syntheticStreamRendered": true,
+      "composerCleared": true
+    },
+    {
+      "name": "same-origin-session-reuse",
+      "promptShown": false,
+      "completionRequests": 2,
+      "syntheticStreamRendered": true
+    }
+  ],
+  "complete": true,
+  "scope": "Native decline, explicit allow and same-origin session reuse are verified; origin changes/reset and large-layout checks are separate evidence."
+}

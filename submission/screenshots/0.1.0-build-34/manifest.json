@@ -1,0 +1,421 @@
+{
+  "createdAtUTC": "2026-11-14T06:33:43.779778+00:00",
+  "sourceRevision": "da6b63e037e25a609acfbcf56d0a2b3d09dc2f2f",
+  "sourceDiffSHA256": "aa4e8d7ce3abe387971f241c3a107b6c2a73e3beb9b0d5dd9dc2088b7fa48efe",
+  "sourceInputFileCount": 996,
+  "sourceChangedFiles": [
+    "apps/mobile/app.json"
+  ],
+  "sourceInputsSHA256": "09d43430a058ff3b76703b34ac7e0c87f9387b18b1ac6a7da1107a07b6d17d72",
+  "sourceSnapshotMatchesWorkingInputs": true,
+  "sourceNote": "Product source is the stated revision plus the recorded source diff. The complete shipping-input identity matches the native build workspace. This capture package represents a new source revision.",
+  "simulatorApplication": {
+    "bundleIdentifier": "app.locallab.mobile",
+    "version": "0.1.0",
+    "build": "34",
+    "deviceFamilies": [
+      1,
+      2
+    ],
+    "sdk": "iphonesimulator27.1",
+    "embeddedJavaScriptSHA256": "43e688f573aad49df8390244ce6d323031d07fcd10b8b61c555878a65611899c",
+    "executableSHA256": "1d7c9d6f557ad779b766962461ff28c4be054b6ceca88241f419a1643546bd08"
+  },
+  "storeApplication": {
+    "bundleIdentifier": "app.locallab.mobile",
+    "version": "0.1.0",
+    "build": "34",
+    "deviceFamilies": [
+      1,
+      2
+    ],
+    "sdk": "iphoneos27.1",
+    "embeddedJavaScriptSHA256": "9e555bab7a1d8b6e01a7047339b18a119f4356baaa5992adc494e9d7b3dea252",
+    "executableSHA256": "0ef320613e8418ababc1ef527a6759cd947918cbf93c69fd63213a2cfbc6cdc3"
+  },
+  "easLocalInputIPA": {
+    "sha256": "299183c0862cf57f53377e064a2d93494856f34af375f9edeb7aeba25d7cf94a",
+    "note": "Input to Xcode archive upload. Xcode can re-export or re-sign the uploaded package; this is not asserted as an Apple-repacked download hash."
+  },
+  "fixture": {
+    "file": "fixtures/sample-conversations.json",
+    "sha256": "6b00d97e835a28e352adc5160c43c669563731b84625d622d28b28638964bc4b",
+    "importMethod": "Normal app Import LM Studio export flow and native document picker; three fictional chats; no target database injection."
+  },
+  "devices": [
+    {
+      "family": "iphone",
+      "name": "AI Chat Submission iPhone 20261113",
+      "model": "com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro-Max",
+      "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-27-0",
+      "udid": "928BDE37-3680-46F4-8005-5A73D82B672F"
+    },
+    {
+      "family": "ipad",
+      "name": "AI Chat Submission iPad 20261113",
+      "model": "com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-12GB",
+      "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-27-0",
+      "udid": "470F0B10-A349-4093-9B3D-CAA81D989386"
+    },
+    {
+      "family": "duo-outer",
+      "name": "AI Chat Submission Duo 20261113",
+      "model": "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo",
+      "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-27-1",
+      "udid": "99434D10-992E-4EF9-A272-23ED41381DFF"
+    }
+  ],
+  "images": [
+    {
+      "file": "en-US/iphone/01-conversation.png",
+      "deviceFamily": "iphone",
+      "width": 1320,
+      "height": 2868,
+      "mode": "RGB",
+      "sha256": "daf6c67b24f9d3c2d261f6c7768fad2f23f0a5839d0d0e86a8ab6cb19a76a787",
+      "capture": {
+        "capturedAtUTC": "2026-11-14T06:01:25.941182+00:00",
+        "file": "01-conversation.png",
+        "simulatorUDID": "928BDE37-3680-46F4-8005-5A73D82B672F",
+        "display": "primary",
+        "rawFramebufferSHA256": "39bee8222133ab08bd5a61ad27dd1415f5dd179758f93a3b3e9923d4665ede23",
+        "sha256": "daf6c67b24f9d3c2d261f6c7768fad2f23f0a5839d0d0e86a8ab6cb19a76a787",
+        "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+      },
+      "appearance": "light",
+      "displayConfiguration": "portrait"
+    },
+    {
+      "file": "en-US/iphone/02-models.png",
+      "deviceFamily": "iphone",
+      "width": 1320,
+      "height": 2868,
+      "mode": "RGB",
+      "sha256": "716c599d6d677e32ee2bad690bb41dd9710913562f0860fbf2a551c0ee8e29a9",
+      "capture": {
+        "capturedAtUTC": "2026-11-14T06:01:37.312705+00:00",
+        "file": "02-models.png",
+        "simulatorUDID": "928BDE37-3680-46F4-8005-5A73D82B672F",
+        "display": "primary",
+        "rawFramebufferSHA256": "28d9fe0f1a7582cf7ade179cd71dd047f166b3438e5be57464471d1cd5746c1d",
+        "sha256": "716c599d6d677e32ee2bad690bb41dd9710913562f0860fbf2a551c0ee8e29a9",
+        "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+      },
+      "appearance": "light",
+      "displayConfiguration": "portrait"
+    },
+    {
+      "file": "en-US/iphone/03-connections.png",
+      "deviceFamily": "iphone",
+      "width": 1320,
+      "height": 2868,
+      "mode": "RGB",
+      "sha256": "d45ae5a82298eebca77b22b3a9f82b4fa671993dc0c28fd908c627307006974e",
+      "capture": {
+        "capturedAtUTC": "2026-11-14T06:01:51.667956+00:00",
+        "file": "03-connections.png",
+        "simulatorUDID": "928BDE37-3680-46F4-8005-5A73D82B672F",
+        "display": "primary",
+        "rawFramebufferSHA256": "e0226859e75c811584abffc8897ef15352a3a355f76c2537f5c106b8b8bc3bcb",
+        "sha256": "d45ae5a82298eebca77b22b3a9f82b4fa671993dc0c28fd908c627307006974e",
+        "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+      },
+      "appearance": "light",
+      "displayConfiguration": "portrait"
+    },
+    {
+      "file": "en-US/iphone/04-conversations.png",
+      "deviceFamily": "iphone",
+      "width": 1320,
+      "height": 2868,
+      "mode": "RGB",
+      "sha256": "a6c6e84ceb967c2288859186b1254afa5f32c26335719afb7a5d067c64353582",
+      "capture": {
+        "capturedAtUTC": "2026-11-14T06:02:02.485117+00:00",
+        "file": "04-conversations.png",
+        "simulatorUDID": "928BDE37-3680-46F4-8005-5A73D82B672F",
+        "display": "primary",
+        "rawFramebufferSHA256": "e0d7ca746d420af1eaa0578bb05c27defafc201abd774a8dd957eee516ecb5ef",
+        "sha256": "a6c6e84ceb967c2288859186b1254afa5f32c26335719afb7a5d067c64353582",
+        "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+      },
+      "appearance": "light",
+      "displayConfiguration": "portrait"
+    },
+    {
+      "file": "en-US/iphone/05-controls.png",
+      "deviceFamily": "iphone",
+      "width": 1320,
+      "height": 2868,
+      "mode": "RGB",
+      "sha256": "2611ffedef95c44a8665384ded0a7d40612631e20fc897069596fc57682879e8",
+      "capture": {
+        "capturedAtUTC": "2026-11-14T06:03:04.408446+00:00",
+        "file": "05-controls.png",
+        "simulatorUDID": "928BDE37-3680-46F4-8005-5A73D82B672F",
+        "display": "primary",
+        "rawFramebufferSHA256": "a70bc098f0ceb5e308ed5d8e0301d4825bcf36f14fe12142ea304527a973bdd1",
+        "sha256": "2611ffedef95c44a8665384ded0a7d40612631e20fc897069596fc57682879e8",
+        "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+      },
+      "appearance": "light",
+      "displayConfiguration": "portrait"
+    },
+    {
+      "file": "en-US/iphone/06-dark-conversation.png",
+      "deviceFamily": "iphone",
+      "width": 1320,
+      "height": 2868,
+      "mode": "RGB",
+      "sha256": "df2b88612dd8fc5436274ca9083e7cdecefe562e3b791f8b35e216cbbc9ff52d",
+      "capture": {
+        "capturedAtUTC": "2026-11-14T06:03:23.786028+00:00",
+        "file": "06-dark-conversation.png",
+        "simulatorUDID": "928BDE37-3680-46F4-8005-5A73D82B672F",
+        "display": "primary",
+        "rawFramebufferSHA256": "40a6e9b823c3fd2986a07d13a07bf7cc02cd2034af1c647187fd0935e11e1dae",
+        "sha256": "df2b88612dd8fc5436274ca9083e7cdecefe562e3b791f8b35e216cbbc9ff52d",
+        "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+      },
+      "appearance": "dark",
+      "displayConfiguration": "portrait"
+    },
+    {
+      "file": "en-US/ipad/01-conversation.png",
+      "deviceFamily": "ipad",
+      "width": 2064,
+      "height": 2752,
+      "mode": "RGB",
+      "sha256": "0561417defd054a3837fa3a478a101d3142078ddf127b20df5fc537d65b00604",
+      "capture": {
+        "capturedAtUTC": "2026-11-14T06:05:09.332281+00:00",
+        "file": "01-conversation.png",
+        "simulatorUDID": "470F0B10-A349-4093-9B3D-CAA81D989386",
+        "display": "primary",
+        "rawFramebufferSHA256": "d28cc2c7742865ab0b77e1963061c9981a16c38ec39738f88dd6c9ef22aca811",
+        "sha256": "0561417defd054a3837fa3a478a101d3142078ddf127b20df5fc537d65b00604",
+        "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+      },
+      "appearance": "light",
+      "displayConfiguration": "portrait"
+    },
+    {
+      "file": "en-US/ipad/02-models.png",
+      "deviceFamily": "ipad",
+      "width": 2064,
+      "height": 2752,
+      "mode": "RGB",
+      "sha256": "8f6cb49ec8167711c25efc638827441214722cf2969fe812729604cd06c233af",
+      "capture": {
+        "capturedAtUTC": "2026-11-14T06:05:20.905744+00:00",
+        "file": "02-models.png",
+        "simulatorUDID": "470F0B10-A349-4093-9B3D-CAA81D989386",
+        "display": "primary",
+        "rawFramebufferSHA256": "d66469ebff85ecc2aaa3bdf9b6ac0a99686bd1e20951268c990f198f9a5e2701",
+        "sha256": "8f6cb49ec8167711c25efc638827441214722cf2969fe812729604cd06c233af",
+        "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+      },
+      "appearance": "light",
+      "displayConfiguration": "portrait"
+    },
+    {
+      "file": "en-US/ipad/03-connections.png",
+      "deviceFamily": "ipad",
+      "width": 2064,
+      "height": 2752,
+      "mode": "RGB",
+      "sha256": "6dc7dde60e6b135cefe4161783dd7a6747c954056a3c67696e33187ca715b216",
+      "capture": {
+        "capturedAtUTC": "2026-11-14T06:05:32.450554+00:00",
+        "file": "03-connections.png",
+        "simulatorUDID": "470F0B10-A349-4093-9B3D-CAA81D989386",
+        "display": "primary",
+        "rawFramebufferSHA256": "405de43c9b2ba547c0239df8343ab0d9c581cd5b1c90ff68817185468b77e3d0",
+        "sha256": "6dc7dde60e6b135cefe4161783dd7a6747c954056a3c67696e33187ca715b216",
+        "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+      },
+      "appearance": "light",
+      "displayConfiguration": "portrait"
+    },
+    {
+      "file": "en-US/ipad/04-conversations.png",
+      "deviceFamily": "ipad",
+      "width": 2064,
+      "height": 2752,
+      "mode": "RGB",
+      "sha256": "0f028cce294a966b786b06e0a89cdb335d41e2744f2afa88889116693f7c5976",
+      "capture": {
+        "capturedAtUTC": "2026-11-14T06:05:40.574522+00:00",
+        "file": "04-conversations.png",
+        "simulatorUDID": "470F0B10-A349-4093-9B3D-CAA81D989386",
+        "display": "primary",
+        "rawFramebufferSHA256": "48c49234dd1f952f46d44b6d77f7f8ff2bbc29168b67f1e18d8689855cf7f9a5",
+        "sha256": "0f028cce294a966b786b06e0a89cdb335d41e2744f2afa88889116693f7c5976",
+        "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+      },
+      "appearance": "light",
+      "displayConfiguration": "portrait"
+    },
+    {
+      "file": "en-US/ipad/05-controls.png",
+      "deviceFamily": "ipad",
+      "width": 2064,
+      "height": 2752,
+      "mode": "RGB",
+      "sha256": "77b62326267e647c0de2f655f0383bd88f00e9d814d85f165c67a768aff4b584",
+      "capture": {
+        "capturedAtUTC": "2026-11-14T06:06:25.898459+00:00",
+        "file": "05-controls.png",
+        "simulatorUDID": "470F0B10-A349-4093-9B3D-CAA81D989386",
+        "display": "primary",
+        "rawFramebufferSHA256": "d228bec6edef669fd87b24ba5561efbaabe8576d2ecd83b7145161ea7469dd9d",
+        "sha256": "77b62326267e647c0de2f655f0383bd88f00e9d814d85f165c67a768aff4b584",
+        "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+      },
+      "appearance": "light",
+      "displayConfiguration": "portrait"
+    },
+    {
+      "file": "en-US/ipad/06-dark-conversation.png",
+      "deviceFamily": "ipad",
+      "width": 2064,
+      "height": 2752,
+      "mode": "RGB",
+      "sha256": "fb5ed64fb2edb46a85a0d0f66924b2f4d4e0749c935b2c6c17f965782cebfaad",
+      "capture": {
+        "capturedAtUTC": "2026-11-14T06:06:45.607767+00:00",
+        "file": "06-dark-conversation.png",
+        "simulatorUDID": "470F0B10-A349-4093-9B3D-CAA81D989386",
+        "display": "primary",
+        "rawFramebufferSHA256": "61873320830b5e28fe686633eb821b305fd16661022277ef2ca41cf39691a0c2",
+        "sha256": "fb5ed64fb2edb46a85a0d0f66924b2f4d4e0749c935b2c6c17f965782cebfaad",
+        "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+      },
+      "appearance": "dark",
+      "displayConfiguration": "portrait"
+    },
+    {
+      "file": "en-US/duo-outer/01-conversation.png",
+      "deviceFamily": "duo-outer",
+      "width": 1398,
+      "height": 2034,
+      "mode": "RGB",
+      "sha256": "eb03c2b93e4230c48bd6b810cf3faa9642b350ea5df73acd7e45db58e3e6e68b",
+      "capture": {
+        "capturedAtUTC": "2026-11-14T06:05:05.615066+00:00",
+        "file": "01-conversation.png",
+        "simulatorUDID": "99434D10-992E-4EF9-A272-23ED41381DFF",
+        "display": "primary",
+        "rawFramebufferSHA256": "733ee3912739a01c22ede50b860892238bd4cdf3a286a4ee102f355f4d9667be",
+        "sha256": "eb03c2b93e4230c48bd6b810cf3faa9642b350ea5df73acd7e45db58e3e6e68b",
+        "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+      },
+      "appearance": "light",
+      "displayConfiguration": "outer"
+    },
+    {
+      "file": "en-US/duo-outer/02-models.png",
+      "deviceFamily": "duo-outer",
+      "width": 1398,
+      "height": 2034,
+      "mode": "RGB",
+      "sha256": "a753089e28609cf3b94c9da6bf05a25f033530ada3fc577b7b04b9ce8de14e2c",
+      "capture": {
+        "capturedAtUTC": "2026-11-14T06:05:17.473137+00:00",
+        "file": "02-models.png",
+        "simulatorUDID": "99434D10-992E-4EF9-A272-23ED41381DFF",
+        "display": "primary",
+        "rawFramebufferSHA256": "0ac9f1fbd8f09871a60dcf50c5366a187c6b38bdd4e5bc263a7781bf39a6db49",
+        "sha256": "a753089e28609cf3b94c9da6bf05a25f033530ada3fc577b7b04b9ce8de14e2c",
+        "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+      },
+      "appearance": "light",
+      "displayConfiguration": "outer"
+    },
+    {
+      "file": "en-US/duo-outer/03-connections.png",
+      "deviceFamily": "duo-outer",
+      "width": 1398,
+      "height": 2034,
+      "mode": "RGB",
+      "sha256": "656b9473528af46f35963afb0d188cefa2d4e932e95ac1145ce286a92437b6d0",
+      "capture": {
+        "capturedAtUTC": "2026-11-14T06:05:32.302098+00:00",
+        "file": "03-connections.png",
+        "simulatorUDID": "99434D10-992E-4EF9-A272-23ED41381DFF",
+        "display": "primary",
+        "rawFramebufferSHA256": "f32de1e68ae93cb236f320d5a5c11732b1c6a69270fdd0bc67ee8e4bd32033d1",
+        "sha256": "656b9473528af46f35963afb0d188cefa2d4e932e95ac1145ce286a92437b6d0",
+        "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+      },
+      "appearance": "light",
+      "displayConfiguration": "outer"
+    },
+    {
+      "file": "en-US/duo-outer/04-conversations.png",
+      "deviceFamily": "duo-outer",
+      "width": 1398,
+      "height": 2034,
+      "mode": "RGB",
+      "sha256": "f72fb79357e8a2023bc538c63ecf835ca637a64e2de305242e1ee748f0488b57",
+      "capture": {
+        "capturedAtUTC": "2026-11-14T06:05:46.558660+00:00",
+        "file": "04-conversations.png",
+        "simulatorUDID": "99434D10-992E-4EF9-A272-23ED41381DFF",
+        "display": "primary",
+        "rawFramebufferSHA256": "45a56d0b185b8af6fcd66a3e9aced9cb26a21f8c52d80c702daa19798a97720c",
+        "sha256": "f72fb79357e8a2023bc538c63ecf835ca637a64e2de305242e1ee748f0488b57",
+        "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+      },
+      "appearance": "light",
+      "displayConfiguration": "outer"
+    },
+    {
+      "file": "en-US/duo-outer/05-controls.png",
+      "deviceFamily": "duo-outer",
+      "width": 1398,
+      "height": 2034,
+      "mode": "RGB",
+      "sha256": "3e491897260bcb5b8243c3a8a13752f3d8cfa51bf62fe9b8b22ccb7ec87ecd20",
+      "capture": {
+        "capturedAtUTC": "2026-11-14T06:06:52.615364+00:00",
+        "file": "05-controls.png",
+        "simulatorUDID": "99434D10-992E-4EF9-A272-23ED41381DFF",
+        "display": "primary",
+        "rawFramebufferSHA256": "16cd74c1cdbdc6f942a7098a924801f57384e677102b22ad920b39e478cbd632",
+        "sha256": "3e491897260bcb5b8243c3a8a13752f3d8cfa51bf62fe9b8b22ccb7ec87ecd20",
+        "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+      },
+      "appearance": "light",
+      "displayConfiguration": "outer"
+    },
+    {
+      "file": "en-US/duo-outer/06-dark-conversation.png",
+      "deviceFamily": "duo-outer",
+      "width": 1398,
+      "height": 2034,
+      "mode": "RGB",
+      "sha256": "4cadf1b6cd78b95fefc76eb26b11c6b8597b381599957ac73d1b0fe2c0fdc85b",
+      "capture": {
+        "capturedAtUTC": "2026-11-14T06:07:12.925579+00:00",
+        "file": "06-dark-conversation.png",
+        "simulatorUDID": "99434D10-992E-4EF9-A272-23ED41381DFF",
+        "display": "primary",
+        "rawFramebufferSHA256": "148c9b9183a18296591ac3ed8ae4cd045c6a71f6baac59967159f6827f151f57",
+        "sha256": "4cadf1b6cd78b95fefc76eb26b11c6b8597b381599957ac73d1b0fe2c0fdc85b",
+        "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+      },
+      "appearance": "dark",
+      "displayConfiguration": "outer"
+    }
+  ],
+  "nativeFramePolicy": "Full simulator framebuffer, black hardware mask, entirely opaque alpha channel removed with RGB pixels unchanged. No cropping, stretching or compositing. Contact sheets are review aids only.",
+  "appleSpecificationURL": "https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/",
+  "layoutReports": [
+    "evidence/duo-outer/verification.json",
+    "evidence/ipad/verification.json",
+    "evidence/iphone/verification.json"
+  ],
+  "appReviewSubmitted": false,
+  "publicReleasePerformed": false
+}

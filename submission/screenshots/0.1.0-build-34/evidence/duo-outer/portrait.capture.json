@@ -1,0 +1,9 @@
+{
+  "capturedAtUTC": "2026-11-14T06:08:23.951166+00:00",
+  "file": "portrait.png",
+  "simulatorUDID": "99434D10-992E-4EF9-A272-23ED41381DFF",
+  "display": "primary",
+  "rawFramebufferSHA256": "f19d8a803dfe08e47740ee369d1a58f34e22ff7900117987ba09f8e69070be25",
+  "sha256": "da06406aa9fc546ca291229b6b579914697588ebbfccc1692e8d6ac154b3c79f",
+  "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+}

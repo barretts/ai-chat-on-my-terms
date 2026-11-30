@@ -217,6 +217,19 @@ const publisherSamplingDefaults: Readonly<Record<string, ParameterValues>> = {
     top_k: 50,
     penalty_repeat: 1.1,
   },
+  "liquid/lfm3-1.7b-q4_k_m": {
+    temperature: 0.1,
+    top_k: 50,
+    penalty_repeat: 1.1,
+  },
+  "liquid/lfm3-vl-2b-q4_k_m": {
+    temperature: 0.1,
+    top_k: 50,
+    penalty_repeat: 1.1,
+  },
+  "liquid/lfm3-omni-2b-q4_k_m": {
+    temperature: 0,
+  },
 };
 
 export function catalogPublisherDefaults(
@@ -231,6 +244,8 @@ export function resolveSettings(input: {
   capabilities: CapabilityMap;
   /** Active context reported by the selected server, below every explicit preset. */
   serverContextWindow?: number;
+  /** Active model output limit reported by the selected server. */
+  serverMaxOutputTokens?: number;
   /** Publisher sampling for the bound catalog model; user presets always win. */
   publisherDefaults?: ParameterValues;
 }): SettingsSnapshot {
@@ -239,11 +254,19 @@ export function resolveSettings(input: {
     input.serverContextWindow! > 0
       ? input.serverContextWindow
       : undefined;
+  const serverMaxOutputTokens =
+    Number.isSafeInteger(input.serverMaxOutputTokens) &&
+    input.serverMaxOutputTokens! > 0
+      ? input.serverMaxOutputTokens
+      : undefined;
   const stack: ParameterPresetStack = {
     global: {
       explicitlySet: {
         ...input.publisherDefaults,
         ...(serverContextWindow ? { contextWindow: serverContextWindow } : {}),
+        ...(serverMaxOutputTokens
+          ? { max_output_tokens: serverMaxOutputTokens }
+          : {}),
         ...input.presets.global.explicitlySet,
       },
     },
@@ -266,6 +289,7 @@ export function resolveSettings(input: {
   const resolved = resolveParameters(stack, parameterCapabilities);
   const origins: Record<string, SettingsScope | "server"> = {
     ...(serverContextWindow ? { contextWindow: "server" as const } : {}),
+    ...(serverMaxOutputTokens ? { max_output_tokens: "server" as const } : {}),
   };
   for (const [scope, values] of [
     ["global", input.presets.global.explicitlySet],
@@ -354,14 +378,14 @@ export function formatContextSummary(summary: unknown): string | undefined {
     !isCount(reservedToolTokens) ||
     !isCount(omittedMessages) ||
     reservedOutputTokens > chatBudget
-  ) return undefined;
+  )
+    return undefined;
 
   return `Last request · ${estimatedInputTokens} / ${chatBudget - reservedOutputTokens} estimated input tokens used. ${chatBudget + reservedToolTokens} total context, ${reservedOutputTokens} reserved for the reply, ${reservedToolTokens} reserved for tools and research. ${omittedMessages} messages omitted.`;
 }
 
 export const OUTPUT_LIMIT_NOTICE =
   "The reply reached its token limit. Check the context window and Maximum output tokens in Settings before requesting a longer reply.";
-
 
 export function formatNativeContextReduction(
   allocation: unknown,
@@ -375,7 +399,8 @@ export function formatNativeContextReduction(
     !Number.isSafeInteger(allocated) ||
     allocated <= 0 ||
     allocated >= requested
-  ) return undefined;
+  )
+    return undefined;
   return `The on-device runtime allocated ${allocated} of ${requested} requested context tokens. Shorten the prompt or lower the reply limit to fit the on-device allocation.`;
 }
 
@@ -393,14 +418,15 @@ export function formatNativePromptBudget(budget: unknown): string | undefined {
     typeof requestedReplyLimit !== "number" ||
     !Number.isSafeInteger(requestedReplyLimit) ||
     requestedReplyLimit < replyLimit
-  ) return undefined;
+  )
+    return undefined;
 
-  const limit = replyLimit < requestedReplyLimit
-    ? `${replyLimit} of ${requestedReplyLimit} requested tokens`
-    : `${replyLimit} tokens`;
+  const limit =
+    replyLimit < requestedReplyLimit
+      ? `${replyLimit} of ${requestedReplyLimit} requested tokens`
+      : `${replyLimit} tokens`;
   return `The formatted prompt used ${formattedInputTokens} tokens before the optional start token. The on-device reply limit was ${limit}.`;
 }
-
 
 export function describeChatModelHistory(input: {
   currentModelId?: string | undefined;
@@ -413,7 +439,8 @@ export function describeChatModelHistory(input: {
   if (!lastModelId) return "This chat has no recorded model requests yet.";
   const differs =
     lastModelId !== input.currentModelId ||
-    (input.currentConnectionId && input.lastProviderId !== input.currentConnectionId);
+    (input.currentConnectionId &&
+      input.lastProviderId !== input.currentConnectionId);
   const lastModelDetail = lastModelId.startsWith("blob:")
     ? ""
     : ` Last request used ${lastModelId}.`;
@@ -424,8 +451,9 @@ export function describeChatModelHistory(input: {
     : "The current selection matches the model used in this chat.";
 }
 
-
-export function describeRecordedSampling(parameters: unknown): string | undefined {
+export function describeRecordedSampling(
+  parameters: unknown,
+): string | undefined {
   if (!parameters || typeof parameters !== "object") return undefined;
   const values = parameters as Record<string, unknown>;
   const labels = [
@@ -442,7 +470,11 @@ export function describeRecordedSampling(parameters: unknown): string | undefine
       ? [`${label} ${value}`]
       : [];
   });
-  if (values.reasoning_effort === "low" || values.reasoning_effort === "medium" || values.reasoning_effort === "high")
+  if (
+    values.reasoning_effort === "low" ||
+    values.reasoning_effort === "medium" ||
+    values.reasoning_effort === "high"
+  )
     entries.push(`${values.reasoning_effort} reasoning effort`);
   return entries.length
     ? `Last request settings included ${entries.join(", ")}.`

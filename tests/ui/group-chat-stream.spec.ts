@@ -18,6 +18,7 @@ test("phone group room streams both seats from the dev harness without gate or p
   page,
 }, testInfo) => {
   test.setTimeout(240_000);
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.setViewportSize({ width: 440, height: 956 });
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
@@ -100,6 +101,8 @@ test("phone group room streams both seats from the dev harness without gate or p
   });
   await composer.fill("ping the room from the stream spec");
   await page.getByRole("button", { name: "Send message to the room" }).click();
+  await expect(page.getByText(/· Responding$/)).toBeVisible();
+  await expect(page.getByText(/· Queued$/)).toBeVisible();
   const transcript = page.getByRole("region", {
     name: "Group transcript surface",
   });
@@ -114,6 +117,7 @@ test("phone group room streams both seats from the dev harness without gate or p
   // that prefix out of the rendered transcript.
   const text = (await transcript.textContent()) ?? "";
   expect(text).not.toMatch(/(^|\n)(Aldric Vane|Sable Nyx): /);
+  await expect(page.getByText(/· (Queued|Responding)$/)).toHaveCount(0);
   await page.screenshot({
     path: testInfo.outputPath("group-chat-stream.png"),
     fullPage: false,

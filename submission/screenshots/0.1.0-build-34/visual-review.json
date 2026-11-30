@@ -1,0 +1,88 @@
+{
+  "reviewedAtUTC": "2026-11-14T06:26:28.769656+00:00",
+  "method": "Inspected all 18 full-resolution native PNGs and all three review contact sheets.",
+  "imageCount": 18,
+  "allDecoded": true,
+  "unique": true,
+  "opaqueRGB": true,
+  "noPermissionOrLoadingDialogs": true,
+  "onlyFictionalConversations": true,
+  "connectionStatus": "No model selected; imported fictional responses do not imply live inference.",
+  "nativeScrolling": "Some scrollable pages continue beyond the viewport; images retain the complete native framebuffer.",
+  "nativeDisplaySizesAccepted": true,
+  "specificationURL": "https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/",
+  "files": [
+    {
+      "file": "en-US/iphone/01-conversation.png",
+      "sha256": "daf6c67b24f9d3c2d261f6c7768fad2f23f0a5839d0d0e86a8ab6cb19a76a787"
+    },
+    {
+      "file": "en-US/iphone/02-models.png",
+      "sha256": "716c599d6d677e32ee2bad690bb41dd9710913562f0860fbf2a551c0ee8e29a9"
+    },
+    {
+      "file": "en-US/iphone/03-connections.png",
+      "sha256": "d45ae5a82298eebca77b22b3a9f82b4fa671993dc0c28fd908c627307006974e"
+    },
+    {
+      "file": "en-US/iphone/04-conversations.png",
+      "sha256": "a6c6e84ceb967c2288859186b1254afa5f32c26335719afb7a5d067c64353582"
+    },
+    {
+      "file": "en-US/iphone/05-controls.png",
+      "sha256": "2611ffedef95c44a8665384ded0a7d40612631e20fc897069596fc57682879e8"
+    },
+    {
+      "file": "en-US/iphone/06-dark-conversation.png",
+      "sha256": "df2b88612dd8fc5436274ca9083e7cdecefe562e3b791f8b35e216cbbc9ff52d"
+    },
+    {
+      "file": "en-US/ipad/01-conversation.png",
+      "sha256": "0561417defd054a3837fa3a478a101d3142078ddf127b20df5fc537d65b00604"
+    },
+    {
+      "file": "en-US/ipad/02-models.png",
+      "sha256": "8f6cb49ec8167711c25efc638827441214722cf2969fe812729604cd06c233af"
+    },
+    {
+      "file": "en-US/ipad/03-connections.png",
+      "sha256": "6dc7dde60e6b135cefe4161783dd7a6747c954056a3c67696e33187ca715b216"
+    },
+    {
+      "file": "en-US/ipad/04-conversations.png",
+      "sha256": "0f028cce294a966b786b06e0a89cdb335d41e2744f2afa88889116693f7c5976"
+    },
+    {
+      "file": "en-US/ipad/05-controls.png",
+      "sha256": "77b62326267e647c0de2f655f0383bd88f00e9d814d85f165c67a768aff4b584"
+    },
+    {
+      "file": "en-US/ipad/06-dark-conversation.png",
+      "sha256": "fb5ed64fb2edb46a85a0d0f66924b2f4d4e0749c935b2c6c17f965782cebfaad"
+    },
+    {
+      "file": "en-US/duo-outer/01-conversation.png",
+      "sha256": "eb03c2b93e4230c48bd6b810cf3faa9642b350ea5df73acd7e45db58e3e6e68b"
+    },
+    {
+      "file": "en-US/duo-outer/02-models.png",
+      "sha256": "a753089e28609cf3b94c9da6bf05a25f033530ada3fc577b7b04b9ce8de14e2c"
+    },
+    {
+      "file": "en-US/duo-outer/03-connections.png",
+      "sha256": "656b9473528af46f35963afb0d188cefa2d4e932e95ac1145ce286a92437b6d0"
+    },
+    {
+      "file": "en-US/duo-outer/04-conversations.png",
+      "sha256": "f72fb79357e8a2023bc538c63ecf835ca637a64e2de305242e1ee748f0488b57"
+    },
+    {
+      "file": "en-US/duo-outer/05-controls.png",
+      "sha256": "3e491897260bcb5b8243c3a8a13752f3d8cfa51bf62fe9b8b22ccb7ec87ecd20"
+    },
+    {
+      "file": "en-US/duo-outer/06-dark-conversation.png",
+      "sha256": "4cadf1b6cd78b95fefc76eb26b11c6b8597b381599957ac73d1b0fe2c0fdc85b"
+    }
+  ]
+}

@@ -12,9 +12,10 @@ import { usePathname, useRouter } from "expo-router";
 import { Appbar, Text, useTheme } from "react-native-paper";
 import { useWorkspaceLayout } from "@locallab/ui-native-primitives";
 import { useAppTheme } from "./provider";
+import type { StudioPaperTheme } from ".";
 
 export function MessengerDesktop({ children }: { children: ReactNode }) {
-  const theme = useTheme();
+  const theme = useTheme<StudioPaperTheme>();
   const router = useRouter();
   const pathname = usePathname();
   const settings = useAppTheme();
@@ -54,7 +55,7 @@ export function MessengerDesktop({ children }: { children: ReactNode }) {
         : pathname.includes("onboarding")
           ? "Welcome"
           : "Messenger";
-  const desktop = theme.dark ? "#123638" : "#267a7c";
+  const desktop = theme.studio?.canvas ?? (theme.dark ? "#123638" : "#267a7c");
   return (
     <View
       style={[
@@ -71,7 +72,9 @@ export function MessengerDesktop({ children }: { children: ReactNode }) {
           {
             opacity: layout.phone ? 1 : opacity,
             backgroundColor: theme.colors.surface,
-            borderColor: theme.dark ? "#68737f" : "#f9f6ea",
+            borderColor:
+              theme.studio?.borderDefault ??
+              (theme.dark ? "#68737f" : "#f9f6ea"),
           },
         ]}
       >

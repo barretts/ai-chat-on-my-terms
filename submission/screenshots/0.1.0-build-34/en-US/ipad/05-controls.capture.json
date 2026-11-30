@@ -1,0 +1,9 @@
+{
+  "capturedAtUTC": "2026-11-14T06:06:25.898459+00:00",
+  "file": "05-controls.png",
+  "simulatorUDID": "470F0B10-A349-4093-9B3D-CAA81D989386",
+  "display": "primary",
+  "rawFramebufferSHA256": "d228bec6edef669fd87b24ba5561efbaabe8576d2ecd83b7145161ea7469dd9d",
+  "sha256": "77b62326267e647c0de2f655f0383bd88f00e9d814d85f165c67a768aff4b584",
+  "conversion": "Removed entirely opaque alpha channel; RGB pixels unchanged"
+}

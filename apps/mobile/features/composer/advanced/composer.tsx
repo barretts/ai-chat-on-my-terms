@@ -29,6 +29,7 @@ import {
 } from "react-native-paper";
 import type { ReactNode } from "react";
 import { PhoneSheet } from "../../themes/phone-sheet";
+import type { StudioPaperTheme } from "../../themes";
 import { ErrorNotice } from "../../diagnostics/error-notice";
 import { describeError } from "../../diagnostics/errors";
 import {
@@ -87,6 +88,11 @@ export interface AdvancedComposerProps {
   sendUnavailableReason?: string;
   /** Unsent text to restore when returning to a conversation. */
   initialDraft?: string;
+  promptRevision?: {
+    text: string;
+    consume(): void;
+    save(text: string): Promise<void>;
+  };
   /** Called with the current unsent text so the host can keep it per conversation. */
   onDraftChange?: (draft: string) => void;
   toolsCollapsed?: boolean;
@@ -113,26 +119,32 @@ export function AdvancedComposer({
   errorMessage,
   sendUnavailableReason,
   initialDraft = "",
+  promptRevision,
   onDraftChange,
   toolsCollapsed = false,
   onToolsCollapsedChange,
   onOpenWebSettings,
 }: AdvancedComposerProps) {
-  const theme = useTheme();
+  const theme = useTheme<StudioPaperTheme>();
   const layout = useWorkspaceLayout();
+  const phoneInputMaxHeight = layout.compact ? 88 : 112;
   const styles = useMemo(() => createStyles(theme.colors), [theme.colors]);
   const [prefs, setPrefs] = useState<ComposerPreferences>(
     DEFAULT_COMPOSER_PREFERENCES,
   );
   const [preferencesLoaded, setPreferencesLoaded] = useState(!preferences);
   const [draft, setDraft] = useState(initialDraft);
+  const [revision, setRevision] = useState<{
+    previousDraft: string;
+    save(text: string): Promise<void>;
+  } | null>(null);
   const draftRef = useRef(draft);
   draftRef.current = draft;
   const draftListener = useRef(onDraftChange);
   draftListener.current = onDraftChange;
   useEffect(() => {
-    draftListener.current?.(draft);
-  }, [draft]);
+    draftListener.current?.(revision?.previousDraft ?? draft);
+  }, [draft, revision]);
   const [attachments, setAttachments] = useState<ComposerAttachment[]>([]);
   const [selectedTools, setSelectedTools] = useState<string[]>([]);
   const [searchEnabled, setSearchEnabled] = useState(false);
@@ -147,6 +159,17 @@ export function AdvancedComposer({
   const [dictationPreview, setDictationPreview] = useState("");
   const [dictationError, setDictationError] = useState("");
   const phoneInputRef = useRef<TextInput>(null);
+  useEffect(() => {
+    if (!promptRevision) return;
+    const previousDraft = draftRef.current;
+    setRevision((previous) => ({
+      previousDraft: previous?.previousDraft ?? previousDraft,
+      save: promptRevision.save,
+    }));
+    setDraft(promptRevision.text);
+    phoneInputRef.current?.focus();
+    promptRevision.consume();
+  }, [promptRevision]);
   useLayoutEffect(() => {
     if (!layout.phone) return;
     if (Platform.OS === "web") {
@@ -156,13 +179,22 @@ export function AdvancedComposer({
       } | null;
       if (!input?.style) return;
       input.style.height = "auto";
-      const height = Math.min(112, Math.max(46, input.scrollHeight ?? 46));
+      const height = Math.min(
+        phoneInputMaxHeight,
+        Math.max(46, input.scrollHeight ?? 46),
+      );
       input.style.height = `${height}px`;
       setPhoneInputHeight(height);
     } else if (!draft) {
       setPhoneInputHeight(46);
     }
-  }, [draft, layout.phone, layout.width, layout.fontScale]);
+  }, [
+    draft,
+    layout.phone,
+    layout.width,
+    layout.fontScale,
+    phoneInputMaxHeight,
+  ]);
   const busy = sending || isWorking || removingAttachment;
 
   useEffect(() => {
@@ -210,17 +242,29 @@ export function AdvancedComposer({
 
   const send = useCallback(
     async (overrideText?: string) => {
-      const payload = makeComposerPayload(
-        overrideText ?? draft,
-        attachments,
-        searchEnabled,
-        selectedTools,
-      );
-      if (!payload || busy || sendUnavailableReason) return false;
+      if (revision && overrideText !== undefined) return false;
+      const edit = revision;
+      const payload = edit
+        ? null
+        : makeComposerPayload(
+            overrideText ?? draft,
+            attachments,
+            searchEnabled,
+            selectedTools,
+          );
+      if (busy || (edit ? !draft.trim() : !payload || sendUnavailableReason))
+        return false;
       Keyboard.dismiss();
       setSending(true);
       setSendError("");
       try {
+        if (edit) {
+          await edit.save(draft.trim());
+          setDraft(edit.previousDraft);
+          setRevision(null);
+          return true;
+        }
+        if (!payload) return false;
         const result = await onSend(payload);
         if (!sendWasAccepted(result)) {
           if (!onSendError)
@@ -242,12 +286,13 @@ export function AdvancedComposer({
         return true;
       } catch (error) {
         const message = describeError(error, {
-          operation: "Send message",
-          recovery:
-            error &&
-            typeof error === "object" &&
-            "code" in error &&
-            error.code === "context-full"
+          operation: edit ? "Save prompt edit" : "Send message",
+          recovery: edit
+            ? "Your changes are still in the composer. Try saving again."
+            : error &&
+                typeof error === "object" &&
+                "code" in error &&
+                error.code === "context-full"
               ? "Adjust the persona or Chat settings, then retry. Your draft is preserved."
               : "Check the selected connection or phone model, then retry. Your draft is preserved.",
         });
@@ -261,6 +306,7 @@ export function AdvancedComposer({
     [
       attachments,
       busy,
+      revision,
       draft,
       onSend,
       onSendError,
@@ -323,6 +369,24 @@ export function AdvancedComposer({
         },
       ]}
     >
+      {revision ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Text style={{ flex: 1, color: theme.colors.onSurfaceVariant }}>
+            Editing your prompt
+          </Text>
+          <Button
+            compact
+            disabled={busy}
+            contentStyle={{ minHeight: 44 }}
+            onPress={() => {
+              setDraft(revision.previousDraft);
+              setRevision(null);
+            }}
+          >
+            Cancel edit
+          </Button>
+        </View>
+      ) : null}
       <Portal>
         <Dialog
           visible={optionsOpen}
@@ -642,7 +706,7 @@ export function AdvancedComposer({
             padding: 4,
             borderWidth: 1,
             borderColor: inputFocused
-              ? theme.colors.primary
+              ? (theme.studio?.focusRing ?? theme.colors.primary)
               : theme.colors.outlineVariant,
             borderRadius: 28,
             backgroundColor: theme.colors.surface,
@@ -718,7 +782,7 @@ export function AdvancedComposer({
             onContentSizeChange={(event) =>
               setPhoneInputHeight(
                 Math.min(
-                  112,
+                  phoneInputMaxHeight,
                   Math.max(46, event.nativeEvent.contentSize.height),
                 ),
               )
@@ -733,8 +797,8 @@ export function AdvancedComposer({
             style={{
               flex: 1,
               minHeight: 46,
-              maxHeight: 112,
-              height: phoneInputHeight,
+              maxHeight: phoneInputMaxHeight,
+              height: Math.min(phoneInputHeight, phoneInputMaxHeight),
               paddingHorizontal: 4,
               paddingVertical: 11,
               color: theme.colors.onSurface,
@@ -778,13 +842,25 @@ export function AdvancedComposer({
         )}
         {layout.phone ? (
           <IconButton
-            icon={isWorking && onStop ? "stop" : "arrow-up"}
+            icon={
+              isWorking && onStop ? "stop" : revision ? "check" : "arrow-up"
+            }
             mode="contained"
-            containerColor={theme.colors.primary}
-            iconColor={theme.colors.onPrimary}
+            containerColor={
+              isWorking && onStop ? theme.colors.error : theme.colors.primary
+            }
+            iconColor={
+              isWorking && onStop
+                ? theme.colors.onError
+                : theme.colors.onPrimary
+            }
             style={{ borderRadius: 24, width: 44, height: 44, margin: 0 }}
             accessibilityLabel={
-              isWorking && onStop ? "Stop response" : "Send message"
+              isWorking && onStop
+                ? "Stop response"
+                : revision
+                  ? "Save edited prompt"
+                  : "Send message"
             }
             testID={
               isWorking && onStop
@@ -793,9 +869,11 @@ export function AdvancedComposer({
             }
             disabled={
               !(isWorking && onStop) &&
-              (Boolean(sendUnavailableReason) ||
-                busy ||
-                (!draft.trim() && attachments.length === 0))
+              (busy ||
+                (revision
+                  ? !draft.trim()
+                  : Boolean(sendUnavailableReason) ||
+                    (!draft.trim() && attachments.length === 0)))
             }
             onPress={() => {
               if (isWorking && onStop) void onStop();
