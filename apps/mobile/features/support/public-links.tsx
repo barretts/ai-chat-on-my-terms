@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { Linking, View } from "react-native";
 import { Button, Text } from "react-native-paper";
+import { resetNetworkSharingPermissions } from "../../platform/network-sharing";
+import { OpenSourceNotices } from "./open-source-notices";
 
 export function PublicSupportLinks() {
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const open = async (path: string) => {
     setError("");
     try {
@@ -18,6 +21,18 @@ export function PublicSupportLinks() {
     <View>
       <Button onPress={() => void open("privacy")}>Privacy policy</Button>
       <Button onPress={() => void open("support")}>Contact support</Button>
+      <OpenSourceNotices />
+      <Button
+        onPress={() => {
+          resetNetworkSharingPermissions();
+          setNotice(
+            "Sharing permissions reset. The app will ask before the next request to an external service.",
+          );
+        }}
+      >
+        Reset data-sharing permissions
+      </Button>
+      {notice ? <Text accessibilityRole="alert">{notice}</Text> : null}
       {error ? <Text accessibilityRole="alert">{error}</Text> : null}
     </View>
   );

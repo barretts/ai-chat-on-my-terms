@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Platform, ScrollView, View } from "react-native";
 import { Text } from "react-native-paper";
 import { router } from "expo-router";
-import { curatedCatalog } from "@locallab/models-catalog";
+import { appStoreCatalog as curatedCatalog } from "@locallab/models-catalog";
 import { recommendModelFits } from "@locallab/models-fit";
 import {
   OnboardingScreen,

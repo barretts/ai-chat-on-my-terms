@@ -4,7 +4,7 @@ import { Text, useTheme } from "react-native-paper";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import { openMobileDatabase } from "../platform/database-open";
 import { providerFetch } from "../platform/provider-fetch";
-import { curatedCatalog } from "@locallab/models-catalog";
+import { appStoreCatalog as curatedCatalog } from "@locallab/models-catalog";
 import { ModelLifecycleRegistry } from "@locallab/models-imports";
 import {
   NativeButton,
@@ -39,10 +39,14 @@ export default function ModelsRoute() {
   const { section: sectionParam } = useLocalSearchParams<{
     section?: string | string[];
   }>();
-  const requestedSection = Array.isArray(sectionParam) ? sectionParam[0] : sectionParam;
+  const requestedSection = Array.isArray(sectionParam)
+    ? sectionParam[0]
+    : sectionParam;
   const [dependencies, setDependencies] =
     useState<ModelFeatureDependencies | null>(null);
-  const [connections, setConnections] = useState<ChatProviderRegistration[]>([]);
+  const [connections, setConnections] = useState<ChatProviderRegistration[]>(
+    [],
+  );
   const [error, setError] = useState("");
   const [localError, setLocalError] = useState("");
   const [reloadRevision, setReloadRevision] = useState(0);
@@ -182,55 +186,65 @@ export default function ModelsRoute() {
       })
       .catch((cause: unknown) => {
         if (mounted)
-          setError(describeError(cause, {
-            operation: "Open model storage and saved connections",
-            recovery: "Tap Reload Models to reopen storage. Open Connections to check your saved provider settings.",
-          }));
+          setError(
+            describeError(cause, {
+              operation: "Open model storage and saved connections",
+              recovery:
+                "Tap Reload Models to reopen storage. Open Connections to check your saved provider settings.",
+            }),
+          );
       });
     return () => {
       mounted = false;
     };
   }, [reloadRevision]);
 
-  const connectionSelector = (
+  const connectionSelector =
     connections.length > 0 ? (
-            <View style={{ padding: phone ? 0 : 16, paddingBottom: phone ? 0 : 8 }}>
-              <NativeDropdown
-                label="Model connection"
-                value={dependencies?.connectionId ?? ""}
-                options={connections.map((connection) => ({
-                  value: connection.id,
-                  label: connection.label,
-                  detail:
-                    connection.modelId === "model-discovery"
-                      ? "Choose a model"
-                      : connection.modelId,
-                }))}
-                disabled={changingServer || modelBusy || phoneBusy}
-                onChange={(id) => {
-                  if (!openConnection || id === dependencies?.connectionId) return;
-                  const connection = connections.find((item) => item.id === id);
-                  if (!connection) return;
-                  setChangingServer(true);
-                  setError("");
-                  void openConnection(connection)
-                    .catch((cause: unknown) =>
-                      setError(describeError(cause, {
-                        operation: "Open a saved model connection",
-                        recovery: "Try choosing this connection again, or open Connections to check its saved settings.",
-                      })),
-                    )
-                    .finally(() => setChangingServer(false));
-                }}
-              />
-            </View>
-          ) : null
-  );
+      <View style={{ padding: phone ? 0 : 16, paddingBottom: phone ? 0 : 8 }}>
+        <NativeDropdown
+          label="Model connection"
+          value={dependencies?.connectionId ?? ""}
+          options={connections.map((connection) => ({
+            value: connection.id,
+            label: connection.label,
+            detail:
+              connection.modelId === "model-discovery"
+                ? "Choose a model"
+                : connection.modelId,
+          }))}
+          disabled={changingServer || modelBusy || phoneBusy}
+          onChange={(id) => {
+            if (!openConnection || id === dependencies?.connectionId) return;
+            const connection = connections.find((item) => item.id === id);
+            if (!connection) return;
+            setChangingServer(true);
+            setError("");
+            void openConnection(connection)
+              .catch((cause: unknown) =>
+                setError(
+                  describeError(cause, {
+                    operation: "Open a saved model connection",
+                    recovery:
+                      "Try choosing this connection again, or open Connections to check its saved settings.",
+                  }),
+                ),
+              )
+              .finally(() => setChangingServer(false));
+          }}
+        />
+      </View>
+    ) : null;
 
   if (!dependencies && !error)
     return (
       <View
-        style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 12 }}
+        style={{
+          flex: 1,
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 12,
+        }}
       >
         <ActivityIndicator />
         <Text>Opening model manager…</Text>
@@ -240,7 +254,10 @@ export default function ModelsRoute() {
   return (
     <View style={{ flex: 1 }}>
       {error || localError ? (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 8 }}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ padding: 16, gap: 8 }}
+        >
           <ErrorNotice message={error || localError} />
           <NativeButton
             accessibilityLabel="Retry opening Models"
@@ -282,7 +299,10 @@ export default function ModelsRoute() {
       ) : null}
       {!phone ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
-          <Link href="/chat" style={{ padding: 16, color: theme.colors.primary }}>
+          <Link
+            href="/chat"
+            style={{ padding: 16, color: theme.colors.primary }}
+          >
             Back to chat
           </Link>
           <Link

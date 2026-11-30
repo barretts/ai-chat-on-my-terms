@@ -10,7 +10,7 @@ fi
 cd "$task_repo_root"
 pnpm install --frozen-lockfile
 mkdir -p "$task_build_root/source"
-rsync -a --exclude=.git --exclude=node_modules --exclude=ios --exclude=android \
+rsync -a --exclude=.git --exclude=node_modules --exclude=/apps/mobile/ios --exclude=/apps/mobile/android \
   --exclude=.logs --exclude=.expo --exclude=dist --exclude=target --exclude=build --exclude=submission/screenshots \
   --exclude=.env --exclude='.env.*' \
   "$task_repo_root/" "$task_build_root/source/"
