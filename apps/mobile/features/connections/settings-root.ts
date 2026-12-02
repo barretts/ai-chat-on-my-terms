@@ -14,7 +14,7 @@ import {
 export const ADVANCED_DEFAULT = false;
 
 export const PRODUCT_NAME = "AI Chat on My Terms";
-export const PRODUCT_VERSION = "Version 0.1.1 (Build 39)";
+export const PRODUCT_VERSION = "Version 0.1.1 (Build 40)";
 export const PRODUCT_DESCRIPTION =
   "My phone, my PC, my cloud — I refuse to pick one AI.";
 

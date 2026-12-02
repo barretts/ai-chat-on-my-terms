@@ -1,0 +1,28 @@
+# An easignore replaces gitignore, so the existing exclusions stay here.
+node_modules/
+.logs/
+.DS_Store
+.expo/
+dist/
+build/
+*.log
+apps/mobile/ios/
+apps/mobile/android/
+apps/mobile/expo-env.d.ts
+apps/desktop/src-tauri/target/
+apps/desktop/out/
+apps/desktop/src-tauri/binaries/*.exe
+apps/desktop/src-tauri/gen/
+target/
+.env
+.env.*
+!.env.example
+/tmp/
+/.pnpm-store/
+/apps/mobile/public/speech/models/
+/apps/mobile/public/speech/runtime/
+
+# Reference captures and store-listing assets are not part of the iOS compile.
+lm-mini-screenshots/
+submission/
+archived/
