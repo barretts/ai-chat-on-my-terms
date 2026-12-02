@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { PersonaAvatarError, createManagedPersonaAvatarPort } from "./avatar";
+import {
+  PersonaAvatarError,
+  createManagedPersonaAvatarPort,
+  moveFaceCrop,
+  readHeaderFace,
+  writeChatBubbleFace,
+} from "./avatar";
 const id = (n: number) =>
   `0195c000-0000-7000-8000-${n.toString().padStart(12, "0")}`;
 
@@ -91,5 +97,34 @@ describe("managed Persona avatar port (native picker fixture)", () => {
       "This chat cannot store an avatar photo.",
     );
     expect(picked).toEqual([`chat-avatar:${id(2)}`]);
+  });
+});
+
+describe("face crop for the chat bubble", () => {
+  it("stores the circle and the thread header reads that circle back", () => {
+    const uri = "file:///fixture-private/scene.png";
+    const framed = moveFaceCrop(
+      { centerX: 0.5, centerY: 0.5, radius: 0.2 },
+      { scale: 1.2, dx: 0.1, dy: -0.05 },
+    );
+    const stored = writeChatBubbleFace(uri, framed);
+    expect(readHeaderFace(stored)).toEqual(stored);
+    const redone = writeChatBubbleFace(
+      uri,
+      moveFaceCrop(stored.crop, { dx: -0.08, scale: 0.9 }),
+    );
+    expect(readHeaderFace(redone)?.crop).toEqual(redone.crop);
+    expect(readHeaderFace(redone)?.crop).not.toEqual(stored.crop);
+    expect(readHeaderFace(redone)?.uri).toBe(uri);
+  });
+
+  it("keeps the circle on the photo when a drag would leave the frame", () => {
+    const parked = moveFaceCrop(
+      { centerX: 0.5, centerY: 0.5, radius: 0.2 },
+      { dx: 5, dy: -5, scale: 10 },
+    );
+    expect(parked.radius).toBe(0.5);
+    expect(parked.centerX).toBe(0.5);
+    expect(parked.centerY).toBe(0.5);
   });
 });

@@ -7,7 +7,11 @@ import type {
   SQLiteDatabasePort,
   SqliteBindValue,
 } from "@locallab/storage-sqlite-core";
-import { SQLiteGenerationLifecycle } from "../src/index.js";
+import {
+  backgroundContinuation,
+  SQLiteGenerationLifecycle,
+  type NotificationSafeProgress,
+} from "../src/index.js";
 
 // Exercise the app's actual operation queue, including its scoped transaction facade.
 const { sharedMobileDatabase } = createRequire(import.meta.url)(
@@ -290,6 +294,105 @@ describe("SQLite generation lifecycle", () => {
       assert.equal(reconciled, 0);
       assert.equal(await lifecycle.record(event("RunCompleted", 2)), false);
       assert.equal((await lifecycle.get(runId))?.state, "interrupted");
+    } finally {
+      close();
+    }
+  });
+
+  it("continues after background", async () => {
+    assert.deepEqual(backgroundContinuation("ios", false), { kind: "stop" });
+    assert.deepEqual(backgroundContinuation("ios", true), {
+      kind: "lock-screen",
+    });
+    assert.deepEqual(backgroundContinuation("android", true), {
+      kind: "notify-when-ready",
+    });
+    assert.deepEqual(backgroundContinuation("desktop", true), {
+      kind: "notify-when-ready",
+    });
+
+    for (const host of ["ios", "android", "desktop"] as const) {
+      const { db, close } = createDb();
+      const lockScreen: NotificationSafeProgress[] = [];
+      const ready: NotificationSafeProgress[] = [];
+      const island: string[] = [];
+      let stopped = 0;
+      const hooks = {
+        enabled: () => true,
+        host: () => host,
+        showLockScreen: (progress: NotificationSafeProgress) => {
+          lockScreen.push(progress);
+        },
+        notifyReady: (progress: NotificationSafeProgress) => {
+          ready.push(progress);
+        },
+        showDynamicIsland: () => {
+          island.push(host);
+        },
+      };
+      try {
+        const lifecycle = new SQLiteGenerationLifecycle(db, {
+          now: () => "2026-01-01T00:00:00.000Z",
+          liveActivity: hooks,
+        });
+        await lifecycle.initialize();
+        await lifecycle.start({
+          runId,
+          conversationId,
+          execution: "local",
+          stop: () => {
+            stopped += 1;
+          },
+        });
+        assert.equal(await lifecycle.record(event("RunStarted", 0)), true);
+        assert.equal(await lifecycle.record(event("TextDelta", 1)), true);
+        const continued = await lifecycle.continueAfterBackground(runId);
+        assert.equal(continued?.state, "running");
+        assert.equal(stopped, 0);
+        assert.equal(await lifecycle.record(event("TextDelta", 2)), true);
+        assert.equal(
+          (await lifecycle.get(runId))?.partialText,
+          "private answerprivate answer",
+        );
+        assert.equal(await lifecycle.record(event("RunCompleted", 3)), true);
+        assert.equal((await lifecycle.get(runId))?.state, "completed");
+        assert.equal(ready.length, 1);
+        assert.equal(ready[0]?.state, "completed");
+        assert.equal(island.length, 0);
+        if (host === "ios") assert.equal(lockScreen.length, 2);
+        else assert.equal(lockScreen.length, 0);
+        assert.equal(
+          JSON.stringify({ lockScreen, ready }).includes("private answer"),
+          false,
+        );
+      } finally {
+        close();
+      }
+    }
+  });
+
+  it("stops a backgrounded run when Live Activity is off", async () => {
+    const { db, close } = createDb();
+    let stopped = 0;
+    try {
+      const lifecycle = new SQLiteGenerationLifecycle(db, {
+        liveActivity: { enabled: () => false, host: () => "android" },
+      });
+      await lifecycle.initialize();
+      await lifecycle.start({
+        runId,
+        conversationId,
+        execution: "local",
+        stop: () => {
+          stopped += 1;
+        },
+      });
+      await lifecycle.record(event("RunStarted", 0));
+      await lifecycle.record(event("TextDelta", 1));
+      const snapshot = await lifecycle.continueAfterBackground(runId);
+      assert.equal(snapshot?.state, "interrupted");
+      assert.equal(stopped, 1);
+      assert.equal(await lifecycle.record(event("TextDelta", 2)), false);
     } finally {
       close();
     }

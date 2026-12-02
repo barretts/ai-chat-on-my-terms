@@ -1,0 +1,436 @@
+import { useState } from "react";
+import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Button, Dialog, Portal, Text, TextInput } from "react-native-paper";
+import { setStringAsync } from "expo-clipboard";
+import * as FileSystem from "expo-file-system/legacy";
+import { shareAsync } from "expo-sharing";
+import {
+  EXPORT_FORMATS,
+  decodeExport,
+  exportChat,
+  type ExportChat,
+  type ExportFormatId,
+} from "./core/export";
+import {
+  headerFaceFrame,
+  type FaceCrop,
+} from "../personas/avatar";
+import {
+  connectionCopyText,
+  connectionFailureFromEndpoint,
+  dismissConnectionDialog,
+  localNetworkBannerCopy,
+  localNetworkSettingsTarget,
+  quickSupportDestination,
+  shouldShowConnectionBanner,
+  threadOverflowItems,
+  threadOverflowShowsDot,
+  titleCardContent,
+} from "./core/thread";
+
+export interface ThreadChromeProps {
+  title: string;
+  personaName: string;
+  personaFaceUri?: string;
+  /** Stored circle. Absent means the full photo. */
+  personaFaceCrop?: FaceCrop | null;
+  modelName: string;
+  modelId: string;
+  hasOverride?: boolean;
+  errorText?: string;
+  endpoint?: string;
+  preview?: string;
+  folder?: string;
+  messages: ExportChat["messages"];
+  conversationId: string;
+  onBack: () => void;
+  onOpenPanel: (panel: "settings" | "voice") => void;
+  onVoice: () => void;
+  onOpenSupport: () => void;
+  onRenameTitle: (title: string) => Promise<void> | void;
+  onOpenSystemSettings: () => void;
+  onOpenMenu?: () => void;
+  onCustomizeChat?: () => void;
+  frosted?: boolean;
+}
+
+export function ThreadChrome(props: ThreadChromeProps) {
+  const [menu, setMenu] = useState(false);
+  const [card, setCard] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [renameText, setRenameText] = useState(props.title);
+  const [exporting, setExporting] = useState(false);
+  const [dialog, setDialog] = useState(false);
+  const [bannerHidden, setBannerHidden] = useState<string | null>(null);
+  const [networkHidden, setNetworkHidden] = useState<string | null>(null);
+  const failure =
+    props.endpoint &&
+    props.errorText &&
+    shouldShowConnectionBanner(props.errorText, props.endpoint)
+      ? connectionFailureFromEndpoint(props.endpoint, props.errorText)
+      : null;
+  const banner =
+    failure && bannerHidden !== failure.detail ? failure : null;
+  const cardLines = titleCardContent({
+    title: props.title,
+    personaName: props.personaName || "No persona",
+    modelName: props.modelName || props.modelId || "No model",
+    modelId: props.modelId,
+  });
+  const share = async (format: ExportFormatId) => {
+    const file = exportChat(
+      {
+        id: props.conversationId,
+        title: props.title,
+        ...(props.folder ? { folder: props.folder } : {}),
+        messages: props.messages,
+      },
+      format,
+    );
+    const path = `${FileSystem.cacheDirectory ?? ""}${file.filename}`;
+    let binary = "";
+    for (const byte of file.bytes) binary += String.fromCharCode(byte);
+    await FileSystem.writeAsStringAsync(path, btoa(binary), {
+      encoding: FileSystem.EncodingType.Base64,
+    });
+    await shareAsync(path, { mimeType: file.mediaType });
+    if (format !== "pdf") await setStringAsync(decodeExport(file.bytes));
+  };
+
+  return (
+    <View>
+      <View
+        style={[
+          styles.bar,
+          props.frosted ? { backgroundColor: "rgba(255,255,255,0.72)" } : null,
+        ]}
+        testID={props.frosted ? "thread-header-frosted" : "thread-header-plain"}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          onPress={props.onBack}
+          style={styles.hit}
+        >
+          <Text>Back</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={cardLines.title}
+          onPress={() => {
+            setPreviewing(false);
+            setCard(true);
+          }}
+          style={styles.titleHit}
+        >
+          {props.personaFaceUri ? (
+            props.personaFaceCrop ? (
+              <View style={[styles.face, styles.faceCrop]}>
+                <Image
+                  source={{ uri: props.personaFaceUri }}
+                  resizeMode="stretch"
+                  style={headerFaceFrame(props.personaFaceCrop, 36)}
+                />
+              </View>
+            ) : (
+              <Image source={{ uri: props.personaFaceUri }} style={styles.face} />
+            )
+          ) : (
+            <View style={styles.face}>
+              <Text>{(props.personaName || "C").slice(0, 1)}</Text>
+            </View>
+          )}
+          <Text numberOfLines={1} style={styles.title}>
+            {props.title}
+          </Text>
+        </Pressable>
+        <View style={styles.pill} accessibilityRole="tablist">
+          <Pressable
+            accessibilityRole="tab"
+            accessibilityState={{ selected: true }}
+            accessibilityLabel="Chat"
+            style={[styles.pillSide, styles.pillOn]}
+          >
+            <Text>Chat</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="tab"
+            accessibilityState={{ selected: false }}
+            accessibilityLabel="Voice"
+            onPress={props.onVoice}
+            style={styles.pillSide}
+            testID="thread-voice-pill"
+          >
+            <Text>Voice</Text>
+          </Pressable>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Thread menu"
+          onPress={() => setMenu((open) => !open)}
+          style={styles.hit}
+          testID="thread-overflow"
+        >
+          <Text>…</Text>
+          {threadOverflowShowsDot(!!props.hasOverride) ? (
+            <View style={styles.dot} accessibilityLabel="This chat overrides a global setting" />
+          ) : null}
+        </Pressable>
+      </View>
+      {menu ? (
+        <View style={styles.menu} testID="thread-overflow-menu">
+          {threadOverflowItems().map((item) => (
+            <Pressable
+              key={item.id}
+              accessibilityRole="menuitem"
+              accessibilityLabel={item.label}
+              onPress={() => {
+                setMenu(false);
+                if (item.id === "appearance" && props.onCustomizeChat) {
+                  props.onCustomizeChat();
+                } else if (item.id === "export") setExporting(true);
+                else if (item.id === "quick-support") {
+                  const destination = quickSupportDestination();
+                  if (destination.panel === "settings") props.onOpenSupport();
+                } else if (item.panel) props.onOpenPanel(item.panel);
+              }}
+              style={styles.menuItem}
+            >
+              <Text>
+                {item.label}
+                {item.id === "chat-settings" && props.hasOverride ? " ●" : ""}
+              </Text>
+            </Pressable>
+          ))}
+          {props.onOpenMenu ? (
+            <Pressable
+              accessibilityRole="menuitem"
+              accessibilityLabel="More tools"
+              onPress={() => {
+                setMenu(false);
+                props.onOpenMenu?.();
+              }}
+              style={styles.menuItem}
+            >
+              <Text>More tools</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+      {banner ? (
+        <View
+          accessibilityRole="alert"
+          style={[styles.banner, { backgroundColor: "#8b302b" }]}
+          testID="connection-failed-banner"
+        >
+          <Text style={styles.bannerText}>Connection failed</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Show details"
+            onPress={() => setDialog(true)}
+          >
+            <Text style={styles.bannerText}>Show details</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss connection banner"
+            onPress={() => setBannerHidden(banner.detail)}
+          >
+            <Text style={styles.bannerText}>✕</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {failure?.localNetwork && networkHidden !== failure.detail ? (
+        <View
+          accessibilityRole="alert"
+          style={[styles.banner, { backgroundColor: "#9a5b12" }]}
+          testID="local-network-banner"
+        >
+          <Text style={styles.bannerText}>{localNetworkBannerCopy()}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open App Settings"
+            onPress={() => {
+              if (localNetworkSettingsTarget() === "system-app-settings")
+                props.onOpenSystemSettings();
+            }}
+          >
+            <Text style={styles.bannerText}>Open App Settings</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss local network banner"
+            onPress={() => setNetworkHidden(failure.detail)}
+          >
+            <Text style={styles.bannerText}>✕</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      <Portal>
+        <Dialog
+          visible={dialog && banner !== null}
+          onDismiss={() => {
+            dismissConnectionDialog({ banner: true, dialog: true });
+            setDialog(false);
+          }}
+        >
+          <Dialog.Title>Connection failed.</Dialog.Title>
+          <Dialog.Content>
+            <Text>{banner ? connectionCopyText(banner) : ""}</Text>
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button
+              onPress={() => {
+                if (banner) void setStringAsync(connectionCopyText(banner));
+              }}
+            >
+              Copy
+            </Button>
+            <Button
+              onPress={() => {
+                dismissConnectionDialog({ banner: true, dialog: true });
+                setDialog(false);
+              }}
+            >
+              Dismiss
+            </Button>
+          </Dialog.Actions>
+        </Dialog>
+        <Dialog visible={card} onDismiss={() => setCard(false)}>
+          <View style={styles.card} testID="thread-title-card">
+            <Text numberOfLines={previewing ? undefined : 1}>{cardLines.title}</Text>
+            <View style={styles.cardActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Preview title"
+                onPress={() => setPreviewing(true)}
+              >
+                <Text>Preview</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Rename chat"
+                onPress={() => {
+                  setRenameText(props.title);
+                  setRenaming(true);
+                }}
+              >
+                <Text>Rename</Text>
+              </Pressable>
+            </View>
+            {previewing && props.preview ? <Text>{props.preview}</Text> : null}
+            <Text>Persona — {cardLines.personaName}</Text>
+            <Text>Model — {cardLines.modelName}</Text>
+            <Text>{cardLines.modelId}</Text>
+          </View>
+        </Dialog>
+        <Dialog visible={renaming} onDismiss={() => setRenaming(false)}>
+          <Dialog.Title>Rename</Dialog.Title>
+          <Dialog.Content>
+            <TextInput
+              accessibilityLabel="Chat title"
+              value={renameText}
+              onChangeText={setRenameText}
+              mode="outlined"
+            />
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button onPress={() => setRenaming(false)}>Cancel</Button>
+            <Button
+              onPress={() => {
+                void Promise.resolve(props.onRenameTitle(renameText.trim())).then(
+                  () => {
+                    setRenaming(false);
+                    setCard(false);
+                  },
+                );
+              }}
+            >
+              Save
+            </Button>
+          </Dialog.Actions>
+        </Dialog>
+        <Dialog visible={exporting} onDismiss={() => setExporting(false)}>
+          <Dialog.Title>Export & Share</Dialog.Title>
+          <Dialog.Content>
+            {EXPORT_FORMATS.map((format) => (
+              <Pressable
+                key={format.id}
+                accessibilityRole="button"
+                accessibilityLabel={format.label}
+                onPress={() => void share(format.id)}
+                style={styles.menuItem}
+              >
+                <Text>{format.label}</Text>
+              </Pressable>
+            ))}
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button onPress={() => setExporting(false)}>Close</Button>
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 8,
+    minHeight: 56,
+  },
+  hit: { minWidth: 44, minHeight: 44, justifyContent: "center" },
+  titleHit: {
+    flex: 1,
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  title: { flex: 1, fontWeight: "700" },
+  face: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#ece7df",
+  },
+  faceCrop: { overflow: "hidden" },
+  pill: { flexDirection: "row", borderRadius: 16, overflow: "hidden" },
+  pillSide: { minHeight: 36, justifyContent: "center", paddingHorizontal: 10 },
+  pillOn: { backgroundColor: "#ece7df" },
+  dot: {
+    position: "absolute",
+    top: 8,
+    right: 4,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: "#6750a4",
+  },
+  menu: {
+    alignSelf: "flex-end",
+    marginRight: 8,
+    minWidth: 200,
+    borderWidth: 1,
+    borderColor: "#d7d2c8",
+    backgroundColor: "white",
+    borderRadius: 12,
+  },
+  menuItem: { minHeight: 44, justifyContent: "center", paddingHorizontal: 12 },
+  banner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 12,
+    flexWrap: "wrap",
+  },
+  bannerText: { color: "white", flexShrink: 1 },
+  card: { padding: 20, gap: 8 },
+  cardActions: { flexDirection: "row", gap: 16 },
+});

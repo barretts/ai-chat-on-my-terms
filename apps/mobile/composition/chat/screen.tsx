@@ -19,6 +19,7 @@ import {
   BackHandler,
   Image,
   Keyboard,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -76,12 +77,18 @@ import {
 } from "../../platform/network-sharing-state";
 import { writeClipboardMarkdown } from "../../platform/clipboard";
 import { SpeechPanel } from "../../features/speech/screen";
+import { selectedTranscriptionModel } from "../../features/speech/ladder";
 import {
   mobileSpeech,
   speechLanguages,
   speechVoices,
 } from "../../platform/speech";
 import { listInstalledModels } from "../../platform/model-download";
+import { aboutYouPrompt, loadAboutYou } from "../../features/data/about";
+import {
+  dataScreenTarget,
+  platformScreenHref,
+} from "../../features/connections/settings-root";
 import {
   createGenerationSession,
   type GenerationSession,
@@ -117,7 +124,18 @@ import {
   ToolRegistry,
   SQLiteToolInvocationStore,
 } from "@locallab/tools-engine";
-import { conservativeTokenCount, ContextBudgetError } from "@locallab/context";
+import {
+  compactHistory,
+  conservativeTokenCount,
+  ContextBudgetError,
+  localCompactSummary,
+  OMISSION_NOTE,
+  STOP_SEND_ERROR,
+} from "@locallab/context";
+import {
+  fitPhotoToPhysicalBatch,
+  visionTokensFromBytes,
+} from "@locallab/attachments";
 import {
   SQLiteWorkspaceFiles,
   createWorkspaceTools,
@@ -143,6 +161,17 @@ import {
   ChatAttachmentIntakeError,
 } from "@locallab/chat-integration";
 import { SQLiteGenerationLifecycle } from "@locallab/generation-lifecycle-ios";
+import { createWidgetSnapshotPublisher } from "../../features/widgets-ios/snapshot-publisher";
+import { republishStoredWidgets } from "../../features/widgets-ios/prompts";
+import {
+  bindLiveActivityPersistence,
+  generationHost,
+  liveActivityEnabled,
+  loadLiveActivity,
+  rememberGenerationHost,
+  saveLiveActivity,
+  showGenerationActivity,
+} from "../../features/live-activity/preference";
 import type { ContextPolicy } from "@locallab/context";
 import { SQLiteChatHistory } from "@locallab/chat-history";
 import { createOpenAIResponsesProvider } from "@locallab/provider-openai-first-run";
@@ -172,18 +201,32 @@ import {
 } from "../../features/voice/container";
 import {
   DEFAULT_VOICE_PREFERENCES,
+  continueVoiceSetup,
+  dismissVoiceSetup,
   parsePersonaVoice,
   personaVoicePatch,
   resolveReadAloudTarget,
+  speakingVoiceReady,
   SQLiteTranscriptionImportStore,
   SQLiteVoicePreferenceStore,
+  storeVoiceProviderKey,
+  voiceSettingsFromSetup,
   type ImportedTranscription,
   type PersonaVoicePatchInput,
   type VoicePreferences,
 } from "../../features/voice";
+import {
+  VoiceCallScreen,
+  VoiceSetupSheet,
+} from "../../features/voice/call-view";
 import { whisperTranscription } from "../../platform/whisper";
 import { systemSpeechOutput } from "../audio/system-speech-output";
-import { SQLiteConnectionRepository } from "../../features/connections";
+import {
+  createManualRedirectConnectionRequest,
+  SQLiteConnectionRepository,
+} from "../../features/connections";
+import { ConnectionsScreen } from "../../features/connections/screen";
+import { createUnauthenticatedHttpProbe } from "../../../../modules/lan-discovery/src";
 import * as FileSystem from "expo-file-system/legacy";
 import {
   SQLiteToolSettingsStore,
@@ -198,6 +241,29 @@ import {
 } from "../../features/tool-settings/mcp-servers";
 import { SQLiteLmStudioIntegrationStore } from "../../features/tool-settings/lmstudio-integrations";
 import { Transcript } from "../../features/transcript/core/transcript";
+import { useAppearanceBehavior } from "../../features/appearance-behavior/provider";
+import {
+  holdReplyWake,
+  moodArtUri,
+  requestMissingExpression,
+  sharedReplyWakeLock,
+  threadPictureLayout,
+  visibleWallpaper,
+} from "../../features/appearance-behavior/look";
+import { CustomizeChatSheet } from "../../features/themes/customize-sheet";
+import { ContextBar } from "../../features/transcript/context-bar";
+import { ThreadChrome } from "../../features/transcript/thread-chrome";
+import { voiceEntry } from "../../features/transcript/core/thread";
+import {
+  branchFromMessage,
+  selectSibling,
+  type BranchState,
+} from "../../features/transcript/core/thread";
+import {
+  annotateTranscriptFacts,
+  buildToolPills,
+  saveMessageInPlace,
+} from "../../features/transcript/core/thread";
 import { OpenAIEndpointSetupScreen } from "../../features/openai-endpoint-setup/screen";
 import {
   resolveOpenAIEndpointConnection,
@@ -230,9 +296,21 @@ import {
 import { ProviderMemoryExtractor } from "@locallab/memory-extraction";
 import { PersonaScreen } from "../../features/personas/screen";
 import {
+  personaOverrideLabel,
+  selectActivePromptForNewChat,
+} from "../../features/personas/prompts";
+import {
   createManagedPersonaAvatarPort,
+  headerFaceFrame,
   PersonaAvatarError,
+  type FaceCrop,
 } from "../../features/personas/avatar";
+import {
+  personaImageWorkflow,
+  readPersonaStage,
+  replyMood,
+} from "../../features/personas/stage";
+import { insertPersonaOpening, personaHeaderFace } from "./persona-thread";
 import { EntityIdSchema } from "@locallab/contracts/identity";
 import { MemoryScreen } from "../../features/memory/screen";
 import { ChatPanels } from "./panels";
@@ -258,7 +336,7 @@ import {
   selectedCapabilities,
   type ChatProviderRegistration,
 } from "./providers";
-import { ProviderSetupPanel } from "./provider-setup";
+import { applyMessageServer } from "./checked-server";
 import { HistoryScreen } from "../../features/history/screen";
 import {
   DraftShelf,
@@ -374,6 +452,47 @@ function toVoiceStudioPersonas(
 const announce = (text: string) =>
   AccessibilityInfo.announceForAccessibility(text);
 
+function settingsRootDestination(
+  id: string,
+):
+  | { panel: ChatPage }
+  | { href: "/models" | "/shortcuts" | "/widgets" | "/watch" }
+  | { href: "/data"; section: string }
+  | null {
+  const section = dataScreenTarget(id);
+  if (section) return { href: "/data", section };
+  const platform = platformScreenHref(id);
+  if (platform) return { href: platform };
+  switch (id) {
+    case "model-selection":
+      return { href: "/models" };
+    case "model-parameters":
+    case "appearance":
+      return { panel: "settings" };
+    case "personas":
+      return { panel: "personas" };
+    case "voice":
+      return { panel: "voice" };
+    case "transcription":
+      return { panel: "voices" };
+    case "memories":
+      return { panel: "memory" };
+    case "siri":
+      return { href: "/shortcuts" };
+    default:
+      return null;
+  }
+}
+
+async function presentTranscript(
+  db: Parameters<typeof readTranscript>[0],
+  engine: Parameters<typeof readTranscript>[1],
+  conversationId: string,
+) {
+  const transcript = await readTranscript(db, engine, conversationId);
+  return annotateTranscriptFacts(db, conversationId, transcript);
+}
+
 export default function CompleteChatScreen() {
   const speechState = useSyncExternalStore(
     mobileSpeech.subscribe,
@@ -383,9 +502,16 @@ export default function CompleteChatScreen() {
   const theme = useTheme();
   const layout = useWorkspaceLayout();
   const workspace = useAppTheme();
+  const appearanceBehavior = useAppearanceBehavior();
+  const appearanceLookRef = useRef(appearanceBehavior.look);
+  appearanceLookRef.current = appearanceBehavior.look;
+  const [customizeOpen, setCustomizeOpen] = useState(false);
   const router = useRouter();
   const params = useLocalSearchParams<{ panel?: string | string[] }>();
-  const panel = readChatPage(params.panel);
+  const panelParam = params.panel;
+  const panelName = Array.isArray(panelParam) ? panelParam[0] : panelParam;
+  const panel: ChatPage | null =
+    panelName === undefined ? "history" : readChatPage(panelName);
   const setPanel = useCallback(
     (
       next: ChatPage | null | ((current: ChatPage | null) => ChatPage | null),
@@ -464,6 +590,37 @@ export default function CompleteChatScreen() {
       active = false;
     };
   }, [panel, runtime]);
+  const [imageGenerationLabel, setImageGenerationLabel] = useState("Disabled");
+  const [expressionBackend, setExpressionBackend] = useState<
+    "a1111" | "comfyui" | "coreml" | "cloud"
+  >("comfyui");
+  useEffect(() => {
+    if ((panel !== "providers" && panel !== "personas") || !runtime?.media)
+      return;
+    let active = true;
+    void runtime.media.settings
+      .load()
+      .then((value) => {
+        if (active)
+          setImageGenerationLabel(value.enabled ? "Enabled" : "Disabled");
+      })
+      .catch(() => {});
+    void runtime.media.serverConfigs
+      .load()
+      .then((config) => {
+        if (!active || !config) return;
+        if (
+          config.backend === "comfyui" ||
+          config.backend === "a1111" ||
+          config.backend === "coreml"
+        )
+          setExpressionBackend(config.backend);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [panel, runtime]);
   const [pendingGroupSeat, setPendingGroupSeat] =
     useState<PersonaGroupIntent | null>(null);
   const groupConfigStore = useMemo(
@@ -505,6 +662,14 @@ export default function CompleteChatScreen() {
     [],
   );
   const [working, setWorking] = useState(false);
+  useEffect(() => {
+    const lock = sharedReplyWakeLock();
+    const hold = appearanceBehavior.look.lowBattery && working;
+    holdReplyWake(lock, hold);
+    return () => {
+      if (hold) holdReplyWake(lock, false);
+    };
+  }, [appearanceBehavior.look.lowBattery, working]);
   const [promptRevision, setPromptRevision] = useState<{
     conversationId: string;
     text: string;
@@ -540,6 +705,16 @@ export default function CompleteChatScreen() {
   const [headerNotice, setHeaderNotice] = useState("");
   const drafts = useRef(new DraftShelf()).current;
   const [persona, setPersona] = useState<PersonaRecord | null>(null);
+  const [personaOpen, setPersonaOpen] = useState<
+    { personaId: string } | { create: true } | null
+  >(null);
+  const [toolFacts, setToolFacts] = useState({
+    webSearch: false,
+    searxng: false,
+    sandbox: false,
+    think: false,
+  });
+  const [chatOverridesGlobal, setChatOverridesGlobal] = useState(false);
   const [sourceMessageId, setSourceMessageId] = useState<string | undefined>();
   const [registration, setRegistration] = useState<
     ChatProviderRegistration | undefined
@@ -548,6 +723,13 @@ export default function CompleteChatScreen() {
   const [appearance, setAppearance] = useState<ChatAppearance>({});
   const [contextPolicy, setContextPolicy] = useState<ContextPolicy>("roll");
   const [contextProgress, setContextProgress] = useState("");
+  const [contextUsed, setContextUsed] = useState(0);
+  const [contextBudget, setContextBudget] = useState(4096);
+  const [continuationText, setContinuationText] = useState("");
+  const [omissionNote, setOmissionNote] = useState("");
+  const [branches, setBranches] = useState<Record<string, BranchState>>({});
+  const compactSaved = useRef<{ visible: string } | null>(null);
+  const omissionTold = useRef(false);
   const [generationStage, setGenerationStage] = useState("");
   const activeRun = useRef<{ runId: string; stop(): Promise<void> } | null>(
     null,
@@ -560,9 +742,17 @@ export default function CompleteChatScreen() {
     pendingSettingsWrites.current = completion;
   }, []);
   const screenMounted = useRef(true);
+  const [answerReady, setAnswerReady] = useState("");
+  const publishAnswerReady = useRef<(message: string) => void>(() => {});
+  publishAnswerReady.current = (message: string) => {
+    setAnswerReady(message);
+    void AccessibilityInfo.announceForAccessibility(message);
+  };
   const foregroundAdmission = useRef(
     new ForegroundRunAdmission(
-      () => screenMounted.current && AppState.currentState === "active",
+      () =>
+        screenMounted.current &&
+        (AppState.currentState === "active" || liveActivityEnabled()),
     ),
   ).current;
   const liveRuntime = useRef<ChatRuntime | null>(null);
@@ -681,6 +871,13 @@ export default function CompleteChatScreen() {
     setClipboardResult(null);
     setAttachmentNotice("");
     setContextProgress("");
+    setContextUsed(0);
+    setContextBudget(4096);
+    setContinuationText("");
+    setOmissionNote("");
+    setBranches({});
+    compactSaved.current = null;
+    omissionTold.current = false;
   }, [runtime?.conversationId]);
 
   useEffect(() => {
@@ -705,6 +902,7 @@ export default function CompleteChatScreen() {
     void openMobileDatabase()
       .then(async (database) => {
         if (!mounted) return;
+        await loadAboutYou(database);
         generationSession = await createGenerationSession();
         const onboarding = await new SQLiteOnboardingRepository(database).get();
         if (mounted) setSetupStyle(onboarding.mode);
@@ -779,7 +977,25 @@ export default function CompleteChatScreen() {
               }),
             );
         });
-        const lifecycle = new SQLiteGenerationLifecycle(database);
+        await loadLiveActivity(database);
+        bindLiveActivityPersistence((on) => saveLiveActivity(database, on));
+        rememberGenerationHost(generationHost(Platform.OS, isDesktopBridge()));
+        await republishStoredWidgets(
+          database,
+          createWidgetSnapshotPublisher({}),
+        );
+        const lifecycle = new SQLiteGenerationLifecycle(database, {
+          liveActivity: {
+            enabled: () => liveActivityEnabled(),
+            host: () => generationHost(Platform.OS, isDesktopBridge()),
+            showLockScreen: (progress) => {
+              showGenerationActivity(progress);
+            },
+            notifyReady: () => {
+              publishAnswerReady.current("Your reply is ready.");
+            },
+          },
+        });
         await lifecycle.initialize();
         const features = createSQLiteChatFeatureBindings({
           db: database,
@@ -990,6 +1206,9 @@ export default function CompleteChatScreen() {
   );
   const voicePrefsRef = useRef(voicePrefs);
   voicePrefsRef.current = voicePrefs;
+  const [voiceRoute, setVoiceRoute] = useState<null | "setup" | "call">(null);
+  const callListening = useRef(false);
+  callListening.current = voiceRoute === "call";
   const [voiceImports, setVoiceImports] = useState<ImportedTranscription[]>([]);
   const [voiceImportBusy, setVoiceImportBusy] = useState(false);
   const [voicePlaybackId, setVoicePlaybackId] = useState<string | null>(null);
@@ -1185,6 +1404,34 @@ export default function CompleteChatScreen() {
         ),
       );
   }, []);
+  const openHeaderVoice = useCallback(() => {
+    const prefs = voicePrefsRef.current;
+    const ready = speakingVoiceReady({
+      engine: prefs.engine,
+      installedModelIds: mobileSpeech.snapshot().installedModelIds,
+      voiceId: prefs.voiceId,
+      hasCloudKey:
+        prefs.engine === "elevenlabs"
+          ? prefs.elevenLabsKeyRef.length > 0
+          : prefs.engine === "xai"
+            ? prefs.xaiKeyRef.length > 0
+            : false,
+    });
+    setVoiceRoute(voiceEntry(ready).step);
+  }, []);
+  const saveVoiceKey = useCallback(
+    async (provider: "elevenlabs" | "xai", secret: string) => {
+      const current = liveRuntime.current;
+      if (!current) return;
+      const ref = await storeVoiceProviderKey(current.secrets, provider, secret);
+      saveVoicePrefs(
+        provider === "elevenlabs"
+          ? { elevenLabsKeyRef: ref }
+          : { xaiKeyRef: ref },
+      );
+    },
+    [saveVoicePrefs],
+  );
   const startDictation = useCallback(
     (handlers: { onPartial: (text: string) => void }) =>
       dictation.start(handlers, dictationPrefsRef.current.locale, {
@@ -1195,7 +1442,10 @@ export default function CompleteChatScreen() {
   );
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") return;
+      if (state === "active") {
+        liveRuntime.current?.lifecycle.noteForeground();
+        return;
+      }
       void mobileSpeech.stop().catch((cause) => {
         traceLog.event("Suspend voice playback", "failed", {
           errorName: cause instanceof Error ? cause.name : "Error",
@@ -1203,7 +1453,7 @@ export default function CompleteChatScreen() {
       });
       // Backgrounding releases the microphone before anything else runs.
       dictation.cancel();
-      foregroundAdmission.suspend();
+      if (!liveActivityEnabled()) foregroundAdmission.suspend();
       const currentRuntime = liveRuntime.current;
       if (!currentRuntime) return;
       void currentRuntime.identities.memoryExtraction
@@ -1215,21 +1465,32 @@ export default function CompleteChatScreen() {
         });
       const active = activeRun.current;
       if (active) {
-        void active.stop().catch((cause) => {
-          traceLog.event("Suspend response", "failed", {
-            errorName: cause instanceof Error ? cause.name : "Error",
-          });
-        });
-        void currentRuntime.lifecycle.suspend(active.runId).catch((cause) => {
-          traceLog.event("Save suspended response", "failed", {
-            errorName: cause instanceof Error ? cause.name : "Error",
-          });
-          void active.stop().catch((stopCause) => {
-            traceLog.event("Stop suspended response", "failed", {
-              errorName: stopCause instanceof Error ? stopCause.name : "Error",
+        if (liveActivityEnabled()) {
+          void currentRuntime.lifecycle
+            .continueAfterBackground(active.runId)
+            .catch((cause) => {
+              traceLog.event("Continue response in background", "failed", {
+                errorName: cause instanceof Error ? cause.name : "Error",
+              });
+            });
+        } else {
+          void active.stop().catch((cause) => {
+            traceLog.event("Suspend response", "failed", {
+              errorName: cause instanceof Error ? cause.name : "Error",
             });
           });
-        });
+          void currentRuntime.lifecycle.suspend(active.runId).catch((cause) => {
+            traceLog.event("Save suspended response", "failed", {
+              errorName: cause instanceof Error ? cause.name : "Error",
+            });
+            void active.stop().catch((stopCause) => {
+              traceLog.event("Stop suspended response", "failed", {
+                errorName:
+                  stopCause instanceof Error ? stopCause.name : "Error",
+              });
+            });
+          });
+        }
       }
     });
     return () => subscription.remove();
@@ -1285,7 +1546,7 @@ export default function CompleteChatScreen() {
   const loadTranscript = useCallback(async () => {
     if (!runtime) return;
     try {
-      const transcript = await readTranscript(
+      const transcript = await presentTranscript(
         runtime.db,
         runtime.engine,
         runtime.conversationId,
@@ -1345,6 +1606,42 @@ export default function CompleteChatScreen() {
           ),
         );
   }, [loadModels, loadTranscript, runtime]);
+
+  useEffect(() => {
+    if (!runtime) return;
+    let active = true;
+    void (async () => {
+      try {
+        const [saved, override] = await Promise.all([
+          runtime.webSettings.read(),
+          runtime.webSettings.readConversationOverride(runtime.conversationId),
+        ]);
+        if (!active) return;
+        const mode = override ?? saved.mode ?? "manual";
+        const enabled = mode !== "off";
+        setToolFacts({
+          webSearch: enabled && saved.provider !== "searxng",
+          searxng: enabled && saved.provider === "searxng",
+          sandbox: false,
+          think: false,
+        });
+        setChatOverridesGlobal(override !== null);
+      } catch {
+        if (active) {
+          setToolFacts({
+            webSearch: false,
+            searxng: false,
+            sandbox: false,
+            think: false,
+          });
+          setChatOverridesGlobal(false);
+        }
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [runtime]);
 
   useEffect(() => {
     if (!runtime) return;
@@ -1506,7 +1803,7 @@ export default function CompleteChatScreen() {
       );
       if (next === "local")
         setSelectedModel(managedBlobIdFromModelId(settings?.model_id));
-      const transcript = await readTranscript(
+      const transcript = await presentTranscript(
         runtime.db,
         runtime.engine,
         conversation.conversation.id,
@@ -1537,6 +1834,7 @@ export default function CompleteChatScreen() {
         await activeRun.current?.stop();
       });
       setAttachmentNotice("");
+      setAnswerReady("");
       setWorking(true);
       let finishRun!: () => void;
       runSettled.current = new Promise<void>((resolve) => {
@@ -1574,9 +1872,46 @@ export default function CompleteChatScreen() {
           setError(message);
           throw new Error(message);
         }
-        const selected =
+        const conversationSelection =
           personaBinding.registration ??
           (await runtime.registry.selected(runtime.conversationId));
+        let storedTarget: string | null = null;
+        if (!personaBinding.registration) {
+          try {
+            const row = await runtime.db.getFirstAsync<{ target: string }>(
+              "SELECT target FROM connection_active_target_local WHERE singleton = 1",
+            );
+            storedTarget = row?.target ?? null;
+          } catch {
+            storedTarget = null;
+          }
+        }
+        const choice = personaBinding.registration
+          ? { registrationId: null as string | null, useOnDevicePath: false }
+          : applyMessageServer({
+              connections: await runtime.connectionRepo.list(),
+              checkedTarget: await runtime.connectionRepo.readActiveTarget(),
+              storedTarget,
+              linkedRegistrationIds: (await runtime.registry.list()).map(
+                (item) => item.id,
+              ),
+              conversationKind: conversationSelection?.kind,
+            });
+        let selected = conversationSelection;
+        let sendOnDevice = false;
+        if (!personaBinding.registration && choice.registrationId) {
+          const checkedRegistration = await runtime.registry.get(
+            choice.registrationId,
+          );
+          if (checkedRegistration) {
+            selected = checkedRegistration;
+            setRegistration(checkedRegistration);
+          }
+        } else if (!personaBinding.registration && choice.useOnDevicePath) {
+          selected = undefined;
+          sendOnDevice = true;
+          setRegistration(undefined);
+        }
         const sharingEndpoint = selected
           ? registeredSharingEndpoint(selected)
           : undefined;
@@ -1737,7 +2072,7 @@ export default function CompleteChatScreen() {
             selected.kind === "local-gguf" ? "llama.rn" : "remote",
             selected.kind,
           );
-        } else if (mode === "local") {
+        } else if (mode === "local" || sendOnDevice) {
           if (!selectedModel)
             throw new Error(
               "Install a compatible GGUF from Models before starting offline chat.",
@@ -2048,27 +2383,49 @@ export default function CompleteChatScreen() {
             policy: requestedPolicy ?? contextPolicy,
           },
           resolveContextParts: async (parts) => {
-            return Promise.all(
-              parts.map(async (part) => {
+            const keepThinking = settings.effective.keepThinking === true;
+            const visible = parts.flatMap((part) => {
+              if (part.type !== "reasoning") return [part];
+              if (!keepThinking) return [];
+              const text = typeof part.text === "string" ? part.text : "";
+              return text ? [{ ...part, type: "text", text }] : [];
+            });
+            const shrinkNotes: string[] = [];
+            const resolved = await Promise.all(
+              visible.map(async (part) => {
                 if (typeof part.attachmentId !== "string") return part;
                 const item = await runtime.intake.attachments.get(
                   part.attachmentId,
                 );
                 if (!item)
                   throw new Error("A saved attachment is unavailable.");
-                return item.kind === "image"
-                  ? {
-                      type: "image",
-                      attachmentId: item.id,
-                      byteLength: item.byteLength,
-                    }
-                  : {
-                      type: "text",
-                      attachmentId: item.id,
-                      text: `[Attachment: ${item.name}]\n${item.extractedText?.slice(0, 64_000) ?? ""}`,
-                    };
+                if (item.kind !== "image") {
+                  return {
+                    type: "text",
+                    attachmentId: item.id,
+                    text: `[Attachment: ${item.name}]\n${item.extractedText?.slice(0, 64_000) ?? ""}`,
+                  };
+                }
+                const fitted = fitPhotoToPhysicalBatch(
+                  {
+                    id: item.id,
+                    visionTokens: visionTokensFromBytes(item.byteLength),
+                  },
+                  settings.effective.resize_images === true,
+                );
+                if (fitted.note) shrinkNotes.push(fitted.note);
+                return {
+                  type: "image",
+                  attachmentId: item.id,
+                  byteLength: item.byteLength,
+                  ...(fitted.note
+                    ? { visionTokens: fitted.photo.visionTokens }
+                    : {}),
+                };
               }),
             );
+            if (shrinkNotes[0]) setAttachmentNotice(shrinkNotes[0]);
+            return resolved;
           },
           resolveProviderContext: async (message) => {
             const refs = message.parts.flatMap((part) =>
@@ -2121,6 +2478,8 @@ export default function CompleteChatScreen() {
             contextParts: prepared.contextParts,
             pendingContext: prepared.providerContext,
             systemPrompt: [
+              aboutYouPrompt(),
+              compactSaved.current?.visible,
               personaSystemPrompt(
                 identity,
                 settings.outbound.systemPrompt,
@@ -2154,15 +2513,23 @@ export default function CompleteChatScreen() {
         );
         setSourceMessageId(undefined);
         activeRun.current = handle;
-        if (!screenMounted.current || AppState.currentState !== "active")
+        if (
+          !screenMounted.current ||
+          (AppState.currentState !== "active" && !liveActivityEnabled())
+        )
           await handle.stop();
+        else if (AppState.currentState !== "active")
+          await runtime.lifecycle.continueAfterBackground(handle.runId);
         try {
           const captured = await runtime.identities.personas.captureRun(
             runtime.conversationId,
             handle.runId,
             identity,
           );
-          if (captured.photoAttachmentId) {
+          if (
+            captured.photoAttachmentId &&
+            appearanceLookRef.current.showCharacterItsLook
+          ) {
             await runtime.intake.attachments.retain(
               `persona-run:${handle.runId}`,
               captured.photoAttachmentId,
@@ -2192,6 +2559,17 @@ export default function CompleteChatScreen() {
               `draft:${runtime.conversationId}`,
               ref,
             );
+          }
+          setContextUsed(handle.contextUsage.inputTokens);
+          setContextBudget(handle.contextUsage.tokenBudget);
+          const packedPolicy = requestedPolicy ?? contextPolicy;
+          if (
+            (packedPolicy === "roll" || packedPolicy === "cut-middle") &&
+            handle.contextUsage.omittedMessageIds.length > 0 &&
+            !omissionTold.current
+          ) {
+            omissionTold.current = true;
+            setOmissionNote(OMISSION_NOTE);
           }
           setContextProgress(
             formatContextSummary({
@@ -2260,7 +2638,7 @@ export default function CompleteChatScreen() {
                     "Check the model and connection, then retry your saved message.",
                 }),
               );
-            const transcript = await readTranscript(
+            const transcript = await presentTranscript(
               runtime.db,
               runtime.engine,
               runtime.conversationId,
@@ -2297,8 +2675,50 @@ export default function CompleteChatScreen() {
                 errorName: cause instanceof Error ? cause.name : "unknown",
               }),
             );
+          const missingMood = replyMood(finalAssistant);
+          if (
+            appearanceLookRef.current.createMissingExpressions &&
+            missingMood &&
+            runtime.media.service &&
+            !runCanceled
+          ) {
+            const stage = readPersonaStage(identity.profile);
+            const savedImageServer = await runtime.media.serverConfigs
+              .load()
+              .catch(() => undefined);
+            const personaWorkflow = personaImageWorkflow(stage);
+            const workflow =
+              savedImageServer?.backend === "comfyui" && personaWorkflow
+                ? personaWorkflow
+                : DEFAULT_MEDIA_WORKFLOW;
+            requestMissingExpression(
+              true,
+              missingMood,
+              {
+                create: ({ prompt }) => {
+                  const service = runtime.media.service;
+                  if (!service) return;
+                  void service
+                    .requestGeneration({
+                      conversationId: runtime.conversationId,
+                      prompt,
+                      requestedBy: "button",
+                      workflow,
+                    })
+                    .catch((cause: unknown) =>
+                      traceLog.event("Create missing expression", "failed", {
+                        errorName:
+                          cause instanceof Error ? cause.name : "unknown",
+                      }),
+                    );
+                },
+              },
+              stage.sprites,
+            );
+          }
           if (
             voicePrefsRef.current.autoRead &&
+            !callListening.current &&
             finalAssistant.trim() !== "" &&
             !runCanceled &&
             screenMounted.current &&
@@ -2386,6 +2806,15 @@ export default function CompleteChatScreen() {
           activeRun.current = null;
           await loadTranscript();
         }
+      } catch (cause) {
+        if (
+          cause instanceof ContextBudgetError &&
+          (requestedPolicy ?? contextPolicy) === "stop"
+        ) {
+          setError(STOP_SEND_ERROR);
+          return;
+        }
+        throw cause;
       } finally {
         setGenerationStage("");
         if (mcpFinalize !== null) await mcpFinalize().catch(() => undefined);
@@ -2493,6 +2922,11 @@ export default function CompleteChatScreen() {
         now: new Date().toISOString(),
       });
       if (registration) await runtime.registry.select(id, registration.id);
+      await selectActivePromptForNewChat(
+        runtime.identities.personas,
+        id,
+        registration?.id,
+      );
       await openConversation(id);
     } finally {
       navigationPending.current = false;
@@ -2584,6 +3018,11 @@ export default function CompleteChatScreen() {
         now: new Date().toISOString(),
       });
       if (registration) await runtime.registry.select(id, registration.id);
+      await selectActivePromptForNewChat(
+        runtime.identities.personas,
+        id,
+        registration?.id,
+      );
       await openConversation(id, undefined, { keepPanel: true });
       replacement = id;
     }
@@ -2662,29 +3101,37 @@ export default function CompleteChatScreen() {
     [runtime],
   );
 
-  const [headerAvatarUri, setHeaderAvatarUri] = useState<string | undefined>();
+  const [headerFace, setHeaderFace] = useState<{
+    uri: string;
+    crop: FaceCrop | null;
+  } | null>(null);
   useEffect(() => {
     if (!runtime || !avatarPort) {
-      setHeaderAvatarUri(undefined);
+      setHeaderFace(null);
       return;
     }
-    const wanted =
-      appearance.avatarAttachmentId ??
-      (persona && persona.id !== DEFAULT_PERSONA_ID
+    const personaPhoto =
+      persona && persona.id !== DEFAULT_PERSONA_ID
         ? persona.photoAttachmentId
-        : null);
+        : null;
+    const wanted = appearance.avatarAttachmentId ?? personaPhoto;
     if (!wanted) {
-      setHeaderAvatarUri(undefined);
+      setHeaderFace(null);
       return;
     }
+    const crop =
+      wanted === personaPhoto
+        ? readPersonaStage(persona?.profile).faceCrop
+        : null;
     let active = true;
     void avatarPort
       .resolve(wanted)
       .then((uri) => {
-        if (active) setHeaderAvatarUri(uri);
+        if (!active) return;
+        setHeaderFace(uri ? personaHeaderFace({ photoUri: uri, crop }) : null);
       })
       .catch(() => {
-        if (active) setHeaderAvatarUri(undefined);
+        if (active) setHeaderFace(null);
       });
     return () => {
       active = false;
@@ -2728,6 +3175,56 @@ export default function CompleteChatScreen() {
       </View>
     );
 
+  const acceptAttachment = async (
+    pick: () => Promise<
+      Awaited<ReturnType<MobileChatAttachmentIntake["pickFile"]>>
+    >,
+  ) => {
+    let item;
+    try {
+      item = await pick();
+    } catch (cause) {
+      if (cause instanceof ChatAttachmentIntakeError && cause.attachment) {
+        item = cause.attachment;
+        setError(
+          describeError(cause, {
+            operation: "Prepare attached file",
+            recovery:
+              "The original file is saved. Remove it before sending, or choose another file.",
+          }),
+        );
+      } else {
+        setError(
+          describeError(cause, {
+            operation: "Add attachment",
+            recovery:
+              "Choose the file again. Check that the app can read the file and has enough storage.",
+          }),
+        );
+        return null;
+      }
+    }
+    if (!item) return null;
+    try {
+      const preview = await runtime.intake.preview(item.id);
+      return {
+        id: item.id,
+        name: item.name,
+        uri: preview.uri,
+        mediaType: item.mimeType,
+        sizeBytes: item.byteLength,
+      };
+    } catch (cause) {
+      setError(
+        describeError(cause, {
+          operation: "Preview attachment",
+          recovery:
+            "The file is saved. Remove it and choose a supported file if you need a preview.",
+        }),
+      );
+      return null;
+    }
+  };
   const chatTitle = panel
     ? chatPageLabels[panel]
     : historyDisplayTitle({ title: conversationTitle });
@@ -2735,6 +3232,31 @@ export default function CompleteChatScreen() {
     !panel && ["Offline chat", "OpenAI chat"].includes(chatTitle)
       ? "AI Chat"
       : chatTitle;
+  const picture = threadPictureLayout(appearanceBehavior.look, {
+    photoUri: headerFace?.uri ?? null,
+    crop: headerFace?.crop ?? null,
+    moodArt: moodArtUri(readPersonaStage(persona?.profile).sprites),
+  });
+  const threadFace = picture.header ? headerFace : null;
+  const wallpaper = visibleWallpaper(
+    {
+      uri: appearanceBehavior.look.wallpaperUri,
+      dim: appearanceBehavior.look.wallpaperDim,
+    },
+    appearanceBehavior.chatCustomize(runtime.conversationId),
+  );
+  const chatLookFrame = {
+    sprite: picture.sprite,
+    messageAvatar: picture.messageAvatar,
+    pictureAbove: picture.pictureAbove,
+    hidePictures: picture.hidePictures,
+    assistantUsesRow: picture.assistant === "row",
+    textSize: picture.textSize,
+    buttonSize: picture.buttonSize,
+    plainStream: appearanceBehavior.plainStream(),
+    followReplies: appearanceBehavior.look.followReplies,
+    faceUri: picture.header?.uri ?? appearanceBehavior.look.aiAvatarUri,
+  };
   return (
     <View
       style={[
@@ -2745,6 +3267,30 @@ export default function CompleteChatScreen() {
           : undefined,
       ]}
     >
+      {wallpaper.uri ? (
+        <>
+          <Image
+            source={{ uri: wallpaper.uri }}
+            resizeMode="cover"
+            accessibilityLabel={
+              wallpaper.source === "chat" ? "Chat wallpaper" : "Shared wallpaper"
+            }
+            style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}
+          />
+          <View
+            pointerEvents="none"
+            testID="wallpaper-dim"
+            style={{
+              position: "absolute",
+              top: 0,
+              right: 0,
+              bottom: 0,
+              left: 0,
+              backgroundColor: `rgba(0,0,0,${wallpaper.dim})`,
+            }}
+          />
+        </>
+      ) : null}
       <View
         style={[
           styles.header,
@@ -2755,7 +3301,10 @@ export default function CompleteChatScreen() {
         {layout.phone ? (
           <Appbar
             mode="small"
-            style={{ backgroundColor: theme.colors.background }}
+            style={{
+              backgroundColor: theme.colors.background,
+              display: panel ? "flex" : "none",
+            }}
           >
             {panel ? (
               <Appbar.BackAction
@@ -2807,7 +3356,11 @@ export default function CompleteChatScreen() {
                     style={{ fontSize: 18, fontWeight: "600" }}
                     accessibilityRole="header"
                   >
-                    {panel ? chatPageLabels[panel] : phoneTitle}
+                    {panel === "history"
+                      ? ""
+                      : panel
+                        ? chatPageLabels[panel]
+                        : phoneTitle}
                   </Text>
                   {!panel ? (
                     <View
@@ -2877,7 +3430,9 @@ export default function CompleteChatScreen() {
             )}
           </Appbar>
         ) : (
-          <View style={styles.titleRow}>
+          <View
+            style={[styles.titleRow, !panel ? { display: "none" } : null]}
+          >
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={
@@ -2912,12 +3467,30 @@ export default function CompleteChatScreen() {
                 {workspace.layout.chatCollapsed ? "▸" : "▾"}
               </Text>
             </Pressable>
-            {headerAvatarUri ? (
-              <Image
-                source={{ uri: headerAvatarUri }}
-                accessibilityLabel={`Conversation avatar photo for ${chatTitle}`}
-                style={{ width: 36, height: 36, borderRadius: 18 }}
-              />
+            {threadFace ? (
+              threadFace.crop ? (
+                <View
+                  accessibilityLabel={`Conversation avatar photo for ${chatTitle}`}
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 18,
+                    overflow: "hidden",
+                  }}
+                >
+                  <Image
+                    source={{ uri: threadFace.uri }}
+                    resizeMode="stretch"
+                    style={headerFaceFrame(threadFace.crop, 36)}
+                  />
+                </View>
+              ) : (
+                <Image
+                  source={{ uri: threadFace.uri }}
+                  accessibilityLabel={`Conversation avatar photo for ${chatTitle}`}
+                  style={{ width: 36, height: 36, borderRadius: 18 }}
+                />
+              )
             ) : appearance.avatar ? (
               <View
                 accessible
@@ -2943,7 +3516,7 @@ export default function CompleteChatScreen() {
               style={styles.title}
             >
               {panel === "history"
-                ? "Chat history"
+                ? ""
                 : panel
                   ? `${panel[0]!.toUpperCase()}${panel.slice(1)}`
                   : historyDisplayTitle({ title: conversationTitle })}
@@ -3207,6 +3780,11 @@ export default function CompleteChatScreen() {
                   {persona ? (
                     <Text variant="bodySmall">Persona: {persona.name}</Text>
                   ) : null}
+                  {persona && personaOverrideLabel(persona.prompt) ? (
+                    <Text accessibilityLabel="Persona override" variant="bodySmall">
+                      {persona.prompt}
+                    </Text>
+                  ) : null}
                   {contextProgress ? (
                     <Text variant="bodySmall">{contextProgress}</Text>
                   ) : null}
@@ -3430,6 +4008,11 @@ export default function CompleteChatScreen() {
               {persona ? (
                 <Text variant="labelSmall">Persona: {persona.name}</Text>
               ) : null}
+              {persona && personaOverrideLabel(persona.prompt) ? (
+                <Text accessibilityLabel="Persona override" variant="labelSmall">
+                  {persona.prompt}
+                </Text>
+              ) : null}
               {contextProgress ? (
                 <Text variant="labelSmall">{contextProgress}</Text>
               ) : null}
@@ -3549,6 +4132,11 @@ export default function CompleteChatScreen() {
           {generationStage}
         </Text>
       ) : null}
+      {answerReady ? (
+        <Text accessibilityLiveRegion="polite" style={{ paddingHorizontal: 12 }}>
+          {answerReady}
+        </Text>
+      ) : null}
       {error ? (
         <View style={{ backgroundColor: theme.colors.background }}>
           <View style={{ padding: 12 }}>
@@ -3629,6 +4217,13 @@ export default function CompleteChatScreen() {
             onLocaleChange: (locale) => saveDictationPrefs({ locale }),
             onAutosendChange: (autosend) => saveDictationPrefs({ autosend }),
           }}
+          transcripts={voiceImports}
+          playingId={voicePlaybackId}
+          onPlayTranscript={(item) => {
+            const match = voiceImports.find((row) => row.id === item.id);
+            if (match) playVoiceImport(match);
+          }}
+          onStopTranscript={stopVoicePlayback}
         />
       ) : panel === "voice" ? (
         <VoiceSettingsPanel
@@ -3639,6 +4234,7 @@ export default function CompleteChatScreen() {
             name: voice.name,
           }))}
           locales={speechLanguages.map((language) => language.tag)}
+          recognitionLocales={dictationLocales}
           personas={voicePersonas}
           cloudConnections={voiceConnections}
           onBinding={bindPersonaVoice}
@@ -3658,28 +4254,64 @@ export default function CompleteChatScreen() {
           onStopPlayback={stopVoicePlayback}
           onRemove={removeVoiceImport}
           onTestVoice={testVoiceSample}
+          onSaveKey={saveVoiceKey}
         />
       ) : panel === "providers" ? (
-        <ProviderSetupPanel
-          registry={runtime.registry}
+        <ConnectionsScreen
+          repository={runtime.connectionRepo}
           secrets={runtime.secrets}
-          conversationId={runtime.conversationId}
-          onSelected={async (value) => {
-            await runtime.identities.memoryExtraction.cancelPending();
-            setRegistration(value);
-            setShowSetup(false);
-            setError("");
+          permission={{
+            request: async () =>
+              Platform.OS === "ios" || Platform.OS === "android"
+                ? "granted"
+                : "unavailable",
           }}
-          onClose={() =>
+          probe={createUnauthenticatedHttpProbe((input, init) =>
+            providerFetch(input, { ...init, credentials: "omit" }),
+          )}
+          connectivity={createManualRedirectConnectionRequest((input, init) =>
+            providerFetch(input, init),
+          )}
+          discoveryAvailable={
+            Platform.OS === "ios" || Platform.OS === "android"
+          }
+          onBack={() =>
             setPanel((current) => (current === "providers" ? null : current))
           }
+          onOpenRow={(id) => {
+            const destination = settingsRootDestination(id);
+            if (!destination) return;
+            if ("href" in destination) {
+              if ("section" in destination)
+                router.push({
+                  pathname: "/data",
+                  params: { section: destination.section },
+                } as unknown as Parameters<typeof router.push>[0]);
+              else
+                router.push(
+                  destination.href as unknown as Parameters<
+                    typeof router.push
+                  >[0],
+                );
+              return;
+            }
+            setPanel(destination.panel);
+          }}
+          {...(registration?.label
+            ? { modelSelectionLabel: registration.label }
+            : {})}
+          {...(persona?.name ? { personaName: persona.name } : {})}
+          imageGeneration={imageGenerationLabel}
         />
       ) : panel === "personas" ? (
         <PersonaScreen
           library={runtime.identities.personas}
+          openRequest={personaOpen}
+          onOpenRequestHandled={() => setPersonaOpen(null)}
           createId={createChatId}
           currentConversationId={runtime.conversationId}
           {...(avatarPort ? { avatarPort } : {})}
+          memoryStore={runtime.identities.memory}
           globalMemorySettings={personaMemorySwitches}
           onPersonaMemoryPolicy={async (personaId, share) => {
             await runtime.identities.memoryScope.setPolicy(personaId, {
@@ -3687,6 +4319,66 @@ export default function CompleteChatScreen() {
             });
           }}
           modelConnections={personaConnections}
+          {...(registration?.id
+            ? { chatModelConnectionId: registration.id }
+            : {})}
+          {...(registration?.label
+            ? { loadedModelName: registration.label }
+            : {})}
+          {...(runtime.media.service
+            ? {
+                expressionImages: {
+                  ready: true,
+                  backend: expressionBackend,
+                  paint: async (request: {
+                    prompt: string;
+                    sourceUri: string;
+                    workflow: {
+                      name: string;
+                      definition: Record<string, unknown>;
+                    };
+                  }) => {
+                    const settings = await runtime.media.settings.load();
+                    if (!settings.enabled)
+                      throw new Error(
+                        "Image generation is turned off in Settings.",
+                      );
+                    const service = runtime.media.service;
+                    if (!service) return null;
+                    const outcome = await service.requestGeneration({
+                      conversationId: runtime.conversationId,
+                      prompt: request.prompt,
+                      requestedBy: "button",
+                      inputRefs: [request.sourceUri],
+                      workflow: request.workflow,
+                    });
+                    if (outcome.kind === "suppressed")
+                      throw new Error(outcome.reason);
+                    if (outcome.kind === "review")
+                      throw new Error(
+                        "The prompt is waiting for review in Image generation.",
+                      );
+                    const result = outcome.job.result;
+                    const refs =
+                      result &&
+                      typeof result === "object" &&
+                      "outputRefs" in result &&
+                      Array.isArray(result.outputRefs)
+                        ? result.outputRefs
+                        : [];
+                    const ref = refs.find(
+                      (item): item is string =>
+                        typeof item === "string" && item.trim() !== "",
+                    );
+                    if (!ref)
+                      throw new Error(
+                        "The image server queued the job and has not returned a picture yet.",
+                      );
+                    return ref;
+                  },
+                },
+              }
+            : {})}
           loadStarterPack={async () => {
             await reloadStarterTropePack({
               library: runtime.identities.personas,
@@ -3696,7 +4388,7 @@ export default function CompleteChatScreen() {
               log: (message) => console.warn(message),
             });
           }}
-          generatePersona={async (idea, signal) => {
+          generatePersona={async (idea, signal, options) => {
             const selected = await runtime.registry.selected(
               runtime.conversationId,
             );
@@ -3723,7 +4415,11 @@ export default function CompleteChatScreen() {
                 providerConnectionId: selected.id,
                 modelId: selected.modelId,
                 createId: createChatId,
-              }).generate({ idea, signal });
+              }).generate({
+                idea,
+                signal,
+                thinking: options?.thinking === true,
+              });
             } catch {
               return {
                 status: "failed",
@@ -3748,7 +4444,7 @@ export default function CompleteChatScreen() {
             );
             setPanel(null);
           }}
-          onLaunchChat={async (intent) => {
+          onLaunchChat={async (intent, opening) => {
             await runtime.history.allocateConversation({
               id: intent.conversationId,
               allocationKey: `persona-chat:${intent.conversationId}`,
@@ -3759,6 +4455,13 @@ export default function CompleteChatScreen() {
               intent.conversationId,
               intent.personaId,
             );
+            if (opening)
+              await insertPersonaOpening(
+                runtime.db,
+                intent.conversationId,
+                opening.transcript,
+                createChatId,
+              );
             if (registration)
               await runtime.registry.select(
                 intent.conversationId,
@@ -3796,6 +4499,23 @@ export default function CompleteChatScreen() {
             reviews={runtime.media.reviews}
             workflows={[DEFAULT_MEDIA_WORKFLOW]}
             conversationId={runtime.conversationId}
+            onOpenInChat={(target) => {
+              void openConversation(
+                target.conversationId,
+                target.messageId,
+              ).catch((cause) =>
+                setError(
+                  describeError(cause, {
+                    operation: "Open image in chat",
+                    recovery:
+                      "Open the chat from History. The message may have been removed.",
+                  }),
+                ),
+              );
+            }}
+            personaWorkflow={personaImageWorkflow(
+              readPersonaStage(persona?.profile),
+            )}
           />
         ) : (
           <Text style={{ padding: 16 }}>
@@ -3844,6 +4564,53 @@ export default function CompleteChatScreen() {
           onOpenConversation={openFromHistory}
           onDeleteConversation={deleteFromHistory}
           onOpenLibrary={() => setPanel("library")}
+          onOpenSettings={() => setPanel("settings")}
+          onStartSoloChat={requestNewChat}
+          onStartGroup={() => setPanel("groups")}
+          onOpenArena={() =>
+            router.push(
+              "/arena" as unknown as Parameters<typeof router.push>[0],
+            )
+          }
+          loadPersonas={async () => {
+            const records = await runtime.identities.personas.list();
+            return Promise.all(
+              records.map(async (record) => {
+                const photoUri =
+                  record.photoAttachmentId && avatarPort
+                    ? await avatarPort
+                        .resolve(record.photoAttachmentId)
+                        .catch(() => undefined)
+                    : undefined;
+                return {
+                  id: record.id,
+                  name: record.name,
+                  ...(photoUri ? { photoUri } : {}),
+                };
+              }),
+            );
+          }}
+          onOpenPersona={(personaId) => {
+            setPersonaOpen({ personaId });
+            setPanel("personas");
+          }}
+          onCreatePersona={() => {
+            setPersonaOpen({ create: true });
+            setPanel("personas");
+          }}
+          loadFolders={() => runtime.composition.library.listFolders()}
+          onMoveToFolder={async (ids, folderId) => {
+            for (const id of ids)
+              await runtime.composition.library.moveConversation(id, folderId);
+          }}
+          onRenameConversation={async (id, title) => {
+            await runtime.db.runAsync(
+              "UPDATE conversations SET title=?, updated_at=? WHERE id=?",
+              title,
+              new Date().toISOString(),
+              id,
+            );
+          }}
           {...(avatarPort
             ? {
                 resolveAvatarUri: (attachmentId: string) =>
@@ -3951,6 +4718,12 @@ export default function CompleteChatScreen() {
               "Saved context settings will apply to your next message.",
             );
           }}
+          onContextPolicyChange={async (policy) => {
+            await runtime.composition
+              .settingsForConversation(runtime.conversationId)
+              .saveContextPolicy(policy);
+            setContextPolicy(policy);
+          }}
           onCompact={async (policy) => {
             if (policy === "summarize")
               throw new Error(
@@ -3993,13 +4766,264 @@ export default function CompleteChatScreen() {
             }}
           />
         </View>
+      ) : voiceRoute === "call" ? (
+        <VoiceCallScreen
+          conversationId={runtime.conversationId}
+          silenceMs={voicePrefs.silenceTimeoutMs}
+          limitMs={voicePrefs.maxListeningMs}
+          autoSend={voicePrefs.autoSend}
+          continuous={voicePrefs.continuous}
+          rate={(() => {
+            const target = resolveReadAloudTarget(voicePrefs, persona ?? undefined);
+            if (target.kind === "cloud") return target.speed;
+            if (target.kind === "unbound") return voicePrefs.rate;
+            return target.rate;
+          })()}
+          listen={(onPartial) => {
+            let stopped = false;
+            const prefsNow = voicePrefsRef.current;
+            const whisperReady =
+              prefsNow.hearing === "whisper" &&
+              whisperTranscription
+                .snapshot()
+                .installedModelIds.some((id) => id.startsWith("whisper-"));
+            if (whisperReady) {
+              const controller = new AbortController();
+              let handle: { stop(): void } | null = null;
+              const pump = async () => {
+                while (!stopped && !controller.signal.aborted) {
+                  const capture = await whisperTranscription.listen(controller.signal);
+                  if (controller.signal.aborted) return;
+                  handle = capture.handle;
+                  const outcome = await capture.outcome;
+                  handle = null;
+                  if (outcome.ok && outcome.text)
+                    onPartial(
+                      outcome.text,
+                      Date.now() - voicePrefsRef.current.silenceTimeoutMs,
+                    );
+                  if (stopped || controller.signal.aborted) return;
+                }
+              };
+              void pump();
+              return {
+                stop() {
+                  stopped = true;
+                  handle?.stop();
+                },
+              };
+            }
+            const pump = async () => {
+              while (!stopped) {
+                const outcome = await dictation.start(
+                  { onPartial },
+                  voicePrefsRef.current.recognitionLocale,
+                  { silenceTimeoutMs: 84_000, maxListeningMs: 300_000 },
+                );
+                if (stopped || outcome.status !== "final") return;
+                if (outcome.text)
+                  onPartial(
+                    outcome.text,
+                    Date.now() - voicePrefsRef.current.silenceTimeoutMs,
+                  );
+              }
+            };
+            void pump();
+            return {
+              stop() {
+                stopped = true;
+                dictation.cancel();
+              },
+            };
+          }}
+          read={async (text, rate) => {
+            const current = liveRuntime.current;
+            if (!current) return;
+            const target = resolveReadAloudTarget(
+              { ...voicePrefsRef.current, rate },
+              persona ?? undefined,
+            );
+            if (target.kind === "unbound" || target.kind === "pc")
+              throw new Error(target.message);
+            await current.voiceStudio.readAloud(
+              target.kind === "cloud" ? { ...target, speed: rate } : { ...target, rate },
+              text,
+              voicePrefsRef.current.locale,
+            );
+          }}
+          reply={async (text) => {
+            await send({
+              text,
+              attachments: [],
+              searchEnabled: false,
+              toolIds: [],
+            });
+            const current = liveRuntime.current;
+            if (!current) return "";
+            const transcript = await presentTranscript(
+              current.db,
+              current.engine,
+              current.conversationId,
+            );
+            const last = transcript.assistants.at(-1);
+            return last ? assistantPlainText(last) : "";
+          }}
+          onClose={(result) => {
+            if (result.conversationId === runtime.conversationId)
+              setVoiceRoute(null);
+          }}
+        />
       ) : (
         <>
+          <ThreadChrome
+            title={historyDisplayTitle({ title: conversationTitle })}
+            personaName={persona?.name ?? ""}
+            {...(threadFace
+              ? {
+                  personaFaceUri: threadFace.uri,
+                  ...(threadFace.crop ? { personaFaceCrop: threadFace.crop } : {}),
+                }
+              : {})}
+            frosted={appearanceBehavior.effects() === "glass"}
+            onCustomizeChat={() => setCustomizeOpen(true)}
+            modelName={
+              activeRegistration?.label ??
+              (settingsModelId ? "Model" : "No model")
+            }
+            modelId={settingsModelId ?? ""}
+            hasOverride={chatOverridesGlobal}
+            errorText={error}
+            {...((activeRegistration?.endpoint ?? registration?.endpoint)
+              ? {
+                  endpoint: (activeRegistration?.endpoint ??
+                    registration?.endpoint) as string,
+                }
+              : {})}
+            {...(assistants.at(-1) || users.at(-1)
+              ? {
+                  preview: assistants.at(-1)
+                    ? assistantPlainText(assistants.at(-1)!)
+                    : (users.at(-1)?.text ?? ""),
+                }
+              : {})}
+            conversationId={runtime.conversationId}
+            messages={[
+              ...users.map((message) => ({
+                id: message.id,
+                role: "user",
+                text: message.text,
+                order: message.order ?? 0,
+              })),
+              ...assistants.map((message) => ({
+                id: message.id,
+                role: "assistant",
+                text: assistantPlainText(message),
+                order: message.order ?? 0,
+                ...(message.modelId ? { modelId: message.modelId } : {}),
+              })),
+            ]
+              .sort((left, right) => left.order - right.order)
+              .map(({ order: _order, ...message }) => message)}
+            onBack={() => setPanel("history")}
+            onOpenPanel={(next) => setPanel(next)}
+            onVoice={openHeaderVoice}
+            onOpenSupport={() => setPanel("settings")}
+            onRenameTitle={async (title) => {
+              await runtime.db.runAsync(
+                "UPDATE conversations SET title=?, updated_at=? WHERE id=?",
+                title,
+                new Date().toISOString(),
+                runtime.conversationId,
+              );
+              setConversationTitle(title);
+            }}
+            onOpenSystemSettings={() => {
+              void Linking.openSettings();
+            }}
+            onOpenMenu={() => {
+              Keyboard.dismiss();
+              setPhoneMenuOpen(true);
+            }}
+          />
+          <CustomizeChatSheet
+            key={runtime.conversationId}
+            visible={customizeOpen}
+            conversationId={runtime.conversationId}
+            onClose={() => setCustomizeOpen(false)}
+          />
+          {voiceRoute === "setup" ? (
+            <VoiceSetupSheet
+              kokoroReady={speechState.installedModelIds.includes("kokoro-v1")}
+              onNotNow={() => setVoiceRoute(dismissVoiceSetup().step)}
+              onContinue={() => {
+                const next = continueVoiceSetup();
+                saveVoicePrefs({ engine: next.engine });
+                setVoiceRoute(next.step);
+              }}
+              onVoiceSettings={() => {
+                const next = voiceSettingsFromSetup();
+                setVoiceRoute(next.step);
+                setPanel(next.panel);
+              }}
+            />
+          ) : null}
           <Transcript
             users={users}
             assistants={assistants}
+            lookFrame={chatLookFrame}
+            {...(settingsModelId || activeRegistration?.label
+              ? {
+                  assistantModel: {
+                    ...(settingsModelId ? { modelId: settingsModelId } : {}),
+                    ...(activeRegistration?.label
+                      ? { modelName: activeRegistration.label }
+                      : {}),
+                  },
+                }
+              : {})}
             {...(!working
               ? {
+                  onCommitEdit: async (messageId: string, text: string) => {
+                    await runtime.history.editUserMessage(
+                      runtime.conversationId,
+                      messageId,
+                      text,
+                    );
+                    setUsers((current) =>
+                      saveMessageInPlace(current, messageId, text),
+                    );
+                  },
+                  onDeleteMessage: async (messageId: string) => {
+                    try {
+                      await runtime.db
+                        .runAsync(
+                          "DELETE FROM response_variants WHERE message_id=?",
+                          messageId,
+                        )
+                        .catch(() => undefined);
+                      await runtime.db.runAsync(
+                        "DELETE FROM messages WHERE id=? AND conversation_id=?",
+                        messageId,
+                        runtime.conversationId,
+                      );
+                      const transcript = await presentTranscript(
+                        runtime.db,
+                        runtime.engine,
+                        runtime.conversationId,
+                      );
+                      setUsers(transcript.users);
+                      setAssistants(transcript.assistants);
+                    } catch (cause) {
+                      setError(
+                        describeError(cause, {
+                          operation: "Delete a message",
+                          recovery:
+                            "The message is still in the chat. Try Delete again.",
+                        }),
+                      );
+                      throw cause;
+                    }
+                  },
                   onEditPrompt: (message: UserTranscriptMessage) =>
                     setPromptRevision({
                       conversationId: runtime.conversationId,
@@ -4052,16 +5076,31 @@ export default function CompleteChatScreen() {
                     onPress: () => {
                       const payload = lastPayload.current;
                       const userMessageId = lastUserMessageId.current;
+                      const assistantMessageId = lastAssistantMessageId.current;
                       if (payload && userMessageId)
-                        void send(payload, userMessageId).catch(
-                          (cause: unknown) =>
-                            setError(
-                              describeError(cause, {
-                                operation: "Regenerate response",
-                                recovery:
-                                  "Check the selected model or connection, then retry.",
-                              }),
-                            ),
+                        void (async () => {
+                          if (assistantMessageId) {
+                            await runtime.db
+                              .runAsync(
+                                "DELETE FROM response_variants WHERE message_id=?",
+                                assistantMessageId,
+                              )
+                              .catch(() => undefined);
+                            await runtime.db.runAsync(
+                              "DELETE FROM messages WHERE id=? AND conversation_id=? AND role='assistant'",
+                              assistantMessageId,
+                              runtime.conversationId,
+                            );
+                          }
+                          await send(payload, userMessageId);
+                        })().catch((cause: unknown) =>
+                          setError(
+                            describeError(cause, {
+                              operation: "Regenerate response",
+                              recovery:
+                                "Check the selected model or connection, then retry.",
+                            }),
+                          ),
                         );
                     },
                   },
@@ -4204,6 +5243,30 @@ export default function CompleteChatScreen() {
                   }),
               );
             }}
+            {...(continuationText ? { continuationText } : {})}
+            {...(omissionNote ? { omissionNote } : {})}
+            branches={branches}
+            onBranch={(messageId, text) => {
+              const siblingId = createChatId();
+              setBranches((current) => ({
+                ...current,
+                [messageId]: branchFromMessage(
+                  { id: messageId, text },
+                  { id: siblingId, text },
+                  current[messageId],
+                ),
+              }));
+            }}
+            onSelectSibling={(messageId, siblingId) => {
+              setBranches((current) => {
+                const state = current[messageId];
+                if (!state) return current;
+                return {
+                  ...current,
+                  [messageId]: selectSibling(state, siblingId),
+                };
+              });
+            }}
             {...(sourceMessageId ? { focusMessageId: sourceMessageId } : {})}
             {...(activeStop ? { onStop: () => void activeStop() } : {})}
           />
@@ -4234,7 +5297,59 @@ export default function CompleteChatScreen() {
             : undefined,
         ]}
       >
+        <ContextBar
+          used={
+            contextUsed ||
+            [...users.map((user) => user.text), ...assistants.map((message) => assistantPlainText(message))].reduce(
+              (sum, text) => sum + Math.ceil(text.length / 4),
+              0,
+            )
+          }
+          budget={activeServerContext?.tokens || contextBudget || 4096}
+          onCompact={() => {
+            const budget = Math.max(
+              2,
+              activeServerContext?.tokens || contextBudget || 4096,
+            );
+            const messages = [
+              ...users.map((user) => ({
+                id: user.id,
+                role: "user" as const,
+                parts: [{ type: "text" as const, text: user.text }],
+              })),
+              ...assistants.map((message) => ({
+                id: message.id,
+                role: "assistant" as const,
+                parts: [
+                  {
+                    type: "text" as const,
+                    text: assistantPlainText(message),
+                  },
+                ],
+              })),
+            ];
+            void compactHistory({
+              messages,
+              tokenBudget: budget,
+              summarize: (omitted) => localCompactSummary(omitted),
+            })
+              .then((result) => {
+                compactSaved.current = { visible: result.visible };
+                setContinuationText(result.visible);
+              })
+              .catch((cause: unknown) => {
+                setError(
+                  describeError(cause, {
+                    operation: "Compact this chat",
+                    recovery:
+                      "The conversation is unchanged. Try Compact again when the bar is over full.",
+                  }),
+                );
+              });
+          }}
+        />
         <AdvancedComposer
+          chatEmpty={users.length === 0 && assistants.length === 0}
           {...(layout.phone &&
           !registration &&
           !(mode === "local" ? selectedModel : configured)
@@ -4309,58 +5424,45 @@ export default function CompleteChatScreen() {
           isWorking={working}
           {...(activeStop ? { onStop: activeStop } : {})}
           preferences={runtime.preferences}
-          onPickAttachment={async () => {
-            let item;
-            try {
-              item = await runtime.intake.pickFile(
-                `draft:${runtime.conversationId}`,
-              );
-            } catch (cause) {
-              if (
-                cause instanceof ChatAttachmentIntakeError &&
-                cause.attachment
-              ) {
-                item = cause.attachment;
-                setError(
-                  describeError(cause, {
-                    operation: "Prepare attached file",
-                    recovery:
-                      "The original file is saved. Remove it before sending, or choose another file.",
-                  }),
-                );
-              } else {
-                setError(
-                  describeError(cause, {
-                    operation: "Add attachment",
-                    recovery:
-                      "Choose the file again. Check that the app can read the file and has enough storage.",
-                  }),
-                );
-                return null;
-              }
-            }
-            if (!item) return null;
-            let preview;
-            try {
-              preview = await runtime.intake.preview(item.id);
-            } catch (cause) {
-              setError(
-                describeError(cause, {
-                  operation: "Preview attachment",
-                  recovery:
-                    "The file is saved. Remove it and choose a supported file if you need a preview.",
-                }),
-              );
-              return null;
-            }
+          toolPills={buildToolPills(toolFacts)}
+          onPickPhoto={() =>
+            acceptAttachment(() =>
+              runtime.intake.pickImage(`draft:${runtime.conversationId}`),
+            )
+          }
+          onTakePhoto={() =>
+            acceptAttachment(() =>
+              runtime.intake.takePhoto(`draft:${runtime.conversationId}`),
+            )
+          }
+          onPickImageFile={() =>
+            acceptAttachment(() =>
+              runtime.intake.pickFile(`draft:${runtime.conversationId}`),
+            )
+          }
+          onPickDocument={() =>
+            acceptAttachment(() =>
+              runtime.intake.pickFile(`draft:${runtime.conversationId}`),
+            )
+          }
+          onTranscribe={async ({ file }) => {
+            const modelId = selectedTranscriptionModel();
+            const snap = whisperTranscription.snapshot();
+            if (
+              modelId &&
+              snap.installedModelIds.includes(modelId) &&
+              snap.modelId !== modelId
+            )
+              await whisperTranscription.setModel(modelId);
             return {
-              id: item.id,
-              name: item.name,
-              uri: preview.uri,
-              mediaType: item.mimeType,
-              sizeBytes: item.byteLength,
+              text: await whisperTranscription.transcribeFile(file.uri),
             };
           }}
+          onPickAttachment={() =>
+            acceptAttachment(() =>
+              runtime.intake.pickFile(`draft:${runtime.conversationId}`),
+            )
+          }
         />
       </View>
     </View>

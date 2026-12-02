@@ -45,11 +45,40 @@ export interface RemoteRunReconciler {
   reconcile(remoteJobId: string, signal: AbortSignal): AsyncIterable<RunEvent>;
 }
 
+export type GenerationHost = "ios" | "android" | "desktop" | "other";
+
+export type BackgroundContinuation =
+  | { kind: "stop" }
+  | { kind: "lock-screen" }
+  | { kind: "notify-when-ready" };
+
+/**
+ * Live Activity on means the run keeps going after background.
+ * iOS shows a lock-screen activity. Android and desktop notify when
+ * the answer is ready. No host draws a Dynamic Island.
+ */
+export function backgroundContinuation(
+  host: GenerationHost,
+  enabled: boolean,
+): BackgroundContinuation {
+  if (!enabled) return { kind: "stop" };
+  if (host === "ios") return { kind: "lock-screen" };
+  return { kind: "notify-when-ready" };
+}
+
+export interface LiveActivityHooks {
+  enabled(): boolean;
+  host(): GenerationHost;
+  showLockScreen?(progress: NotificationSafeProgress): void;
+  notifyReady?(progress: NotificationSafeProgress): void;
+}
+
 export interface GenerationLifecycleOptions {
   readonly notifications?: GenerationNotifications;
   readonly backgroundExecution?: ShortBackgroundExecution;
   readonly remoteRuns?: RemoteRunReconciler;
   readonly stopLocal?: (runId: string) => Promise<void> | void;
+  readonly liveActivity?: LiveActivityHooks;
   readonly now?: () => string;
   readonly progressCharacterInterval?: number;
 }
@@ -74,6 +103,8 @@ export class SQLiteGenerationLifecycle {
   private readonly now: () => string;
   private readonly progressInterval: number;
   private readonly localStops = new Map<string, () => Promise<void> | void>();
+  private readonly continued = new Set<string>();
+  private readonly lockScreenRuns = new Set<string>();
 
   constructor(
     private readonly db: SQLiteDatabasePort,
@@ -187,8 +218,42 @@ export class SQLiteGenerationLifecycle {
     if (!updated) return false;
     const snapshot = decode(updated);
     await this.notify(snapshot, isStateTerminal(snapshot.state));
-    if (isStateTerminal(snapshot.state)) this.localStops.delete(parsed.runId);
+    if (isStateTerminal(snapshot.state)) {
+      this.localStops.delete(parsed.runId);
+      this.finishBackground(snapshot);
+    }
     return true;
+  }
+
+  /** Keep a running generation when Live Activity is on. Otherwise suspend. */
+  async continueAfterBackground(
+    runId: string,
+  ): Promise<GenerationSnapshot | null> {
+    const hooks = this.options.liveActivity;
+    const surface = backgroundContinuation(
+      hooks?.host() ?? "other",
+      hooks?.enabled() ?? false,
+    );
+    if (surface.kind === "stop") return this.suspend(runId);
+    // Mark before the read so a completion already in flight still notifies.
+    this.continued.add(runId);
+    if (surface.kind === "lock-screen") this.lockScreenRuns.add(runId);
+    const snapshot = await this.get(runId);
+    if (!snapshot || snapshot.state !== "running") {
+      const hadLock = this.lockScreenRuns.delete(runId);
+      this.continued.delete(runId);
+      if (hadLock && snapshot)
+        hooks?.showLockScreen?.(progressOf(snapshot));
+      return snapshot;
+    }
+    if (surface.kind === "lock-screen")
+      hooks?.showLockScreen?.(progressOf(snapshot));
+    return snapshot;
+  }
+
+  /** Back in the app, the reply is visible, so skip the ready notice. */
+  noteForeground(): void {
+    this.continued.clear();
   }
 
   /** Persist suspension honestly; local inference is not reported as resumable. */
@@ -210,16 +275,16 @@ export class SQLiteGenerationLifecycle {
       );
       changed = true;
     });
-    if (!changed) return this.get(runId);
+    if (!changed) return this.dropBackground(runId, await this.get(runId));
     const row = await this.row(runId);
-    if (!row) return null;
+    if (!row) return this.dropBackground(runId, null);
     const stop = this.localStops.get(runId);
     this.localStops.delete(runId);
     // A plain provider stream has no durable remote job to resume after suspension.
     if (row.state === "interrupted" && stop) await stop();
     const snapshot = decode(row);
     await this.notify(snapshot, true);
-    return snapshot;
+    return this.dropBackground(runId, snapshot);
   }
 
   async cancel(runId: string): Promise<GenerationSnapshot | null> {
@@ -239,10 +304,10 @@ export class SQLiteGenerationLifecycle {
     const stop = this.localStops.get(runId);
     this.localStops.delete(runId);
     if (stop) await stop();
-    if (!row) return this.get(runId);
+    if (!row) return this.dropBackground(runId, await this.get(runId));
     const snapshot = decode(row);
     await this.notify(snapshot, true);
-    return snapshot;
+    return this.dropBackground(runId, snapshot);
   }
 
   /** Only remote jobs with durable IDs can be reconciled after suspension. */
@@ -337,6 +402,36 @@ export class SQLiteGenerationLifecycle {
       updatedAt: snapshot.updatedAt,
     });
   }
+
+  private finishBackground(snapshot: GenerationSnapshot): void {
+    const wasContinued = this.continued.delete(snapshot.runId);
+    const hadLock = this.lockScreenRuns.delete(snapshot.runId);
+    const hooks = this.options.liveActivity;
+    if (!hooks?.enabled() || snapshot.state !== "completed") return;
+    if (hadLock) hooks.showLockScreen?.(progressOf(snapshot));
+    if (wasContinued) hooks.notifyReady?.(progressOf(snapshot));
+  }
+
+  private dropBackground(
+    runId: string,
+    snapshot: GenerationSnapshot | null,
+  ): GenerationSnapshot | null {
+    const hadLock = this.lockScreenRuns.delete(runId);
+    this.continued.delete(runId);
+    if (hadLock && snapshot)
+      this.options.liveActivity?.showLockScreen?.(progressOf(snapshot));
+    return snapshot;
+  }
+}
+
+function progressOf(snapshot: GenerationSnapshot): NotificationSafeProgress {
+  return {
+    runId: snapshot.runId,
+    state: snapshot.state,
+    partialCharacters:
+      snapshot.partialText.length + snapshot.partialReasoning.length,
+    updatedAt: snapshot.updatedAt,
+  };
 }
 
 function decode(row: LifecycleRow): GenerationSnapshot {

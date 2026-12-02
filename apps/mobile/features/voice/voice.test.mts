@@ -215,6 +215,8 @@ describe("read-aloud target resolution", () => {
     expect(resolveReadAloudTarget(DEFAULT_VOICE_PREFERENCES, undefined)).toEqual({
       kind: "offline",
       rate: 1,
+      voiceId: "af_bella",
+      voiceName: "Bella",
     });
   });
 

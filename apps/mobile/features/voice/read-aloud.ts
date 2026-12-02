@@ -1,4 +1,6 @@
 import type { PersonaRecord } from "@locallab/personas-library";
+import { readPersonaStage } from "../personas/stage";
+import { resolveKokoroSelection } from "./kokoro";
 import {
   effectiveVoiceControls,
   VOICE_ENGINE_CAPABILITIES,
@@ -83,6 +85,7 @@ export type ReadAloudTarget =
   | {
       readonly kind: "offline";
       readonly voiceId?: string;
+      readonly voiceName?: string;
       readonly rate: number;
     }
   | {
@@ -92,6 +95,11 @@ export type ReadAloudTarget =
       readonly language?: string;
     }
   | {
+      readonly kind: "pc";
+      readonly rate: number;
+      readonly message: string;
+    }
+  | {
       readonly kind: "cloud";
       readonly provider: "elevenlabs" | "xai";
       readonly connectionId: string;
@@ -99,6 +107,24 @@ export type ReadAloudTarget =
       readonly speed: number;
     }
   | { readonly kind: "unbound"; readonly message: string };
+
+function mapSpeakProvider(name: string): VoiceEngineId | undefined {
+  const key = name.trim().toLowerCase();
+  if (!key || key === "global" || key === "use global voice settings")
+    return undefined;
+  if (key === "system" || key === "system voice") return "system";
+  if (
+    key === "offline" ||
+    key === "downloaded" ||
+    key === "downloaded voice" ||
+    key === "kokoro"
+  )
+    return "offline";
+  if (key === "pc" || key === "pc voice") return "pc";
+  if (key === "elevenlabs") return "elevenlabs";
+  if (key === "grok" || key === "xai") return "xai";
+  return undefined;
+}
 
 /**
  * Chooses the read-aloud engine for one reply: the Persona binding wins over
@@ -110,10 +136,15 @@ export function resolveReadAloudTarget(
   persona: PersonaRecord | undefined,
 ): ReadAloudTarget {
   const voice = parsePersonaVoice(persona?.profile);
-  const engine = voice.engine ?? prefs.engine;
+  const stage = persona
+    ? readPersonaStage(persona.profile).voice
+    : { providerName: "", name: "", speed: "global" as const };
+  const engine = voice.engine ?? mapSpeakProvider(stage.providerName) ?? prefs.engine;
   const capabilities = VOICE_ENGINE_CAPABILITIES[engine];
+  const stageRate = stage.speed === "global" ? undefined : stage.speed;
+  const chosenRate = voice.rate ?? stageRate;
   const controls = effectiveVoiceControls(
-    { ...prefs, ...(voice.rate === undefined ? {} : { rate: voice.rate }) },
+    { ...prefs, ...(chosenRate === undefined ? {} : { rate: chosenRate }) },
     engine,
   );
   const [rateMin, rateMax] = capabilities.rateRange;
@@ -121,9 +152,17 @@ export function resolveReadAloudTarget(
     controls.rate === undefined
       ? 1
       : Math.min(rateMax, Math.max(rateMin, controls.rate));
-  const voiceId = (voice.voiceId ?? prefs.voiceId).trim() || undefined;
-  if (engine === "offline")
-    return { kind: "offline", rate, ...(voiceId ? { voiceId } : {}) };
+  const named =
+    (voice.voiceId ?? (stage.name.trim() || prefs.voiceId)).trim() || undefined;
+  if (engine === "offline") {
+    const kokoro = resolveKokoroSelection(named);
+    return {
+      kind: "offline",
+      rate,
+      ...(kokoro.voiceId ? { voiceId: kokoro.voiceId } : {}),
+      ...(kokoro.voiceName ? { voiceName: kokoro.voiceName } : {}),
+    };
+  }
   if (engine === "system")
     return {
       kind: "system",
@@ -131,7 +170,16 @@ export function resolveReadAloudTarget(
       pitch: controls.pitch ?? 1,
       ...(prefs.locale ? { language: prefs.locale } : {}),
     };
-  if (!voice.connectionId || !voiceId)
+  if (engine === "pc")
+    return {
+      kind: "pc",
+      rate,
+      message: "Use a voice model on your computer via Share with phone.",
+    };
+  const keyRef =
+    engine === "elevenlabs" ? prefs.elevenLabsKeyRef : prefs.xaiKeyRef;
+  const connectionId = voice.connectionId || keyRef;
+  if (!connectionId || !named)
     return {
       kind: "unbound",
       message:
@@ -141,8 +189,8 @@ export function resolveReadAloudTarget(
   return {
     kind: "cloud",
     provider: engine,
-    connectionId: voice.connectionId,
-    voiceId,
+    connectionId,
+    voiceId: named,
     speed: rate,
   };
 }

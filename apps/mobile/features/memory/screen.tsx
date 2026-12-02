@@ -9,7 +9,11 @@ import {
   TextInput,
   useTheme,
 } from "react-native-paper";
-import { NativeButton, NativeSurface, useWorkspaceLayout } from "@locallab/ui-native-primitives";
+import {
+  NativeButton,
+  NativeSurface,
+  useWorkspaceLayout,
+} from "@locallab/ui-native-primitives";
 import { describeError } from "../diagnostics/errors";
 import { ErrorNotice } from "../diagnostics/error-notice";
 import type {
@@ -18,6 +22,13 @@ import type {
   SavedMemory,
 } from "@locallab/memory-extraction";
 import {
+  defaultRememberedFacts,
+  factTextForEdit,
+  factsOfferedNext,
+  openRememberedFact,
+} from "./facts";
+import {
+  factsOpenedByPersonaDoor,
   memoryScopeLabel,
   memorySourceLabel,
   type MemoryFeatureProps,
@@ -28,7 +39,9 @@ export function MemoryScreen(props: MemoryFeatureProps) {
   const theme = useTheme();
   const { phone } = useWorkspaceLayout();
   const scroll = useRef<ScrollView>(null);
-  const [memories, setMemories] = useState<SavedMemory[]>([]);
+  const [memories, setMemories] = useState<SavedMemory[]>(
+    defaultRememberedFacts,
+  );
   const [legacyMemories, setLegacyMemories] = useState<LegacyMemory[]>([]);
   const [hasMoreLegacy, setHasMoreLegacy] = useState(false);
   const [preferences, setPreferences] = useState<MemoryPreferences>({
@@ -81,10 +94,12 @@ export function MemoryScreen(props: MemoryFeatureProps) {
   }, [props.store, props.scope]);
   useEffect(() => {
     void reload().catch((cause) => {
-      setError(describeError(cause, {
-        operation: "Load saved facts and memory preferences",
-        recovery: "Tap Reload saved facts to read memory again.",
-      }));
+      setError(
+        describeError(cause, {
+          operation: "Load saved facts and memory preferences",
+          recovery: "Tap Reload saved facts to read memory again.",
+        }),
+      );
       setLoaded(true);
     });
     return () => {
@@ -104,10 +119,12 @@ export function MemoryScreen(props: MemoryFeatureProps) {
     try {
       await work();
     } catch (cause) {
-      setError(describeError(cause, {
-        operation,
-        recovery,
-      }));
+      setError(
+        describeError(cause, {
+          operation,
+          recovery,
+        }),
+      );
     } finally {
       setBusy(false);
     }
@@ -122,16 +139,31 @@ export function MemoryScreen(props: MemoryFeatureProps) {
   const remove = () =>
     void run("Delete a saved fact", async () => {
       if (!deleting) return;
-      if (deleting.legacy) await props.store.deleteLegacy(deleting.id);
-      else await props.store.delete(deleting.id);
-      if (editing === deleting.id) setEditing(null);
+      const removedId = deleting.id;
+      const legacy = deleting.legacy;
+      if (legacy) await props.store.deleteLegacy(removedId);
+      else {
+        await props.store.delete(removedId);
+        setMemories((current) =>
+          factsOfferedNext(
+            current.map((item) =>
+              item.entry.id === removedId
+                ? { ...item, deletedAt: new Date().toISOString() }
+                : item,
+            ),
+          ),
+        );
+      }
+      if (editing === removedId) setEditing(null);
       setDeleting(null);
       await reload();
-      setStatus(
-        deleting.legacy ? "Old memory entry deleted" : "Memory deleted",
-      );
+      setStatus(legacy ? "Old memory entry deleted" : "Memory deleted");
     });
-  const matching = memories;
+  const scoped =
+    props.scope?.scope === "persona" && props.scope.scopeId
+      ? factsOpenedByPersonaDoor(props.scope.scopeId, memories)
+      : memories;
+  const matching = factsOfferedNext(scoped);
 
   return (
     <ScrollView
@@ -229,6 +261,21 @@ export function MemoryScreen(props: MemoryFeatureProps) {
                 ? "Saved to this conversation"
                 : "Saved across conversations"}
           </Text>
+          {props.scope?.scope === "persona" ? (
+            <View style={styles.toggle}>
+              <Text style={styles.toggleLabel}>
+                Keep this persona's memories out of the shared pool
+              </Text>
+              <Switch
+                accessibilityLabel="Keep this persona's memories out of the shared pool"
+                value={props.keepOutOfSharedPool === true}
+                disabled={busy}
+                onValueChange={(keepOut) =>
+                  props.onKeepOutOfSharedPool?.(keepOut)
+                }
+              />
+            </View>
+          ) : null}
           <TextInput
             label="Memory fact"
             accessibilityLabel="New memory fact"
@@ -310,18 +357,21 @@ export function MemoryScreen(props: MemoryFeatureProps) {
                         busy || !editedText.trim() || editedText.length > 1024
                       }
                       onPress={() =>
-                        void run("Approve an old memory entry for future chats", async () => {
-                          await props.store.adoptLegacy(
-                            memory.id,
-                            { scope: "global", scopeId: null },
-                            editedText,
-                          );
-                          setEditing(null);
-                          await reload();
-                          setStatus(
-                            "Reviewed entry saved across conversations",
-                          );
-                        })
+                        void run(
+                          "Approve an old memory entry for future chats",
+                          async () => {
+                            await props.store.adoptLegacy(
+                              memory.id,
+                              { scope: "global", scopeId: null },
+                              editedText,
+                            );
+                            setEditing(null);
+                            await reload();
+                            setStatus(
+                              "Reviewed entry saved across conversations",
+                            );
+                          },
+                        )
                       }
                     >
                       Save in global memory
@@ -405,7 +455,8 @@ export function MemoryScreen(props: MemoryFeatureProps) {
                     disabled={busy || !editedText.trim()}
                     onPress={() =>
                       void run("Edit a saved memory fact", async () => {
-                        await props.store.edit(memory.entry.id, editedText);
+                        const content = factTextForEdit(editedText);
+                        await props.store.edit(memory.entry.id, content);
                         setEditing(null);
                         await reload();
                         setStatus("Memory updated");
@@ -435,18 +486,24 @@ export function MemoryScreen(props: MemoryFeatureProps) {
                   accessibilityLabel="Open source message"
                   disabled={busy}
                   onPress={() =>
-                    void run("Open the source message for a saved fact", async () => {
-                      const source = await props.store.sourceLink(
-                        memory.entry.id,
-                      );
-                      if (!source) {
-                        throw new Error("The source message is no longer available on this device.");
-                      }
-                      props.onOpenSource?.(
-                        source.conversationId,
-                        source.messageId,
-                      );
-                    }, "Open Library to find the original conversation. If it was deleted, the saved fact remains editable here but its source cannot be opened.")
+                    void run(
+                      "Open the source message for a saved fact",
+                      async () => {
+                        const source = await props.store.sourceLink(
+                          memory.entry.id,
+                        );
+                        if (!source) {
+                          throw new Error(
+                            "The source message is no longer available on this device.",
+                          );
+                        }
+                        props.onOpenSource?.(
+                          source.conversationId,
+                          source.messageId,
+                        );
+                      },
+                      "Open Library to find the original conversation. If it was deleted, the saved fact remains editable here but its source cannot be opened.",
+                    )
                   }
                 >
                   Open source
@@ -455,10 +512,17 @@ export function MemoryScreen(props: MemoryFeatureProps) {
               <NativeButton
                 accessibilityLabel="Edit saved memory"
                 disabled={busy}
-                onPress={() => {
-                  setEditing(memory.entry.id);
-                  setEditedText(memory.entry.content);
-                }}
+                onPress={() =>
+                  void run("Open a saved memory fact", async () => {
+                    const stored = await props.store.get(memory.entry.id);
+                    const opened = openRememberedFact(
+                      stored ? [stored] : [],
+                      memory.entry.id,
+                    );
+                    setEditing(opened.entry.id);
+                    setEditedText(opened.entry.content);
+                  })
+                }
               >
                 Edit
               </NativeButton>
@@ -504,14 +568,14 @@ export function MemoryScreen(props: MemoryFeatureProps) {
         >
           <Dialog.Title>Delete saved memory?</Dialog.Title>
           <Dialog.ScrollArea style={{ flexShrink: 1 }}>
-            <ScrollView contentContainerStyle={{ gap: 12, paddingVertical: 12 }}>
-            <Text>
-              This entry will stop being used in future prompts. Your original
-              conversation stays in the library.
-            </Text>
-            {error ? (
-              <ErrorNotice message={error} />
-            ) : null}
+            <ScrollView
+              contentContainerStyle={{ gap: 12, paddingVertical: 12 }}
+            >
+              <Text>
+                This entry will stop being used in future prompts. Your original
+                conversation stays in the library.
+              </Text>
+              {error ? <ErrorNotice message={error} /> : null}
             </ScrollView>
           </Dialog.ScrollArea>
           <Dialog.Actions>

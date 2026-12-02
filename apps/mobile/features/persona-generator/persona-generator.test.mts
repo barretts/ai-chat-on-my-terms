@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { GeneratedPersona } from "@locallab/personas-generator";
 import { BUNDLED_PERSONA_PALETTES, bundledAppearance } from "@locallab/personas-generator";
-import { generationDraft } from "./index";
+import {
+  GENERATOR_PLACEHOLDER,
+  cancelledGenerator,
+  editGeneratedDescription,
+  generationDraft,
+  generationRequest,
+  inactiveGeneratedDraft,
+  surpriseDescription,
+} from "./index";
 
 const generated: GeneratedPersona = {
   name: "Harbor",
@@ -36,6 +44,31 @@ describe("generationDraft", () => {
     const draft = generationDraft(generated);
     expect("profile" in draft).toBe(false);
     expect(JSON.stringify(draft)).not.toContain("memorySharing");
+  });
+
+  it("fills a description from Surprise me that can still be edited", () => {
+    const filled = surpriseDescription();
+    expect(filled.trim().length).toBeGreaterThan(0);
+    expect(filled).not.toBe(GENERATOR_PLACEHOLDER);
+    expect(editGeneratedDescription(filled, "A quieter archivist")).toBe(
+      "A quieter archivist",
+    );
+  });
+
+  it("cancels without a new row and leaves a finished draft inactive", () => {
+    const rows = ["existing-prompt"];
+    expect(cancelledGenerator(rows)).toEqual({ created: false, rowIds: rows });
+    const draft = inactiveGeneratedDraft({
+      activeId: "existing-prompt",
+      prompt: "Draft instructions from the loaded model.",
+    });
+    expect(draft.saved).toBe(false);
+    expect(draft.activeId).toBe("existing-prompt");
+    expect(draft.editorPrompt).toBe("Draft instructions from the loaded model.");
+    expect(generationRequest("a calm librarian", true)).toEqual({
+      idea: "a calm librarian",
+      thinking: true,
+    });
   });
 
   it("keeps appearance tied to the generated name seed", () => {

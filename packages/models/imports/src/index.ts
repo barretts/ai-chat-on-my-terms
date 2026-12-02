@@ -324,3 +324,81 @@ function joinExternal(root: string, relative: string): string {
     throw new ModelImportError("Invalid source directory", "unsafe-path");
   return `${root.replace(/[\\/]+$/, "")}/${relative}`;
 }
+
+export interface OnDeviceLoad {
+  readonly modelId: string | null;
+  readonly reloadOnNextSend: boolean;
+}
+
+/** Drops a loaded on-device model. The next send loads that model again. */
+export function unloadOnDeviceModel(load: OnDeviceLoad): OnDeviceLoad {
+  if (load.modelId === null)
+    return { modelId: null, reloadOnNextSend: load.reloadOnNextSend };
+  return { modelId: null, reloadOnNextSend: true };
+}
+
+export function loadOnNextSend(
+  load: OnDeviceLoad,
+  modelId: string,
+): OnDeviceLoad {
+  if (!modelId.trim()) throw new TypeError("An exact model ID is required.");
+  if (!load.reloadOnNextSend && load.modelId === modelId) return load;
+  return { modelId, reloadOnNextSend: false };
+}
+
+/** Resolves a public Hugging Face GGUF link. No API key is read or stored. */
+export function huggingFaceLinkFromUrl(
+  url: string,
+): HuggingFaceDownloadDescriptor {
+  let parsed: URL;
+  try {
+    parsed = new URL(url.trim());
+  } catch {
+    throw new ModelImportError("Paste a Hugging Face URL", "invalid-file");
+  }
+  if (
+    parsed.protocol !== "https:" ||
+    parsed.hostname !== "huggingface.co" ||
+    parsed.username ||
+    parsed.password
+  )
+    throw new ModelImportError(
+      "Paste a public Hugging Face URL",
+      "invalid-file",
+    );
+  for (const key of parsed.searchParams.keys()) {
+    if (/token|key|auth|authorization/i.test(key))
+      throw new ModelImportError(
+        "Paste a link without an API key",
+        "invalid-file",
+      );
+  }
+  let parts: string[];
+  try {
+    parts = parsed.pathname
+      .split("/")
+      .filter(Boolean)
+      .map((part) => decodeURIComponent(part));
+  } catch {
+    throw new ModelImportError("Paste a link to a GGUF file", "invalid-file");
+  }
+  const owner = parts[0];
+  const repo = parts[1];
+  const kind = parts[2];
+  const revision = parts[3];
+  const file = parts.slice(4).join("/");
+  if (
+    !owner ||
+    !repo ||
+    !revision ||
+    !file ||
+    (kind !== "resolve" && kind !== "blob") ||
+    !file.toLowerCase().endsWith(".gguf")
+  )
+    throw new ModelImportError("Paste a link to a GGUF file", "invalid-file");
+  return createHuggingFaceDescriptor({
+    repository: `${owner}/${repo}`,
+    revision,
+    file,
+  });
+}

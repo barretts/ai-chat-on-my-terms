@@ -21,7 +21,7 @@ function sqlitePort(database: DatabaseSync): SQLiteDatabasePort {
     getAllAsync: async <T,>(
       sql: string,
       ...values: (string | number | null | Uint8Array)[]
-    ) => (database.prepare(sql).all(...values) as T[]),
+    ) => database.prepare(sql).all(...values) as T[],
     withTransactionAsync: async (work) => {
       await work();
     },
@@ -41,13 +41,13 @@ describe("tool settings store", () => {
         labels: { web_search: "Dr. Web (search)" },
         tools: { web_fetch: false, current_time: true },
       });
-      expect(
-        await new SQLiteToolSettingsStore(port).load(),
-      ).toEqual({
+      expect(await new SQLiteToolSettingsStore(port).load()).toEqual({
         globalEnabled: false,
         roundLimit: 12,
         labels: { web_search: "Dr. Web (search)" },
         tools: { web_fetch: false, current_time: true },
+        searxngEnabled: false,
+        searxngUrl: "",
       });
     } finally {
       database.close();
@@ -261,7 +261,7 @@ describe("resolveToolPolicy", () => {
       capabilities: capable,
     });
     for (const name of Object.keys(TOOL_SETTINGS_CATALOG)) {
-      expect(plain.tools[name]).toBe(true);
+      expect(plain.tools[name]).toBe(name !== "web_search");
     }
   });
 

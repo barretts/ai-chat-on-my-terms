@@ -7,6 +7,7 @@ import type {
 import {
   SQLiteGroupConfigStore,
   emptyGroupParticipant,
+  defaultGroupRoomSettings,
   type GroupRoomDraft,
 } from "@locallab/groups-config";
 import {
@@ -16,6 +17,19 @@ import {
   newGroupRoomDraft,
   personaSeatFromIntent,
 } from ".";
+import {
+  GROUP_INFO_DISMISS,
+  GROUP_INFO_PARAGRAPHS,
+  GROUP_INFO_TITLE,
+  GROUP_MORE_ORDERS,
+  GROUP_MORE_SWITCHES,
+  GROUP_SETUP_CHROME,
+  GROUP_TALK_CARDS,
+  changeSeatModel,
+  choicesFromSettings,
+  groupCanStart,
+  settingsForChoices,
+} from "./talk";
 
 const PERSONA = "0195c000-0000-7000-8000-0000000000b1";
 const CONNECTION = "0195c000-0000-7000-8000-0000000000b2";
@@ -157,5 +171,111 @@ describe("room settings persistence", () => {
       true,
       false,
     ]);
+  });
+});
+
+describe("group room in the reference's words", () => {
+  it("keeps Start locked at one person and enables it at two, with no Pro pill", () => {
+    expect(groupCanStart(0)).toEqual({
+      enabled: false,
+      hint: "Add at least 2 to start",
+    });
+    expect(groupCanStart(1)).toEqual({
+      enabled: false,
+      hint: "Add at least 2 to start",
+    });
+    expect(groupCanStart(2)).toEqual({ enabled: true, hint: null });
+    expect(GROUP_SETUP_CHROME.proFeature).toBeNull();
+    expect(GROUP_TALK_CARDS.map((card) => [card.title, card.sentence])).toEqual([
+      ["Take turns", "Everyone answers in order, one after another."],
+      ["Talk when mentioned", "If one AI names another, that person can jump in."],
+      ["I choose who speaks", "Only the person you @mention replies."],
+    ]);
+    expect(GROUP_MORE_SWITCHES.map((option) => option.title)).toEqual([
+      "Reply to you only",
+      "Reply at the same time",
+      "Save memory on local models",
+    ]);
+    expect(GROUP_MORE_ORDERS.map((order) => order.title)).toEqual([
+      "Dice roll",
+      "Topic interest",
+    ]);
+    expect(GROUP_TALK_CARDS.map((card) => card.id)).not.toContain("dice");
+    expect(GROUP_INFO_TITLE).toBe("How Group Chat works");
+    expect(GROUP_INFO_DISMISS).toBe("Got it");
+    expect(GROUP_INFO_PARAGRAPHS.join("\n\n")).toContain(
+      "Take turns: every AI answers your message in order.",
+    );
+  });
+
+  it("changes one seat's model and leaves the other seat's model in place", () => {
+    const seats = [
+      {
+        ...emptyGroupParticipant(),
+        personaId: PERSONA,
+        displayName: "Mini",
+        modelId: "model-a",
+      },
+      {
+        ...emptyGroupParticipant(),
+        providerConnectionId: CONNECTION,
+        displayName: "Ada",
+        modelId: "model-b",
+      },
+    ];
+    const next = changeSeatModel(seats, 0, {
+      modelId: "model-c",
+      providerConnectionId: CONNECTION,
+    });
+    expect(next[0]?.modelId).toBe("model-c");
+    expect(next[0]?.personaId).toBe(PERSONA);
+    expect(next[0]?.providerConnectionId).toBeNull();
+    expect(next[1]?.modelId).toBe("model-b");
+    expect(next[1]?.providerConnectionId).toBe(CONNECTION);
+  });
+
+  it("keeps dice and topic interest under More so an existing room still opens", () => {
+    const dice = choicesFromSettings({
+      ...defaultGroupRoomSettings(),
+      speakerOrder: "dice",
+    });
+    expect(dice.extraOrder).toBe("dice");
+    expect(dice.primary).toBeNull();
+    expect(
+      settingsForChoices(dice, defaultGroupRoomSettings()).speakerOrder,
+    ).toBe("dice");
+    const topic = choicesFromSettings({
+      ...defaultGroupRoomSettings(),
+      speakerOrder: "topic-interest",
+      conversationMode: "independent",
+      replyDisplay: "live",
+    });
+    expect(topic.extraOrder).toBe("topic-interest");
+    expect(topic.replyToYouOnly).toBe(true);
+    expect(topic.replyAtTheSameTime).toBe(true);
+  });
+
+  it("copies the persona prompt onto the seat", () => {
+    const seat = personaSeatFromIntent({
+      kind: "add-persona-to-group",
+      personaId: PERSONA,
+      identity: {
+        personaId: PERSONA,
+        name: "Mini",
+        prompt: "Be concise.",
+        description: "",
+        photoAttachmentId: null,
+        appearance: {
+          initials: "M",
+          shape: "circle",
+          accentColor: "#00897B",
+          backgroundColor: "#ffffff",
+        },
+        profile: {},
+        revision: { wallMs: 1, counter: 1, deviceId: "" },
+      },
+    });
+    expect(seat.systemPrompt).toBe("Be concise.");
+    expect(seat.accentColor).toBe("#00897B");
   });
 });

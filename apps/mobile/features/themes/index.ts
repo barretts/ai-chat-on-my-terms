@@ -176,6 +176,41 @@ export type MobilePaperTheme =
   | typeof nativeTheme
   | typeof nativeDarkTheme;
 
+export const themeStudioSql = `CREATE TABLE IF NOT EXISTS theme_studio (
+  id TEXT PRIMARY KEY NOT NULL,
+  doc TEXT NOT NULL
+)`;
+
+export async function saveStudioRecord(
+  db: SQLiteDatabasePort,
+  id: string,
+  doc: unknown,
+): Promise<void> {
+  await db.execAsync(themeStudioSql);
+  await db.runAsync(
+    "INSERT INTO theme_studio(id,doc) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET doc=excluded.doc",
+    id,
+    JSON.stringify(doc),
+  );
+}
+
+export async function loadStudioRecord(
+  db: SQLiteDatabasePort,
+  id: string,
+): Promise<unknown | null> {
+  await db.execAsync(themeStudioSql);
+  const row = await db.getFirstAsync<{ doc: string }>(
+    "SELECT doc FROM theme_studio WHERE id=?",
+    id,
+  );
+  if (row === null) return null;
+  try {
+    return JSON.parse(row.doc) as unknown;
+  } catch {
+    return null;
+  }
+}
+
 export type StudioPaperTheme = MobilePaperTheme & {
   studio?: (typeof studioColors)[keyof typeof studioColors] | null;
 };

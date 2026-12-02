@@ -338,7 +338,7 @@ export async function runGroupUserTurn(
             ? base
             : `Room scenario: ${scenarioNote}\n\n${base}`,
         transcript:
-          plan.contextMode === "independent"
+          plan.replyToUserOnly || plan.contextMode === "independent"
             ? priorTranscript
             : [...priorTranscript, ...entries],
         ...(signal ? { signal } : {}),
@@ -347,4 +347,176 @@ export async function runGroupUserTurn(
     }
   }
   return entries;
+}
+
+export const CHOOSE_SPEAKER_ASK =
+  "Name someone with @Name so only that person replies.";
+
+function speakerFromSeat(
+  seats: readonly GroupParticipantDraft[],
+  seatIndex: number,
+): GroupTurnSpeaker {
+  const seat = seats[seatIndex];
+  if (!seat) throw new GroupTurnError("That seat is not in this room.");
+  return {
+    seatIndex,
+    displayName: seat.displayName,
+    accentColor: seat.accentColor,
+    systemPrompt: seat.systemPrompt,
+    personaId: seat.personaId,
+    providerConnectionId: seat.providerConnectionId,
+    modelId: seat.modelId,
+  };
+}
+
+function requireSeats(room: GroupRoomDraft): readonly GroupParticipantDraft[] {
+  if (room.participants.length === 0) {
+    throw new GroupTurnError(
+      "This group has no participants; add a participant first.",
+    );
+  }
+  return room.participants;
+}
+
+/** Take turns: every seat, seating order, one message, then stop. */
+export async function runTakeTurns(
+  room: GroupRoomDraft,
+  userText: string | undefined,
+  port: GroupTurnPort,
+  signal?: AbortSignal,
+): Promise<GroupTurnEntry[]> {
+  const plan = planGroupUserTurn(room, {
+    ...(userText === undefined ? {} : { userText }),
+    mode: "round-robin",
+  });
+  return runGroupUserTurn(plan, port, userText, signal);
+}
+
+/**
+ * Talk when mentioned: the first seat answers. A later seat jumps in only
+ * when the user or an earlier reply names them.
+ */
+export async function runTalkWhenMentioned(
+  room: GroupRoomDraft,
+  userText: string,
+  port: GroupTurnPort,
+  signal?: AbortSignal,
+): Promise<GroupTurnEntry[]> {
+  const seats = requireSeats(room);
+  const pending = new Set<number>([0]);
+  for (const seatIndex of mentionedSeatIndices(userText, seats)) pending.add(seatIndex);
+  const spoken = new Set<number>();
+  const entries: GroupTurnEntry[] = [];
+  const scenarioNote = room.scenario.trim();
+  const base =
+    userText.trim() === ""
+      ? "The user passed without adding a message; continue the conversation as your participant."
+      : userText;
+  const instruction =
+    scenarioNote === "" ? base : `Room scenario: ${scenarioNote}\n\n${base}`;
+  while (true) {
+    if (signal?.aborted) return entries;
+    const next = [...pending]
+      .filter((seatIndex) => !spoken.has(seatIndex))
+      .sort((a, b) => a - b)[0];
+    if (next === undefined) return entries;
+    spoken.add(next);
+    const speaker = speakerFromSeat(seats, next);
+    const text = await port.generate({
+      speaker,
+      instruction,
+      transcript: entries,
+      ...(signal ? { signal } : {}),
+    });
+    entries.push({ round: 1, speaker, text });
+    for (const named of mentionedSeatIndices(text, seats)) {
+      if (!spoken.has(named)) pending.add(named);
+    }
+  }
+}
+
+/**
+ * I choose who speaks: only the people named with @Name reply.
+ * With no @name, ask for a name and do not run the room.
+ */
+export async function runChooseWhoSpeaks(
+  room: GroupRoomDraft,
+  userText: string,
+  port: GroupTurnPort,
+  signal?: AbortSignal,
+): Promise<{ entries: GroupTurnEntry[]; ask: string | null }> {
+  const seats = requireSeats(room);
+  const mentions = mentionedSeatIndices(userText, seats);
+  if (mentions.length === 0) return { entries: [], ask: CHOOSE_SPEAKER_ASK };
+  const plan: GroupTurnPlan = {
+    mode: "manual",
+    contextMode: "discussion",
+    scenario: room.scenario,
+    speakers: mentions.map((seatIndex) => speakerFromSeat(seats, seatIndex)),
+    rounds: 1,
+    replyToUserOnly: false,
+  };
+  return {
+    entries: await runGroupUserTurn(plan, port, userText, signal),
+    ask: null,
+  };
+}
+
+/** Reply at the same time: the seats that should answer stream together. */
+export async function runReplyAtTheSameTime(
+  plan: GroupTurnPlan,
+  port: GroupTurnPort,
+  userText?: string,
+  signal?: AbortSignal,
+  priorTranscript: readonly GroupTurnEntry[] = [],
+): Promise<GroupTurnEntry[]> {
+  if (signal?.aborted) return [];
+  const scenarioNote = plan.scenario.trim();
+  const base =
+    userText ??
+    "The user passed without adding a message; continue the conversation as your participant.";
+  const instruction =
+    scenarioNote === "" ? base : `Room scenario: ${scenarioNote}\n\n${base}`;
+  const transcript = priorTranscript;
+  const results = await Promise.all(
+    plan.speakers.map(async (speaker) => {
+      const text = await port.generate({
+        speaker,
+        instruction,
+        transcript,
+        ...(signal ? { signal } : {}),
+      });
+      return { round: 1, speaker, text };
+    }),
+  );
+  return results;
+}
+
+export interface LocalModelLease {
+  load(modelKey: string): Promise<void>;
+  unload(modelKey: string): Promise<void>;
+}
+
+/**
+ * Save memory on local models: unload the previous model before the next load.
+ * The room driver in composition does not call this; the preserved driver files
+ * stay untouched.
+ */
+export async function runSeatsSavingMemory(
+  modelKeys: readonly string[],
+  lease: LocalModelLease,
+  speak: (modelKey: string) => Promise<void>,
+): Promise<void> {
+  let loaded: string | null = null;
+  for (const modelKey of modelKeys) {
+    if (loaded !== null && loaded !== modelKey) {
+      await lease.unload(loaded);
+      loaded = null;
+    }
+    if (loaded !== modelKey) {
+      await lease.load(modelKey);
+      loaded = modelKey;
+    }
+    await speak(modelKey);
+  }
 }

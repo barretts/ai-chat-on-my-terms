@@ -50,6 +50,9 @@ export interface ModelFeatureDependencies {
   readonly onImageHostUpdate?: (modelId: string) => void | Promise<void>;
   readonly onOpenConnections?: () => void;
   readonly onReturnToChat?: () => void;
+  readonly onTestServer?: () => void | Promise<void>;
+  /** Shown as written. Chrome language does not translate it. */
+  readonly personaPrompt?: string;
 }
 
 export interface LifecycleSelectionStore {

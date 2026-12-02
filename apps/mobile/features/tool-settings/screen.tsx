@@ -1,40 +1,49 @@
 import { useEffect, useState } from "react";
-import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Switch, Text, TextInput } from "react-native-paper";
 import {
   NativeButton,
   NativeDropdown,
-  NativeSurface,
   useWorkspaceLayout,
 } from "@locallab/ui-native-primitives";
+import type { ReasoningMode } from "@locallab/parameters";
+import type { SecretStore } from "@locallab/security-secrets";
+import { normalizeSearxngBaseUrl } from "@locallab/tools-searxng";
 import { ErrorNotice } from "../diagnostics/error-notice";
 import { describeError } from "../diagnostics/errors";
-import { McpServersSection } from "./mcp-panel";
-import type { SQLiteMcpServerStore } from "./mcp-servers";
-import { LmStudioIntegrationsSection } from "./lmstudio-panel";
 import type { SQLiteLmStudioIntegrationStore } from "./lmstudio-integrations";
-import type { SecretStore } from "@locallab/security-secrets";
+import type { SQLiteMcpServerStore } from "./mcp-servers";
+import type { SQLiteToolSettingsStore, ToolGlobalSettings } from "./settings";
 import {
-  TOOL_SETTINGS_CATALOG,
-  resolveToolPolicy,
-} from "./settings";
-import type {
-  SQLiteToolSettingsStore,
-  ToolConversationSettings,
-  ToolGlobalSettings,
-} from "./settings";
+  TOOL_CALLING_TEXT,
+  TOOL_CALLING_TITLE,
+  addEphemeralServer,
+  addIntegratedServer,
+  importMcpJson,
+  listEphemeralServers,
+  listIntegratedServers,
+  parseOptionalHeaders,
+  readGlobalPreset,
+  reasoningModeFromPreset,
+  removeEphemeralServer,
+  removeIntegratedServer,
+  toolCallLimitChoice,
+  toolCallingDocument,
+  writeSharedReasoning,
+  writeStructuredOutputFlag,
+} from "./tool-calling";
+import type { EphemeralHttpServer, IntegratedMcpServer } from "./tool-calling";
 
 /**
- * App-wide and per-chat tool settings. Every save goes straight to the local
- * SQLite store; this panel performs no network calls. Labels are display-only:
- * the tool name stays the stable identity used by invocations and history.
+ * Tool calling. SearXNG, MCP servers, and the call limit live in the tool
+ * settings database. Reasoning and structured output write the same parameter
+ * preset the parameters screen uses.
  */
 export function ToolSettingsPanel({
   store,
-  conversationId,
+  conversationId: _conversationId,
   onClose,
-  servers,
+  servers: _servers,
   secrets,
   lmStudio,
 }: {
@@ -46,24 +55,53 @@ export function ToolSettingsPanel({
   lmStudio?: SQLiteLmStudioIntegrationStore;
 }) {
   const { phone } = useWorkspaceLayout();
-  const [global, setGlobal] = useState<ToolGlobalSettings | null>(null);
-  const [conversation, setConversation] =
-    useState<ToolConversationSettings>({});
-  const [labelDrafts, setLabelDrafts] = useState<Record<string, string>>({});
+  const styles = phone ? phoneStyles : desktopStyles;
+  const text = TOOL_CALLING_TEXT;
+  const [settings, setSettings] = useState<ToolGlobalSettings | null>(null);
+  const [integrated, setIntegrated] = useState<IntegratedMcpServer[]>([]);
+  const [ephemeral, setEphemeral] = useState<EphemeralHttpServer[]>([]);
+  const [reasoning, setReasoning] = useState<ReasoningMode>("off");
+  const [structured, setStructured] = useState(false);
   const [error, setError] = useState("");
+  const [doc, setDoc] = useState<null | "examples" | "tools" | "searxng">(null);
+  const [manualOpen, setManualOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [ephemeralOpen, setEphemeralOpen] = useState(false);
+  const [askingLimit, setAskingLimit] = useState(false);
+  const [limitDraft, setLimitDraft] = useState("");
+  const [searxngDraft, setSearxngDraft] = useState("");
+  const [manualName, setManualName] = useState("");
+  const [manualUrl, setManualUrl] = useState("");
+  const [importDraft, setImportDraft] = useState("");
+  const [ephemeralName, setEphemeralName] = useState("");
+  const [ephemeralUrl, setEphemeralUrl] = useState("");
+  const [headerDraft, setHeaderDraft] = useState("");
+
   useEffect(() => {
     let active = true;
     void (async () => {
       try {
-        const [nextGlobal, nextConversation] = await Promise.all([
-          store.load(),
-          store.loadConversation(conversationId),
+        const nextSettings = await store.load();
+        const db = store.database();
+        const [preset, integratedRows, ephemeralRows] = await Promise.all([
+          readGlobalPreset(db),
+          listIntegratedServers(db),
+          listEphemeralServers(db),
         ]);
         if (!active) return;
-        setGlobal(nextGlobal);
-        setConversation(nextConversation);
+        setSettings(nextSettings);
+        setSearxngDraft(nextSettings.searxngUrl);
+        setLimitDraft(
+          nextSettings.roundLimit === null
+            ? ""
+            : String(nextSettings.roundLimit),
+        );
+        setReasoning(reasoningModeFromPreset(preset));
+        setStructured(preset.json_mode === true);
+        setIntegrated(integratedRows);
+        setEphemeral(ephemeralRows);
       } catch (cause) {
-        if (active)
+        if (active) {
           setError(
             describeError(cause, {
               operation: "Load tool settings",
@@ -71,290 +109,542 @@ export function ToolSettingsPanel({
                 "Close this panel and open it again. Tool settings are stored on this device only.",
             }),
           );
+        }
       }
     })();
     return () => {
       active = false;
     };
-  }, [store, conversationId]);
-  function updateGlobal(next: ToolGlobalSettings) {
-    if (!global) return;
-    const previous = global;
-    setGlobal(next);
+  }, [store]);
+
+  function saveSettings(next: ToolGlobalSettings) {
+    const previous = settings;
+    if (!previous) return;
+    setSettings(next);
     setError("");
-    void (async () => {
-      try {
-        await store.save(next);
-      } catch (cause) {
-        setError(
-          describeError(cause, {
-            operation: "Save tool settings",
-            recovery:
-              "Nothing was saved. Shorten the labels or try again; settings stay on this device.",
-          }),
-        );
-        setGlobal(previous);
-      }
-    })();
-  }
-  function updateConversation(next: ToolConversationSettings) {
-    const previous = conversation;
-    setConversation(next);
-    setError("");
-    void (async () => {
-      try {
-        await store.saveConversation(conversationId, next);
-      } catch (cause) {
-        setError(
-          describeError(cause, {
-            operation: "Save this chat's tool settings",
-            recovery:
-              "Nothing was saved for this chat. Try again; settings stay on this device.",
-          }),
-        );
-        setConversation(previous);
-      }
-    })();
-  }
-  function commitLabel(name: string) {
-    if (!global) return;
-    const draft = labelDrafts[name];
-    if (draft === undefined) return;
-    setLabelDrafts((current) => {
-      const next = { ...current };
-      delete next[name];
-      return next;
-    });
-    const trimmed = draft.trim();
-    if (trimmed === (global.labels[name] ?? TOOL_SETTINGS_CATALOG[name]?.label))
-      return;
-    const labels = { ...global.labels };
-    // An empty label falls back to the catalog display name, so drop the key.
-    if (trimmed === "") delete labels[name];
-    else labels[name] = trimmed;
-    updateGlobal({ ...global, labels });
-  }
-  const policy = global
-    ? resolveToolPolicy({
-        global,
-        conversation,
-        capabilities: { tools: "yes" },
-      })
-    : null;
-  function renderControls(tone: "phone" | "desktop") {
-    if (!global || !policy) return null;
-    const styles = tone === "phone" ? phoneStyles : desktopStyles;
-    const surface = (key: string, label: string, children: ReactNode) =>
-      tone === "phone" ? (
-        <View key={key} style={styles.card}>
-          {children}
-        </View>
-      ) : (
-        <NativeSurface
-          key={key}
-          accessibilityLabel={label}
-          style={styles.card}
-        >
-          {children}
-        </NativeSurface>
+    void store.save(next).catch((cause: unknown) => {
+      setError(
+        describeError(cause, {
+          operation: "Save tool settings",
+          recovery:
+            "Nothing was saved. Try again; settings stay on this device.",
+        }),
       );
-    return (
-      <>
-        <View style={styles.card} testID="tool-settings-master">
-          <View style={styles.switchRow}>
-            <Switch
-              value={global.globalEnabled}
-              onValueChange={(value) =>
-                updateGlobal({ ...global, globalEnabled: value })
-              }
-              accessibilityLabel="Use tools in this app"
-              testID="tool-settings-master-switch"
-            />
-            <Text style={styles.rowTitle}>Use tools in this app</Text>
-          </View>
-          <Text style={styles.helper}>
-            Turns every tool off for new messages when disabled.
-          </Text>
-        </View>
-        {surface(
-          "chat-override",
-          "This chat's tools",
-          <>
-            <Text style={styles.rowTitle}>Tools in this chat</Text>
-            <View testID="tool-settings-override">
-              <NativeDropdown
-                label="Chat override"
-                value={
-                  conversation.globalEnabled === undefined
-                    ? "inherit"
-                    : conversation.globalEnabled
-                      ? "on"
-                      : "off"
-                }
-                options={[
-                  {
-                    value: "inherit",
-                    label: "Inherit from app settings",
-                  },
-                  { value: "on", label: "On for this chat" },
-                  { value: "off", label: "Off for this chat" },
-                ]}
-                onChange={(value) =>
-                  updateConversation({
-                    ...(value === "inherit"
-                      ? {}
-                      : { globalEnabled: value === "on" }),
-                    ...(conversation.tools
-                      ? { tools: conversation.tools }
-                      : {}),
-                  })
-                }
-              />
-            </View>
-            <Text style={styles.helper}>
-              Chat overrides apply to this conversation only; the app-wide
-              switch stays untouched.
-            </Text>
-          </>,
-        )}
-        {surface(
-          "round-policy",
-          "Tool round policy",
-          <>
-            <Text style={styles.rowTitle}>Tool rounds per message</Text>
-            <View testID="tool-settings-round-limit">
-              <NativeDropdown
-                label="Round limit"
-                value={global.roundLimit === null ? "unlimited" : String(global.roundLimit)}
-                options={[
-                  { value: "3", label: "3 rounds" },
-                  { value: "6", label: "6 rounds" },
-                  { value: "12", label: "12 rounds" },
-                  { value: "unlimited", label: "Unlimited" },
-                ]}
-                onChange={(value) =>
-                  updateGlobal({
-                    ...global,
-                    roundLimit: value === "unlimited" ? null : Number(value),
-                  })
-                }
-              />
-            </View>
-            <Text style={styles.helper}>
-              Unlimited removes only the round cap; the deadline, token and
-              size limits still apply.
-            </Text>
-          </>,
-        )}
-        {surface(
-          "tool-rows",
-          "Individual tools",
-          <>
-            {Object.keys(TOOL_SETTINGS_CATALOG).map((name) => {
-              const entry = TOOL_SETTINGS_CATALOG[name];
-              if (!entry) return null;
-              const currentLabel =
-                labelDrafts[name] ??
-                global.labels[name] ??
-                entry.label;
-              return (
-                <View key={name} style={styles.tool}>
-                  <Text style={styles.rowTitle}>
-                    {global.labels[name] ?? entry.label}
-                  </Text>
-                  <Text style={styles.helper}>{entry.description}</Text>
-                  <TextInput
-                    mode="outlined"
-                    label="Display name"
-                    accessibilityLabel={`Display name for ${entry.label}`}
-                    testID={`tool-settings-label-${name}`}
-                    value={currentLabel}
-                    onChangeText={(value) =>
-                      setLabelDrafts((current) => ({ ...current, [name]: value }))
-                    }
-                    onSubmitEditing={() => commitLabel(name)}
-                    onBlur={() => commitLabel(name)}
-                  />
-                  <View style={styles.switchRow}>
-                    <Switch
-                      value={global.tools[name] ?? true}
-                      onValueChange={(value) =>
-                        updateGlobal({
-                          ...global,
-                          tools: { ...global.tools, [name]: value },
-                        })
-                      }
-                      disabled={!global.globalEnabled}
-                      accessibilityLabel={`Enable ${entry.label} in this app`}
-                      testID={`tool-settings-tool-${name}`}
-                    />
-                    <Text style={styles.rowTitle}>Enabled in this app</Text>
-                    {!global.globalEnabled ? (
-                      <Text style={styles.helper}>off everywhere</Text>
-                    ) : null}
-                  </View>
-                  <Text
-                    style={styles.effective}
-                    testID={`tool-settings-effective-${name}`}
-                  >
-                    Effective in this chat:{" "}
-                    {policy.engaged && policy.tools[name] ? "on" : "off"}
-                  </Text>
-                </View>
-              );
-            })}
-            <Text style={styles.helper}>
-              Renaming changes only what you see; the tool's identity and past
-              results stay linked.
-            </Text>
-          </>,
-        )}
-        {servers !== undefined && secrets !== undefined ? (
-          <McpServersSection servers={servers} secrets={secrets} />
-        ) : null}
-        {lmStudio !== undefined ? (
-          <LmStudioIntegrationsSection integrations={lmStudio} />
-        ) : null}
-        {onClose ? (
-          <NativeButton
-            accessibilityLabel="Back to chat from tool settings"
-            onPress={onClose}
-          >
-            Back to chat
-          </NativeButton>
-        ) : null}
-      </>
-    );
+      setSettings(previous);
+    });
   }
-  if (phone) {
-    return (
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        style={phoneStyles.content}
-        testID="tool-settings-panel"
-      >
-        <Text style={phoneStyles.heading}>Tool settings</Text>
-        {error ? <ErrorNotice message={error} /> : null}
-        {global ? (
-          renderControls("phone")
-        ) : (
-          <Text testID="tool-settings-loading">Loading tool settings…</Text>
-        )}
-      </ScrollView>
-    );
+
+  function commitSearxng(enabled: boolean) {
+    if (!settings) return;
+    const raw = searxngDraft.trim();
+    if (enabled && raw === "") {
+      setError(text.searxngOff);
+      return;
+    }
+    let url = "";
+    if (raw !== "") {
+      try {
+        url = normalizeSearxngBaseUrl(raw);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : text.searxngOff);
+        return;
+      }
+    }
+    setSearxngDraft(url);
+    saveSettings({ ...settings, searxngEnabled: enabled, searxngUrl: url });
   }
+
+  function commitLimit(raw: string) {
+    if (!settings) return;
+    const choice = toolCallLimitChoice({ unlimited: false, raw });
+    if ("ask" in choice) {
+      setError(choice.ask);
+      return;
+    }
+    setAskingLimit(false);
+    setLimitDraft(String(choice.roundLimit));
+    saveSettings({ ...settings, roundLimit: choice.roundLimit });
+  }
+
+  async function refreshServers() {
+    const db = store.database();
+    setIntegrated(await listIntegratedServers(db));
+    setEphemeral(await listEphemeralServers(db));
+  }
+
+  async function addManual() {
+    setError("");
+    try {
+      await addIntegratedServer(store.database(), {
+        name: manualName,
+        url: manualUrl,
+      });
+      setManualName("");
+      setManualUrl("");
+      setManualOpen(false);
+      await refreshServers();
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "The server could not be added.",
+      );
+    }
+  }
+
+  async function importFile() {
+    setError("");
+    try {
+      const added = await importMcpJson(store.database(), importDraft);
+      if (lmStudio) {
+        for (const row of added) {
+          if (row.url !== "") continue;
+          try {
+            await lmStudio.add(row.name);
+          } catch {
+            // A command-only name that LM Studio cannot store still stays imported here.
+          }
+        }
+      }
+      setImportDraft("");
+      setImportOpen(false);
+      await refreshServers();
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "mcp.json could not be imported.",
+      );
+    }
+  }
+
+  async function addEphemeral() {
+    setError("");
+    try {
+      const headers = parseOptionalHeaders(headerDraft);
+      const row = await addEphemeralServer(store.database(), {
+        name: ephemeralName,
+        url: ephemeralUrl,
+        headers,
+      });
+      if (secrets) {
+        const origin = new URL(row.url).origin;
+        await Promise.all(
+          Object.entries(headers).map(([name, value]) =>
+            secrets.put(origin, name, value).catch(() => undefined),
+          ),
+        );
+      }
+      setEphemeralName("");
+      setEphemeralUrl("");
+      setHeaderDraft("");
+      setEphemeralOpen(false);
+      await refreshServers();
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "The server could not be added.",
+      );
+    }
+  }
+
+  async function removeIntegrated(id: string) {
+    setError("");
+    await removeIntegratedServer(store.database(), id);
+    await refreshServers();
+  }
+
+  async function removeEphemeral(id: string) {
+    setError("");
+    await removeEphemeralServer(store.database(), id);
+    await refreshServers();
+  }
+
+  async function changeReasoning(mode: ReasoningMode) {
+    const previous = reasoning;
+    setReasoning(mode);
+    setError("");
+    try {
+      await writeSharedReasoning(store.database(), mode);
+    } catch (cause) {
+      setReasoning(previous);
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Reasoning could not be saved.",
+      );
+    }
+  }
+
+  async function changeStructured(enabled: boolean) {
+    const previous = structured;
+    setStructured(enabled);
+    setError("");
+    try {
+      await writeStructuredOutputFlag(store.database(), enabled);
+    } catch (cause) {
+      setStructured(previous);
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Structured output could not be saved.",
+      );
+    }
+  }
+
+  const unlimitedOn = settings?.roundLimit === null && !askingLimit;
+  const document = doc ? toolCallingDocument(doc) : null;
+
   return (
     <ScrollView
       keyboardShouldPersistTaps="handled"
-      style={desktopStyles.content}
+      style={styles.content}
       testID="tool-settings-panel"
     >
-      <Text style={desktopStyles.heading}>Tool settings</Text>
+      <Text style={styles.heading} accessibilityRole="header">
+        {TOOL_CALLING_TITLE}
+      </Text>
       {error ? <ErrorNotice message={error} /> : null}
-      {global ? (
-        renderControls("desktop")
-      ) : (
+      {document ? (
+        <View style={styles.card} testID="tool-calling-doc">
+          <Text style={styles.rowTitle}>{document.title}</Text>
+          <Text style={styles.helper}>{document.body}</Text>
+          <NativeButton
+            accessibilityLabel="Back to tool calling"
+            onPress={() => setDoc(null)}
+          >
+            Back to tool calling
+          </NativeButton>
+        </View>
+      ) : !settings ? (
         <Text testID="tool-settings-loading">Loading tool settings…</Text>
+      ) : (
+        <>
+          <View style={styles.card} testID="tool-calling-enable">
+            <View style={styles.switchRow}>
+              <Switch
+                value={settings.globalEnabled}
+                onValueChange={(value) =>
+                  saveSettings({ ...settings, globalEnabled: value })
+                }
+                accessibilityLabel={text.enableTitle}
+              />
+              <Text style={styles.rowTitle}>{text.enableTitle}</Text>
+            </View>
+            <Text style={styles.helper}>{text.enableBody}</Text>
+          </View>
+
+          <View style={styles.card} testID="tool-calling-builtin">
+            <Text style={styles.rowTitle}>{text.builtin}</Text>
+            <View style={styles.switchRow} testID="tool-calling-web-search">
+              <Switch
+                value={settings.tools.web_search === true}
+                onValueChange={(value) =>
+                  saveSettings({
+                    ...settings,
+                    tools: { ...settings.tools, web_search: value },
+                  })
+                }
+                accessibilityLabel={text.webSearch}
+              />
+              <View style={styles.stack}>
+                <Text style={styles.rowTitle}>{text.webSearch}</Text>
+                <Text style={styles.helper}>
+                  {settings.tools.web_search === true
+                    ? text.webSearchOn
+                    : text.webSearchOff}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.switchRow} testID="tool-calling-searxng">
+              <Switch
+                value={settings.searxngEnabled}
+                onValueChange={(value) => commitSearxng(value)}
+                accessibilityLabel={text.searxng}
+              />
+              <View style={styles.stack}>
+                <Text style={styles.rowTitle}>{text.searxng}</Text>
+                <Text style={styles.helper}>
+                  {settings.searxngEnabled && settings.searxngUrl
+                    ? text.searxngOn
+                    : text.searxngOff}
+                </Text>
+              </View>
+            </View>
+            <TextInput
+              mode="outlined"
+              label="SearXNG URL"
+              accessibilityLabel="SearXNG URL"
+              value={searxngDraft}
+              onChangeText={setSearxngDraft}
+              onBlur={() => commitSearxng(settings.searxngEnabled)}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </View>
+
+          <View style={styles.card} testID="tool-calling-integrated">
+            <Text style={styles.rowTitle}>{text.integrated}</Text>
+            {integrated.length === 0 ? (
+              <Text style={styles.helper}>{text.integratedEmpty}</Text>
+            ) : (
+              integrated.map((row) => (
+                <View key={row.id} style={styles.server}>
+                  <Text style={styles.rowTitle}>{row.name}</Text>
+                  {row.url ? (
+                    <Text style={styles.helper}>{row.url}</Text>
+                  ) : null}
+                  <NativeButton
+                    mode="text"
+                    accessibilityLabel={`Remove integrated MCP server ${row.name}`}
+                    onPress={() => void removeIntegrated(row.id)}
+                  >
+                    Remove
+                  </NativeButton>
+                </View>
+              ))
+            )}
+            <NativeButton
+              mode="outlined"
+              accessibilityLabel="Add integrated MCP manually"
+              onPress={() => setManualOpen((open) => !open)}
+            >
+              {text.addManual}
+            </NativeButton>
+            {manualOpen ? (
+              <View style={styles.stack}>
+                <TextInput
+                  mode="outlined"
+                  label="Server name"
+                  accessibilityLabel="Integrated MCP server name"
+                  value={manualName}
+                  onChangeText={setManualName}
+                />
+                <TextInput
+                  mode="outlined"
+                  label="Server URL"
+                  accessibilityLabel="Integrated MCP server URL"
+                  value={manualUrl}
+                  onChangeText={setManualUrl}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+                <NativeButton
+                  accessibilityLabel="Save integrated MCP server"
+                  onPress={() => void addManual()}
+                >
+                  Add server
+                </NativeButton>
+              </View>
+            ) : null}
+            <NativeButton
+              mode="outlined"
+              accessibilityLabel="Import mcp.json"
+              onPress={() => setImportOpen((open) => !open)}
+            >
+              {text.importJson}
+            </NativeButton>
+            {importOpen ? (
+              <View style={styles.stack}>
+                <TextInput
+                  mode="outlined"
+                  label="mcp.json"
+                  accessibilityLabel="mcp.json contents"
+                  value={importDraft}
+                  onChangeText={setImportDraft}
+                  multiline
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+                <NativeButton
+                  accessibilityLabel="Add servers from mcp.json"
+                  onPress={() => void importFile()}
+                >
+                  Add imported servers
+                </NativeButton>
+              </View>
+            ) : null}
+          </View>
+
+          <View style={styles.card} testID="tool-calling-ephemeral">
+            <Text style={styles.rowTitle}>{text.ephemeral}</Text>
+            {ephemeral.length === 0 ? (
+              <Text style={styles.helper}>{text.ephemeralEmpty}</Text>
+            ) : (
+              ephemeral.map((row) => (
+                <View key={row.id} style={styles.server}>
+                  <Text style={styles.rowTitle}>{row.name}</Text>
+                  <Text style={styles.helper}>{row.url}</Text>
+                  <NativeButton
+                    mode="text"
+                    accessibilityLabel={`Remove ephemeral MCP server ${row.name}`}
+                    onPress={() => void removeEphemeral(row.id)}
+                  >
+                    Remove
+                  </NativeButton>
+                </View>
+              ))
+            )}
+            <NativeButton
+              mode="outlined"
+              accessibilityLabel="Add HTTP MCP server"
+              onPress={() => setEphemeralOpen((open) => !open)}
+            >
+              {text.addHttp}
+            </NativeButton>
+            {ephemeralOpen ? (
+              <View style={styles.stack}>
+                <TextInput
+                  mode="outlined"
+                  label="Server name"
+                  accessibilityLabel="Ephemeral MCP server name"
+                  value={ephemeralName}
+                  onChangeText={setEphemeralName}
+                />
+                <TextInput
+                  mode="outlined"
+                  label="Server URL"
+                  accessibilityLabel="Ephemeral MCP server URL"
+                  value={ephemeralUrl}
+                  onChangeText={setEphemeralUrl}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+                <TextInput
+                  mode="outlined"
+                  label="Headers (optional)"
+                  accessibilityLabel="Optional MCP headers"
+                  value={headerDraft}
+                  onChangeText={setHeaderDraft}
+                  multiline
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+                <NativeButton
+                  accessibilityLabel="Save ephemeral HTTP MCP server"
+                  onPress={() => void addEphemeral()}
+                >
+                  Add server
+                </NativeButton>
+              </View>
+            ) : null}
+            <NativeButton
+              mode="text"
+              accessibilityLabel={text.browse}
+              onPress={() => setDoc("examples")}
+            >
+              {text.browse}
+            </NativeButton>
+          </View>
+
+          <View style={styles.card} testID="tool-calling-limit">
+            <View style={styles.switchRow}>
+              <Switch
+                value={unlimitedOn}
+                onValueChange={(value) => {
+                  if (!settings) return;
+                  if (value) {
+                    setAskingLimit(false);
+                    saveSettings({ ...settings, roundLimit: null });
+                    return;
+                  }
+                  setAskingLimit(true);
+                  if (settings.roundLimit !== null) {
+                    setLimitDraft(String(settings.roundLimit));
+                  }
+                }}
+                accessibilityLabel={text.unlimited}
+              />
+              <View style={styles.stack}>
+                <Text style={styles.rowTitle}>{text.unlimited}</Text>
+                <Text style={styles.helper}>{text.unlimitedBody}</Text>
+              </View>
+            </View>
+            {!unlimitedOn ? (
+              <TextInput
+                mode="outlined"
+                label={text.askLimit}
+                accessibilityLabel={text.askLimit}
+                value={limitDraft}
+                onChangeText={setLimitDraft}
+                onBlur={() => commitLimit(limitDraft)}
+                onSubmitEditing={() => commitLimit(limitDraft)}
+                keyboardType="number-pad"
+              />
+            ) : null}
+            <Text style={styles.rowTitle} accessibilityRole="header">
+              {text.stop}
+            </Text>
+            <Text style={styles.helper}>{text.stopBody}</Text>
+          </View>
+
+          <View style={styles.card} testID="tool-calling-structured">
+            <View style={styles.switchRow}>
+              <Switch
+                value={structured}
+                onValueChange={(value) => void changeStructured(value)}
+                accessibilityLabel={text.structured}
+              />
+              <View style={styles.stack}>
+                <Text style={styles.rowTitle}>{text.structured}</Text>
+                <Text style={styles.helper}>{text.structuredBody}</Text>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.card} testID="tool-calling-reasoning">
+            <Text style={styles.rowTitle}>{text.reasoning}</Text>
+            <NativeDropdown
+              label={text.reasoning}
+              value={reasoning}
+              options={[
+                { value: "off", label: "Off" },
+                { value: "low", label: "Low" },
+                { value: "medium", label: "Medium" },
+                { value: "high", label: "High" },
+                { value: "on", label: "On" },
+              ]}
+              onChange={(value) => {
+                if (
+                  value === "off" ||
+                  value === "low" ||
+                  value === "medium" ||
+                  value === "high" ||
+                  value === "on"
+                ) {
+                  void changeReasoning(value);
+                }
+              }}
+            />
+            {reasoning === "off" ? (
+              <Text style={styles.helper}>{text.reasoningOff}</Text>
+            ) : null}
+          </View>
+
+          <NativeButton
+            mode="text"
+            accessibilityLabel={text.toolGuide}
+            onPress={() => setDoc("tools")}
+          >
+            {text.toolGuide}
+          </NativeButton>
+          <NativeButton
+            mode="text"
+            accessibilityLabel={text.searxngGuide}
+            onPress={() => setDoc("searxng")}
+          >
+            {text.searxngGuide}
+          </NativeButton>
+          {onClose ? (
+            <NativeButton
+              accessibilityLabel="Back to chat from tool settings"
+              onPress={onClose}
+            >
+              Back to chat
+            </NativeButton>
+          ) : null}
+        </>
       )}
     </ScrollView>
   );
@@ -369,20 +659,20 @@ const phoneStyles = StyleSheet.create({
     letterSpacing: -0.5,
   },
   card: { padding: 20, gap: 16 },
-  tool: { gap: 8 },
+  stack: { gap: 8, flex: 1 },
+  server: { gap: 4 },
   switchRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   rowTitle: { fontSize: 16, fontWeight: "600" },
   helper: { fontSize: 14, lineHeight: 20 },
-  effective: { fontSize: 14 },
 });
 
 const desktopStyles = StyleSheet.create({
   content: { padding: 16, gap: 14 },
   heading: { fontSize: 20, fontWeight: "700" },
   card: { padding: 14, gap: 10 },
-  tool: { gap: 4 },
+  stack: { gap: 8, flex: 1 },
+  server: { gap: 4 },
   switchRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   rowTitle: { fontWeight: "600" },
   helper: {},
-  effective: {},
 });

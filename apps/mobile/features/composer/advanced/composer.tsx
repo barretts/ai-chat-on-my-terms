@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import {
+  Image,
   Platform,
   Keyboard,
   Pressable,
@@ -16,6 +17,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import * as DocumentPicker from "expo-document-picker";
 import {
   Button,
   Badge,
@@ -31,6 +33,7 @@ import type { ReactNode } from "react";
 import { PhoneSheet } from "../../themes/phone-sheet";
 import type { StudioPaperTheme } from "../../themes";
 import { ErrorNotice } from "../../diagnostics/error-notice";
+import { searchPillCopy } from "../../tool-settings/tool-calling";
 import { describeError } from "../../diagnostics/errors";
 import {
   NativeButton,
@@ -43,6 +46,18 @@ import {
   resolveComposerPreferences,
   sendWasAccepted,
 } from "./index";
+import {
+  TRANSCRIBE_AUDIO_CAPTION,
+  attachSheetRows,
+  enterKeyAction,
+  formatTranscriptText,
+  insertTranscriptIntoDraft,
+  transcribeCanStart,
+} from "../core";
+import { useAppearanceBehavior } from "../../appearance-behavior/provider";
+import { visibleSuggestions } from "../../appearance-behavior/look";
+import { composerSendGlyph, subscribeSendGlyph } from "../../themes/studio";
+import type { ToolPillModel } from "../../transcript/core/thread";
 import type {
   ComposerAttachment,
   ComposerMode,
@@ -71,7 +86,21 @@ export interface AdvancedComposerProps {
   starters?: readonly ComposerStarter[];
   tools?: readonly ComposerTool[];
   onPickAttachment?: () => Promise<ComposerAttachment | null>;
+  onPickPhoto?: () => Promise<ComposerAttachment | null>;
+  onTakePhoto?: () => Promise<ComposerAttachment | null>;
+  onPickImageFile?: () => Promise<ComposerAttachment | null>;
+  onPickDocument?: () => Promise<ComposerAttachment | null>;
+  onTranscribe?: (input: {
+    file: { name: string; uri: string };
+    timestamps: boolean;
+    granularity: "phrases" | "words";
+    language: "auto";
+  }) => Promise<{
+    text: string;
+    segments?: readonly { text: string; startMs?: number }[];
+  }>;
   onRemoveAttachment?: (attachment: ComposerAttachment) => Promise<void> | void;
+  toolPills?: readonly ToolPillModel[];
   searchUnavailableReason?: string;
   onDictate?: (handlers: {
     onPartial: (text: string) => void;
@@ -98,6 +127,7 @@ export interface AdvancedComposerProps {
   toolsCollapsed?: boolean;
   onToolsCollapsedChange?: (collapsed: boolean) => void;
   onOpenWebSettings?: () => void;
+  chatEmpty?: boolean;
 }
 
 export function AdvancedComposer({
@@ -107,7 +137,13 @@ export function AdvancedComposer({
   starters = [],
   tools = [],
   onPickAttachment,
+  onPickPhoto,
+  onTakePhoto,
+  onPickImageFile,
+  onPickDocument,
+  onTranscribe,
   onRemoveAttachment,
+  toolPills,
   searchUnavailableReason,
   onDictate,
   onDictateStop,
@@ -124,9 +160,20 @@ export function AdvancedComposer({
   toolsCollapsed = false,
   onToolsCollapsedChange,
   onOpenWebSettings,
+  chatEmpty = false,
 }: AdvancedComposerProps) {
   const theme = useTheme<StudioPaperTheme>();
   const layout = useWorkspaceLayout();
+  const appearance = useAppearanceBehavior();
+  const look = appearance.look;
+  const [sendGlyph, setSendGlyph] = useState(composerSendGlyph);
+  useEffect(
+    () => subscribeSendGlyph(() => setSendGlyph(composerSendGlyph())),
+    [],
+  );
+  const phoneReturnSends = enterKeyAction(look.enterKey, false) === "send";
+  const hardwareReturnSends = enterKeyAction(look.enterKey, true) === "send";
+  const suggestionPhrases = visibleSuggestions(look.suggestions, chatEmpty);
   const phoneInputMaxHeight = layout.compact ? 88 : 112;
   const styles = useMemo(() => createStyles(theme.colors), [theme.colors]);
   const [prefs, setPrefs] = useState<ComposerPreferences>(
@@ -153,6 +200,17 @@ export function AdvancedComposer({
   const [removingAttachment, setRemovingAttachment] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [phoneToolsOpen, setPhoneToolsOpen] = useState(false);
+  const [attachOpen, setAttachOpen] = useState(false);
+  const [transcribeOpen, setTranscribeOpen] = useState(false);
+  const [audioFile, setAudioFile] = useState<{
+    name: string;
+    uri: string;
+  } | null>(null);
+  const [includeTimestamps, setIncludeTimestamps] = useState(true);
+  const [timestampGranularity, setTimestampGranularity] = useState<
+    "phrases" | "words"
+  >("phrases");
+  const [transcribing, setTranscribing] = useState(false);
   const [inputFocused, setInputFocused] = useState(false);
   const [phoneInputHeight, setPhoneInputHeight] = useState(46);
   const [dictating, setDictating] = useState(false);
@@ -249,8 +307,17 @@ export function AdvancedComposer({
         : makeComposerPayload(
             overrideText ?? draft,
             attachments,
-            searchEnabled,
-            selectedTools,
+            searchEnabled &&
+              (!toolPills ||
+                toolPills.some(
+                  (pill) => pill.id === "search" && pill.sendsSearch,
+                )),
+            selectedTools.filter(
+              (id) =>
+                !toolPills ||
+                id !== "code" ||
+                toolPills.some((pill) => pill.id === "code" && pill.runsCode),
+            ),
           );
       if (busy || (edit ? !draft.trim() : !payload || sendUnavailableReason))
         return false;
@@ -313,20 +380,101 @@ export function AdvancedComposer({
       searchEnabled,
       selectedTools,
       sendUnavailableReason,
+      toolPills,
     ],
   );
 
-  const addAttachment = useCallback(async () => {
-    if (!onPickAttachment || busy) return;
-    const selected = await onPickAttachment();
-    if (selected) {
-      setAttachments((current) =>
-        current.some((item) => item.id === selected.id)
-          ? current
-          : [...current, selected],
+  const rememberAttachment = (selected: ComposerAttachment | null) => {
+    if (!selected) return;
+    setAttachments((current) =>
+      current.some((item) => item.id === selected.id)
+        ? current
+        : [...current, selected],
+    );
+    setAttachOpen(false);
+  };
+  const pickAttachRow = useCallback(
+    async (id: string) => {
+      if (busy) return;
+      if (id === "transcribe") {
+        setAttachOpen(false);
+        setAudioFile(null);
+        setTranscribeOpen(true);
+        return;
+      }
+      const pick =
+        id === "photo-library"
+          ? (onPickPhoto ?? onPickAttachment)
+          : id === "take-photo"
+            ? (onTakePhoto ?? onPickAttachment)
+            : id === "image-files"
+              ? (onPickImageFile ?? onPickAttachment)
+              : (onPickDocument ?? onPickAttachment);
+      if (!pick) return;
+      rememberAttachment(await pick());
+    },
+    [
+      busy,
+      onPickAttachment,
+      onPickDocument,
+      onPickImageFile,
+      onPickPhoto,
+      onTakePhoto,
+    ],
+  );
+  const chooseAudio = useCallback(async () => {
+    const picked = await DocumentPicker.getDocumentAsync({
+      type: ["audio/*"],
+      copyToCacheDirectory: true,
+      multiple: false,
+    });
+    if (picked.canceled) return;
+    const asset = picked.assets[0];
+    if (!asset) return;
+    setAudioFile({ name: asset.name, uri: asset.uri });
+  }, []);
+  const runTranscribe = useCallback(async () => {
+    if (
+      !transcribeCanStart(audioFile) ||
+      !audioFile ||
+      !onTranscribe ||
+      transcribing
+    )
+      return;
+    setTranscribing(true);
+    try {
+      const result = await onTranscribe({
+        file: audioFile,
+        timestamps: includeTimestamps,
+        granularity: timestampGranularity,
+        language: "auto",
+      });
+      const text = formatTranscriptText({
+        text: result.text,
+        timestamps: includeTimestamps,
+        granularity: timestampGranularity,
+        ...(result.segments ? { segments: result.segments } : {}),
+      });
+      setDraft((current) => insertTranscriptIntoDraft(current, text));
+      setTranscribeOpen(false);
+      setAudioFile(null);
+    } catch (cause) {
+      setSendError(
+        describeError(cause, {
+          operation: "Transcribe audio",
+          recovery: "Choose the audio file again and retry.",
+        }),
       );
+    } finally {
+      setTranscribing(false);
     }
-  }, [busy, onPickAttachment]);
+  }, [
+    audioFile,
+    includeTimestamps,
+    onTranscribe,
+    timestampGranularity,
+    transcribing,
+  ]);
 
   const dictate = useCallback(async () => {
     if (!onDictate || busy || dictating) return;
@@ -350,17 +498,24 @@ export function AdvancedComposer({
     }
   }, [busy, dictating, dictationAutosend, onDictate, send]);
 
-  const selectMode = (mode: ComposerMode) => updatePreferences({ mode });
+  const selectMode = (mode: ComposerMode) => {
+    updatePreferences({ mode });
+    void appearance.updateLook({ legacyComposer: mode === "compact" });
+  };
   const sendStarter = (prompt: string) => {
     setDraft(prompt);
     void send(prompt);
   };
+  const searchWillRun = toolPills
+    ? toolPills.some((pill) => pill.id === "search" && pill.sendsSearch)
+    : searchEnabled;
+  const searchOffCopy = searchPillCopy({ webSearch: false, searxng: false });
 
   return (
     <View
       style={[
         styles.container,
-        prefs.mode === "shine" && styles.shine,
+        !look.legacyComposer && styles.shine,
         layout.phone && {
           paddingHorizontal: 12,
           paddingVertical: 8,
@@ -423,9 +578,9 @@ export function AdvancedComposer({
           <Dialog.Content style={{ paddingTop: 14 }}>
             {!searchUnavailableReason ? (
               <Text style={[styles.actionText, { marginBottom: 12 }]}>
-                Web search sends this message to your selected search service.
-                Page reading sends public links to Jina Reader. Both need
-                internet; your model API key is never shared.
+                {searchWillRun
+                  ? "Web search sends this message to your selected search service. Page reading sends public links to Jina Reader. Both need internet; your model API key is never shared."
+                  : searchOffCopy.explanation}
               </Text>
             ) : null}
             {layout.phone ? (
@@ -439,63 +594,71 @@ export function AdvancedComposer({
                 }}
               >
                 <Text style={{ color: theme.colors.onSurface, fontSize: 16 }}>
-                  Return sends message
+                  Enter key
                 </Text>
-                <Switch
-                  accessibilityLabel="Return sends message"
-                  value={prefs.returnSends}
-                  disabled={!preferencesLoaded}
-                  onValueChange={(value) =>
-                    updatePreferences({ returnSends: value })
-                  }
-                />
+                <Text style={{ color: theme.colors.onSurfaceVariant }}>
+                  {look.enterKey === "auto"
+                    ? "Auto"
+                    : look.enterKey === "send"
+                      ? "Send"
+                      : "New line"}
+                </Text>
               </View>
             ) : (
               <View style={styles.toolbar}>
                 <View style={styles.segment} accessibilityLabel="Composer mode">
                   <ModeButton
                     label="Shine"
-                    selected={prefs.mode === "shine"}
+                    selected={!look.legacyComposer}
                     disabled={!preferencesLoaded}
                     onPress={() => selectMode("shine")}
                   />
                   <ModeButton
                     label="Compact"
-                    selected={prefs.mode === "compact"}
+                    selected={look.legacyComposer}
                     disabled={!preferencesLoaded}
                     onPress={() => selectMode("compact")}
                   />
                 </View>
                 <Pressable
                   accessibilityRole="switch"
-                  accessibilityState={{ checked: prefs.starterSuggestions }}
-                  aria-checked={prefs.starterSuggestions}
+                  accessibilityState={{ checked: look.suggestions }}
+                  aria-checked={look.suggestions}
                   disabled={!preferencesLoaded}
                   onPress={() =>
-                    updatePreferences({
-                      starterSuggestions: !prefs.starterSuggestions,
+                    void appearance.updateLook({
+                      suggestions: !look.suggestions,
                     })
                   }
                   testID="composer-starters-toggle"
                   style={styles.optionToggle}
                 >
                   <Text style={styles.actionText}>
-                    {prefs.starterSuggestions ? "Starters on" : "Starters off"}
+                    {look.suggestions ? "Starters on" : "Starters off"}
                   </Text>
                 </Pressable>
                 <Pressable
                   accessibilityRole="switch"
-                  accessibilityState={{ checked: prefs.returnSends }}
-                  aria-checked={prefs.returnSends}
+                  accessibilityState={{ checked: look.enterKey === "send" }}
+                  aria-checked={look.enterKey === "send"}
                   disabled={!preferencesLoaded}
-                  onPress={() =>
-                    updatePreferences({ returnSends: !prefs.returnSends })
-                  }
+                  onPress={() => {
+                    const order = ["auto", "send", "newline"] as const;
+                    const next =
+                      order[
+                        (order.indexOf(look.enterKey) + 1) % order.length
+                      ] ?? "auto";
+                    void appearance.updateLook({ enterKey: next });
+                  }}
                   testID="composer-return-toggle"
                   style={styles.optionToggle}
                 >
                   <Text style={styles.actionText}>
-                    {prefs.returnSends ? "Return sends" : "Return adds line"}
+                    {look.enterKey === "auto"
+                      ? "Enter key Auto"
+                      : look.enterKey === "send"
+                        ? "Enter key Send"
+                        : "Enter key New line"}
                   </Text>
                 </Pressable>
               </View>
@@ -512,25 +675,25 @@ export function AdvancedComposer({
         </Dialog>
       </Portal>
 
-      {!toolsCollapsed &&
-      prefs.starterSuggestions &&
-      starters.length > 0 &&
-      !layout.phone &&
-      !layout.compact ? (
-        <View style={styles.chips}>
-          {starters.map((starter) => (
+      {suggestionPhrases.length > 0 ? (
+        <ScrollView
+          horizontal
+          testID="suggestion-pills"
+          contentContainerStyle={styles.chips}
+        >
+          {suggestionPhrases.map((phrase) => (
             <Pressable
               accessibilityRole="button"
               disabled={busy}
-              key={starter.id}
-              onPress={() => sendStarter(starter.prompt)}
+              key={phrase}
+              onPress={() => sendStarter(phrase)}
               style={styles.chip}
-              testID={`composer-starter-${starter.id}`}
+              testID={`suggestion-pill-${phrase}`}
             >
-              <Text style={styles.chipText}>{starter.title}</Text>
+              <Text style={styles.chipText}>{phrase}</Text>
             </Pressable>
           ))}
-        </View>
+        </ScrollView>
       ) : null}
 
       {attachments.length > 0 ? (
@@ -589,13 +752,43 @@ export function AdvancedComposer({
         >
           {layout.phone ? "Writing options" : "Options"}
         </Chip>
-        {onPickAttachment ? (
+        {onPickAttachment || onPickPhoto || onTakePhoto ? (
           <ActionChip
             label="Attach"
             disabled={busy}
-            onPress={() => void addAttachment()}
+            onPress={() => {
+              Keyboard.dismiss();
+              setPhoneToolsOpen(false);
+              setAttachOpen(true);
+            }}
           />
         ) : null}
+        {toolPills?.map((pill) => {
+          const shown =
+            pill.id === "search"
+              ? searchPillCopy({ webSearch: pill.sendsSearch, searxng: false })
+              : null;
+          return (
+            <Pressable
+              key={pill.id}
+              accessibilityRole="button"
+              accessibilityLabel={shown?.text ?? pill.explanation ?? pill.label}
+              accessibilityState={{ selected: pill.active }}
+              onPress={() => {
+                if (pill.id === "search" && pill.sendsSearch)
+                  setSearchEnabled((value) => !value);
+              }}
+              style={[styles.chip, !pill.active && { opacity: 0.72 }]}
+              testID={`tool-pill-${pill.id}`}
+            >
+              <Text style={styles.chipText}>
+                {shown
+                  ? shown.text
+                  : `${pill.label}${pill.explanation ? ` — ${pill.explanation}` : ""}`}
+              </Text>
+            </Pressable>
+          );
+        })}
         {onDictate ? (
           dictating ? (
             <View style={styles.chips}>
@@ -624,11 +817,15 @@ export function AdvancedComposer({
         {!onDictate && dictationUnavailableReason ? (
           <Text style={styles.actionText}>{dictationUnavailableReason}</Text>
         ) : null}
-        {!searchUnavailableReason ? (
+        {!searchUnavailableReason && !toolPills ? (
           <ToolToggle
             phone={layout.phone}
-            label="Web search"
-            description="Find fresh information for this reply"
+            label={searchEnabled ? "Search" : searchOffCopy.label}
+            description={
+              searchEnabled
+                ? "Find fresh information for this reply"
+                : (searchOffCopy.explanation ?? searchOffCopy.text)
+            }
             selected={searchEnabled}
             disabled={busy}
             onPress={() => setSearchEnabled((value) => !value)}
@@ -765,6 +962,17 @@ export function AdvancedComposer({
             </Text>
           </Pressable>
         ) : null}
+        {onPickAttachment || onPickPhoto || onTakePhoto ? (
+          <IconButton
+            icon="paperclip"
+            accessibilityLabel="Attach File"
+            onPress={() => {
+              Keyboard.dismiss();
+              setAttachOpen(true);
+            }}
+            style={{ margin: 0, width: 44, height: 44 }}
+          />
+        ) : null}
         {layout.phone ? (
           <TextInput
             ref={phoneInputRef}
@@ -788,11 +996,11 @@ export function AdvancedComposer({
               )
             }
             editable={!isWorking}
-            blurOnSubmit={prefs.returnSends}
-            submitBehavior={prefs.returnSends ? "submit" : "newline"}
-            returnKeyType={prefs.returnSends ? "send" : "default"}
+            blurOnSubmit={phoneReturnSends}
+            submitBehavior={phoneReturnSends ? "submit" : "newline"}
+            returnKeyType={phoneReturnSends ? "send" : "default"}
             onSubmitEditing={() => {
-              if (prefs.returnSends) void send();
+              if (phoneReturnSends) void send();
             }}
             style={{
               flex: 1,
@@ -814,11 +1022,11 @@ export function AdvancedComposer({
           <TextInput
             accessibilityLabel="Message"
             // React Native Web uses blurOnSubmit; native uses the explicit submission behavior.
-            blurOnSubmit={prefs.returnSends}
+            blurOnSubmit={hardwareReturnSends}
             submitBehavior={
               Platform.OS === "web"
                 ? undefined
-                : prefs.returnSends
+                : hardwareReturnSends
                   ? "submit"
                   : "newline"
             }
@@ -826,16 +1034,13 @@ export function AdvancedComposer({
             multiline
             onChangeText={setDraft}
             onSubmitEditing={() => {
-              if (prefs.returnSends) void send();
+              if (hardwareReturnSends) void send();
             }}
             placeholder="Message"
             placeholderTextColor={theme.colors.onSurfaceVariant}
             selectionColor={theme.colors.primary}
-            returnKeyType={prefs.returnSends ? "send" : "default"}
-            style={[
-              styles.input,
-              prefs.mode === "compact" && styles.compactInput,
-            ]}
+            returnKeyType={hardwareReturnSends ? "send" : "default"}
+            style={[styles.input, look.legacyComposer && styles.compactInput]}
             testID="advanced-composer-input"
             value={draft}
           />
@@ -843,7 +1048,14 @@ export function AdvancedComposer({
         {layout.phone ? (
           <IconButton
             icon={
-              isWorking && onStop ? "stop" : revision ? "check" : "arrow-up"
+              isWorking && onStop
+                ? "stop"
+                : revision
+                  ? "check"
+                  : sendGlyph.startsWith("file:") ||
+                      sendGlyph.startsWith("data:")
+                    ? { uri: sendGlyph }
+                    : sendGlyph
             }
             mode="contained"
             containerColor={
@@ -903,10 +1115,102 @@ export function AdvancedComposer({
             style={[styles.sendButton, busy && styles.disabled]}
             testID="advanced-composer-send"
           >
-            <Text style={styles.sendText}>{sending ? "Sending…" : "Send"}</Text>
+            {sendGlyph !== "arrow-up" &&
+            (sendGlyph.startsWith("file:") || sendGlyph.startsWith("data:")) ? (
+              <Image
+                source={{ uri: sendGlyph }}
+                accessibilityLabel="Send"
+                style={{ width: 22, height: 22 }}
+              />
+            ) : (
+              <Text style={styles.sendText}>
+                {sending ? "Sending…" : "Send"}
+              </Text>
+            )}
           </Pressable>
         )}
       </View>
+      <Portal>
+        <Dialog visible={attachOpen} onDismiss={() => setAttachOpen(false)}>
+          <Dialog.Title>Attach File</Dialog.Title>
+          <Dialog.Content>
+            {attachSheetRows().map((row) => (
+              <Pressable
+                key={row.id}
+                accessibilityRole="button"
+                accessibilityLabel={row.label}
+                onPress={() => void pickAttachRow(row.id)}
+                style={{ minHeight: 48, justifyContent: "center" }}
+              >
+                <Text>{row.label}</Text>
+                {row.caption ? (
+                  <Text style={styles.actionText}>{row.caption}</Text>
+                ) : null}
+              </Pressable>
+            ))}
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button onPress={() => setAttachOpen(false)}>Cancel</Button>
+          </Dialog.Actions>
+        </Dialog>
+        <Dialog
+          visible={transcribeOpen}
+          onDismiss={() => setTranscribeOpen(false)}
+        >
+          <Dialog.Title>Transcribe audio</Dialog.Title>
+          <Dialog.Content>
+            <Text style={styles.actionText}>{TRANSCRIBE_AUDIO_CAPTION}</Text>
+            <Button onPress={() => void chooseAudio()}>
+              {audioFile ? audioFile.name : "Choose audio file"}
+            </Button>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                minHeight: 44,
+              }}
+            >
+              <Text>Include timestamps</Text>
+              <Switch
+                value={includeTimestamps}
+                onValueChange={setIncludeTimestamps}
+                accessibilityLabel="Include timestamps"
+              />
+            </View>
+            <Text style={styles.actionText}>
+              Phrase-level timing for subtitles.
+            </Text>
+            <View style={styles.chips}>
+              {(["phrases", "words"] as const).map((choice) => (
+                <Pressable
+                  key={choice}
+                  accessibilityRole="button"
+                  accessibilityState={{
+                    selected: timestampGranularity === choice,
+                  }}
+                  onPress={() => setTimestampGranularity(choice)}
+                  style={styles.chip}
+                >
+                  <Text>{choice === "phrases" ? "Phrases" : "Words"}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <Text>Language: Auto-detect</Text>
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button onPress={() => setTranscribeOpen(false)}>Cancel</Button>
+            <Button
+              disabled={
+                !transcribeCanStart(audioFile) || transcribing || !onTranscribe
+              }
+              onPress={() => void runTranscribe()}
+            >
+              Transcribe
+            </Button>
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
     </View>
   );
 }

@@ -24,6 +24,7 @@ import {
 } from "@locallab/themes-schema";
 import { useAppTheme } from "./provider";
 import { PhoneSheet } from "./phone-sheet";
+import { ThemeStudio } from "./theme-creator";
 
 /** Sample avatar diameters for the live preview, keyed by the schema enum. */
 const AVATAR_DIAMETERS: Record<AvatarSize, number> = {
@@ -37,11 +38,17 @@ const BUBBLE_RADII: Record<BubbleStyle, number> = {
   classic: 12,
   rounded: 22,
   sharp: 0,
+  tail: 16,
+  flat: 2,
+  pill: 999,
 };
 
 const BUBBLE_OPTIONS: { value: BubbleStyle; label: string }[] = [
-  { value: "classic", label: "Classic" },
   { value: "rounded", label: "Rounded" },
+  { value: "tail", label: "Tail" },
+  { value: "flat", label: "Flat" },
+  { value: "pill", label: "Pill" },
+  { value: "classic", label: "Classic" },
   { value: "sharp", label: "Sharp" },
 ];
 const AVATAR_SIZE_OPTIONS: { value: AvatarSize; label: string }[] = [
@@ -59,6 +66,10 @@ const AVATAR_PLACEMENT_OPTIONS: {
 ];
 const FONT_OPTIONS: { value: FontChoice; label: string }[] = [
   { value: "system", label: "System" },
+  { value: "inter", label: "Inter" },
+  { value: "poppins", label: "Poppins" },
+  { value: "sora", label: "Sora" },
+  { value: "manrope", label: "Manrope" },
   { value: "serif", label: "Serif" },
   { value: "mono", label: "Mono" },
 ];
@@ -233,12 +244,25 @@ export function ThemeEditorSheet({
     }
     setMessage(asTheme.reason);
   }
+  if (!perChat) {
+    return (
+      <PhoneSheet
+        visible={visible}
+        onClose={onClose}
+        testID="theme-editor"
+        title="Themes"
+        closeLabel="Close themes"
+      >
+        <ThemeStudio />
+      </PhoneSheet>
+    );
+  }
   return (
     <PhoneSheet
       visible={visible}
       onClose={onClose}
       testID="theme-editor"
-      title={perChat ? "Chat appearance" : "Themes"}
+      title="Chat appearance"
       closeLabel="Close theme editor"
     >
       <Text variant="labelLarge">Theme set</Text>

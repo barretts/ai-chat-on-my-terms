@@ -18,7 +18,6 @@ import {
 } from "react-native";
 import {
   List,
-  SegmentedButtons,
   Switch as PaperSwitch,
   Text,
   TextInput as PaperTextInput,
@@ -30,7 +29,6 @@ import {
   useWorkspaceLayout,
 } from "@locallab/ui-native-primitives";
 import { GGUF_SAMPLING_DEFAULTS } from "@locallab/gguf-ios";
-import { useAppTheme } from "../themes/provider";
 import { AppearanceBehaviorSection } from "../appearance-behavior/section";
 import { AppLockSection } from "../app-lock/section";
 import { BackupSection } from "../backup/section";
@@ -62,6 +60,8 @@ import type {
   SettingsScope,
 } from "./index";
 import type { PersonaAvatarPort } from "../personas";
+import { ChatInheritanceView } from "./inheritance-view";
+import { ParametersScreen } from "./parameters-screen";
 
 const SCOPES: readonly { id: SettingsScope; label: string }[] = [
   { id: "global", label: "Global" },
@@ -111,6 +111,13 @@ export interface ChatSettingsScreenProps {
   avatarPort?: PersonaAvatarPort;
   /** Attachment owner key for the avatar, `chat-avatar:<conversationId>`. */
   avatarOwnerId?: string;
+  savedPersonas?: readonly { id: string; name: string; prompt: string }[];
+  libraryActiveId?: string | null;
+  onSelectChatPersona?: (personaId: string) => Promise<void> | void;
+  onSavePersonaToLibrary?: (text: string) => Promise<void> | void;
+  onContextPolicyChange?: (
+    policy: "stop" | "roll" | "cut-middle",
+  ) => Promise<void> | void;
 }
 
 export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
@@ -121,8 +128,6 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
     () => createStyles(paperTheme, phone),
     [paperTheme, phone],
   );
-  const { themePreference, setThemePreference, openThemeEditor } =
-    useAppTheme();
   const publisherDefaults = useMemo(
     () =>
       props.catalogModelId
@@ -144,6 +149,7 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
     props.contextPolicy ?? "roll",
   );
   const [loading, setLoading] = useState(true);
+  const [parametersOpen, setParametersOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const settingsUnavailable = loading || loadFailed;
   const visibleError = [loadError, error].filter(Boolean).join("\n\n");
@@ -471,19 +477,6 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
       "Remove the conversation avatar photo",
       "Choose a new avatar photo. Your chat and settings are unchanged.",
     );
-  const changeTheme = (value: "system" | "light" | "dark") => {
-    setError("");
-    void setThemePreference(value).catch((cause) => {
-      setError(
-        describeError(cause, {
-          operation: "Save the app theme",
-          recovery:
-            "Try selecting the theme again. Reopen Settings to check the saved preference.",
-        }),
-      );
-    });
-  };
-
   const resetModel = async () => {
     commitNumericInputs();
     const result = resetModelToGlobal(presetsRef.current);
@@ -553,6 +546,68 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
   const SwitchControl = phone ? PaperSwitch : Switch;
   const runtimeDefaults: Readonly<Record<string, number | undefined>> =
     props.modelId?.startsWith("blob:") ? GGUF_SAMPLING_DEFAULTS : {};
+  const writeParameterScope = async (
+    scope: "global" | "model",
+    values: Record<string, unknown>,
+  ) => {
+    const next = {
+      ...presetsRef.current,
+      [scope]: { explicitlySet: values },
+    };
+    presetsRef.current = next;
+    setPresets(next);
+    await props.store.savePreset(scope, values, identity);
+  };
+
+  if (parametersOpen) {
+    return (
+      <ParametersScreen
+        {...(props.modelLabel || props.modelId
+          ? { modelLabel: props.modelLabel ?? props.modelId }
+          : {})}
+        globalValues={presets.global.explicitlySet}
+        modelValues={presets.model.explicitlySet}
+        onChangeGlobal={(values) => {
+          void writeParameterScope("global", values).catch((cause) =>
+            setError(
+              describeError(cause, {
+                operation: "Save global parameters",
+                recovery: "Try the parameter again.",
+              }),
+            ),
+          );
+        }}
+        onChangeModel={(values) => {
+          void writeParameterScope("model", values).catch((cause) =>
+            setError(
+              describeError(cause, {
+                operation: "Save model parameters",
+                recovery: "Try the parameter again.",
+              }),
+            ),
+          );
+        }}
+        onUseGlobal={() => {
+          const cleared = resetModelToGlobal(presetsRef.current);
+          void writeParameterScope(
+            "model",
+            cleared.presets.model.explicitlySet,
+          ).catch((cause) =>
+            setError(
+              describeError(cause, {
+                operation: "Use global parameters",
+                recovery: "Try Use Global params again.",
+              }),
+            ),
+          );
+        }}
+        {...(props.onContextPolicyChange
+          ? { onContextPolicy: props.onContextPolicyChange }
+          : {})}
+        onClose={() => setParametersOpen(false)}
+      />
+    );
+  }
 
   return (
     <ScrollView
@@ -573,6 +628,50 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
           ? "Make this chat your own. Changes save automatically."
           : "Choose which settings apply here. Chat overrides take priority over Persona, Model, and Global values."}
       </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Model Parameters"
+        onPress={() => setParametersOpen(true)}
+      >
+        <Text>Model Parameters</Text>
+      </Pressable>
+      <ChatInheritanceView
+        savedChat={presets.chat.explicitlySet}
+        sources={{
+          global: {
+            ...presets.global.explicitlySet,
+            ...(props.modelLabel ? { model: props.modelLabel } : {}),
+          },
+          model: presets.model.explicitlySet,
+          persona: presets.persona.explicitlySet,
+          personaActive: props.personaEnabled !== false && !!props.personaId,
+        }}
+        personas={props.savedPersonas ?? []}
+        libraryActiveId={props.libraryActiveId ?? null}
+        onCommit={(chat, changed) => {
+          if (!changed) return;
+          const next = {
+            ...presetsRef.current,
+            chat: { explicitlySet: chat },
+          };
+          presetsRef.current = next;
+          setPresets(next);
+          void props.store.savePreset("chat", chat, identity).catch((cause) =>
+            setError(
+              describeError(cause, {
+                operation: "Save chat settings",
+                recovery: "Try Save again. The draft is still here.",
+              }),
+            ),
+          );
+        }}
+        {...(props.onSelectChatPersona
+          ? { onSelectPersona: props.onSelectChatPersona }
+          : {})}
+        {...(props.onSavePersonaToLibrary
+          ? { onSavePersonaToLibrary: props.onSavePersonaToLibrary }
+          : {})}
+      />
       {visibleError ? (
         <View style={{ gap: 8 }}>
           <ErrorNotice message={visibleError} />
@@ -1182,48 +1281,6 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
           ) : null}
         </View>
       </SettingsSection>
-      <Text accessibilityRole="header" style={styles.section}>
-        App theme
-      </Text>
-      {phone ? (
-        <SegmentedButtons
-          value={themePreference}
-          onValueChange={(value) =>
-            changeTheme(value as "system" | "light" | "dark")
-          }
-          buttons={(["system", "light", "dark"] as const).map((value) => ({
-            value,
-            label: value[0]!.toUpperCase() + value.slice(1),
-            accessibilityLabel: `Use ${value} app theme`,
-            style: { minHeight: 44 },
-            labelStyle: { letterSpacing: 0 },
-          }))}
-          style={styles.themeControl}
-        />
-      ) : (
-        <View style={styles.row}>
-          {(["system", "light", "dark"] as const).map((value) => (
-            <NativeButton
-              key={value}
-              accessibilityLabel={`Use ${value} app theme`}
-              accessibilityState={{ selected: themePreference === value }}
-              mode={themePreference === value ? "contained" : "outlined"}
-              onPress={() => changeTheme(value)}
-            >
-              {value[0]!.toUpperCase() + value.slice(1)}
-            </NativeButton>
-          ))}
-        </View>
-      )}
-      <View style={styles.row}>
-        <NativeButton
-          mode="outlined"
-          accessibilityLabel="Open the theme editor"
-          onPress={() => openThemeEditor()}
-        >
-          Customize theme…
-        </NativeButton>
-      </View>
       <AppearanceBehaviorSection />
       <AppLockSection />
       <BackupSection />

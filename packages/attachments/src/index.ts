@@ -381,6 +381,40 @@ export async function prepareOversizedImageRetry(input: {
       "This image is too large for the selected model. Compress a copy and resend?",
   };
 }
+export const PHYSICAL_BATCH_TOKENS = 512;
+
+export interface PhotoForBatch {
+  readonly id: string;
+  readonly visionTokens: number;
+}
+
+export function visionTokensFromBytes(byteLength: number): number {
+  if (!Number.isFinite(byteLength) || byteLength <= 0) return 0;
+  return Math.ceil(byteLength / 1024);
+}
+
+/**
+ * When resize is on, a photo over the 512-token physical batch is reduced
+ * under that batch. The note is what the thread shows. Resize off keeps the
+ * photo as it was.
+ */
+export function fitPhotoToPhysicalBatch(
+  photo: PhotoForBatch,
+  resizeImages: boolean,
+): { photo: PhotoForBatch; note?: string; scale?: number } {
+  if (!resizeImages || photo.visionTokens <= PHYSICAL_BATCH_TOKENS) {
+    return { photo };
+  }
+  const limit = PHYSICAL_BATCH_TOKENS - 1;
+  const scale = limit / photo.visionTokens;
+  const visionTokens = Math.max(1, Math.floor(photo.visionTokens * scale));
+  return {
+    photo: { ...photo, visionTokens },
+    scale,
+    note: "This photo was shrunk to fit the physical batch.",
+  };
+}
+
 export async function compressAndResend(input: {
   attachment: AttachmentDescriptor;
   modelMaxBytes: number;

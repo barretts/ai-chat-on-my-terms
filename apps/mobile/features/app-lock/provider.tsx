@@ -13,7 +13,6 @@ import { Button, Text, useTheme } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { MD3Theme } from "react-native-paper";
 import { useWorkspaceLayout } from "@locallab/ui-native-primitives";
-import { createLockSession } from "@locallab/app-lock";
 import type {
   BiometricPort,
   EntitlementPort,
@@ -23,18 +22,14 @@ import type {
 } from "@locallab/app-lock";
 import { openMobileDatabase } from "../../platform/database-open";
 import { expoSaltedHashPort, secureStoreRecordStore } from "./adapters";
-import { createLockPrefsStore, ensureAppLockSchema } from "./index";
+import {
+  createDeviceLockSession,
+  createLockPrefsStore,
+  ensureAppLockSchema,
+  noteAppActivity,
+} from "./index";
 import { ErrorNotice } from "../diagnostics/error-notice";
 import { describeError } from "../diagnostics/errors";
-
-export const GRACE_LABELS: Record<GracePeriod, string> = {
-  immediate: "Immediate",
-  fifteenSeconds: "15 seconds",
-  oneMinute: "1 minute",
-  fiveMinutes: "5 minutes",
-  fifteenMinutes: "15 minutes",
-  oneHour: "1 hour",
-};
 
 export interface AppLockValue {
   locked: boolean;
@@ -58,11 +53,12 @@ const AppLockContext = createContext<AppLockValue | null>(null);
 
 export function AppLockProvider(options: {
   children: React.ReactNode;
+  /** Shell may still pass a billing port. The lock session does not read it. */
   entitlements?: EntitlementPort;
   recovery?: RecoveryPort | null;
   biometric?: BiometricPort | null;
 }) {
-  const { children, entitlements, recovery, biometric } = options;
+  const { children, recovery, biometric } = options;
   const sessionRef = useRef<LockSession | null>(null);
   const prefsRef = useRef<ReturnType<typeof createLockPrefsStore> | null>(null);
   const [booted, setBooted] = useState(false);
@@ -91,10 +87,9 @@ export function AppLockProvider(options: {
       await ensureAppLockSchema(db);
       const prefs = createLockPrefsStore(db);
       prefsRef.current = prefs;
-      const session = createLockSession({
+      const session = createDeviceLockSession({
         hash: expoSaltedHashPort(),
         records: secureStoreRecordStore(),
-        ...(entitlements ? { entitlements } : {}),
         recovery: recovery ?? null,
       });
       session.biometricPort(biometric ?? null);
@@ -130,12 +125,7 @@ export function AppLockProvider(options: {
         const previous = previousRef.current;
         previousRef.current = next;
         if (session === null) return;
-        if (next === "background" || next === "inactive") {
-          session.backgrounded(Date.now());
-          return;
-        }
-        if (next === "active" && previous !== "active") {
-          session.foregrounded(Date.now());
+        if (noteAppActivity(session, previous, next, Date.now())) {
           syncGate(session);
         }
       },
@@ -144,7 +134,7 @@ export function AppLockProvider(options: {
       cancelled = true;
       subscription.remove();
     };
-  }, [biometric, bootAttempt, entitlements, recovery, syncGate]);
+  }, [biometric, bootAttempt, recovery, syncGate]);
 
   const value = useMemo<AppLockValue | null>(() => {
     const session = sessionRef.current;
@@ -256,6 +246,7 @@ function LockGate(options: {
       testID="app-lock-gate"
       style={styles.gate}
       accessibilityRole="summary"
+      accessibilityViewIsModal
     >
       <Text style={styles.title}>AI Chat is locked</Text>
       <Text style={styles.subtitle}>

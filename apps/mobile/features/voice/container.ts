@@ -190,6 +190,21 @@ export function createVoiceStudio(ports: VoiceStudioPorts): VoiceStudio {
     connectionId: string,
     speed: number,
   ): Promise<CloudVoiceProvider> {
+    if (/^sec_[0-9a-f-]{36}$/i.test(connectionId)) {
+      const apiKeyRef = asSecretRef(connectionId);
+      const resolveConnection = async () => ({ apiKeyRef });
+      const base = {
+        secrets: ports.secrets,
+        resolveConnection,
+        fetch: ports.fetch ?? globalThis.fetch,
+        personaConnectionId: connectionId,
+      };
+      return Promise.resolve(
+        providerId === "elevenlabs"
+          ? createElevenLabsVoices({ ...base, settings: { speed } })
+          : createXaiVoices({ ...base, speed }),
+      );
+    }
     return ports.connections
       .list()
       .then((rows) => {
@@ -314,6 +329,8 @@ export function createVoiceStudio(ports: VoiceStudioPorts): VoiceStudio {
           if (!result.ok) throw new Error(result.error.message);
           return;
         }
+        case "pc":
+          throw new Error(target.message);
         case "cloud":
           await speakCloud(
             target.provider,

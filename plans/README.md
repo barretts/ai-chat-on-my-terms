@@ -1,5 +1,7 @@
 # AI Chat on My Terms: current implementation and verification work
 
+The screenshot-derived gap plan for LM Mini 1.10.13 is in [lm-mini-screenshot-gap](lm-mini-screenshot-gap/README.md). It is a writing plan, not a second execution ledger.
+
 Start with the [remaining work ledger](status/README.md). As of the 2026-10-18 cleanup, **128 unfinished task cards** remain here (118 original + 10 P12 persona-group-chat cards); **84 integrated implementation records** are in [archived/plans/tasks/](../archived/plans/tasks/). All **202 original task IDs** and the [231-record feature inventory](../docs/lm-mini-features.md) are preserved. Archiving an implementation unit does not certify its device, service or release behavior.
 
 Use the [iPhone installation guide](../docs/iphone-installation.md) for build 21 and the [local UI testing guide](../docs/local-ui-testing.md) for browser checks. A successful signed preview does not establish the full-feature T128 or deep-verified T159 milestone. Missing native bridges, routes, backend startup wiring, platform ports and live proof remain active.

@@ -7,6 +7,17 @@ export type { ConversationHistoryPort, HistoryConversation };
 
 export type HistoryView = "recent" | "archived";
 
+export interface HomePersona {
+  readonly id: string;
+  readonly name: string;
+  readonly photoUri?: string;
+}
+
+export interface HomeFolder {
+  readonly id: string;
+  readonly name: string;
+}
+
 export interface HistoryFeatureProps {
   readonly history: ConversationHistoryPort;
   readonly currentConversationId: string;
@@ -17,6 +28,22 @@ export interface HistoryFeatureProps {
   readonly onDeleteConversation: (conversationId: string) => Promise<void>;
   readonly onClose: () => void;
   readonly onOpenLibrary?: () => void;
+  readonly onOpenSettings?: () => void;
+  readonly onStartSoloChat?: () => void;
+  readonly onStartGroup?: () => void;
+  readonly onOpenArena?: () => void;
+  readonly loadPersonas?: () => Promise<readonly HomePersona[]>;
+  readonly onOpenPersona?: (personaId: string) => void;
+  readonly onCreatePersona?: () => void;
+  readonly loadFolders?: () => Promise<readonly HomeFolder[]>;
+  readonly onMoveToFolder?: (
+    conversationIds: readonly string[],
+    folderId: string,
+  ) => Promise<void>;
+  readonly onRenameConversation?: (
+    conversationId: string,
+    title: string,
+  ) => Promise<void>;
   /** Resolves a stored avatar attachment id to a displayable local URI. */
   readonly resolveAvatarUri?: (
     attachmentId: string,
@@ -184,4 +211,180 @@ export class DraftShelf {
   forget(conversationId: string): void {
     this.drafts.delete(conversationId);
   }
+}
+
+export type HomePile = "chats" | "groups";
+export type HomeHeaderMode = "browse" | "search" | "select";
+
+/** Cold open is the chat list. Settings is not on the way there. */
+export function coldOpenHome(): {
+  pile: "chats";
+  mode: "browse";
+  screenTitle: null;
+  requiresSettings: false;
+} {
+  return {
+    pile: "chats",
+    mode: "browse",
+    screenTitle: null,
+    requiresSettings: false,
+  };
+}
+
+export const HOME_OVERFLOW = [
+  { id: "search", label: "Search" },
+  { id: "select", label: "Select" },
+  { id: "arena", label: "Arena mode" },
+  { id: "new-group", label: "New Group Chat" },
+] as const;
+
+export function homeOverflowItems(): readonly {
+  id: string;
+  label: string;
+}[] {
+  return HOME_OVERFLOW;
+}
+
+export const SEARCH_PLACEHOLDER = "Search conversations…";
+
+export const EMPTY_GROUPS = {
+  title: "No group chats yet",
+  explanation:
+    "Start a multi-persona conversation to chat with several AIs together.",
+  action: "+ New Group Chat",
+} as const;
+
+export function homeFab(pile: HomePile): {
+  label: "Chat" | "Group";
+  action: "solo-chat" | "new-group";
+  icon: "message" | "account-plus";
+} {
+  return pile === "groups"
+    ? { label: "Group", action: "new-group", icon: "account-plus" }
+    : { label: "Chat", action: "solo-chat", icon: "message" };
+}
+
+export function rowsForPile<T extends { kind: "solo" | "group" }>(
+  rows: readonly T[],
+  pile: HomePile,
+): T[] {
+  return rows.filter((row) =>
+    pile === "groups" ? row.kind === "group" : row.kind !== "group",
+  );
+}
+
+export function filterHomeQuery<
+  T extends { title: string | null; preview: string | null },
+>(rows: readonly T[], query: string): T[] {
+  const needle = query.trim().toLocaleLowerCase();
+  if (!needle) return [...rows];
+  return rows.filter((row) => {
+    const title = (row.title ?? "").toLocaleLowerCase();
+    const preview = (row.preview ?? "").toLocaleLowerCase();
+    return title.includes(needle) || preview.includes(needle);
+  });
+}
+
+/** Day/month/year in local time, for example 28/09/2026. */
+export function formatHistoryDayMonthYear(
+  iso: string | null | undefined,
+): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const day = String(date.getDate()).padStart(2, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  return `${day}/${month}/${date.getFullYear()}`;
+}
+
+export function enterHomeMode(mode: HomeHeaderMode): {
+  mode: HomeHeaderMode;
+  keyboard: "down" | "unchanged";
+} {
+  return { mode, keyboard: mode === "select" ? "down" : "unchanged" };
+}
+
+export function toggleSelection(ids: readonly string[], id: string): string[] {
+  return ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id];
+}
+
+export function selectAllIds(ids: readonly string[]): string[] {
+  return [...ids];
+}
+
+export function selectionCountLabel(count: number): string {
+  return `${count} selected`;
+}
+
+export function selectionDeletePrompt(count: number): string {
+  return count === 1
+    ? "Delete this chat for good? Its messages and attachments will be removed from this phone. Saved memories stay in Memory."
+    : `Delete ${count} chats for good? Their messages and attachments will be removed from this phone. Saved memories stay in Memory.`;
+}
+
+export function deleteSelectedRows<T extends { id: string }>(
+  rows: readonly T[],
+  ids: readonly string[],
+  confirmed: boolean,
+): T[] {
+  if (!confirmed) return [...rows];
+  const drop = new Set(ids);
+  return rows.filter((row) => !drop.has(row.id));
+}
+
+export function planSelectionMove(
+  ids: readonly string[],
+  folderId: string,
+): { ids: string[]; folderId: string } {
+  return { ids: [...ids], folderId };
+}
+
+export function rowMenuActions(
+  mode: HomeHeaderMode,
+): readonly ("Rename" | "Archive" | "Delete")[] {
+  if (mode === "select") return [];
+  return ["Rename", "Archive", "Delete"];
+}
+
+export function archiveStaysOutsideSelect(mode: HomeHeaderMode): boolean {
+  return mode !== "select" && rowMenuActions(mode).includes("Archive");
+}
+
+export function personaStripTarget(
+  id: string,
+):
+  | { screen: "personas"; personaId: string }
+  | { screen: "personas"; create: true } {
+  if (id === "new") return { screen: "personas", create: true };
+  return { screen: "personas", personaId: id };
+}
+
+/** Group rows reopen through the existing group thread route. */
+export function groupRowOpenPlan(conversation: {
+  id: string;
+  kind: "solo" | "group";
+}):
+  | { kind: "solo"; conversationId: string }
+  | { kind: "group"; pathname: "/group-chat"; conversationId: string } {
+  if (conversation.kind === "group") {
+    return {
+      kind: "group",
+      pathname: "/group-chat",
+      conversationId: conversation.id,
+    };
+  }
+  return { kind: "solo", conversationId: conversation.id };
+}
+
+export function groupRowMark(conversation: {
+  kind: "solo" | "group";
+  avatarAttachmentId: string | null;
+  personaPhotoAttachmentId: string | null;
+}): "photo" | "group" | "initial" {
+  const photo =
+    conversation.avatarAttachmentId ??
+    (conversation.kind === "solo" ? conversation.personaPhotoAttachmentId : null);
+  if (photo) return "photo";
+  if (conversation.kind === "group") return "group";
+  return "initial";
 }

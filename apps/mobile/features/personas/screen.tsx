@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
+import { MemoryScreen } from "../memory/screen";
 import {
   Avatar,
   Dialog,
+  IconButton,
   List,
   MD3DarkTheme,
   MD3LightTheme,
@@ -11,7 +13,6 @@ import {
   RadioButton,
   Switch,
   Text,
-  TextInput,
   ThemeProvider,
   useTheme,
   type MD3Theme,
@@ -19,21 +20,68 @@ import {
 import {
   NativeButton,
   NativeSurface,
-  NativeDropdown,
   useWorkspaceLayout,
 } from "@locallab/ui-native-primitives";
 import { speechVoices } from "../../platform/speech";
 import { describeError } from "../diagnostics/errors";
 import { ErrorNotice } from "../diagnostics/error-notice";
+import {
+  cancelledGenerator,
+  inactiveGeneratedDraft,
+  type PersonaGenerationDraft,
+} from "../persona-generator";
 import { PersonaGeneratorForm } from "../persona-generator/screen";
 import { readPersonaMemorySettings } from "@locallab/memory-scope";
 import { DEFAULT_PERSONA_APPEARANCE } from "@locallab/personas-library";
+import { personaModelChoices } from "../persona-bindings";
+import { moveFaceCrop, type FaceCrop } from "./avatar";
 import {
-  DEFAULT_MODEL_CHOICE,
-  personaModelChoices,
-  personaProfileWithModel,
-} from "../persona-bindings";
-import { readPersonaModelSettings } from "@locallab/personas-bindings";
+  PersonaEditorExtras,
+  PersonaExpressionPanel,
+  PersonaFaceCropPanel,
+  PersonaStageCard,
+  applyImportedSprite,
+  applyNewOutfit,
+} from "./stage-panel";
+import {
+  applyEditorFields,
+  editorFieldsFromDraft,
+  keepOutOfSharedPool,
+  personaMemoryScope,
+  profileWithSharedPool,
+  EXPRESSION_NAMES,
+  generateMissingMoods,
+  personaImageWorkflow,
+  profileWithStage,
+  readPersonaStage,
+  sendFromStage,
+  stageCardView,
+  togglePrompt,
+} from "./stage";
+import {
+  ALL_MODELS_BADGE,
+  GENERATOR_ROW_LABEL,
+  LIBRARY_INTRO,
+  LIBRARY_TITLE,
+  NEW_PROMPT_TITLE,
+  ONLY_THESE_MODELS_BADGE,
+  PROMPT_LIBRARY_DOWNLOAD,
+  PROMPT_TEMPLATE_NAMES,
+  SAVED_PROMPTS_LABEL,
+  activationPlan,
+  activePromptId,
+  applyPromptChip,
+  applyPromptRowAction,
+  blankPromptDraft,
+  defaultPromptValue,
+  entryVisibleOnChat,
+  modelBadge,
+  profileWithPromptLibrary,
+  readPromptLibrary,
+  showsPersonaStage,
+  DEFAULT_PROMPT_LABEL,
+  type PromptTemplateName,
+} from "./prompts";
 import {
   personaEditorDraft,
   personaInitials,
@@ -57,6 +105,19 @@ export function PersonaScreen(props: PersonaFeatureProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [avatarUris, setAvatarUris] = useState<Record<string, string>>({});
   const [deleting, setDeleting] = useState<PersonaRecord | null>(null);
+  const [preview, setPreview] = useState<PersonaRecord | null>(null);
+  const [generatorOpen, setGeneratorOpen] = useState(false);
+  const [stageId, setStageId] = useState<string | null>(null);
+  const [promptExpanded, setPromptExpanded] = useState(false);
+  const [composerText, setComposerText] = useState("");
+  const [overlay, setOverlay] = useState<null | "expressions" | "crop" | "memory">(
+    null,
+  );
+  const [crop, setCrop] = useState<FaceCrop>({
+    centerX: 0.5,
+    centerY: 0.4,
+    radius: 0.22,
+  });
   const pendingAvatars = useRef(new Map<string, string>());
   const alive = useRef(true);
   const picker = useRef<AbortController | null>(null);
@@ -180,21 +241,30 @@ export function PersonaScreen(props: PersonaFeatureProps) {
   };
 
   const openEditor = (record?: PersonaRecord) => {
+    setOverlay(null);
     setEditing(record ?? null);
     setOwnerId(record?.id ?? props.createId());
-    setDraft(
-      record
-        ? personaEditorDraft(record)
-        : {
-            name: "",
-            description: "",
-            prompt: "",
-            photoAttachmentId: null,
-            appearance: { ...DEFAULT_PERSONA_APPEARANCE },
-          },
-    );
+    setDraft(record ? personaEditorDraft(record) : blankPromptDraft());
     setError("");
   };
+  const requestKey =
+    props.openRequest && "create" in props.openRequest
+      ? "create"
+      : props.openRequest && "personaId" in props.openRequest
+        ? props.openRequest.personaId
+        : "";
+  useEffect(() => {
+    const request = props.openRequest;
+    if (!loaded || !request) return;
+    if ("create" in request) openEditor();
+    else {
+      const record = personas.find((persona) => persona.id === request.personaId);
+      if (record) openEditor(record);
+    }
+    props.onOpenRequestHandled?.();
+    // The request key is the open signal. openEditor reads the latest personas.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, requestKey]);
 
   const chooseAvatar = () =>
     void perform("Choose a persona avatar photo", async () => {
@@ -243,6 +313,9 @@ export function PersonaScreen(props: PersonaFeatureProps) {
         // Saved avatars retain their owner; discarded picks and the previous avatar are released.
         if (record.photoAttachmentId)
           pendingAvatars.current.delete(record.photoAttachmentId);
+        for (const id of readPersonaStage(record.profile).pictureAttachmentIds)
+          pendingAvatars.current.delete(id);
+        if (!record.photoAttachmentId) setStageId(null);
         if (
           editing?.photoAttachmentId &&
           editing.photoAttachmentId !== record.photoAttachmentId
@@ -280,17 +353,204 @@ export function PersonaScreen(props: PersonaFeatureProps) {
     });
   };
 
-  const modelBinding = readPersonaModelSettings(draft?.profile);
-  const setModelBinding = (choice: string) => {
+  const catalog = speechVoices.map((voice) => ({ name: voice.name, id: voice.id }));
+  const fields = draft ? editorFieldsFromDraft(draft) : null;
+  const updateFields = (next: NonNullable<typeof fields>) => {
     if (!draft) return;
-    setDraft({
-      ...draft,
-      profile: personaProfileWithModel(
-        draft.profile,
-        choice === DEFAULT_MODEL_CHOICE ? null : choice,
-      ),
+    setDraft(applyEditorFields(draft, next, catalog));
+  };
+  const generateExpressions = (
+    pictureUri: string | null,
+    sprites: Record<string, string>,
+    workflow: { workflowSource: "global" | "custom"; workflowJson: string },
+    replace: boolean,
+    apply: (sprites: Record<string, string>) => Promise<void> | void,
+  ) => {
+    void perform("Generate expressions", async () => {
+      if (!pictureUri?.trim())
+        throw new Error(
+          "Add the current picture before Generate can fill moods.",
+        );
+      const server = props.expressionImages ?? null;
+      if (!server?.ready)
+        throw new Error(
+          "Turn on image generation before Generate can fill moods.",
+        );
+      const result = await generateMissingMoods({
+        pictureUri,
+        sprites,
+        replace,
+        picked: null,
+        personaWorkflow: personaImageWorkflow(workflow),
+        server,
+      });
+      const missingBefore = EXPRESSION_NAMES.some(
+        (name) => !sprites[name]?.trim(),
+      );
+      if (result.filled.length === 0 && (replace || missingBefore))
+        throw new Error(
+          "The image server did not return a picture for those moods.",
+        );
+      if (result.filled.length > 0) await apply(result.sprites);
     });
   };
+  const stageRecord =
+    stageId === null ? null : (personas.find((persona) => persona.id === stageId) ?? null);
+  const stagePhoto: string | null = stageRecord?.photoAttachmentId
+    ? (avatarUris[stageRecord.photoAttachmentId] ?? null)
+    : null;
+  const pickPicture = async (owner: string) => {
+    if (!props.avatarPort) return undefined;
+    const controller = new AbortController();
+    picker.current = controller;
+    try {
+      const image = await props.avatarPort.pick(owner, controller.signal);
+      if (!image) return undefined;
+      if (!alive.current) {
+        await props.avatarPort.release(image.attachmentId, owner);
+        return undefined;
+      }
+      pendingAvatars.current.set(image.attachmentId, owner);
+      setAvatarUris((current) => ({
+        ...current,
+        [image.attachmentId]: image.uri,
+      }));
+      return image;
+    } finally {
+      if (picker.current === controller) picker.current = null;
+    }
+  };
+  const rememberPicture = (
+    current: ReturnType<typeof editorFieldsFromDraft>,
+    attachmentId: string,
+  ) => ({
+    ...current,
+    pictureAttachmentIds: current.pictureAttachmentIds.includes(attachmentId)
+      ? current.pictureAttachmentIds
+      : [...current.pictureAttachmentIds, attachmentId],
+  });
+  const openCrop = (existing: FaceCrop | null) => {
+    setCrop(existing ?? { centerX: 0.5, centerY: 0.4, radius: 0.22 });
+    setOverlay("crop");
+  };
+  const sendStage = () => {
+    if (!stageRecord) return;
+    const stage = readPersonaStage(stageRecord.profile);
+    const opening = sendFromStage({
+      personaId: stageRecord.id,
+      prompt: stageRecord.prompt,
+      firstMessage: stage.firstMessage,
+      userText: composerText,
+      photoUri: stagePhoto,
+      faceCrop: stage.faceCrop,
+    });
+    void perform("Message this persona", async () => {
+      await props.onLaunchChat(
+        await props.library.chatIntent(stageRecord.id),
+        opening,
+      );
+      props.onPersonaThreadOpened?.(opening);
+      setComposerText("");
+    });
+  };
+  const activeId = activePromptId(personas);
+  const librarySettings = draft ? readPromptLibrary(draft.profile) : null;
+  const applyChip = (name: PromptTemplateName) => {
+    if (!draft || !fields) return;
+    const next = applyPromptChip(
+      {
+        name: fields.name,
+        prompt: fields.prompt,
+        firstMessage: fields.firstMessage,
+      },
+      name,
+    );
+    updateFields({
+      ...fields,
+      name: next.name,
+      prompt: next.prompt,
+      firstMessage: next.firstMessage,
+    });
+  };
+  const persistActive = (id: string) =>
+    void perform("Make a prompt active", async () => {
+      const plan = activationPlan(personas, id);
+      for (const write of plan) {
+        const current = personas.find((persona) => persona.id === write.id);
+        if (!current) continue;
+        if (readPromptLibrary(current.profile).active === write.active) continue;
+        await props.library.update(current.id, {
+          profile: profileWithPromptLibrary(current.profile, { active: write.active }),
+          expectedRevision: current.revision,
+        });
+      }
+      await reload();
+      await props.onProfilesChanged?.();
+    });
+  const previewPrompt = (record: PersonaRecord) => {
+    const action = applyPromptRowAction("preview", record.id, activeId);
+    if (action.previewId === record.id && action.activeId === activeId) setPreview(record);
+  };
+  const editPrompt = (record: PersonaRecord) => {
+    const action = applyPromptRowAction("edit", record.id, activeId);
+    if (action.editId === record.id) openEditor(record);
+  };
+  const activatePrompt = (id: string) => {
+    const action = applyPromptRowAction("activate", id, activeId);
+    if (action.activeId === id) persistActive(id);
+  };
+  const closeGenerator = () => {
+    const outcome = cancelledGenerator(personas.map((record) => record.id));
+    if (outcome.created) return;
+    setGeneratorOpen(false);
+  };
+  const applyGenerated = (generated: PersonaGenerationDraft) => {
+    const outcome = inactiveGeneratedDraft({
+      activeId,
+      prompt: generated.prompt,
+    });
+    if (outcome.saved || outcome.activeId !== activeId) return;
+    const seeded = {
+      ...blankPromptDraft(),
+      name: generated.name,
+      description: generated.description,
+      prompt: outcome.editorPrompt,
+      appearance: generated.appearance,
+    };
+    setGeneratorOpen(false);
+    setOverlay(null);
+    setStageId(null);
+    setPreview(null);
+    setEditing(null);
+    setOwnerId(props.createId());
+    setDraft(
+      applyEditorFields(
+        seeded,
+        { ...editorFieldsFromDraft(seeded), personaMode: true },
+        catalog,
+      ),
+    );
+    setError("");
+  };
+  const savedPrompts = personas.filter(
+    (record) =>
+      !record.isDefault &&
+      entryVisibleOnChat(
+        readPromptLibrary(record.profile).boundConnectionIds,
+        props.chatModelConnectionId,
+      ),
+  );
+  const defaultPrompt = personas.find((record) => record.isDefault) ?? null;
+
+  const keepMemory = (record: PersonaRecord, keepOut: boolean) =>
+    void perform("Keep persona memories out of the shared pool", async () => {
+      const saved = await props.library.update(record.id, {
+        profile: profileWithSharedPool(record.profile, !keepOut),
+        expectedRevision: record.revision,
+      });
+      await props.onPersonaMemoryPolicy?.(saved.id, !keepOut);
+      await reload();
+    });
 
   const avatar = (
     name: string,
@@ -328,8 +588,29 @@ export function PersonaScreen(props: PersonaFeatureProps) {
     >
       <View style={styles.row}>
         <Text accessibilityRole="header" variant="headlineSmall">
-          {phone ? "Your personas" : "Personas"}
+          {LIBRARY_TITLE}
         </Text>
+        {PROMPT_LIBRARY_DOWNLOAD ? (
+          <IconButton
+            icon="download"
+            accessibilityLabel="Download prompts"
+            disabled={busy}
+          />
+        ) : null}
+        {props.generatePersona ? (
+          <IconButton
+            icon="auto-fix"
+            accessibilityLabel={GENERATOR_ROW_LABEL}
+            disabled={busy || draft !== null || stageId !== null}
+            onPress={() => setGeneratorOpen(true)}
+          />
+        ) : null}
+        <IconButton
+          icon="plus"
+          accessibilityLabel={NEW_PROMPT_TITLE}
+          disabled={busy || draft !== null || stageId !== null}
+          onPress={() => openEditor()}
+        />
         {props.onClose ? (
           <NativeButton
             accessibilityLabel="Close Persona library"
@@ -340,10 +621,7 @@ export function PersonaScreen(props: PersonaFeatureProps) {
           </NativeButton>
         ) : null}
       </View>
-      <Text>
-        Personas change how the assistant replies. Use one in this chat, start a
-        new chat with it, or create your own instructions.
-      </Text>
+      <Text>{LIBRARY_INTRO}</Text>
       {props.loadStarterPack ? (
         <NativeButton
           accessibilityLabel="Load character pack"
@@ -393,109 +671,136 @@ export function PersonaScreen(props: PersonaFeatureProps) {
             ]}
           >
             <Text variant="titleLarge">
-              {editing ? "Edit profile" : "Create Persona"}
+              {editing ? "Edit profile" : NEW_PROMPT_TITLE}
             </Text>
-            {!editing && props.generatePersona ? (
-              <PersonaGeneratorForm
-                generate={props.generatePersona}
-                editorBusy={busy}
-                onApply={(fields) =>
-                  setDraft({
-                    ...draft,
-                    name: fields.name,
-                    description: fields.description,
-                    prompt: fields.prompt,
-                    appearance: fields.appearance,
-                  })
-                }
-              />
+            {!editing ? (
+              <View style={styles.row}>
+                <Text variant="titleSmall">TEMPLATES</Text>
+                {PROMPT_TEMPLATE_NAMES.map((name) => (
+                  <NativeButton
+                    key={name}
+                    accessibilityLabel={`Template ${name}`}
+                    mode="outlined"
+                    disabled={busy}
+                    onPress={() => applyChip(name)}
+                  >
+                    {name}
+                  </NativeButton>
+                ))}
+              </View>
             ) : null}
-            {avatar(
-              draft.name,
-              draft.photoAttachmentId,
-              draft.appearance.avatarShape,
-              /^#[\da-f]{6}$/i.test(draft.appearance.accentColor)
-                ? draft.appearance.accentColor
-                : DEFAULT_PERSONA_APPEARANCE.accentColor,
-            )}
-            <TextInput
-              label="Name (required)"
-              accessibilityLabel="Name"
-              value={draft.name}
-              maxLength={120}
-              onChangeText={(name) => setDraft({ ...draft, name })}
-              disabled={busy}
-            />
-            <TextInput
-              label="Description (optional)"
-              accessibilityLabel="About this Persona"
-              value={draft.description}
-              multiline
-              maxLength={4096}
-              onChangeText={(description) =>
-                setDraft({ ...draft, description })
-              }
-              disabled={busy}
-            />
-            <TextInput
-              label="Instructions for replies"
-              accessibilityLabel="System prompt"
-              value={draft.prompt}
-              multiline
-              maxLength={65536}
-              onChangeText={(prompt) => setDraft({ ...draft, prompt })}
-              disabled={busy}
-            />
-            <PersonaEditorOptions phone={phone} title="Voice">
-              <NativeDropdown
-                label="Persona voice"
-                value={
-                  typeof draft.profile?.speechVoiceId === "string"
-                    ? draft.profile.speechVoiceId
-                    : "default"
+            {overlay === "crop" && fields ? (
+              <PersonaFaceCropPanel
+                photoUri={
+                  (fields.photoAttachmentId && avatarUris[fields.photoAttachmentId]) ||
+                  ""
                 }
-                options={[
-                  { value: "default", label: "Use selected studio voice" },
-                  ...speechVoices.map((voice) => ({
-                    value: voice.id,
-                    label: voice.name,
-                    detail: voice.description,
-                  })),
-                ]}
-                disabled={busy}
-                onChange={(speechVoiceId) =>
-                  setDraft({
-                    ...draft,
-                    profile: { ...draft.profile, speechVoiceId },
-                  })
-                }
-              />
-              <NativeDropdown
-                label="Persona voice speed"
-                value={
-                  typeof draft.profile?.speechRate === "number"
-                    ? String(draft.profile.speechRate)
-                    : "default"
-                }
-                options={[
-                  { value: "default", label: "Use studio speed" },
-                  ...[0.75, 1, 1.15, 1.3, 1.5].map((rate) => ({
-                    value: String(rate),
-                    label: `${rate}×`,
-                  })),
-                ]}
-                disabled={busy}
-                onChange={(rate) => {
-                  const profile = { ...draft.profile };
-                  if (rate === "default") profile.speechRate = null;
-                  else profile.speechRate = Number(rate);
-                  setDraft({ ...draft, profile });
+                crop={crop}
+                busy={busy}
+                onChange={setCrop}
+                onBack={() => setOverlay(null)}
+                onDone={() => {
+                  updateFields({ ...fields, faceCrop: crop });
+                  setOverlay(null);
                 }}
               />
-              <Text>
-                Download the chosen voice pack in Voices before reading aloud.
-              </Text>
-            </PersonaEditorOptions>
+            ) : overlay === "expressions" && fields ? (
+              <PersonaExpressionPanel
+                sprites={fields.sprites}
+                outfits={fields.outfits}
+                scenePictureUri={fields.scenePictureUri}
+                busy={busy}
+                canPick={!!props.avatarPort}
+                onBack={() => setOverlay(null)}
+                onImport={(name) =>
+                  void perform("Import an expression sprite", async () => {
+                    const image = await pickPicture(ownerId);
+                    if (!image || !fields) return;
+                    updateFields(
+                      rememberPicture(
+                        {
+                          ...fields,
+                          sprites: applyImportedSprite(fields.sprites, name, image.uri),
+                        },
+                        image.attachmentId,
+                      ),
+                    );
+                  })
+                }
+                onOutfit={() =>
+                  void perform("Add an outfit picture", async () => {
+                    const image = await pickPicture(ownerId);
+                    if (!image || !fields) return;
+                    updateFields(
+                      rememberPicture(
+                        { ...fields, outfits: applyNewOutfit(fields.outfits, image.uri) },
+                        image.attachmentId,
+                      ),
+                    );
+                  })
+                }
+                onScene={() =>
+                  void perform("Choose a scene picture", async () => {
+                    const image = await pickPicture(ownerId);
+                    if (!image || !fields) return;
+                    updateFields(
+                      rememberPicture(
+                        { ...fields, scenePictureUri: image.uri },
+                        image.attachmentId,
+                      ),
+                    );
+                  })
+                }
+                onGenerate={(replace) =>
+                  generateExpressions(
+                    fields.photoAttachmentId
+                      ? (avatarUris[fields.photoAttachmentId] ?? null)
+                      : null,
+                    fields.sprites,
+                    fields,
+                    replace,
+                    (sprites) => updateFields({ ...fields, sprites }),
+                  )
+                }
+              />
+            ) : (
+              <>
+            {fields ? (
+              <PersonaEditorExtras
+                fields={fields}
+                busy={busy}
+                showStage={fields.personaMode}
+                bindEnabled={librarySettings?.bindEnabled === true}
+                boundConnectionIds={librarySettings?.boundConnectionIds ?? []}
+                bindChoices={(props.modelConnections ?? []).map((connection) => ({
+                  id: connection.id,
+                  label: connection.label,
+                }))}
+                onBindChange={(next) =>
+                  setDraft((current) =>
+                    current
+                      ? {
+                          ...current,
+                          profile: profileWithPromptLibrary(current.profile, next),
+                        }
+                      : current,
+                  )
+                }
+                modelOptions={personaModelChoices(
+                  props.modelConnections ?? [],
+                  fields.preferredModelConnectionId ?? undefined,
+                )}
+                globalVoiceSpeed={props.globalVoiceSpeed ?? 1}
+                canPickPhoto={!!props.avatarPort}
+                onChange={updateFields}
+                onChooseAvatar={chooseAvatar}
+                onCrop={() => openCrop(fields.faceCrop)}
+                onExpressions={() => setOverlay("expressions")}
+              />
+            ) : null}
+            {!props.avatarPort ? (
+              <Text>Photo selection is unavailable in this app build.</Text>
+            ) : null}
             <PersonaEditorOptions phone={phone} title="Memory">
               <View style={styles.row}>
                 <Text>Save new facts from this Persona's chats</Text>
@@ -536,113 +841,18 @@ export function PersonaScreen(props: PersonaFeatureProps) {
                 conversation.
               </Text>
             </PersonaEditorOptions>
-            <PersonaEditorOptions phone={phone} title="Model">
-              <NativeDropdown
-                label="Persona model"
-                value={modelBinding.connectionId ?? DEFAULT_MODEL_CHOICE}
-                options={personaModelChoices(
-                  props.modelConnections ?? [],
-                  modelBinding.connectionId,
-                )}
-                disabled={busy}
-                onChange={setModelBinding}
-              />
-              <Text variant="bodySmall">
-                A bound model belongs to this Persona: switching the chat
-                provider never replaces it. If the bound connection is removed,
-                the chat explains and stops instead of using another model.
-              </Text>
-            </PersonaEditorOptions>
-            <PersonaEditorOptions phone={phone} title="Media">
-              <Text variant="bodySmall">
-                This Persona uses the app&apos;s default image workflow.
-                Workflow binding appears once ComfyUI workflows are configured;
-                until then nothing is substituted.
-              </Text>
-            </PersonaEditorOptions>
+            <Text variant="bodySmall">
+              A bound model belongs to this Persona: switching the chat
+              provider never replaces it. None (use any) leaves the chat&apos;s
+              current model. A pasted ComfyUI workflow applies only while
+              ComfyUI is the image provider.
+            </Text>
             <Text>
               Profile changes apply to the next response. Current responses keep
               the profile they started with.
             </Text>
-            <PersonaEditorOptions phone={phone} title="Avatar and colors">
-              <View style={styles.row}>
-                <NativeButton
-                  accessibilityLabel="Choose Persona avatar"
-                  disabled={busy || !props.avatarPort}
-                  onPress={chooseAvatar}
-                >
-                  Choose avatar
-                </NativeButton>
-                {draft.photoAttachmentId ? (
-                  <NativeButton
-                    accessibilityLabel="Remove Persona avatar"
-                    disabled={busy}
-                    onPress={() =>
-                      setDraft({ ...draft, photoAttachmentId: null })
-                    }
-                  >
-                    Remove avatar
-                  </NativeButton>
-                ) : null}
-              </View>
-              {!props.avatarPort ? (
-                <Text>Photo selection is unavailable in this app build.</Text>
-              ) : null}
-              {!phone ? <Text variant="titleMedium">Appearance</Text> : null}
-              <TextInput
-                label="Accent color"
-                accessibilityLabel="Accent color"
-                value={draft.appearance.accentColor}
-                autoCapitalize="characters"
-                maxLength={7}
-                onChangeText={(accentColor) =>
-                  setDraft({
-                    ...draft,
-                    appearance: { ...draft.appearance, accentColor },
-                  })
-                }
-                disabled={busy}
-              />
-              <TextInput
-                label="Profile background color"
-                accessibilityLabel="Profile background color"
-                value={draft.appearance.backgroundColor}
-                autoCapitalize="characters"
-                maxLength={7}
-                onChangeText={(backgroundColor) =>
-                  setDraft({
-                    ...draft,
-                    appearance: { ...draft.appearance, backgroundColor },
-                  })
-                }
-                disabled={busy}
-              />
-              <RadioButton.Group
-                value={draft.appearance.avatarShape}
-                onValueChange={(shape) =>
-                  setDraft({
-                    ...draft,
-                    appearance: {
-                      ...draft.appearance,
-                      avatarShape: shape === "square" ? "square" : "circle",
-                    },
-                  })
-                }
-              >
-                <RadioButton.Item
-                  label="Circle avatar"
-                  accessibilityLabel={`Circle avatar${draft.appearance.avatarShape === "circle" ? ", selected" : ""}`}
-                  value="circle"
-                  disabled={busy}
-                />
-                <RadioButton.Item
-                  label="Square avatar"
-                  accessibilityLabel={`Square avatar${draft.appearance.avatarShape === "square" ? ", selected" : ""}`}
-                  value="square"
-                  disabled={busy}
-                />
-              </RadioButton.Group>
-            </PersonaEditorOptions>
+              </>
+            )}
             <View style={styles.row}>
               <NativeButton
                 accessibilityLabel="Save Persona profile"
@@ -664,135 +874,405 @@ export function PersonaScreen(props: PersonaFeatureProps) {
             </View>
           </NativeSurface>
         </ThemeProvider>
+      ) : stageRecord &&
+        showsPersonaStage(stageRecord.profile, stageRecord.photoAttachmentId) ? (
+        <NativeSurface accessibilityLabel={`Persona stage ${stageRecord.name}`} style={styles.card}>
+          {overlay === "crop" && stagePhoto ? (
+            <PersonaFaceCropPanel
+              photoUri={stagePhoto}
+              crop={crop}
+              busy={busy}
+              onChange={setCrop}
+              onBack={() => setOverlay(null)}
+              onDone={() =>
+                void perform("Save the face crop", async () => {
+                  const stage = readPersonaStage(stageRecord.profile);
+                  await props.library.update(stageRecord.id, {
+                    profile: profileWithStage(stageRecord.profile, {
+                      ...stage,
+                      faceCrop: moveFaceCrop(crop),
+                    }, catalog),
+                    expectedRevision: stageRecord.revision,
+                  });
+                  setOverlay(null);
+                  await reload();
+                })
+              }
+            />
+          ) : overlay === "expressions" ? (
+            <PersonaExpressionPanel
+              sprites={readPersonaStage(stageRecord.profile).sprites}
+              outfits={readPersonaStage(stageRecord.profile).outfits}
+              scenePictureUri={readPersonaStage(stageRecord.profile).scenePictureUri}
+              busy={busy}
+              canPick={!!props.avatarPort}
+              onBack={() => setOverlay(null)}
+              onImport={(name) =>
+                void perform("Import an expression sprite", async () => {
+                  const image = await pickPicture(stageRecord.id);
+                  if (!image) return;
+                  const stage = readPersonaStage(stageRecord.profile);
+                  await props.library.update(stageRecord.id, {
+                    profile: profileWithStage(stageRecord.profile, {
+                      ...stage,
+                      sprites: applyImportedSprite(stage.sprites, name, image.uri),
+                      pictureAttachmentIds: [...stage.pictureAttachmentIds, image.attachmentId],
+                    }, catalog),
+                    expectedRevision: stageRecord.revision,
+                  });
+                  pendingAvatars.current.delete(image.attachmentId);
+                  await reload();
+                })
+              }
+              onOutfit={() =>
+                void perform("Add an outfit picture", async () => {
+                  const image = await pickPicture(stageRecord.id);
+                  if (!image) return;
+                  const stage = readPersonaStage(stageRecord.profile);
+                  await props.library.update(stageRecord.id, {
+                    profile: profileWithStage(stageRecord.profile, {
+                      ...stage,
+                      outfits: applyNewOutfit(stage.outfits, image.uri),
+                      pictureAttachmentIds: [...stage.pictureAttachmentIds, image.attachmentId],
+                    }, catalog),
+                    expectedRevision: stageRecord.revision,
+                  });
+                  pendingAvatars.current.delete(image.attachmentId);
+                  await reload();
+                })
+              }
+              onScene={() =>
+                void perform("Choose a scene picture", async () => {
+                  const image = await pickPicture(stageRecord.id);
+                  if (!image) return;
+                  const stage = readPersonaStage(stageRecord.profile);
+                  await props.library.update(stageRecord.id, {
+                    profile: profileWithStage(stageRecord.profile, {
+                      ...stage,
+                      scenePictureUri: image.uri,
+                      pictureAttachmentIds: [...stage.pictureAttachmentIds, image.attachmentId],
+                    }, catalog),
+                    expectedRevision: stageRecord.revision,
+                  });
+                  pendingAvatars.current.delete(image.attachmentId);
+                  await reload();
+                })
+              }
+              onGenerate={(replace) => {
+                const stage = readPersonaStage(stageRecord.profile);
+                generateExpressions(
+                  stagePhoto,
+                  stage.sprites,
+                  stage,
+                  replace,
+                  async (sprites) => {
+                    await props.library.update(stageRecord.id, {
+                      profile: profileWithStage(
+                        stageRecord.profile,
+                        { ...stage, sprites },
+                        catalog,
+                      ),
+                      expectedRevision: stageRecord.revision,
+                    });
+                    await reload();
+                  },
+                );
+              }}
+            />
+          ) : overlay === "memory" ? (
+            <View style={{ gap: 12 }}>
+              <NativeButton
+                accessibilityLabel="Back"
+                disabled={busy}
+                onPress={() => setOverlay(null)}
+              >
+                Back
+              </NativeButton>
+              {props.memoryStore ? (
+                <MemoryScreen
+                  store={props.memoryStore}
+                  scope={personaMemoryScope(stageRecord.id)}
+                  keepOutOfSharedPool={keepOutOfSharedPool(stageRecord.profile)}
+                  onKeepOutOfSharedPool={(keepOut) => keepMemory(stageRecord, keepOut)}
+                  onClose={() => setOverlay(null)}
+                />
+              ) : (
+                <View style={styles.row}>
+                  <Text style={{ flex: 1 }}>
+                    Keep this persona&apos;s memories out of the shared pool
+                  </Text>
+                  <Switch
+                    accessibilityLabel="Keep this persona's memories out of the shared pool"
+                    value={keepOutOfSharedPool(stageRecord.profile)}
+                    disabled={busy}
+                    onValueChange={(keepOut) => keepMemory(stageRecord, keepOut)}
+                  />
+                </View>
+              )}
+            </View>
+          ) : (
+            <PersonaStageCard
+              card={stageCardView({
+                id: stageRecord.id,
+                name: stageRecord.name,
+                prompt: stageRecord.prompt,
+                expanded: promptExpanded,
+                accentColor: stageRecord.appearance.accentColor,
+                voiceName: readPersonaStage(stageRecord.profile).voice.name,
+                photoUri: stagePhoto,
+              })}
+              composer={composerText}
+              busy={busy}
+              onComposer={setComposerText}
+              onSend={sendStage}
+              onBack={() => {
+                setStageId(null);
+                setOverlay(null);
+              }}
+              onEdit={() => openEditor(stageRecord)}
+              onExpressions={() => setOverlay("expressions")}
+              onMemory={() => {
+                props.onOpenPersonaMemory?.(stageRecord.id);
+                setOverlay("memory");
+              }}
+              onTogglePrompt={() => setPromptExpanded(togglePrompt(promptExpanded).expanded)}
+            />
+          )}
+        </NativeSurface>
       ) : (
         <>
-          <NativeButton
-            accessibilityLabel="Create Persona"
-            mode="contained"
-            disabled={busy}
-            onPress={() => openEditor()}
-          >
-            Create Persona
-          </NativeButton>
-          {personas.map((record) => (
-            <ThemeProvider
-              key={record.id}
-              theme={profileTheme(appTheme, record.appearance.backgroundColor)}
+          {props.generatePersona ? (
+            <NativeButton
+              accessibilityLabel={GENERATOR_ROW_LABEL}
+              mode="outlined"
+              disabled={busy}
+              onPress={() => setGeneratorOpen(true)}
             >
-              <NativeSurface
-                style={[
-                  styles.card,
-                  { backgroundColor: record.appearance.backgroundColor },
-                ]}
-                accessibilityLabel={`Persona profile ${record.name}`}
-              >
-                <View style={styles.row}>
-                  {avatar(
-                    record.name,
-                    record.photoAttachmentId,
-                    record.appearance.avatarShape,
-                    record.appearance.accentColor,
-                  )}
-                  <View style={styles.identity}>
-                    <Text variant="titleLarge">{record.name}</Text>
-                    {record.isDefault ? (
-                      <Text>Default profile</Text>
-                    ) : record.isStarter ? (
-                      <Text>Starter assistant</Text>
-                    ) : null}
-                    {selectedId === record.id ? (
-                      <Text>Selected for the current chat</Text>
-                    ) : null}
-                  </View>
+              {GENERATOR_ROW_LABEL}
+            </NativeButton>
+          ) : null}
+          {defaultPrompt ? (
+            <NativeSurface
+              accessibilityLabel={DEFAULT_PROMPT_LABEL}
+              style={styles.card}
+            >
+              <View style={styles.row}>
+                <View style={styles.identity}>
+                  <Text variant="titleLarge">{DEFAULT_PROMPT_LABEL}</Text>
+                  <Text>{defaultPromptValue(defaultPrompt.prompt)}</Text>
                 </View>
-                {record.photoAttachmentId &&
-                !avatarUris[record.photoAttachmentId] ? (
-                  <Text>Saved avatar is unavailable on this device.</Text>
-                ) : null}
-                {record.description ? <Text>{record.description}</Text> : null}
-                <Text numberOfLines={3}>
-                  {record.prompt || "No additional system prompt"}
-                </Text>
-                <View style={styles.row}>
+                <IconButton
+                  icon="pencil"
+                  accessibilityLabel={`Edit ${DEFAULT_PROMPT_LABEL}`}
+                  disabled={busy}
+                  onPress={() => editPrompt(defaultPrompt)}
+                />
+              </View>
+              <View style={styles.row}>
+                <NativeButton
+                  accessibilityLabel={`Start chat with ${DEFAULT_PROMPT_LABEL}`}
+                  mode="contained"
+                  disabled={busy}
+                  onPress={() =>
+                    void perform("Start a chat with the default prompt", async () =>
+                      props.onLaunchChat(
+                        await props.library.chatIntent(defaultPrompt.id),
+                      ),
+                    )
+                  }
+                >
+                  Start chat
+                </NativeButton>
+                {props.currentConversationId ? (
                   <NativeButton
-                    accessibilityLabel={`Edit profile for ${record.name}`}
-                    disabled={busy}
-                    onPress={() => openEditor(record)}
-                  >
-                    Edit profile
-                  </NativeButton>
-                  <NativeButton
-                    accessibilityLabel={`Start chat with ${record.name}`}
-                    mode="contained"
-                    disabled={busy}
+                    accessibilityLabel={`Use ${DEFAULT_PROMPT_LABEL} in current chat`}
+                    disabled={busy || selectedId === defaultPrompt.id}
                     onPress={() =>
-                      void perform("Start a chat with this persona", async () =>
-                        props.onLaunchChat(
-                          await props.library.chatIntent(record.id),
-                        ),
-                      )
+                      void perform("Use the default prompt in the current chat", async () => {
+                        const intent = await props.library.select(
+                          props.currentConversationId!,
+                          defaultPrompt.id,
+                        );
+                        await props.onSwitch?.(intent);
+                        await reload();
+                      })
                     }
                   >
-                    Start chat
+                    Use in current chat
                   </NativeButton>
-                  {!props.groupUnavailableReason ? (
-                    <NativeButton
-                      accessibilityLabel={`Add ${record.name} to a group`}
-                      disabled={busy || !!props.groupUnavailableReason}
-                      onPress={() =>
-                        void perform(
-                          "Add a persona to a group chat",
-                          async () =>
-                            props.onAddToGroup(
-                              await props.library.groupIntent(
-                                record.id,
-                                props.currentGroupRoomId,
-                              ),
+                ) : null}
+              </View>
+            </NativeSurface>
+          ) : null}
+          <Text variant="titleSmall">{SAVED_PROMPTS_LABEL}</Text>
+          <RadioButton.Group
+            value={activeId ?? ""}
+            onValueChange={(id) => activatePrompt(id)}
+          >
+            {savedPrompts.map((record) => {
+              const stage = readPersonaStage(record.profile);
+              const badge = modelBadge(
+                readPromptLibrary(record.profile).boundConnectionIds,
+              );
+              const active = activeId === record.id;
+              return (
+                <ThemeProvider
+                  key={record.id}
+                  theme={profileTheme(appTheme, record.appearance.backgroundColor)}
+                >
+                  <NativeSurface
+                    style={[
+                      styles.card,
+                      { backgroundColor: record.appearance.backgroundColor },
+                    ]}
+                    accessibilityLabel={`Persona profile ${record.name}`}
+                  >
+                    <View style={styles.row}>
+                      {stage.personaMode
+                        ? avatar(
+                            record.name,
+                            record.photoAttachmentId,
+                            record.appearance.avatarShape,
+                            record.appearance.accentColor,
+                          )
+                        : null}
+                      <View style={styles.identity}>
+                        <Text variant="titleLarge">{record.name}</Text>
+                        {record.isStarter ? <Text>Starter assistant</Text> : null}
+                        {active ? <Text>Active</Text> : null}
+                        {selectedId === record.id ? (
+                          <Text>Selected for the current chat</Text>
+                        ) : null}
+                      </View>
+                      <IconButton
+                        icon="eye-outline"
+                        accessibilityLabel={`Preview ${record.name}`}
+                        disabled={busy}
+                        onPress={() => previewPrompt(record)}
+                      />
+                      <IconButton
+                        icon="pencil"
+                        accessibilityLabel={`Edit ${record.name}`}
+                        disabled={busy}
+                        onPress={() => editPrompt(record)}
+                      />
+                      <RadioButton.Item
+                        label={active ? "Active" : "Set active"}
+                        value={record.id}
+                        disabled={busy}
+                        accessibilityLabel={
+                          active ? `Active ${record.name}` : `Activate ${record.name}`
+                        }
+                        position="leading"
+                        style={{ backgroundColor: "transparent" }}
+                        status={active ? "checked" : "unchecked"}
+                      />
+                    </View>
+                    <View style={styles.row}>
+                      {stage.personaMode ? <Text>Persona</Text> : null}
+                      {stage.personaMode && stage.voice.name ? (
+                        <Text>{stage.voice.name}</Text>
+                      ) : null}
+                      <Text accessibilityLabel={`${record.name} ${badge}`}>
+                        {badge === ONLY_THESE_MODELS_BADGE
+                          ? ONLY_THESE_MODELS_BADGE
+                          : ALL_MODELS_BADGE}
+                      </Text>
+                    </View>
+                    {record.photoAttachmentId &&
+                    !avatarUris[record.photoAttachmentId] ? (
+                      <Text>Saved avatar is unavailable on this device.</Text>
+                    ) : null}
+                    {record.description ? <Text>{record.description}</Text> : null}
+                    {record.prompt ? (
+                      <Text numberOfLines={3}>{record.prompt}</Text>
+                    ) : null}
+                    <View style={styles.row}>
+                      {showsPersonaStage(record.profile, record.photoAttachmentId) ? (
+                        <NativeButton
+                          accessibilityLabel={`Open ${record.name}`}
+                          mode="contained"
+                          disabled={busy}
+                          onPress={() => {
+                            setStageId(record.id);
+                            setPromptExpanded(false);
+                            setComposerText("");
+                            setOverlay(null);
+                          }}
+                        >
+                          Open
+                        </NativeButton>
+                      ) : null}
+                      <NativeButton
+                        accessibilityLabel={`Start chat with ${record.name}`}
+                        mode="contained"
+                        disabled={busy}
+                        onPress={() =>
+                          void perform("Start a chat with this persona", async () =>
+                            props.onLaunchChat(
+                              await props.library.chatIntent(record.id),
                             ),
-                        )
-                      }
-                    >
-                      Add to group
-                    </NativeButton>
-                  ) : null}
-                  {props.currentConversationId ? (
-                    <NativeButton
-                      accessibilityLabel={`Use ${record.name} in current chat`}
-                      disabled={busy || selectedId === record.id}
-                      onPress={() =>
-                        void perform(
-                          "Use a persona in the current chat",
-                          async () => {
-                            const intent = await props.library.select(
-                              props.currentConversationId!,
-                              record.id,
-                            );
-                            await props.onSwitch?.(intent);
-                            await reload();
-                          },
-                        )
-                      }
-                    >
-                      Use in current chat
-                    </NativeButton>
-                  ) : null}
-                  {!record.isDefault ? (
-                    <NativeButton
-                      accessibilityLabel={`Delete ${record.name}`}
-                      disabled={busy}
-                      onPress={() => setDeleting(record)}
-                    >
-                      Delete
-                    </NativeButton>
-                  ) : null}
-                </View>
-              </NativeSurface>
-            </ThemeProvider>
-          ))}
-          {loaded && !error && personas.length === 0 ? (
-            <Text>
-              No profiles yet. Create a Persona to add your own instructions.
-            </Text>
+                          )
+                        }
+                      >
+                        Start chat
+                      </NativeButton>
+                      {!props.groupUnavailableReason ? (
+                        <NativeButton
+                          accessibilityLabel={`Add ${record.name} to a group`}
+                          disabled={busy || !!props.groupUnavailableReason}
+                          onPress={() =>
+                            void perform(
+                              "Add a persona to a group chat",
+                              async () =>
+                                props.onAddToGroup(
+                                  await props.library.groupIntent(
+                                    record.id,
+                                    props.currentGroupRoomId,
+                                  ),
+                                ),
+                            )
+                          }
+                        >
+                          Add to group
+                        </NativeButton>
+                      ) : null}
+                      {props.currentConversationId ? (
+                        <NativeButton
+                          accessibilityLabel={`Use ${record.name} in current chat`}
+                          disabled={busy || selectedId === record.id}
+                          onPress={() =>
+                            void perform(
+                              "Use a persona in the current chat",
+                              async () => {
+                                const intent = await props.library.select(
+                                  props.currentConversationId!,
+                                  record.id,
+                                );
+                                await props.onSwitch?.(intent);
+                                await reload();
+                              },
+                            )
+                          }
+                        >
+                          Use in current chat
+                        </NativeButton>
+                      ) : null}
+                      <NativeButton
+                        accessibilityLabel={`Delete ${record.name}`}
+                        disabled={busy}
+                        onPress={() => setDeleting(record)}
+                      >
+                        Delete
+                      </NativeButton>
+                    </View>
+                  </NativeSurface>
+                </ThemeProvider>
+              );
+            })}
+          </RadioButton.Group>
+          {loaded && !error && savedPrompts.length === 0 ? (
+            <Text>No prompts yet. Use + to add one.</Text>
           ) : null}
         </>
       )}
@@ -833,6 +1313,48 @@ export function PersonaScreen(props: PersonaFeatureProps) {
             </NativeButton>
           </Dialog.Actions>
         </Dialog>
+        <Dialog
+          visible={!!preview}
+          dismissable={!busy}
+          onDismiss={() => setPreview(null)}
+          style={{ maxHeight: "85%" }}
+        >
+          <Dialog.Title>{preview?.name ?? "Preview"}</Dialog.Title>
+          <Dialog.ScrollArea style={{ flexShrink: 1 }}>
+            <ScrollView contentContainerStyle={{ gap: 12, paddingVertical: 12 }}>
+              <Text>{preview?.prompt ?? ""}</Text>
+            </ScrollView>
+          </Dialog.ScrollArea>
+          <Dialog.Actions>
+            <NativeButton
+              accessibilityLabel="Close prompt preview"
+              disabled={busy}
+              onPress={() => setPreview(null)}
+            >
+              Close
+            </NativeButton>
+          </Dialog.Actions>
+        </Dialog>
+        {props.generatePersona ? (
+          <Dialog
+            visible={generatorOpen}
+            dismissable={!busy}
+            onDismiss={closeGenerator}
+            style={{ maxHeight: "85%" }}
+          >
+            <Dialog.ScrollArea style={{ flexShrink: 1 }}>
+              <ScrollView contentContainerStyle={{ paddingVertical: 12 }}>
+                <PersonaGeneratorForm
+                  generate={props.generatePersona}
+                  modelName={props.loadedModelName ?? ""}
+                  editorBusy={busy}
+                  onApply={applyGenerated}
+                  onCancel={closeGenerator}
+                />
+              </ScrollView>
+            </Dialog.ScrollArea>
+          </Dialog>
+        ) : null}
       </Portal>
     </ScrollView>
   );

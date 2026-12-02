@@ -34,9 +34,11 @@ import {
   chatScope,
   createThemesStore,
   decodeOverrideDoc,
+  loadStudioRecord,
   type ThemesStore,
   type ThemesWriteResult,
 } from "./index";
+import { publishSendGlyph } from "./studio";
 import { ThemeEditorSheet } from "./theme-editor";
 
 interface AppThemeSettings {
@@ -173,6 +175,23 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
       mounted = false;
     };
   }, []);
+  useEffect(() => {
+    let mounted = true;
+    void openMobileDatabase()
+      .then((db) => loadStudioRecord(db, themeId))
+      .then((doc) => {
+        if (!mounted) return;
+        const icons =
+          doc && typeof doc === "object" && doc !== null && "icons" in doc
+            ? (doc as { icons?: { send?: string } }).icons
+            : undefined;
+        publishSendGlyph(icons?.send ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      mounted = false;
+    };
+  }, [themeId]);
   const allThemes = [...BUILTIN_THEMES, ...customThemes];
   const globalTheme =
     allThemes.find((candidate) => candidate.id === themeId) ??

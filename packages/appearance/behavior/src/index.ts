@@ -23,8 +23,8 @@ export const LOW_BATTERY_LEVEL = 0.2;
 export const DEFAULT_APPEARANCE_BEHAVIOR: AppearanceBehaviorV1 = {
   version: BEHAVIOR_SCHEMA_VERSION,
   glassEnabled: true,
-  lowBatteryMode: "auto",
-  fullWidthReplies: true,
+  lowBatteryMode: "off",
+  fullWidthReplies: false,
 };
 
 const behaviorSchema = z.strictObject({

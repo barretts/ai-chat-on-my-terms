@@ -1,11 +1,17 @@
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 
 /** Engines that can produce read-aloud audio (VO-05, VO-06). */
-export type VoiceEngineId = "offline" | "system" | "elevenlabs" | "xai";
+export type VoiceEngineId =
+  | "offline"
+  | "system"
+  | "pc"
+  | "elevenlabs"
+  | "xai";
 
 export const VOICE_ENGINE_IDS: readonly VoiceEngineId[] = [
   "offline",
   "system",
+  "pc",
   "elevenlabs",
   "xai",
 ];
@@ -39,6 +45,13 @@ export const VOICE_ENGINE_CAPABILITIES: Record<
     rates: [0.75, 1, 1.15, 1.3, 1.5],
     pitch: true,
   },
+  pc: {
+    label: "PC voice",
+    rate: true,
+    rateRange: [0.5, 2],
+    rates: [0.75, 1, 1.15, 1.3, 1.5],
+    pitch: false,
+  },
   elevenlabs: {
     label: "ElevenLabs",
     rate: true,
@@ -59,7 +72,8 @@ export const VOICE_ENGINE_CAPABILITIES: Record<
 
 /** Pause detection and total listening bounds (VO-15). */
 export const VOICE_LISTENING_LIMITS = {
-  silenceTimeoutMs: { min: 300, max: 10_000, fallback: 1_500 },
+  /** 84 seconds is the long end of the slider, not the default. */
+  silenceTimeoutMs: { min: 300, max: 84_000, fallback: 1_500 },
   maxListeningMs: { min: 5_000, max: 300_000, fallback: 45_000 },
 } as const;
 
@@ -74,6 +88,14 @@ export interface VoicePreferences {
   readonly pitch: number;
   readonly silenceTimeoutMs: number;
   readonly maxListeningMs: number;
+  /** Recognizer language. Independent of the speaking locale. */
+  readonly recognitionLocale: string;
+  readonly hearing: "system" | "whisper";
+  readonly autoSend: boolean;
+  readonly continuous: boolean;
+  /** Opaque secret reference. Never a raw API key. */
+  readonly elevenLabsKeyRef: string;
+  readonly xaiKeyRef: string;
 }
 
 export const DEFAULT_VOICE_PREFERENCES: VoicePreferences = {
@@ -85,6 +107,12 @@ export const DEFAULT_VOICE_PREFERENCES: VoicePreferences = {
   pitch: 1,
   silenceTimeoutMs: VOICE_LISTENING_LIMITS.silenceTimeoutMs.fallback,
   maxListeningMs: VOICE_LISTENING_LIMITS.maxListeningMs.fallback,
+  recognitionLocale: "",
+  hearing: "whisper",
+  autoSend: false,
+  continuous: true,
+  elevenLabsKeyRef: "",
+  xaiKeyRef: "",
 };
 
 const MAX_SERIALIZED_BYTES = 8 * 1024;
@@ -105,6 +133,16 @@ function readNumber(
 ): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
   return Math.min(max, Math.max(min, value));
+}
+
+function readHearing(value: unknown): VoicePreferences["hearing"] {
+  return value === "system" || value === "whisper" ? value : "whisper";
+}
+
+/** Drops anything that is not an opaque secret reference, including a raw key. */
+function readKeyRef(value: unknown): string {
+  const text = readString(value, "").trim();
+  return /^sec_[0-9a-f-]{36}$/i.test(text) ? text : "";
 }
 
 function readEngine(value: unknown): VoiceEngineId {
@@ -158,6 +196,14 @@ export function resolveVoicePreferences(
         VOICE_LISTENING_LIMITS.maxListeningMs.max,
       ),
     ),
+    recognitionLocale: readString(value?.recognitionLocale, "")
+      .trim()
+      .slice(0, 35),
+    hearing: readHearing(value?.hearing),
+    autoSend: readBoolean(value?.autoSend, false),
+    continuous: readBoolean(value?.continuous, true),
+    elevenLabsKeyRef: readKeyRef(value?.elevenLabsKeyRef),
+    xaiKeyRef: readKeyRef(value?.xaiKeyRef),
   };
 }
 

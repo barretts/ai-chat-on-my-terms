@@ -9,6 +9,7 @@ import {
 import {
   AccessibilityInfo,
   Image,
+  Keyboard,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -16,11 +17,14 @@ import {
   type AccessibilityActionEvent,
 } from "react-native";
 import {
-  IconButton,
+  Dialog,
   Icon,
+  IconButton,
+  Portal,
   Searchbar,
   SegmentedButtons,
   Text,
+  TextInput,
   useTheme,
   type MD3Theme,
 } from "react-native-paper";
@@ -31,16 +35,38 @@ import {
 import { describeError } from "../diagnostics/errors";
 import { ErrorNotice } from "../diagnostics/error-notice";
 import {
+  EMPTY_GROUPS,
+  SEARCH_PLACEHOLDER,
+  archiveStaysOutsideSelect,
+  coldOpenHome,
   deleteConfirmationText,
-  formatHistoryDate,
+  enterHomeMode,
+  filterHomeQuery,
+  formatHistoryDayMonthYear,
+  groupRowMark,
+  groupRowOpenPlan,
   historyDisplayTitle,
   historyRowDate,
   historyRowLabel,
   historyRowReducer,
+  homeFab,
+  homeOverflowItems,
   IDLE_ROW,
+  personaStripTarget,
+  planSelectionMove,
+  rowMenuActions,
+  rowsForPile,
+  selectionCountLabel,
+  selectionDeletePrompt,
+  selectAllIds,
+  toggleSelection,
   type HistoryConversation,
   type HistoryFeatureProps,
   type HistoryView,
+  type HomeFolder,
+  type HomeHeaderMode,
+  type HomePersona,
+  type HomePile,
 } from "./index";
 
 type Notice = { text: string; undo?: { id: string; title: string } } | null;
@@ -53,7 +79,10 @@ export function HistoryScreen(
   const scroll = useRef<ScrollView>(null);
   const styles = useMemo(() => createStyles(theme, phone), [theme, phone]);
   const now = props.now ?? (() => new Date());
-  const [view, setView] = useState<HistoryView>("recent");
+  const opened = coldOpenHome();
+  const [pile, setPile] = useState<HomePile>(opened.pile);
+  const [mode, setMode] = useState<HomeHeaderMode>(opened.mode);
+  const [chatFilter, setChatFilter] = useState<HistoryView>("recent");
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<HistoryConversation[]>([]);
   const [archivedCount, setArchivedCount] = useState(0);
@@ -63,6 +92,15 @@ export function HistoryScreen(
   const [avatarUris, setAvatarUris] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState<Notice>(null);
   const [row, dispatch] = useReducer(historyRowReducer, IDLE_ROW);
+  const [overflowOpen, setOverflowOpen] = useState(false);
+  const [personaStrip, setPersonaStrip] = useState(false);
+  const [personas, setPersonas] = useState<readonly HomePersona[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [folders, setFolders] = useState<readonly HomeFolder[]>([]);
+  const [moving, setMoving] = useState(false);
+  const [renaming, setRenaming] = useState<HistoryConversation | null>(null);
+  const [renameText, setRenameText] = useState("");
   const requestVersion = useRef(0);
   useEffect(() => {
     if (!props.resolveAvatarUri) return;
@@ -100,12 +138,16 @@ export function HistoryScreen(
   useEffect(() => {
     if (phone && error) scroll.current?.scrollTo({ y: 0, animated: true });
   }, [phone, error]);
+  useEffect(() => {
+    if (mode === "select") Keyboard.dismiss();
+  }, [mode]);
 
   const reload = useCallback(async () => {
     const version = ++requestVersion.current;
+    const archived = pile === "chats" && chatFilter === "archived";
     try {
       const [next, count] = await Promise.all([
-        props.history.listHistory({ archived: view === "archived", query }),
+        props.history.listHistory({ archived }),
         props.history.countArchived(),
       ]);
       if (version !== requestVersion.current) return;
@@ -116,14 +158,14 @@ export function HistoryScreen(
       if (version !== requestVersion.current) return;
       setError(
         describeError(cause, {
-          operation: `Load ${view === "archived" ? "archived" : "recent"} chats`,
+          operation: `Load ${archived ? "archived" : "recent"} chats`,
           recovery: "Tap Reload chats to read your saved conversations again.",
         }),
       );
     } finally {
       if (version === requestVersion.current) setLoaded(true);
     }
-  }, [props.history, query, view]);
+  }, [chatFilter, pile, props.history]);
 
   useEffect(() => {
     void reload();
@@ -155,34 +197,42 @@ export function HistoryScreen(
       setBusy(false);
     }
   };
-  const rowAvatar = (conversation: HistoryConversation) => {
-    const wanted =
-      conversation.avatarAttachmentId ??
-      (conversation.kind === "solo"
-        ? conversation.personaPhotoAttachmentId
-        : null);
-    const uri = wanted ? avatarUris[wanted] : undefined;
-    if (uri)
-      return (
-        <Image source={{ uri }} style={styles.rowImage} accessible={false} />
-      );
-    if (conversation.kind === "group")
-      return (
-        <View style={styles.rowIcon} accessible={false}>
-          <Icon
-            source="account-group"
-            size={20}
-            color={theme.colors.onSurfaceVariant}
-          />
-        </View>
-      );
-    return (
-      <View style={styles.rowIcon} accessible={false}>
-        <Text style={styles.rowInitial}>
-          {historyDisplayTitle(conversation).slice(0, 1).toUpperCase()}
-        </Text>
-      </View>
-    );
+
+  const visibleRows = useMemo(() => {
+    const piled = rowsForPile(rows, pile);
+    return mode === "search" ? filterHomeQuery(piled, query) : piled;
+  }, [mode, pile, query, rows]);
+
+  const revealPersonas = () => {
+    setPersonaStrip(true);
+    const load = props.loadPersonas;
+    if (!load) return;
+    void load()
+      .then(setPersonas)
+      .catch((cause) => {
+        setError(
+          describeError(cause, {
+            operation: "Load personas",
+            recovery: "Open Personas from Settings and try again.",
+          }),
+        );
+      });
+  };
+
+  const openPersona = (id: string) => {
+    const target = personaStripTarget(id);
+    if ("create" in target) props.onCreatePersona?.();
+    else props.onOpenPersona?.(target.personaId);
+  };
+
+  const beginMode = (next: HomeHeaderMode) => {
+    const entered = enterHomeMode(next);
+    if (entered.keyboard === "down") Keyboard.dismiss();
+    setMode(entered.mode);
+    setOverflowOpen(false);
+    dispatch({ type: "dismiss" });
+    if (next !== "search") setQuery("");
+    if (next !== "select") setSelectedIds([]);
   };
 
   const archive = (conversation: HistoryConversation) =>
@@ -237,386 +287,847 @@ export function HistoryScreen(
       "Reload chats to check whether it remains, then try Delete again if needed.",
     );
 
-  const switchView = (next: HistoryView) => {
-    dispatch({ type: "dismiss" });
-    setNotice(null);
-    setView(next);
+  const removeSelected = () =>
+    mutate(
+      async () => {
+        const ids = [...selectedIds];
+        for (const id of ids) await props.onDeleteConversation(id);
+        setConfirmBulkDelete(false);
+        beginMode("browse");
+        const text = `Deleted ${ids.length} chats.`;
+        setNotice({ text });
+        say(text);
+        await reload();
+      },
+      "Delete selected chats",
+      "Reload chats to check which ones remain, then try Delete again if needed.",
+    );
+
+  const moveSelected = (folderId: string) => {
+    const plan = planSelectionMove(selectedIds, folderId);
+    const move = props.onMoveToFolder;
+    if (!move) return;
+    void mutate(
+      async () => {
+        await move(plan.ids, plan.folderId);
+        setMoving(false);
+        beginMode("browse");
+        setNotice({ text: `Moved ${plan.ids.length} chats to a folder.` });
+        await reload();
+      },
+      "Move chats to a folder",
+      "Open Library and try the move again.",
+    );
   };
 
-  const emptyText = query.trim()
-    ? `No ${view === "archived" ? "archived " : ""}chats match "${query.trim()}".`
-    : view === "archived"
-      ? "Nothing archived. Archived chats wait here until you move them back."
-      : "No chats yet. Go back to chat and start a new conversation.";
+  const saveRename = () => {
+    if (!renaming) return;
+    const title = renameText.trim();
+    const conversation = renaming;
+    const rename = props.onRenameConversation;
+    if (!title || !rename) {
+      setRenaming(null);
+      return;
+    }
+    void mutate(
+      async () => {
+        await rename(conversation.id, title);
+        setRenaming(null);
+        dispatch({ type: "dismiss" });
+        setNotice({ text: `Renamed to "${title}".` });
+        await reload();
+      },
+      "Rename a chat",
+      "Open the chat menu and try Rename again.",
+    );
+  };
+
+  const openRow = (conversation: HistoryConversation) => {
+    if (mode === "select") {
+      setSelectedIds((current) => toggleSelection(current, conversation.id));
+      return;
+    }
+    const plan = groupRowOpenPlan(conversation);
+    props.onOpenConversation(plan.conversationId);
+  };
+
+  const startFromFab = () => {
+    const fab = homeFab(pile);
+    if (fab.action === "new-group") props.onStartGroup?.();
+    else props.onStartSoloChat?.();
+  };
+
+  const fab = homeFab(pile);
+  const showFab = mode !== "select";
+  const menuActions = rowMenuActions(mode);
+  const archiveFromRow = archiveStaysOutsideSelect(mode);
 
   return (
-    <ScrollView
-      ref={scroll}
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={styles.content}
-    >
-      {!phone ? (
-        <View style={styles.titleRow}>
-          <Text
-            accessibilityRole="header"
-            variant="titleLarge"
-            style={styles.flex}
-          >
-            Chat history
-          </Text>
-          {!props.hideBackButton ? (
+    <View style={styles.root}>
+      <ScrollView
+        ref={scroll}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.content}
+        onScroll={(event) => {
+          if (event.nativeEvent.contentOffset.y < -24) revealPersonas();
+        }}
+        scrollEventThrottle={32}
+      >
+        {mode === "search" ? (
+          <View style={styles.titleRow}>
+            <Searchbar
+              autoFocus
+              role="searchbox"
+              accessibilityLabel={SEARCH_PLACEHOLDER}
+              maxLength={500}
+              placeholder={SEARCH_PLACEHOLDER}
+              value={query}
+              onChangeText={setQuery}
+              style={[styles.search, styles.flex]}
+              testID="history-search"
+            />
             <NativeButton
-              accessibilityLabel="Back to chat"
-              onPress={props.onClose}
+              accessibilityLabel="Clear search"
+              mode="text"
+              onPress={() => beginMode("browse")}
             >
-              Back to chat
+              Clear
             </NativeButton>
-          ) : null}
-        </View>
-      ) : !props.hideBackButton ? (
-        <NativeButton accessibilityLabel="Back to chat" onPress={props.onClose}>
-          Back to chat
-        </NativeButton>
-      ) : null}
-
-      {phone ? (
-        <SegmentedButtons
-          value={view}
-          onValueChange={(value) => switchView(value as HistoryView)}
-          buttons={[
-            {
-              value: "recent",
-              label: "Recent",
-              accessibilityLabel: "Recent",
-              testID: "history-tab-recent",
-              style: { minHeight: 44 },
-            },
-            {
-              value: "archived",
-              label: `Archived${archivedCount ? ` (${archivedCount})` : ""}`,
-              accessibilityLabel: `Archived${archivedCount ? ` (${archivedCount})` : ""}`,
-              testID: "history-tab-archived",
-              style: { minHeight: 44 },
-            },
-          ]}
-        />
-      ) : (
-        <View accessibilityRole="tablist" style={styles.tabs}>
-          {(["recent", "archived"] as const).map((key) => {
-            const selected = view === key;
-            const label =
-              key === "recent"
-                ? "Recent"
-                : `Archived${archivedCount ? ` (${archivedCount})` : ""}`;
-            return (
-              <Pressable
-                key={key}
-                accessibilityRole="tab"
-                accessibilityLabel={label}
-                accessibilityState={{ selected }}
-                onPress={() => switchView(key)}
-                style={[
-                  styles.bevel,
-                  styles.tab,
-                  selected && styles.tabSelected,
-                ]}
-                testID={`history-tab-${key}`}
-              >
-                <Text
-                  style={[styles.tabText, selected && styles.tabTextSelected]}
-                >
-                  {label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      )}
-
-      <Searchbar
-        role="searchbox"
-        accessibilityLabel={
-          view === "archived" ? "Search archived chats" : "Search chats"
-        }
-        maxLength={500}
-        placeholder={
-          view === "archived" ? "Search archived chats" : "Search chats"
-        }
-        value={query}
-        onChangeText={setQuery}
-        style={styles.search}
-      />
-
-      {notice ? (
-        <View accessibilityRole="summary" style={styles.notice}>
-          <Text style={styles.flex}>{notice.text}</Text>
-          {notice.undo ? (
-            <NativeButton
-              accessibilityLabel={`Undo archive of ${notice.undo.title}`}
-              disabled={busy}
+          </View>
+        ) : mode === "select" ? (
+          <View style={styles.titleRow}>
+            <IconButton
+              icon="close"
+              accessibilityLabel="Close selection"
+              onPress={() => beginMode("browse")}
+            />
+            <Text style={styles.flex} accessibilityRole="header">
+              {selectionCountLabel(selectedIds.length)}
+            </Text>
+            <IconButton
+              icon="select-all"
+              accessibilityLabel="Select all"
+              onPress={() =>
+                setSelectedIds(selectAllIds(visibleRows.map((item) => item.id)))
+              }
+            />
+            <IconButton
+              icon="folder-move-outline"
+              accessibilityLabel="Move to a folder"
+              disabled={!selectedIds.length || busy}
               onPress={() => {
-                const undo = notice.undo!;
-                void unarchive(undo.id, undo.title, true);
+                const load = props.loadFolders;
+                if (!load) return;
+                void load()
+                  .then((next) => {
+                    setFolders(next);
+                    setMoving(true);
+                  })
+                  .catch((cause) =>
+                    setError(
+                      describeError(cause, {
+                        operation: "Load folders",
+                        recovery: "Open Library and try the move again.",
+                      }),
+                    ),
+                  );
               }}
-            >
-              Undo
-            </NativeButton>
-          ) : null}
-          <NativeButton
-            accessibilityLabel="Dismiss message"
-            mode="text"
-            disabled={busy}
-            onPress={() => setNotice(null)}
-          >
-            OK
+            />
+            <IconButton
+              icon="delete-outline"
+              accessibilityLabel="Delete selected chats"
+              iconColor={theme.colors.error}
+              disabled={!selectedIds.length || busy}
+              onPress={() => setConfirmBulkDelete(true)}
+            />
+          </View>
+        ) : (
+          <View style={styles.titleRow}>
+            <View style={styles.flex}>
+              <SegmentedButtons
+                value={pile}
+                onValueChange={(value) => {
+                  setPile(value as HomePile);
+                  dispatch({ type: "dismiss" });
+                  setNotice(null);
+                }}
+                buttons={[
+                  {
+                    value: "chats",
+                    label: "Chats",
+                    accessibilityLabel: "Chats",
+                    testID: "history-pile-chats",
+                    style: { minHeight: 44 },
+                  },
+                  {
+                    value: "groups",
+                    label: "Groups",
+                    accessibilityLabel: "Groups",
+                    testID: "history-pile-groups",
+                    style: { minHeight: 44 },
+                  },
+                ]}
+              />
+            </View>
+            <IconButton
+              icon="folder-outline"
+              accessibilityLabel="Library folders"
+              onPress={() => props.onOpenLibrary?.()}
+              testID="history-folders"
+            />
+            <IconButton
+              icon="dots-horizontal"
+              accessibilityLabel="Chat list menu"
+              onPress={() => setOverflowOpen((open) => !open)}
+              testID="history-overflow"
+            />
+            <IconButton
+              icon="cog-outline"
+              accessibilityLabel="Settings"
+              onPress={() => props.onOpenSettings?.()}
+              testID="history-settings"
+            />
+          </View>
+        )}
+
+        {overflowOpen && mode === "browse" ? (
+          <View accessibilityRole="menu" style={styles.menu} testID="history-overflow-menu">
+            {homeOverflowItems().map((item) => (
+              <Pressable
+                key={item.id}
+                accessibilityRole="menuitem"
+                accessibilityLabel={item.label}
+                onPress={() => {
+                  if (item.id === "search") beginMode("search");
+                  else if (item.id === "select") beginMode("select");
+                  else if (item.id === "arena") props.onOpenArena?.();
+                  else if (item.id === "new-group") props.onStartGroup?.();
+                  setOverflowOpen(false);
+                }}
+                style={styles.menuItem}
+              >
+                <Text>{item.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+
+        {!props.hideBackButton ? (
+          <NativeButton accessibilityLabel="Back to chat" onPress={props.onClose}>
+            Back to chat
           </NativeButton>
-        </View>
-      ) : null}
+        ) : null}
 
-      {error ? (
-        <View style={{ gap: 8 }}>
-          <ErrorNotice message={error} />
-          <NativeButton
-            accessibilityLabel="Reload chat history"
-            mode="outlined"
-            disabled={busy}
-            onPress={() => void reload()}
-          >
-            Reload chats
-          </NativeButton>
-        </View>
-      ) : null}
-
-      {loaded && !error && rows.length === 0 ? (
-        <Text style={styles.empty}>{emptyText}</Text>
-      ) : null}
-
-      <View style={styles.list}>
-        {rows.map((conversation) => {
-          const title = historyDisplayTitle(conversation);
-          const current = conversation.id === props.currentConversationId;
-          const archived = conversation.archivedAt !== null;
-          const expanded = row.kind !== "idle" && row.id === conversation.id;
-          const confirming =
-            row.kind === "confirm-delete" && row.id === conversation.id;
-          const toggle = () => {
-            dispatch({ type: "toggle-actions", id: conversation.id });
-            if (!expanded) say(`Actions for ${title}`);
-          };
-          const onAction = (event: AccessibilityActionEvent) => {
-            switch (event.nativeEvent.actionName) {
-              case "activate":
-                props.onOpenConversation(conversation.id);
-                break;
-              case "archive":
-                void (archived
-                  ? unarchive(conversation.id, title)
-                  : archive(conversation));
-                break;
-              case "delete":
-                dispatch({ type: "request-delete", id: conversation.id });
-                say(
-                  deleteConfirmationText({
-                    title,
-                    current,
-                    working: !!props.working,
-                  }),
-                );
-                break;
-            }
-          };
-          return (
-            <View
-              key={conversation.id}
-              style={[styles.rowCard, current && styles.rowCurrent]}
-            >
-              <View style={styles.rowMain}>
+        {pile === "chats" && mode === "browse" ? (
+          <View accessibilityRole="tablist" style={styles.filterRow}>
+            {(
+              [
+                ["recent", "Recent"],
+                [
+                  "archived",
+                  `Archived${archivedCount ? ` (${archivedCount})` : ""}`,
+                ],
+              ] as const
+            ).map(([key, label]) => {
+              const selected = chatFilter === key;
+              return (
                 <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={historyRowLabel(conversation, {
-                    current,
-                    now: now(),
-                  })}
-                  accessibilityHint="Opens this chat"
-                  accessibilityActions={[
-                    { name: "activate" },
-                    {
-                      name: "archive",
-                      label: archived ? "Move back to Recent" : "Archive",
-                    },
-                    { name: "delete", label: "Delete" },
-                  ]}
-                  onAccessibilityAction={onAction}
-                  disabled={busy}
-                  onPress={() => props.onOpenConversation(conversation.id)}
-                  onLongPress={toggle}
-                  style={({ pressed }) => [
-                    styles.rowOpen,
-                    pressed && styles.pressed,
-                  ]}
-                  testID={`history-open-${conversation.id}`}
+                  key={key}
+                  accessibilityRole="tab"
+                  accessibilityLabel={label}
+                  accessibilityState={{ selected }}
+                  onPress={() => {
+                    dispatch({ type: "dismiss" });
+                    setNotice(null);
+                    setChatFilter(key);
+                  }}
+                  style={[styles.filter, selected && styles.filterSelected]}
+                  testID={`history-filter-${key}`}
                 >
-                  {rowAvatar(conversation)}
-                  <View style={styles.rowContent}>
-                    <View style={styles.rowHeading}>
-                      <Text numberOfLines={1} style={styles.rowTitle}>
-                        {title}
-                      </Text>
-                      <Text style={styles.rowDate}>
-                        {formatHistoryDate(historyRowDate(conversation), now())}
-                      </Text>
-                    </View>
-                    {current ? (
-                      <Text style={styles.currentTag}>Open now</Text>
-                    ) : null}
-                    <Text
-                      numberOfLines={2}
-                      style={
-                        conversation.preview
-                          ? styles.preview
-                          : styles.previewEmpty
-                      }
-                    >
-                      {conversation.preview ?? "No messages yet"}
-                    </Text>
-                  </View>
+                  <Text>{label}</Text>
                 </Pressable>
-                {phone ? (
-                  <IconButton
-                    icon={expanded ? "chevron-up" : "dots-horizontal"}
-                    accessibilityLabel={`More actions for ${title}`}
-                    accessibilityState={{ expanded }}
-                    disabled={busy}
-                    onPress={toggle}
-                    style={styles.phoneMore}
-                    testID={`history-more-${conversation.id}`}
+              );
+            })}
+          </View>
+        ) : null}
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            personaStrip ? "Hide personas" : "Show personas"
+          }
+          onPress={() => {
+            if (personaStrip) setPersonaStrip(false);
+            else revealPersonas();
+          }}
+          style={styles.personaHandle}
+          testID="history-persona-handle"
+        >
+          <Text style={styles.hint}>
+            {personaStrip ? "Hide personas" : "Personas"}
+          </Text>
+        </Pressable>
+
+        {personaStrip ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.personaRow}
+            testID="history-persona-strip"
+          >
+            {personas.map((persona) => (
+              <Pressable
+                key={persona.id}
+                accessibilityRole="button"
+                accessibilityLabel={persona.name}
+                onPress={() => openPersona(persona.id)}
+                style={styles.persona}
+              >
+                {persona.photoUri ? (
+                  <Image
+                    source={{ uri: persona.photoUri }}
+                    style={styles.personaFace}
                   />
                 ) : (
+                  <View style={styles.personaFace}>
+                    <Text>{persona.name.slice(0, 1).toUpperCase()}</Text>
+                  </View>
+                )}
+                <Text numberOfLines={1}>{persona.name}</Text>
+              </Pressable>
+            ))}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="New Persona"
+              onPress={() => openPersona("new")}
+              style={styles.persona}
+              testID="history-new-persona"
+            >
+              <View style={styles.personaFace}>
+                <Icon source="account-plus" size={22} />
+              </View>
+              <Text>New Persona</Text>
+            </Pressable>
+          </ScrollView>
+        ) : null}
+
+        {notice ? (
+          <View accessibilityRole="summary" style={styles.notice}>
+            <Text style={styles.flex}>{notice.text}</Text>
+            {notice.undo ? (
+              <NativeButton
+                accessibilityLabel={`Undo archive of ${notice.undo.title}`}
+                disabled={busy}
+                onPress={() => {
+                  const undo = notice.undo!;
+                  void unarchive(undo.id, undo.title, true);
+                }}
+              >
+                Undo
+              </NativeButton>
+            ) : null}
+            <NativeButton
+              accessibilityLabel="Dismiss message"
+              mode="text"
+              disabled={busy}
+              onPress={() => setNotice(null)}
+            >
+              OK
+            </NativeButton>
+          </View>
+        ) : null}
+
+        {error ? (
+          <View style={{ gap: 8 }}>
+            <ErrorNotice message={error} />
+            <NativeButton
+              accessibilityLabel="Reload chat history"
+              mode="outlined"
+              disabled={busy}
+              onPress={() => void reload()}
+            >
+              Reload chats
+            </NativeButton>
+          </View>
+        ) : null}
+
+        {loaded && !error && visibleRows.length === 0 && pile === "groups" ? (
+          <View style={styles.emptyGroup} testID="history-empty-groups">
+            <Icon source="account-group" size={48} />
+            <Text accessibilityRole="header" variant="titleMedium">
+              {EMPTY_GROUPS.title}
+            </Text>
+            <Text style={styles.hint}>{EMPTY_GROUPS.explanation}</Text>
+            <NativeButton
+              accessibilityLabel="New Group Chat"
+              onPress={() => props.onStartGroup?.()}
+            >
+              {EMPTY_GROUPS.action}
+            </NativeButton>
+          </View>
+        ) : null}
+
+        {loaded && !error && visibleRows.length === 0 && pile === "chats" ? (
+          <Text style={styles.empty}>
+            {query.trim()
+              ? `No chats match "${query.trim()}".`
+              : chatFilter === "archived"
+                ? "Nothing archived. Archived chats wait here until you move them back."
+                : "No chats yet. Start one with Chat."}
+          </Text>
+        ) : null}
+
+        <View style={styles.list}>
+          {visibleRows.map((conversation) => {
+            const title = historyDisplayTitle(conversation);
+            const current = conversation.id === props.currentConversationId;
+            const archived = conversation.archivedAt !== null;
+            const expanded = row.kind !== "idle" && row.id === conversation.id;
+            const confirming =
+              row.kind === "confirm-delete" && row.id === conversation.id;
+            const selected = selectedIds.includes(conversation.id);
+            const mark = groupRowMark(conversation);
+            const toggle = () => {
+              dispatch({ type: "toggle-actions", id: conversation.id });
+              if (!expanded) say(`Actions for ${title}`);
+            };
+            const onAction = (event: AccessibilityActionEvent) => {
+              switch (event.nativeEvent.actionName) {
+                case "activate":
+                  openRow(conversation);
+                  break;
+                case "archive":
+                  if (!archiveFromRow) return;
+                  void (archived
+                    ? unarchive(conversation.id, title)
+                    : archive(conversation));
+                  break;
+                case "delete":
+                  dispatch({ type: "request-delete", id: conversation.id });
+                  break;
+              }
+            };
+            return (
+              <View
+                key={conversation.id}
+                style={[
+                  styles.rowCard,
+                  current && styles.rowCurrent,
+                  selected && styles.rowSelected,
+                ]}
+              >
+                <View style={styles.rowMain}>
+                  {mode === "select" ? (
+                    <Pressable
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: selected }}
+                      accessibilityLabel={`Select ${title}`}
+                      onPress={() =>
+                        setSelectedIds((currentIds) =>
+                          toggleSelection(currentIds, conversation.id),
+                        )
+                      }
+                      style={styles.checkbox}
+                    >
+                      <Icon
+                        source={
+                          selected ? "checkbox-marked" : "checkbox-blank-outline"
+                        }
+                        size={22}
+                      />
+                    </Pressable>
+                  ) : null}
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`More actions for ${title}`}
-                    accessibilityState={{ expanded }}
-                    disabled={busy}
-                    hitSlop={4}
-                    onPress={toggle}
-                    style={[styles.bevel, styles.more]}
-                    testID={`history-more-${conversation.id}`}
-                  >
-                    <Text style={styles.moreText}>{expanded ? "▴" : "⋯"}</Text>
-                  </Pressable>
-                )}
-              </View>
-
-              {expanded && !confirming ? (
-                <View style={styles.actions}>
-                  {archived ? (
-                    <NativeButton
-                      accessibilityLabel={`Move ${title} back to Recent`}
-                      disabled={busy}
-                      onPress={() => void unarchive(conversation.id, title)}
-                    >
-                      Move to Recent
-                    </NativeButton>
-                  ) : (
-                    <NativeButton
-                      accessibilityLabel={`Archive ${title}`}
-                      disabled={busy}
-                      onPress={() => void archive(conversation)}
-                    >
-                      Archive
-                    </NativeButton>
-                  )}
-                  <NativeButton
-                    accessibilityLabel={`Delete ${title}`}
-                    disabled={busy}
-                    textColor={theme.colors.error}
-                    onPress={() => {
-                      dispatch({ type: "request-delete", id: conversation.id });
-                      say(
-                        deleteConfirmationText({
-                          title,
-                          current,
-                          working: !!props.working,
-                        }),
-                      );
-                    }}
-                  >
-                    Delete…
-                  </NativeButton>
-                </View>
-              ) : null}
-
-              {confirming ? (
-                <View style={styles.confirm}>
-                  <Text>
-                    {deleteConfirmationText({
-                      title,
+                    accessibilityLabel={historyRowLabel(conversation, {
                       current,
-                      working: !!props.working,
+                      now: now(),
                     })}
-                  </Text>
-                  {!archived ? (
-                    <Text style={styles.hint}>
-                      Only want it out of the way? Archive keeps it.
-                    </Text>
+                    accessibilityHint="Opens this chat"
+                    accessibilityActions={[
+                      { name: "activate" },
+                      {
+                        name: "archive",
+                        label: archived ? "Move back to Recent" : "Archive",
+                      },
+                      { name: "delete", label: "Delete" },
+                    ]}
+                    onAccessibilityAction={onAction}
+                    disabled={busy}
+                    onPress={() => openRow(conversation)}
+                    onLongPress={mode === "select" ? undefined : toggle}
+                    style={({ pressed }) => [
+                      styles.rowOpen,
+                      pressed && styles.pressed,
+                    ]}
+                    testID={`history-open-${conversation.id}`}
+                  >
+                    <RowAvatar
+                      conversation={conversation}
+                      mark={mark}
+                      uri={avatarUriFor(conversation, avatarUris)}
+                      styles={styles}
+                      theme={theme}
+                    />
+                    <View style={styles.rowContent}>
+                      <View style={styles.rowHeading}>
+                        <Text numberOfLines={1} style={styles.rowTitle}>
+                          {title}
+                        </Text>
+                        <Text style={styles.rowDate}>
+                          {formatHistoryDayMonthYear(
+                            historyRowDate(conversation),
+                          )}
+                        </Text>
+                      </View>
+                      {current ? (
+                        <Text style={styles.currentTag}>Open now</Text>
+                      ) : null}
+                      <Text
+                        numberOfLines={1}
+                        style={
+                          conversation.preview
+                            ? styles.preview
+                            : styles.previewEmpty
+                        }
+                      >
+                        {conversation.preview ?? "No messages yet"}
+                      </Text>
+                    </View>
+                  </Pressable>
+                  {mode !== "select" ? (
+                    phone ? (
+                      <IconButton
+                        icon={expanded ? "chevron-up" : "dots-horizontal"}
+                        accessibilityLabel={`More actions for ${title}`}
+                        accessibilityState={{ expanded }}
+                        disabled={busy}
+                        onPress={toggle}
+                        style={styles.phoneMore}
+                        testID={`history-more-${conversation.id}`}
+                      />
+                    ) : (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`More actions for ${title}`}
+                        accessibilityState={{ expanded }}
+                        disabled={busy}
+                        hitSlop={4}
+                        onPress={toggle}
+                        style={[styles.bevel, styles.more]}
+                        testID={`history-more-${conversation.id}`}
+                      >
+                        <Text style={styles.moreText}>
+                          {expanded ? "▴" : "⋯"}
+                        </Text>
+                      </Pressable>
+                    )
                   ) : null}
-                  <View style={[styles.actions, styles.confirmActions]}>
+                </View>
+
+                {expanded && !confirming && menuActions.length ? (
+                  <View style={styles.actions}>
                     <NativeButton
-                      accessibilityLabel="Keep this chat"
+                      accessibilityLabel={`Rename ${title}`}
                       disabled={busy}
-                      onPress={() => dispatch({ type: "dismiss" })}
+                      onPress={() => {
+                        setRenaming(conversation);
+                        setRenameText(title === "New chat" ? "" : title);
+                      }}
                     >
-                      Keep
+                      Rename
                     </NativeButton>
-                    {!archived ? (
+                    {archived ? (
                       <NativeButton
-                        accessibilityLabel={`Archive ${title} instead`}
+                        accessibilityLabel={`Move ${title} back to Recent`}
+                        disabled={busy}
+                        onPress={() => void unarchive(conversation.id, title)}
+                      >
+                        Move to Recent
+                      </NativeButton>
+                    ) : (
+                      <NativeButton
+                        accessibilityLabel={`Archive ${title}`}
                         disabled={busy}
                         onPress={() => void archive(conversation)}
                       >
-                        Archive instead
+                        Archive
                       </NativeButton>
-                    ) : null}
+                    )}
                     <NativeButton
-                      accessibilityLabel={`Delete ${title} for good`}
+                      accessibilityLabel={`Delete ${title}`}
                       disabled={busy}
-                      mode="contained"
-                      buttonColor={theme.colors.error}
-                      textColor={theme.colors.onError}
-                      onPress={() => void remove(conversation)}
+                      textColor={theme.colors.error}
+                      onPress={() => {
+                        dispatch({
+                          type: "request-delete",
+                          id: conversation.id,
+                        });
+                        say(
+                          deleteConfirmationText({
+                            title,
+                            current,
+                            working: !!props.working,
+                          }),
+                        );
+                      }}
                     >
-                      {busy ? "Deleting…" : "Delete for good"}
+                      Delete…
                     </NativeButton>
                   </View>
-                </View>
-              ) : null}
-            </View>
-          );
-        })}
-      </View>
+                ) : null}
 
-      {props.onOpenLibrary ? (
-        <NativeButton
-          accessibilityLabel="Organize chats into folders in Library"
-          mode="text"
-          onPress={props.onOpenLibrary}
+                {confirming ? (
+                  <View style={styles.confirm}>
+                    <Text>
+                      {deleteConfirmationText({
+                        title,
+                        current,
+                        working: !!props.working,
+                      })}
+                    </Text>
+                    {!archived ? (
+                      <Text style={styles.hint}>
+                        Only want it out of the way? Archive keeps it.
+                      </Text>
+                    ) : null}
+                    <View style={[styles.actions, styles.confirmActions]}>
+                      <NativeButton
+                        accessibilityLabel="Keep this chat"
+                        disabled={busy}
+                        onPress={() => dispatch({ type: "dismiss" })}
+                      >
+                        Keep
+                      </NativeButton>
+                      {!archived ? (
+                        <NativeButton
+                          accessibilityLabel={`Archive ${title} instead`}
+                          disabled={busy}
+                          onPress={() => void archive(conversation)}
+                        >
+                          Archive instead
+                        </NativeButton>
+                      ) : null}
+                      <NativeButton
+                        accessibilityLabel={`Delete ${title} for good`}
+                        disabled={busy}
+                        mode="contained"
+                        buttonColor={theme.colors.error}
+                        textColor={theme.colors.onError}
+                        onPress={() => void remove(conversation)}
+                      >
+                        {busy ? "Deleting…" : "Delete for good"}
+                      </NativeButton>
+                    </View>
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
+        </View>
+      </ScrollView>
+
+      {showFab ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={fab.label}
+          onPress={startFromFab}
+          style={[styles.fab, { backgroundColor: theme.colors.primary }]}
+          testID={pile === "groups" ? "history-fab-group" : "history-fab-chat"}
         >
-          Organize folders in Library
-        </NativeButton>
+          <Icon source={fab.icon} size={22} color={theme.colors.onPrimary} />
+          <Text style={{ color: theme.colors.onPrimary, fontWeight: "700" }}>
+            {fab.label}
+          </Text>
+        </Pressable>
       ) : null}
-    </ScrollView>
+
+      <Portal>
+        <Dialog
+          visible={confirmBulkDelete}
+          onDismiss={() => setConfirmBulkDelete(false)}
+        >
+          <Dialog.Title>Delete chats</Dialog.Title>
+          <Dialog.Content>
+            <Text>{selectionDeletePrompt(selectedIds.length)}</Text>
+          </Dialog.Content>
+          <Dialog.Actions>
+            <NativeButton
+              accessibilityLabel="Cancel delete"
+              onPress={() => setConfirmBulkDelete(false)}
+            >
+              Cancel
+            </NativeButton>
+            <NativeButton
+              accessibilityLabel="Delete selected chats"
+              onPress={() => void removeSelected()}
+            >
+              Delete
+            </NativeButton>
+          </Dialog.Actions>
+        </Dialog>
+        <Dialog visible={moving} onDismiss={() => setMoving(false)}>
+          <Dialog.Title>Move to a folder</Dialog.Title>
+          <Dialog.Content>
+            {folders.length ? (
+              folders.map((folder) => (
+                <NativeButton
+                  key={folder.id}
+                  accessibilityLabel={`Move to ${folder.name}`}
+                  onPress={() => moveSelected(folder.id)}
+                >
+                  {folder.name}
+                </NativeButton>
+              ))
+            ) : (
+              <Text>
+                No folders yet. Create one from the folder icon, then move
+                these chats.
+              </Text>
+            )}
+          </Dialog.Content>
+          <Dialog.Actions>
+            <NativeButton
+              accessibilityLabel="Cancel move"
+              onPress={() => setMoving(false)}
+            >
+              Cancel
+            </NativeButton>
+          </Dialog.Actions>
+        </Dialog>
+        <Dialog
+          visible={renaming !== null}
+          onDismiss={() => setRenaming(null)}
+        >
+          <Dialog.Title>Rename</Dialog.Title>
+          <Dialog.Content>
+            <TextInput
+              accessibilityLabel="Chat title"
+              value={renameText}
+              onChangeText={setRenameText}
+              mode="outlined"
+            />
+          </Dialog.Content>
+          <Dialog.Actions>
+            <NativeButton
+              accessibilityLabel="Cancel rename"
+              onPress={() => setRenaming(null)}
+            >
+              Cancel
+            </NativeButton>
+            <NativeButton accessibilityLabel="Save name" onPress={saveRename}>
+              Save
+            </NativeButton>
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
+    </View>
+  );
+}
+
+function avatarUriFor(
+  conversation: HistoryConversation,
+  uris: Record<string, string>,
+): string | undefined {
+  const wanted =
+    conversation.avatarAttachmentId ??
+    (conversation.kind === "solo" ? conversation.personaPhotoAttachmentId : null);
+  return wanted ? uris[wanted] : undefined;
+}
+
+function RowAvatar({
+  conversation,
+  mark,
+  uri,
+  styles,
+  theme,
+}: {
+  conversation: HistoryConversation;
+  mark: "photo" | "group" | "initial";
+  uri: string | undefined;
+  styles: ReturnType<typeof createStyles>;
+  theme: MD3Theme;
+}) {
+  if (mark === "photo" && uri)
+    return (
+      <Image source={{ uri }} style={styles.rowImage} accessible={false} />
+    );
+  if (mark === "group")
+    return (
+      <View style={styles.rowIcon} accessible={false}>
+        <Icon
+          source="account-group"
+          size={20}
+          color={theme.colors.onSurfaceVariant}
+        />
+      </View>
+    );
+  return (
+    <View style={styles.rowIcon} accessible={false}>
+      <Text style={styles.rowInitial}>
+        {historyDisplayTitle(conversation).slice(0, 1).toUpperCase()}
+      </Text>
+    </View>
   );
 }
 
 const createStyles = (theme: MD3Theme, phone: boolean) =>
   StyleSheet.create({
+    root: { flex: 1 },
     content: {
       padding: phone ? 20 : 12,
       gap: phone ? 16 : 10,
-      paddingBottom: 32,
+      paddingBottom: 96,
     },
     flex: { flex: 1 },
-    titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+    titleRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+    filterRow: { flexDirection: "row", gap: 8 },
+    filter: {
+      minHeight: 36,
+      justifyContent: "center",
+      paddingHorizontal: 12,
+      borderRadius: 16,
+      backgroundColor: theme.colors.surfaceVariant,
+    },
+    filterSelected: { backgroundColor: theme.colors.secondaryContainer },
+    menu: {
+      alignSelf: "flex-end",
+      minWidth: 180,
+      borderWidth: 1,
+      borderColor: theme.colors.outlineVariant,
+      backgroundColor: theme.colors.surface,
+      borderRadius: 12,
+      overflow: "hidden",
+    },
+    menuItem: { minHeight: 44, justifyContent: "center", paddingHorizontal: 16 },
+    personaHandle: { minHeight: 36, justifyContent: "center" },
+    personaRow: { gap: 12, paddingVertical: 4 },
+    persona: { width: 76, alignItems: "center", gap: 4 },
+    personaFace: {
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: theme.colors.surfaceVariant,
+    },
+    emptyGroup: { alignItems: "center", gap: 8, paddingVertical: 24 },
+    fab: {
+      position: "absolute",
+      right: 16,
+      bottom: 16,
+      minHeight: 56,
+      paddingHorizontal: 18,
+      borderRadius: 28,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    checkbox: {
+      width: 44,
+      alignItems: "center",
+      justifyContent: "center",
+    },
     bevel: {
       borderWidth: 2,
       borderTopColor: theme.dark ? "#68737f" : "#ffffff",
@@ -625,23 +1136,6 @@ const createStyles = (theme: MD3Theme, phone: boolean) =>
       borderBottomColor: "#5c6672",
       backgroundColor: theme.colors.surface,
     },
-    tabs: { flexDirection: "row", gap: 6 },
-    tab: {
-      flex: 1,
-      minHeight: 44,
-      alignItems: "center",
-      justifyContent: "center",
-      paddingHorizontal: 10,
-    },
-    tabSelected: {
-      backgroundColor: theme.colors.secondaryContainer,
-      borderTopColor: "#5c6672",
-      borderLeftColor: "#5c6672",
-      borderRightColor: theme.dark ? "#68737f" : "#ffffff",
-      borderBottomColor: theme.dark ? "#68737f" : "#ffffff",
-    },
-    tabText: { color: theme.colors.onSurface, fontWeight: "600" },
-    tabTextSelected: { color: theme.colors.onSecondaryContainer },
     search: { borderRadius: phone ? 18 : 0 },
     notice: {
       flexDirection: "row",
@@ -664,10 +1158,9 @@ const createStyles = (theme: MD3Theme, phone: boolean) =>
       overflow: "hidden",
     },
     rowCurrent: phone
-      ? {
-          borderColor: theme.colors.primary,
-        }
+      ? { borderColor: theme.colors.primary }
       : { borderLeftWidth: 4, borderLeftColor: theme.colors.primary },
+    rowSelected: { backgroundColor: theme.colors.primaryContainer },
     rowMain: { flexDirection: "row", alignItems: "stretch" },
     rowOpen: {
       flex: 1,

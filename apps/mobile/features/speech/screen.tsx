@@ -32,6 +32,8 @@ import {
 import { describeError } from "../diagnostics/errors";
 import { ErrorNotice } from "../diagnostics/error-notice";
 import { traceLog } from "../diagnostics/trace-log";
+import { TranscriptionLadder } from "./ladder-panel";
+import type { TranscriptFile } from "./ladder";
 
 /** Voice Studio surface for system dictation; the chat screen owns the state. */
 export interface SpeechDictationProps {
@@ -47,12 +49,20 @@ export interface SpeechPanelProps {
   onClose?: () => void;
   initialText?: string;
   dictation?: SpeechDictationProps;
+  transcripts?: readonly TranscriptFile[];
+  playingId?: string | null;
+  onPlayTranscript?: (item: TranscriptFile) => void;
+  onStopTranscript?: () => void;
 }
 
 export function SpeechPanel({
   onClose,
   initialText = "Hello. This voice is generated locally on your device. Your words stay private.",
   dictation,
+  transcripts,
+  playingId = null,
+  onPlayTranscript,
+  onStopTranscript,
 }: SpeechPanelProps) {
   const theme = useTheme();
   const { phone } = useWorkspaceLayout();
@@ -156,6 +166,12 @@ export function SpeechPanel({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.phoneContent}
       >
+        <TranscriptionLadder
+          playingId={playingId}
+          {...(transcripts ? { transcripts } : {})}
+          {...(onPlayTranscript ? { onPlay: onPlayTranscript } : {})}
+          {...(onStopTranscript ? { onStop: onStopTranscript } : {})}
+        />
         <View style={styles.phoneIntro}>
           <Text
             accessibilityRole="header"
@@ -632,6 +648,12 @@ export function SpeechPanel({
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.content}
     >
+      <TranscriptionLadder
+        playingId={playingId}
+        {...(transcripts ? { transcripts } : {})}
+        {...(onPlayTranscript ? { onPlay: onPlayTranscript } : {})}
+        {...(onStopTranscript ? { onStop: onStopTranscript } : {})}
+      />
       <Text variant="headlineSmall">Voices</Text>
       <Text>
         Neural speech runs on this device. Download a model once; your text is

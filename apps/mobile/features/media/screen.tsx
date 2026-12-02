@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { ScrollView, View } from "react-native";
-import { Switch, Text } from "react-native-paper";
+import { Platform, ScrollView, View } from "react-native";
+import * as Device from "expo-device";
+import { Text } from "react-native-paper";
 import {
   NativeButton,
-  NativeDropdown,
   NativeInput,
   NativeSurface,
   NativeText,
@@ -16,6 +16,18 @@ import {
   type MediaReviewStore,
   type MediaSettingsStore,
 } from "@locallab/media-engine";
+import { ImageGenerationScreen } from "./image-screen";
+import {
+  defaultImageForm,
+  generationBlock,
+  imagePlatform,
+  promptFromStyle,
+  ramGigabytes,
+  reviewOnce,
+  workflowForRequest,
+  type GalleryImage,
+  type ImageForm,
+} from "./image-generation";
 import {
   DEFAULT_WORKFLOW,
   galleryAssets,
@@ -34,10 +46,13 @@ export interface MediaPanelProps {
   reviews: MediaReviewStore;
   workflows: readonly { name: string; definition: Record<string, unknown> }[];
   conversationId: string;
+  onOpenInChat?(target: { conversationId: string; messageId: string }): void;
+  personaWorkflow?: {
+    name: string;
+    definition: Record<string, unknown>;
+  } | null;
+  ramGb?: number;
 }
-
-const durationLabel = (ms?: number): string =>
-  ms === undefined ? "" : ms >= 1000 ? ` · ${(ms / 1000).toFixed(1)}s` : ` · ${ms}ms`;
 
 export function MediaPanel(props: MediaPanelProps) {
   const { phone } = useWorkspaceLayout();
@@ -48,11 +63,12 @@ export function MediaPanel(props: MediaPanelProps) {
       autoGenerate: false,
     }),
   );
+  const [form, setForm] = useState<ImageForm>(defaultImageForm);
   const [views, setViews] = useState<MediaJobView[]>([]);
   const [drafts, setDrafts] = useState<ReviewRow[]>([]);
   const [prompt, setPrompt] = useState("");
-  const [workflowName, setWorkflowName] = useState(DEFAULT_WORKFLOW.name);
-  const [scope, setScope] = useState<"global" | "conversation">("conversation");
+  const [reviewDraft, setReviewDraft] = useState<string | null>(null);
+  const [hiddenIds, setHiddenIds] = useState<readonly string[]>([]);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
 
@@ -82,17 +98,50 @@ export function MediaPanel(props: MediaPanelProps) {
   };
 
   const generate = async () => {
-    if (prompt.trim() === "") return;
+    const written = promptFromStyle({
+      scene: prompt,
+      style: form.promptStyle,
+      backend: form.backend,
+    });
+    const step = reviewOnce({
+      review: settings.promptReview,
+      filled: written.text,
+      draft: reviewDraft,
+      accepted: reviewDraft !== null,
+    });
+    if (step.send === null) {
+      setReviewDraft(step.draft);
+      return;
+    }
+    if (step.send.trim() === "") return;
+    setReviewDraft(null);
+    const block = generationBlock({
+      enabled: settings.enabled,
+      backend: form.backend,
+      url: form.url,
+      tested: form.urlTested,
+      answered: form.urlAnswered,
+    });
+    if (block) {
+      setError(block);
+      return;
+    }
     setError("");
-    const workflow =
-      props.workflows.find((entry) => entry.name === workflowName) ??
+    const selected =
+      props.workflows.find((entry) => entry.name === form.workflowName) ??
       DEFAULT_WORKFLOW;
+    const workflow = workflowForRequest({
+      form,
+      personaWorkflow: props.personaWorkflow ?? null,
+      selected,
+      random: () => Math.floor(Math.random() * 2 ** 31),
+    });
     try {
       const outcome = await props.service.requestGeneration({
         conversationId: props.conversationId,
-        prompt,
+        prompt: step.send,
         requestedBy: "button",
-        workflow,
+        workflow: workflow.workflow,
       });
       setNote(outcomeNote(outcome));
       setPrompt("");
@@ -133,11 +182,18 @@ export function MediaPanel(props: MediaPanelProps) {
     }
   };
 
-  const galleryScope: GalleryScope =
-    scope === "conversation"
-      ? { kind: "conversation", conversationId: props.conversationId }
-      : { kind: "global" };
-  const assets = galleryAssets(views, galleryScope);
+  const galleryScope: GalleryScope = {
+    kind: "conversation",
+    conversationId: props.conversationId,
+  };
+  const gallery: GalleryImage[] = galleryAssets(views, galleryScope)
+    .filter((asset) => !hiddenIds.includes(`${asset.jobId}:${asset.ref}`))
+    .map((asset) => ({
+      id: `${asset.jobId}:${asset.ref}`,
+      conversationId: asset.conversationId,
+      messageId: "",
+      prompt: asset.prompt,
+    }));
   const queue = views.filter(
     (view) => view.state === "queued" || view.state === "running",
   );
@@ -146,88 +202,34 @@ export function MediaPanel(props: MediaPanelProps) {
   );
 
   return (
-    <ScrollView
-      style={{ flex: 1 }}
-      accessibilityLabel="Media generation panel"
-    >
+    <ScrollView style={{ flex: 1 }} accessibilityLabel="Media generation panel">
       <View style={{ padding: phone ? 12 : 18, gap: 14 }}>
-        <NativeSurface accessibilityLabel="Image settings">
-          <Text variant="titleMedium">Image generation</Text>
-          <Switch
-            accessibilityLabel="Enable image generation"
-            value={settings.enabled}
-            onValueChange={(value) => void saveSettings({ enabled: value })}
-          >
-            Enable image generation
-          </Switch>
-          <Switch
-            accessibilityLabel="Ask before generating prompts from chat"
-            value={settings.promptReview}
-            disabled={!settings.enabled}
-            onValueChange={(value) =>
-              void saveSettings({ promptReview: value })
-            }
-          >
-            Review prompts before generating
-          </Switch>
-          <Switch
-            accessibilityLabel="Generate automatically from chat requests"
-            value={settings.autoGenerate}
-            disabled={!settings.enabled}
-            onValueChange={(value) =>
-              void saveSettings({ autoGenerate: value })
-            }
-          >
-            Auto-generate from chat
-          </Switch>
-          <NativeDropdown
-            label="Workflow"
-            value={workflowName}
-            options={
-              props.workflows.length === 0
-                ? [{ value: DEFAULT_WORKFLOW.name, label: "ComfyUI default" }]
-                : props.workflows.map((entry) => ({
-                    value: entry.name,
-                    label: entry.name,
-                  }))
-            }
-            onChange={setWorkflowName}
-          />
-          <NativeInput
-            accessibilityLabel="Image prompt"
-            label="Prompt"
-            value={prompt}
-            onChangeText={setPrompt}
-            multiline
-          />
-          <NativeButton
-            accessibilityLabel="Generate image now"
-            mode="contained"
-            onPress={() => void generate()}
-            disabled={!settings.enabled || prompt.trim() === ""}
-          >
-            Generate
-          </NativeButton>
-          {note !== "" && (
-            <NativeText accessibilityLabel="Last generation result">
-              {note}
-            </NativeText>
-          )}
-          {error !== "" && (
-            <Text accessibilityRole="alert" accessibilityLiveRegion="polite">
-              {error}
-            </Text>
-          )}
-        </NativeSurface>
+        <ImageGenerationScreen
+          platform={imagePlatform(Platform.OS)}
+          form={form}
+          onChange={setForm}
+          enabled={settings.enabled}
+          promptReview={settings.promptReview}
+          autoGenerate={settings.autoGenerate}
+          onEnabled={(value) => void saveSettings({ enabled: value })}
+          onPromptReview={(value) => void saveSettings({ promptReview: value })}
+          onAutoGenerate={(value) => void saveSettings({ autoGenerate: value })}
+          ramGb={props.ramGb ?? ramGigabytes(Device.totalMemory)}
+          gallery={gallery}
+          onDeleteGallery={(id) =>
+            setHiddenIds((current) =>
+              current.includes(id) ? current : [...current, id],
+            )
+          }
+          {...(props.onOpenInChat ? { onOpenInChat: props.onOpenInChat } : {})}
+          workflows={props.workflows}
+        />
 
         {drafts.length > 0 && (
           <NativeSurface accessibilityLabel="Prompt review queue">
             <Text variant="titleMedium">Waiting for approval</Text>
             {drafts.map((draft) => (
-              <View
-                key={draft.draftId}
-                style={{ gap: 6, paddingVertical: 8 }}
-              >
+              <View key={draft.draftId} style={{ gap: 6, paddingVertical: 8 }}>
                 <NativeText accessibilityLabel={`Draft prompt ${draft.prompt}`}>
                   {draft.prompt}
                 </NativeText>
@@ -250,6 +252,48 @@ export function MediaPanel(props: MediaPanelProps) {
             ))}
           </NativeSurface>
         )}
+
+        <NativeSurface accessibilityLabel="Image settings">
+          <NativeInput
+            accessibilityLabel="Image prompt"
+            label="Prompt"
+            value={reviewDraft ?? prompt}
+            onChangeText={(text) =>
+              reviewDraft === null ? setPrompt(text) : setReviewDraft(text)
+            }
+            multiline
+          />
+          {reviewDraft !== null ? (
+            <NativeText accessibilityLabel="Review image prompt">
+              {reviewDraft}
+            </NativeText>
+          ) : null}
+          <NativeButton
+            accessibilityLabel={
+              reviewDraft === null ? "Generate image now" : "Send prompt"
+            }
+            mode="contained"
+            onPress={() => void generate()}
+            disabled={
+              !settings.enabled ||
+              (reviewDraft === null
+                ? prompt.trim() === ""
+                : reviewDraft.trim() === "")
+            }
+          >
+            {reviewDraft === null ? "Generate" : "Send prompt"}
+          </NativeButton>
+          {note !== "" && (
+            <NativeText accessibilityLabel="Last generation result">
+              {note}
+            </NativeText>
+          )}
+          {error !== "" && (
+            <Text accessibilityRole="alert" accessibilityLiveRegion="polite">
+              {error}
+            </Text>
+          )}
+        </NativeSurface>
 
         <NativeSurface accessibilityLabel="Media job queue">
           <Text variant="titleMedium">Queue</Text>
@@ -282,42 +326,6 @@ export function MediaPanel(props: MediaPanelProps) {
                 {view.state === "failed"
                   ? `${view.prompt} — ${view.errorMessage ?? "failed"}`
                   : `${view.prompt} — done`}
-              </NativeText>
-            </View>
-          ))}
-        </NativeSurface>
-
-        <NativeSurface accessibilityLabel="Generated media gallery">
-          <Text variant="titleMedium">Gallery</Text>
-          <NativeDropdown
-            label="Gallery scope"
-            value={scope}
-            options={[
-              { value: "conversation", label: "This conversation" },
-              { value: "global", label: "All conversations" },
-            ]}
-            onChange={(value) =>
-              setScope(value === "global" ? "global" : "conversation")
-            }
-          />
-          {assets.length === 0 && (
-            <NativeText accessibilityLabel="Gallery is empty">
-              Nothing generated yet.
-            </NativeText>
-          )}
-          {assets.map((asset) => (
-            <View
-              key={`${asset.jobId}:${asset.ref}`}
-              style={{ paddingVertical: 8, gap: 4 }}
-            >
-              <NativeText
-                accessibilityLabel={`${asset.artifact.kind === "video" ? "Video" : "Image"} from ${asset.prompt}`}
-              >
-                {asset.artifact.kind === "video" ? "▶" : "▣"} {asset.prompt}
-                {durationLabel(asset.artifact.durationMs)}
-              </NativeText>
-              <NativeText accessibilityLabel="Stored output reference">
-                {asset.artifact.mimeType} · {asset.ref}
               </NativeText>
             </View>
           ))}

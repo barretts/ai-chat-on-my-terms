@@ -1,19 +1,33 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { Dialog, List, Portal, Searchbar, SegmentedButtons, Text, TextInput, useTheme } from "react-native-paper";
+import { Dialog, Icon, List, Portal, Searchbar, SegmentedButtons, Text, TextInput, useTheme } from "react-native-paper";
 import {
   NativeButton,
   NativeSurface,
   useWorkspaceLayout,
 } from "@locallab/ui-native-primitives";
-import { searchCatalog } from "@locallab/models-catalog";
+import {
+  APPLE_INTELLIGENCE_ID,
+  isUnreachableServerError,
+} from "@locallab/models-catalog";
 import type {
   ModelFeatureDependencies,
   RemoteModel,
   RemotePullOperation,
 } from "./index";
 import { applyModelSelection, modelStatus } from "./index";
+import { OnDeviceCatalogPanel } from "./catalog-panel";
+import {
+  LANGUAGE_CHOICES,
+  currentSystemLocale,
+  presentModelsLanguage,
+  type LanguageChoice,
+} from "./language";
+import {
+  chooseModelSelection,
+  currentModelSelection,
+} from "./model-selection";
 import { describeError } from "../diagnostics/errors";
 import { ErrorNotice } from "../diagnostics/error-notice";
 import { traceLog } from "../diagnostics/trace-log";
@@ -37,6 +51,19 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
   const [selectedId, setSelectedId] = useState(props.initialSelectedModelId);
   const [downloadId, setDownloadId] = useState("");
   const [inventoryBusy, setInventoryBusy] = useState(false);
+  const [serverUnreachable, setServerUnreachable] = useState(false);
+  const [languageChoice, setLanguageChoice] = useState<LanguageChoice>("system");
+  const [languageOpen, setLanguageOpen] = useState(false);
+  const [selectionLabel, setSelectionLabel] = useState(() => {
+    const remembered = currentModelSelection();
+    if (remembered) return remembered;
+    if (!props.initialSelectedModelId) return "";
+    const label =
+      props.initialSelectedModelId === APPLE_INTELLIGENCE_ID
+        ? "Apple Intelligence"
+        : props.initialSelectedModelId;
+    return chooseModelSelection(label);
+  });
   const [confirmation, setConfirmation] = useState<{
     title: string;
     message: string;
@@ -76,14 +103,12 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
       props.onBusyChange?.(false);
     };
   }, []);
-  const catalogModels = useMemo(
-    () =>
-      searchCatalog(
-        { schemaVersion: 1, revision: "ui", models: [...props.catalog] },
-        query,
-      ),
-    [props.catalog, query],
-  );
+  const presented = presentModelsLanguage({
+    choice: languageChoice,
+    systemLocale: currentSystemLocale(),
+    personaPrompt: props.personaPrompt ?? "",
+  });
+  const chrome = presented.chrome;
   const reload = useCallback(
     async (modelId = selectedId) => {
       inventoryController.current?.abort();
@@ -91,10 +116,12 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
       inventoryController.current = controller;
       if (!props.remote || !props.connectionId) {
         setRemoteModels([]);
+        setServerUnreachable(false);
         return;
       }
       setInventoryBusy(true);
       setInventoryError("");
+      setServerUnreachable(false);
       try {
         const models = await props.remote.inventory(
           props.connectionId,
@@ -106,10 +133,16 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
       } catch (error) {
         if (!controller.signal.aborted && mounted.current) {
           setRemoteModels([]);
-          setInventoryError(describeError(error, {
-            operation: "Load models from the selected connection",
-            recovery: "Check that this server is running and reachable, then tap Reload models. Open Connections to check its address and API key.",
-          }));
+          if (isUnreachableServerError(error)) {
+            setServerUnreachable(true);
+            setInventoryError("");
+          } else {
+            setServerUnreachable(false);
+            setInventoryError(describeError(error, {
+              operation: "Load models from the selected connection",
+              recovery: "Check that this server is running and reachable, then tap Reload models. Open Connections to check its address and API key.",
+            }));
+          }
         }
       } finally {
         if (!controller.signal.aborted && mounted.current)
@@ -122,7 +155,7 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
     if (!phone || section === "connected") void reload();
   }, [reload, phone, section]);
 
-  const select = async (id: string) => {
+  const select = async (id: string, label = id) => {
     const previous = selectedId;
     if (previous && previous !== id) {
       const confirmed = await confirm(
@@ -144,6 +177,8 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
       const serverModel = remoteById.get(id);
       applyModelSelection(props.lifecycle, id, serverModel);
       setSelectedId(id);
+      chooseModelSelection(label);
+      setSelectionLabel(label);
       if (previous && previous !== id) await props.onContextReload?.(id);
       if (previous && previous !== id && props.onImageHostUpdate) {
         const update = await confirm(
@@ -257,7 +292,6 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
   const matchesQuery = (id: string) =>
     id.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
   const remoteById = new Map(remoteModels.map((model) => [model.id, model]));
-  const localById = new Map(local.map((model) => [model.modelId, model]));
 
   return (
     <ScrollView
@@ -268,29 +302,61 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
       <View style={phone ? styles.phoneIntro : undefined}>
         <Text
           accessibilityRole="header"
-          accessibilityLabel="Models"
+          accessibilityLabel={chrome.title}
           variant={phone ? "headlineMedium" : "headlineSmall"}
           style={phone ? styles.phoneHeading : undefined}
         >
-          {phone ? "Your models" : "Models"}
+          {phone ? chrome.phoneTitle : chrome.title}
         </Text>
         {phone ? (
           <Text
             variant="bodyLarge"
             style={{ color: theme.colors.onSurfaceVariant }}
           >
-            Chat offline on this phone, or choose a model from a saved
-            connection.
+            {chrome.intro}
           </Text>
         ) : null}
+        <Text variant="titleSmall">{chrome.modelSelection}</Text>
+        <Text accessibilityLabel="Model selection">
+          {selectionLabel || chrome.none}
+        </Text>
+        {props.personaPrompt ? (
+          <Text accessibilityLabel="Persona prompt">{presented.personaPrompt}</Text>
+        ) : null}
+        <NativeButton
+          accessibilityLabel={chrome.selectLanguage}
+          mode="outlined"
+          onPress={() => setLanguageOpen((open) => !open)}
+        >
+          {`${chrome.language}: ${
+            LANGUAGE_CHOICES.find((choice) => choice.id === languageChoice)
+              ?.label ?? chrome.language
+          }`}
+        </NativeButton>
+        {languageOpen
+          ? LANGUAGE_CHOICES.map((choice) => (
+              <NativeButton
+                key={choice.id}
+                accessibilityLabel={choice.label}
+                accessibilityState={{ selected: languageChoice === choice.id }}
+                mode={languageChoice === choice.id ? "contained" : "text"}
+                onPress={() => {
+                  setLanguageChoice(choice.id);
+                  setLanguageOpen(false);
+                }}
+              >
+                {`${choice.flag ? `${choice.flag} ` : ""}${choice.label}`}
+              </NativeButton>
+            ))
+          : null}
       </View>
       {phone ? (
         <SegmentedButtons
           value={section}
           onValueChange={(value) => setSection(value as "phone" | "connected")}
           buttons={[
-            { value: "phone", label: "On this phone", accessibilityLabel: "On this phone", style: { minHeight: 44 } },
-            { value: "connected", label: "Connected models", accessibilityLabel: "Connected models", style: { minHeight: 44 } },
+            { value: "phone", label: chrome.onPhone, accessibilityLabel: chrome.onPhone, style: { minHeight: 44 } },
+            { value: "connected", label: chrome.connected, accessibilityLabel: chrome.connected, style: { minHeight: 44 } },
           ].map((item) => ({ ...item, disabled: busy || !!confirmation || !!props.phoneDownloadBusy }))}
         />
       ) : null}
@@ -313,11 +379,21 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
           ) : null}
         </View>
       ) : null}
-      {props.localModelsSection ? (
-        <View style={phone ? { display: section === "phone" ? "flex" : "none" } : undefined}>
-          {props.localModelsSection}
-        </View>
-      ) : null}
+      <View style={phone ? { display: section === "phone" ? "flex" : "none" } : undefined}>
+        <OnDeviceCatalogPanel
+          models={props.catalog}
+          lifecycle={props.lifecycle}
+          chrome={chrome}
+          selectionLabel={selectionLabel}
+          onSelect={(id, label) => {
+            applyModelSelection(props.lifecycle, id);
+            chooseModelSelection(label);
+            setSelectionLabel(label);
+            setSelectedId(id);
+          }}
+        />
+        {props.localModelsSection}
+      </View>
       <View style={{ display: !phone || section === "connected" ? "flex" : "none", gap: phone ? 20 : 12 }}>
       {props.connectionSelector}
       {message ? (
@@ -359,7 +435,7 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
       <Searchbar
         role="searchbox"
         accessibilityLabel="Search models"
-        placeholder={phone ? "Search server and catalog" : "Search models"}
+        placeholder={chrome.searchServer}
         value={query}
         onChangeText={setQuery}
         style={phone ? styles.phoneSearch : undefined}
@@ -495,7 +571,30 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
         reveal={!!query.trim()}
       >
         {!phone ? <Text variant="titleMedium">Server models</Text> : null}
-        {props.remote && props.connectionId ? (
+        {serverUnreachable ? (
+          <NativeSurface
+            accessibilityLabel={chrome.noModels}
+            style={phone ? styles.phoneCard : styles.card}
+          >
+            <Icon source="cloud-off-outline" size={28} />
+            <Text accessibilityRole="header" variant="titleMedium">
+              {chrome.noModels}
+            </Text>
+            <Text>{chrome.unreachableDetail}</Text>
+            <NativeButton
+              accessibilityLabel={chrome.test}
+              disabled={busy || inventoryBusy}
+              onPress={() => {
+                void (async () => {
+                  await props.onTestServer?.();
+                  await reload();
+                })();
+              }}
+            >
+              {chrome.test}
+            </NativeButton>
+          </NativeSurface>
+        ) : props.remote && props.connectionId ? (
           remoteModels
             .filter((model) => matchesQuery(model.id))
             .map((model) => (
@@ -561,6 +660,7 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
           </Text>
         )}
         {props.remote &&
+        !serverUnreachable &&
         !inventoryBusy &&
         !inventoryError &&
         remoteModels.filter((model) => matchesQuery(model.id)).length === 0 ? (
@@ -597,53 +697,11 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
           </Text>
         ) : null}
       </PhoneModelSection>
-      <PhoneModelSection
-        phone={phone}
-        title="Model reference"
-        description="Publishers, formats, and licences"
-        reveal={!!query.trim()}
-      >
-        {!phone ? <Text variant="titleMedium">Browse catalog</Text> : null}
-        {catalogModels.map((model) => {
-          const status = remoteById.get(model.id);
-          const imported = localById.get(model.id);
-          return (
-            <NativeSurface
-              accessibilityLabel={`Catalog model ${model.name}`}
-              key={model.id}
-              style={phone ? styles.phoneCard : styles.card}
-            >
-              <Text variant={phone ? "titleMedium" : "titleSmall"}>
-                {model.name}
-              </Text>
-              <Text>
-                {model.publisher} · {model.formats.join(", ")} ·{" "}
-                {model.quants.join(", ")}
-              </Text>
-              <Text>{model.description}</Text>
-              <Text>
-                License: {model.license.name} ({model.license.commercialUse})
-              </Text>
-              <Text>
-                {modelStatus({
-                  ...(status ?? {}),
-                  ...(imported?.imported === undefined
-                    ? {}
-                    : { imported: imported.imported }),
-                  ...(imported?.downloaded === undefined
-                    ? {}
-                    : { downloaded: imported.downloaded }),
-                }).join(" · ")}
-              </Text>
-            </NativeSurface>
-          );
-        })}
-        <Text style={styles.note}>
-          Server model IDs can differ from catalog names. Ollama downloads
-          require an exact server model ID. Phone downloads use the verified
-          GGUF files listed above.
-        </Text>
-      </PhoneModelSection>
+      <Text style={styles.note}>
+        Server model IDs can differ from catalog names. Ollama downloads
+        require an exact server model ID. Phone downloads use the on-device
+        catalog.
+      </Text>
       </View>
     </ScrollView>
   );

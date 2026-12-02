@@ -6,8 +6,21 @@ export { studioColors } from "./studio-colors.js";
 export const THEMES_SCHEMA_VERSION = 1;
 
 export type ThemeScheme = "light" | "dark";
-export type BubbleStyle = "classic" | "rounded" | "sharp";
-export type FontChoice = "system" | "serif" | "mono";
+export type BubbleStyle =
+  | "classic"
+  | "rounded"
+  | "sharp"
+  | "tail"
+  | "flat"
+  | "pill";
+export type FontChoice =
+  | "system"
+  | "serif"
+  | "mono"
+  | "inter"
+  | "poppins"
+  | "sora"
+  | "manrope";
 export type AvatarSize = "small" | "medium" | "large";
 export type AvatarPlacement = "leading" | "trailing" | "hidden";
 
@@ -82,8 +95,23 @@ const DEFAULT_CONTROLS: ThemeControlsV1 = {
   fontChoice: "system",
 };
 
-const BUBBLE_STYLES: Record<string, true> = { classic: true, rounded: true, sharp: true };
-const FONT_CHOICES: Record<string, true> = { system: true, serif: true, mono: true };
+const BUBBLE_STYLES: Record<string, true> = {
+  classic: true,
+  rounded: true,
+  sharp: true,
+  tail: true,
+  flat: true,
+  pill: true,
+};
+const FONT_CHOICES: Record<string, true> = {
+  system: true,
+  serif: true,
+  mono: true,
+  inter: true,
+  poppins: true,
+  sora: true,
+  manrope: true,
+};
 const AVATAR_SIZES: Record<string, true> = { small: true, medium: true, large: true };
 const AVATAR_PLACEMENTS: Record<string, true> = {
   leading: true,
@@ -98,6 +126,7 @@ export const BUILTIN_THEME_IDS = [
   "forest",
   "rose",
   "slate",
+  "messenger",
 ] as const;
 
 export const BUILTIN_THEMES: readonly ThemeV1[] = [
@@ -269,6 +298,34 @@ export const BUILTIN_THEMES: readonly ThemeV1[] = [
     },
     controls: { ...DEFAULT_CONTROLS },
   },
+  {
+    version: THEMES_SCHEMA_VERSION,
+    id: "messenger",
+    name: "Messenger",
+    kind: "builtin",
+    scheme: "light",
+    palette: {
+      background: "#fff1f6",
+      surface: "#ffe4ef",
+      primary: "#d81b60",
+      text: "#3e2433",
+    },
+    variants: {
+      light: {
+        background: "#fff1f6",
+        surface: "#ffe4ef",
+        primary: "#d81b60",
+        text: "#3e2433",
+      },
+      dark: {
+        background: "#2a1018",
+        surface: "#3f1824",
+        primary: "#ff8fb8",
+        text: "#ffe6ef",
+      },
+    },
+    controls: { ...DEFAULT_CONTROLS, bubbleStyle: "rounded" },
+  },
 ];
 
 export function isHexColor(value: string): boolean {
@@ -299,12 +356,20 @@ const paletteSchema = z
 const importControlsSchema = z
   .object({
     fontScale: fontScaleSchema,
-    bubbleStyle: z.enum(["classic", "rounded", "sharp"]),
+    bubbleStyle: z.enum(["classic", "rounded", "sharp", "tail", "flat", "pill"]),
     gradient: gradientSchema.nullable(),
     backgroundDim: backgroundDimSchema,
     avatarSize: z.enum(["small", "medium", "large"]),
     avatarPlacement: z.enum(["leading", "trailing", "hidden"]),
-    fontChoice: z.enum(["system", "serif", "mono"]),
+    fontChoice: z.enum([
+      "system",
+      "serif",
+      "mono",
+      "inter",
+      "poppins",
+      "sora",
+      "manrope",
+    ]),
   })
   .strict();
 
@@ -329,12 +394,16 @@ const overrideImportSchema = z
     version: z.literal(1),
     themeId: z.string().min(1).max(64).optional(),
     fontScale: fontScaleSchema.optional(),
-    bubbleStyle: z.enum(["classic", "rounded", "sharp"]).optional(),
+    bubbleStyle: z
+      .enum(["classic", "rounded", "sharp", "tail", "flat", "pill"])
+      .optional(),
     gradient: gradientSchema.nullable().optional(),
     backgroundDim: backgroundDimSchema.optional(),
     avatarSize: z.enum(["small", "medium", "large"]).optional(),
     avatarPlacement: z.enum(["leading", "trailing", "hidden"]).optional(),
-    fontChoice: z.enum(["system", "serif", "mono"]).optional(),
+    fontChoice: z
+      .enum(["system", "serif", "mono", "inter", "poppins", "sora", "manrope"])
+      .optional(),
   })
   .strict();
 

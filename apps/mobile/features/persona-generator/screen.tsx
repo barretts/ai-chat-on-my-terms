@@ -1,27 +1,35 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Text, TextInput, useTheme } from "react-native-paper";
+import { Switch, Text, TextInput, useTheme } from "react-native-paper";
 import { NativeButton } from "@locallab/ui-native-primitives";
 import { PERSONA_GENERATOR_LIMITS } from "@locallab/personas-generator";
 import {
+  CRAFTING_STATUS,
+  GENERATOR_COPY,
+  GENERATOR_PLACEHOLDER,
+  editGeneratedDescription,
   generationDraft,
+  generationRequest,
+  surpriseDescription,
   type PersonaGenerateHandler,
   type PersonaGenerationDraft,
 } from "./index";
 
 /**
- * AI Persona Generator form (PE-06). The reply is applied to the open Persona
- * editor for review; nothing is saved until the user presses Save there, and
- * the generated fields stay editable the whole time.
+ * Generator modal. The reply is a draft in the editor. Nothing is saved, and
+ * the draft does not become the active prompt, until the person saves it.
  */
 export function PersonaGeneratorForm(props: {
   generate: PersonaGenerateHandler;
+  modelName: string;
   onApply: (draft: PersonaGenerationDraft) => void;
+  onCancel: () => void;
   /** Disables the form while the surrounding editor is busy. */
   editorBusy?: boolean;
 }) {
   const theme = useTheme();
   const [idea, setIdea] = useState("");
+  const [thinking, setThinking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const controller = useRef<AbortController | null>(null);
@@ -39,19 +47,18 @@ export function PersonaGeneratorForm(props: {
     if (busy || props.editorBusy === true) return;
     const active = new AbortController();
     controller.current = active;
+    const request = generationRequest(idea, thinking);
     setBusy(true);
-    setNote("Generating with the selected model…");
+    setNote(CRAFTING_STATUS);
     void props
-      .generate(idea, active.signal)
+      .generate(request.idea, active.signal, { thinking: request.thinking })
       .then((result) => {
         if (!alive.current) return;
         if (result.status === "generated") {
           props.onApply(generationDraft(result.persona));
-          setNote(
-            "Applied. Review and edit the fields, then save. Nothing is stored yet.",
-          );
+          setNote("");
         } else if (result.status === "canceled") {
-          setNote("Generation canceled.");
+          setNote("");
         } else {
           setNote(result.message);
         }
@@ -68,26 +75,63 @@ export function PersonaGeneratorForm(props: {
       });
   };
 
+  const cancel = () => {
+    controller.current?.abort();
+    props.onCancel();
+  };
+
+  const modelLabel = props.modelName.trim() || "Loaded model";
+
   return (
     <View
       accessibilityLabel="AI Persona Generator"
       style={[styles.card, { borderColor: theme.colors.outlineVariant }]}
     >
-      <Text variant="titleMedium">Generate a starting profile</Text>
+      <Text variant="titleMedium">Persona Generator</Text>
       <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-        The selected model drafts a name, description, and instructions. You
-        review and edit before anything is saved.
+        {GENERATOR_COPY}
       </Text>
       <TextInput
-        label="Describe the Persona"
-        accessibilityLabel="Persona idea"
+        label="Description"
+        accessibilityLabel="Describe who you want to chat with"
         value={idea}
+        placeholder={GENERATOR_PLACEHOLDER}
         multiline
         maxLength={PERSONA_GENERATOR_LIMITS.ideaCharacters}
-        onChangeText={setIdea}
+        onChangeText={(text) => setIdea(editGeneratedDescription(idea, text))}
         disabled={busy}
       />
+      <View
+        accessibilityLabel={`Model ${modelLabel}`}
+        style={[styles.model, { borderColor: theme.colors.outline }]}
+      >
+        <Text>{modelLabel}</Text>
+      </View>
       <View style={styles.actions}>
+        <Text style={styles.flex}>Thinking</Text>
+        <Switch
+          accessibilityLabel="Thinking"
+          value={thinking}
+          disabled={busy || props.editorBusy === true}
+          onValueChange={setThinking}
+        />
+      </View>
+      <View style={styles.actions}>
+        <NativeButton
+          accessibilityLabel="Cancel Persona generation"
+          mode="outlined"
+          onPress={cancel}
+        >
+          Cancel
+        </NativeButton>
+        <NativeButton
+          accessibilityLabel="Surprise me"
+          mode="outlined"
+          disabled={busy || props.editorBusy === true}
+          onPress={() => setIdea(surpriseDescription())}
+        >
+          Surprise me
+        </NativeButton>
         <NativeButton
           accessibilityLabel="Generate Persona profile"
           mode="contained"
@@ -96,15 +140,6 @@ export function PersonaGeneratorForm(props: {
         >
           {busy ? "Generating…" : "Generate"}
         </NativeButton>
-        {busy ? (
-          <NativeButton
-            accessibilityLabel="Cancel Persona generation"
-            mode="outlined"
-            onPress={() => controller.current?.abort()}
-          >
-            Cancel
-          </NativeButton>
-        ) : null}
       </View>
       {note ? (
         <Text accessibilityLiveRegion="polite" variant="bodySmall">
@@ -120,8 +155,16 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 12,
     marginVertical: 8,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 12,
   },
-  actions: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
+  actions: { flexDirection: "row", gap: 8, flexWrap: "wrap", alignItems: "center" },
+  flex: { flex: 1 },
+  model: {
+    alignSelf: "flex-start",
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
 });

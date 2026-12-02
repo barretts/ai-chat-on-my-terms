@@ -10,17 +10,8 @@ import {
 import type { MD3Theme } from "react-native-paper";
 import { useWorkspaceLayout } from "@locallab/ui-native-primitives";
 import { GRACE_PERIODS, validatePin } from "@locallab/app-lock";
-import type { GracePeriod } from "@locallab/app-lock";
+import { GRACE_LABELS, PIN_STAYS_ON_DEVICE } from "./index";
 import { useAppLock } from "./provider";
-
-const GRACE_LABELS: Record<GracePeriod, string> = {
-  immediate: "Immediate",
-  fifteenSeconds: "15s",
-  oneMinute: "1m",
-  fiveMinutes: "5m",
-  fifteenMinutes: "15m",
-  oneHour: "1h",
-};
 
 /** Enable/disable App Lock, choose the grace period, change the PIN. */
 export function AppLockSection() {
@@ -98,12 +89,10 @@ export function AppLockSection() {
         />
       </View>
 
+      <Text style={styles.hint}>{PIN_STAYS_ON_DEVICE}</Text>
+
       {!lock.hasLock && (
         <>
-          <Text style={styles.hint}>
-            App Lock is a Pro feature; the PIN stays on this device and is
-            never synced or backed up.
-          </Text>
           <View style={styles.row}>
             <TextInput
               testID="app-lock-new-pin"

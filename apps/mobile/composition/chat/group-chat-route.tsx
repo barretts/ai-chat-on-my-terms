@@ -253,6 +253,7 @@ export default function GroupChatRoute() {
           db: database,
           createId: createChatId,
           generationOwner: generationSession.owner,
+          retryAfterOutputLimit: false,
           context: {
             tokenBudget: 4096,
             reservedOutputTokens: saved.settings.responseLimitTokens ?? 512,

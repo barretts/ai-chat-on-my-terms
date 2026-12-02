@@ -5,10 +5,10 @@
  * is proven at T159E; everything here is the frozen data shape both
  * sides share.
  *
- * Invariant (card step 2): the App Group snapshot the extensions render
- * carries ONLY model classes, phases and numbers — every schema below is
- * strict, so a chat transcript, prompt, or secret key cannot be written
- * into the shared container even by mistake.
+ * Invariant: every schema below is strict. The snapshot may include the
+ * latest widget answer for the background prompt and the news topic.
+ * A prompt, a transcript, or a secret key cannot be written into the
+ * shared container. A generation activity still has no reply preview.
  */
 import { z } from "zod";
 
@@ -89,6 +89,10 @@ export const WidgetSnapshotSchema = z
     generation: GenerationActivityStateSchema.nullable(),
     /** True when an update is available (badge only; no URLs). */
     updateAvailable: z.boolean(),
+    /** Latest answer for the background prompt. Never the prompt itself. */
+    backgroundResult: z.string().max(2000).nullable().optional(),
+    /** Latest answer for the news topic. Never the topic prompt itself. */
+    newsResult: z.string().max(2000).nullable().optional(),
   })
   .strict();
 export type WidgetSnapshot = z.infer<typeof WidgetSnapshotSchema>;

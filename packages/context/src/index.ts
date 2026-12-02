@@ -334,6 +334,183 @@ function result(
   };
 }
 
+export const CONTINUATION_MARKER =
+  "[[Previous conversation context — continue from here]]";
+
+export const OMISSION_NOTE =
+  "Earlier turns were dropped to fit this message.";
+
+export const STOP_SEND_ERROR =
+  "This message is larger than the model context. Compact, roll, or cut the middle, then send again.";
+
+export const COMPACT_TARGET = 0.9;
+
+export function contextMeter(
+  used: number,
+  budget: number,
+): {
+  countLabel: string;
+  percent: number;
+  percentLabel: string;
+  hot: boolean;
+  compact: "quiet" | "available";
+} {
+  const percent =
+    budget > 0 ? Math.round((used / budget) * 100) : 0;
+  return {
+    countLabel: Math.max(0, Math.round(used)).toLocaleString("en-US"),
+    percent,
+    percentLabel: `${percent}%`,
+    hot: percent > 100,
+    compact: used > budget ? "available" : "quiet",
+  };
+}
+
+export interface FittedSend {
+  readonly sent: boolean;
+  readonly error?: string;
+  readonly messages: readonly ContextMessage[];
+  readonly transcriptNote?: string;
+}
+
+/** Stop refuses the send. Roll and cut middle fit history and say so once. */
+export async function fitHistoryForSend(
+  options: PackContextOptions & { alreadyTold?: boolean },
+): Promise<FittedSend> {
+  try {
+    const packed = await packContext(options);
+    const omitted = packed.omittedMessageIds.length > 0;
+    const tell =
+      omitted &&
+      (options.policy === "roll" || options.policy === "cut-middle") &&
+      options.alreadyTold !== true;
+    return {
+      sent: true,
+      messages: packed.messages,
+      ...(tell ? { transcriptNote: OMISSION_NOTE } : {}),
+    };
+  } catch (error) {
+    if (error instanceof ContextBudgetError && options.policy === "stop") {
+      return {
+        sent: false,
+        error: STOP_SEND_ERROR,
+        messages: options.messages,
+      };
+    }
+    throw error;
+  }
+}
+
+export function localCompactSummary(
+  messages: readonly ContextMessage[],
+): string {
+  const text = messages
+    .flatMap((message) =>
+      message.parts
+        .filter(
+          (part) => part.type === "text" && typeof part.text === "string",
+        )
+        .map((part) => part.text as string),
+    )
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text.slice(0, 240) || "Earlier conversation.";
+}
+
+export interface CompactResult {
+  readonly summary: string;
+  readonly marker: typeof CONTINUATION_MARKER;
+  readonly visible: string;
+  readonly messages: readonly ContextMessage[];
+}
+
+/** Rewrites older turns into a summary aimed at 90% of the loaded context. */
+export async function compactHistory(options: {
+  messages: readonly ContextMessage[];
+  tokenBudget: number;
+  summarize?: (messages: readonly ContextMessage[]) => Promise<string> | string;
+  countTokens?: (messages: readonly ContextMessage[]) => number;
+}): Promise<CompactResult> {
+  const budget = Math.max(2, Math.floor(options.tokenBudget));
+  const target = Math.max(1, Math.floor(budget * COMPACT_TARGET));
+  const reserved = Math.max(1, budget - target);
+  const summarize = options.summarize ?? localCompactSummary;
+  let summaryText = "";
+  const packed = await packContext({
+    messages: options.messages,
+    tokenBudget: budget,
+    reservedOutputTokens: reserved >= budget ? budget - 1 : reserved,
+    policy: "summarize",
+    ...(options.countTokens ? { countTokens: options.countTokens } : {}),
+    summarize: async (omitted) => {
+      summaryText = await summarize(omitted);
+      return `${summaryText}\n${CONTINUATION_MARKER}`;
+    },
+  });
+  const visible =
+    packed.messages
+      .flatMap((message) =>
+        message.parts
+          .filter((part) => part.type === "text" && part.text?.includes(CONTINUATION_MARKER))
+          .map((part) => part.text as string),
+      )
+      .at(0) ?? `${summaryText}\n${CONTINUATION_MARKER}`;
+  const summary = visible.split(`\n${CONTINUATION_MARKER}`)[0] ?? summaryText;
+  return {
+    summary,
+    marker: CONTINUATION_MARKER,
+    visible,
+    messages: packed.messages,
+  };
+}
+
+export function requestAfterCompact(
+  compacted: readonly ContextMessage[],
+  userText: string,
+): readonly ContextMessage[] {
+  return [
+    ...compacted,
+    {
+      id: "next-user",
+      role: "user",
+      parts: [{ type: "text", text: userText }],
+    },
+  ];
+}
+
+/** The summary stays on the request when the server no longer has the session. */
+export function requestAfterLostSession(
+  saved: { summary: string; marker: string },
+  userText: string,
+): readonly ContextMessage[] {
+  return requestAfterCompact(
+    [
+      {
+        id: "compact-summary",
+        role: "system",
+        compacted: true,
+        parts: [
+          { type: "text", text: `${saved.summary}\n${saved.marker}` },
+        ],
+      },
+    ],
+    userText,
+  );
+}
+
+export function replyCanContinue(
+  messages: readonly ContextMessage[],
+): boolean {
+  return messages.some(
+    (message) =>
+      message.role === "user" &&
+      message.parts.some(
+        (part) => part.type === "text" && Boolean(part.text?.trim()),
+      ),
+  );
+}
+
 function validateBudget(
   tokenBudget: number,
   reservedOutputTokens: number,

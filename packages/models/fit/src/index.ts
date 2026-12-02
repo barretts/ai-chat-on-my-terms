@@ -84,3 +84,27 @@ export function modelsForMode<T extends { readonly id: string }>(
 function validResource(value: number | null): value is number {
   return value !== null && Number.isFinite(value) && value > 0;
 }
+
+export interface RamDownloadAdvice {
+  readonly tight: boolean;
+  readonly message: string | null;
+  readonly downloadAllowed: true;
+}
+
+/** Files larger than 45% of device RAM may be tight. The warning never blocks download. */
+const TIGHT_RAM_FRACTION = 0.45;
+
+export function ramDownloadAdvice(
+  modelBytes: number,
+  deviceRamBytes: number | null,
+): RamDownloadAdvice {
+  const open = { downloadAllowed: true as const };
+  if (
+    !validResource(deviceRamBytes) ||
+    !Number.isFinite(modelBytes) ||
+    modelBytes <= 0 ||
+    modelBytes <= deviceRamBytes * TIGHT_RAM_FRACTION
+  )
+    return { tight: false, message: null, ...open };
+  return { tight: true, message: "May be tight on RAM", ...open };
+}

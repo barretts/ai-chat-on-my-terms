@@ -3,6 +3,7 @@ import {
   AttachmentError,
   classifyAttachment,
   compressAndResend,
+  fitPhotoToPhysicalBatch,
   ingestAttachment,
   mapVisionAttachments,
   prepareOversizedImageRetry,
@@ -220,5 +221,17 @@ describe("attachments", () => {
         },
       }),
     ).rejects.toMatchObject({ code: "too-large" });
+  });
+
+  it("shrinks a photo over the physical batch only when resize is on", () => {
+    const photo = { id: "photo-1", visionTokens: 560 };
+    const shrunk = fitPhotoToPhysicalBatch(photo, true);
+    expect(shrunk.note).toMatch(/shrunk/i);
+    expect(shrunk.photo.visionTokens).toBeLessThan(512);
+    expect(shrunk.photo.id).toBe("photo-1");
+    const left = fitPhotoToPhysicalBatch(photo, false);
+    expect(left.note).toBeUndefined();
+    expect(left.photo).toBe(photo);
+    expect(left.photo.visionTokens).toBe(560);
   });
 });

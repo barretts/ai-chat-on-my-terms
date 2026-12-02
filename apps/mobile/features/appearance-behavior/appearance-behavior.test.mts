@@ -63,8 +63,8 @@ function scriptedBattery(initial: BatterySnapshot | null) {
 const behavior: AppearanceBehaviorV1 = {
   version: 1,
   glassEnabled: true,
-  lowBatteryMode: "auto",
-  fullWidthReplies: true,
+  lowBatteryMode: "off",
+  fullWidthReplies: false,
 };
 
 describe("appearance behavior store", () => {
@@ -105,6 +105,12 @@ describe("low-battery profile and deferred sync", () => {
       battery.source,
     );
     await controller.start();
+    await controller.update({
+      version: 1,
+      glassEnabled: true,
+      lowBatteryMode: "auto",
+      fullWidthReplies: false,
+    });
     const sent: string[] = [];
     const gate = controller.registerGate({
       async send(payload, requestId) {

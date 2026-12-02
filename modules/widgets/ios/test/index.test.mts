@@ -67,6 +67,31 @@ test("app-group snapshot schema refuses chat text and secrets", () => {
   );
 });
 
+test("widget snapshot keeps the latest answer and still refuses the prompt", () => {
+  const good = {
+    generatedAt: t0,
+    pinnedModelClasses: ["q4-small"],
+    download: null,
+    generation: null,
+    updateAvailable: false,
+  };
+  assert.equal(
+    WidgetSnapshotSchema.safeParse({
+      ...good,
+      backgroundResult: "Rain until noon.",
+      newsResult: "One line on science.",
+    }).success,
+    true,
+  );
+  assert.equal(
+    WidgetSnapshotSchema.safeParse({
+      ...good,
+      prompt: "Tell me the weather",
+    }).success,
+    false,
+  );
+});
+
 test("generation activities carry no preview text", () => {
   const state = {
     kind: "generation",

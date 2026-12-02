@@ -5,6 +5,7 @@ export interface UserTranscriptMessage {
   role: "user";
   text: string;
   order?: number;
+  createdAt?: string;
 }
 
 export type AssistantTranscriptPart =
@@ -25,6 +26,10 @@ export interface AssistantTranscriptMessage {
   finishReason?: string;
   parts: AssistantTranscriptPart[];
   error?: { code: string; message: string; recoverable: boolean };
+  /** Model id that wrote this row, when the transcript stored one. */
+  modelId?: string;
+  modelName?: string;
+  createdAt?: string;
 }
 
 export type TranscriptRow = UserTranscriptMessage | AssistantTranscriptMessage;

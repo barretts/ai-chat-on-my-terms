@@ -38,6 +38,8 @@ export function personaSeatFromIntent(
     ...emptyGroupParticipant(),
     personaId: intent.identity.personaId,
     displayName: intent.identity.name,
+    systemPrompt: intent.identity.prompt,
+    accentColor: intent.identity.appearance.accentColor,
   };
 }
 

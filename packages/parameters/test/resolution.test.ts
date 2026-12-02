@@ -1,7 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  contextLengthDisplay,
   contextReloadIntent,
+  HOW_PARAMS_LAYERS,
+  KEEP_THINKING_HELP,
+  layerForKnob,
+  loadingConfig,
+  modelContextFromReasoning,
+  modelTabAfterUseGlobal,
+  reasoningStorage,
+  openHowParamsSheet,
+  PARAMETER_KNOBS,
+  parseMaxOutputTokens,
+  quickGuideLines,
   resolveParameters,
   useGlobalParameters,
 } from "../src/index.js";
@@ -94,4 +106,88 @@ test("Use Global removes model preset intent and requests context reload when ne
     contextReloadIntent({ temperature: 0.2 }, { temperature: 0.3 }),
     false,
   );
+});
+
+test("global and model temperatures differ until Use Global params", () => {
+  const stack = {
+    global: { explicitlySet: { temperature: 0.5 } },
+    model: { explicitlySet: { temperature: 0.05 } },
+  };
+  assert.equal(stack.global.explicitlySet.temperature, 0.5);
+  assert.equal(stack.model.explicitlySet.temperature, 0.05);
+  const cleared = modelTabAfterUseGlobal(stack);
+  assert.equal(cleared.modelTab.temperature, 0.5);
+  assert.deepEqual(cleared.modelTab, cleared.globalTab);
+  assert.deepEqual(cleared.stack.model?.explicitlySet, {});
+  assert.equal(stack.global.explicitlySet.temperature, 0.5);
+});
+
+test("a persona custom preset applies only while that persona is active", () => {
+  const input = {
+    key: "temperature",
+    global: { temperature: 0.5 },
+    model: { temperature: 0.05 },
+    persona: { temperature: 0.2 },
+    chat: {},
+  };
+  assert.equal(
+    layerForKnob({ ...input, personaActive: true }).layer,
+    "persona",
+  );
+  assert.equal(layerForKnob({ ...input, personaActive: true }).value, 0.2);
+  assert.equal(
+    layerForKnob({ ...input, personaActive: false }).layer,
+    "model",
+  );
+  assert.equal(layerForKnob({ ...input, personaActive: false }).value, 0.05);
+});
+
+test("max output tokens accepts 5120 from a numeric field", () => {
+  assert.equal(parseMaxOutputTokens("5120"), 5120);
+  assert.equal(parseMaxOutputTokens(" 5120 "), 5120);
+  assert.equal(parseMaxOutputTokens("5120.5"), undefined);
+  const tokens = contextLengthDisplay(4096);
+  assert.equal(tokens.short, "4.0K");
+  assert.equal(contextLengthDisplay(108000).slider, "108K");
+  assert.equal(contextLengthDisplay(108000).short, "108K");
+});
+
+test("the how-params sheet lists chat, persona, model, then global", () => {
+  const sheet = openHowParamsSheet();
+  assert.equal(sheet.open, true);
+  assert.deepEqual(
+    sheet.layers.map((layer) => layer.id),
+    ["chat", "persona", "model", "global"],
+  );
+  assert.equal(sheet.layers, HOW_PARAMS_LAYERS);
+  const guide = quickGuideLines().join("\n");
+  assert.match(guide, /Keep thinking in context/);
+  assert.match(guide, new RegExp(KEEP_THINKING_HELP.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.ok(PARAMETER_KNOBS.some((knob) => knob.key === "keepThinking"));
+  assert.equal(loadingConfig({}).flashAttention, true);
+  assert.equal(loadingConfig({}).kvOffload, true);
+  assert.equal(loadingConfig({}).numExperts, "Auto");
+  assert.equal(loadingConfig({}).keepThinking, false);
+});
+
+test("reasoning on with keep-thinking off omits the trace and can still be slower", () => {
+  const hidden = modelContextFromReasoning({
+    mode: "on",
+    keepThinking: false,
+    answer: "The result",
+    trace: "private steps",
+  });
+  assert.equal(hidden.context, "The result");
+  assert.equal(hidden.context.includes("private steps"), false);
+  assert.equal(hidden.mayBeSlower, true);
+  const kept = modelContextFromReasoning({
+    mode: "on",
+    keepThinking: true,
+    answer: "The result",
+    trace: "private steps",
+  });
+  assert.match(kept.context, /private steps/);
+  assert.match(kept.context, /The result/);
+  assert.equal(reasoningStorage("on").reasoning, true);
+  assert.equal(reasoningStorage("off").reasoning, false);
 });

@@ -225,6 +225,7 @@ export class ProviderPersonaGenerator {
   async generate(input: {
     idea: string;
     signal: AbortSignal;
+    thinking?: boolean;
   }): Promise<PersonaGenerationResult> {
     input.signal.throwIfAborted();
     const idea = input.idea.trim();
@@ -249,7 +250,7 @@ export class ProviderPersonaGenerator {
         parameters: { temperature: 0.7, max_output_tokens: 1_536 },
         permittedTools: [],
         attachmentRefs: [],
-        reasoning: false,
+        reasoning: input.thinking === true,
         json: this.options.json ?? false,
       });
       const stream = await readRunOutput(

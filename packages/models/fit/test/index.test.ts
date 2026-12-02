@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recommendModelFits } from "../src/index.js";
+import { ramDownloadAdvice, recommendModelFits } from "../src/index.js";
 import { curatedCatalog } from "@locallab/models-catalog";
 
 const sized = curatedCatalog.models.map((model, index) => ({
@@ -65,5 +65,23 @@ describe("model fit guidance", () => {
         "mlx",
       ),
     ).toEqual([]);
+  });
+
+  it("warns on a large fixture and still allows the download", () => {
+    const pack = ramDownloadAdvice(5_700_000_000, 12_000_000_000);
+    expect(pack).toEqual({
+      tight: true,
+      message: "May be tight on RAM",
+      downloadAllowed: true,
+    });
+    const nineB = ramDownloadAdvice(6_100_000_000, 12_000_000_000);
+    expect(nineB.tight).toBe(true);
+    expect(nineB.downloadAllowed).toBe(true);
+    expect(ramDownloadAdvice(3_200_000_000, 12_000_000_000).tight).toBe(false);
+    expect(ramDownloadAdvice(6_100_000_000, null)).toEqual({
+      tight: false,
+      message: null,
+      downloadAllowed: true,
+    });
   });
 });

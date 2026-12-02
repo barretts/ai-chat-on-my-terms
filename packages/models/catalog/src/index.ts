@@ -579,3 +579,34 @@ export function searchCatalog(
     return terms.every((term) => haystack.includes(term));
   });
 }
+
+export {
+  APPLE_INTELLIGENCE_ID,
+  appleIntelligenceCard,
+  browseRowsFromCatalog,
+  catalogViewDefaults,
+  defaultHuggingFaceBrowseFilters,
+  deviceOffersAppleIntelligence,
+  engineChoices,
+  engineSubtitle,
+  filterHuggingFaceBrowse,
+  formatByteRange,
+  formatByteSize,
+  groupModelsByFamily,
+  isUnreachableServerError,
+  modelFamily,
+  modelSelectionLabel,
+  platformAllowsMlx,
+  ramStatusLine,
+  selectOnDeviceEngine,
+  serverModelListState,
+  variantBadgeLabels,
+} from "./on-device.js";
+export type {
+  AppleIntelligenceCard,
+  EngineChoice,
+  HuggingFaceBrowseFilters,
+  HuggingFaceBrowseRow,
+  ModelFamilyGroup,
+  OnDeviceEngine,
+} from "./on-device.js";

@@ -1,13 +1,31 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import {
+  EMPTY_GROUPS,
+  SEARCH_PLACEHOLDER,
+  archiveStaysOutsideSelect,
+  coldOpenHome,
   deleteConfirmationText,
+  deleteSelectedRows,
   DraftShelf,
+  enterHomeMode,
+  filterHomeQuery,
   formatHistoryDate,
+  formatHistoryDayMonthYear,
+  groupRowMark,
+  groupRowOpenPlan,
   historyRowLabel,
   historyRowReducer,
+  homeFab,
+  homeOverflowItems,
   IDLE_ROW,
+  personaStripTarget,
   planNewChat,
+  planSelectionMove,
+  rowMenuActions,
+  rowsForPile,
+  selectionCountLabel,
+  toggleSelection,
   type HistoryConversation,
 } from "./index";
 
@@ -145,5 +163,141 @@ describe("new chat", () => {
     shelf.put("a", "again");
     shelf.forget("a");
     assert.equal(shelf.get("a"), "");
+  });
+});
+
+describe("home list", () => {
+  it("opens on chats with no screen title and no settings visit", () => {
+    assert.deepEqual(coldOpenHome(), {
+      pile: "chats",
+      mode: "browse",
+      screenTitle: null,
+      requiresSettings: false,
+    });
+  });
+
+  it("switches piles and explains an empty group list", () => {
+    const rows = [
+      conversation(),
+      conversation({ id: "g1", kind: "group", title: "Fog Horns" }),
+    ];
+    assert.deepEqual(
+      rowsForPile(rows, "chats").map((row) => row.id),
+      ["c1"],
+    );
+    assert.deepEqual(
+      rowsForPile(rows, "groups").map((row) => row.id),
+      ["g1"],
+    );
+    assert.equal(EMPTY_GROUPS.title, "No group chats yet");
+    assert.match(EMPTY_GROUPS.explanation, /several AIs together/);
+    assert.equal(EMPTY_GROUPS.action, "+ New Group Chat");
+  });
+
+  it("sends each fab to the existing create path in one action", () => {
+    assert.deepEqual(homeFab("chats"), {
+      label: "Chat",
+      action: "solo-chat",
+      icon: "message",
+    });
+    assert.deepEqual(homeFab("groups"), {
+      label: "Group",
+      action: "new-group",
+      icon: "account-plus",
+    });
+    assert.equal(homeFab("groups").action, "new-group");
+  });
+
+  it("keeps archive on the row menu without entering Select", () => {
+    assert.deepEqual(rowMenuActions("browse"), ["Rename", "Archive", "Delete"]);
+    assert.equal(archiveStaysOutsideSelect("browse"), true);
+    assert.equal(archiveStaysOutsideSelect("select"), false);
+  });
+
+  it("shows a day/month/year date and a group mark without a shared picture", () => {
+    assert.equal(formatHistoryDayMonthYear(iso(2026, 8, 28, 9, 5)), "28/09/2026");
+    assert.equal(formatHistoryDayMonthYear(iso(2025, 0, 5)), "05/01/2025");
+    assert.equal(formatHistoryDayMonthYear("not a date"), "");
+    assert.equal(
+      groupRowMark(
+        conversation({
+          kind: "group",
+          avatarAttachmentId: null,
+          personaPhotoAttachmentId: "photo",
+        }),
+      ),
+      "group",
+    );
+    assert.equal(
+      groupRowMark(conversation({ avatarAttachmentId: "pic" })),
+      "photo",
+    );
+  });
+
+  it("records the existing persona route and the group thread route", () => {
+    assert.deepEqual(personaStripTarget("mini"), {
+      screen: "personas",
+      personaId: "mini",
+    });
+    assert.deepEqual(personaStripTarget("new"), {
+      screen: "personas",
+      create: true,
+    });
+    assert.deepEqual(
+      groupRowOpenPlan(conversation({ id: "room-chat", kind: "group" })),
+      {
+        kind: "group",
+        pathname: "/group-chat",
+        conversationId: "room-chat",
+      },
+    );
+  });
+
+  it("matches a preview line and restores the full list when cleared", () => {
+    const rows = [
+      conversation({ id: "lisbon", title: "Trip", preview: "Beach days in Lisbon" }),
+      conversation({ id: "other", title: "Owl survey", preview: "Who cooks for you" }),
+    ];
+    assert.deepEqual(
+      filterHomeQuery(rows, "lisbon").map((row) => row.id),
+      ["lisbon"],
+    );
+    assert.deepEqual(
+      filterHomeQuery(rows, "").map((row) => row.id),
+      ["lisbon", "other"],
+    );
+    assert.equal(SEARCH_PLACEHOLDER, "Search conversations…");
+  });
+
+  it("selects more than one row, moves or deletes, and puts the keyboard down", () => {
+    const entered = enterHomeMode("select");
+    assert.equal(entered.keyboard, "down");
+    const ids = toggleSelection(toggleSelection([], "a"), "b");
+    assert.deepEqual(ids, ["a", "b"]);
+    assert.equal(selectionCountLabel(ids.length), "2 selected");
+    assert.deepEqual(planSelectionMove(ids, "folder-1"), {
+      ids: ["a", "b"],
+      folderId: "folder-1",
+    });
+    const rows = [
+      conversation({ id: "a" }),
+      conversation({ id: "b" }),
+      conversation({ id: "c" }),
+    ];
+    assert.equal(deleteSelectedRows(rows, ids, false).length, 3);
+    assert.deepEqual(
+      deleteSelectedRows(rows, ids, true).map((row) => row.id),
+      ["c"],
+    );
+  });
+
+  it("adds Arena mode beside Search, Select, and New Group Chat", () => {
+    const labels = homeOverflowItems().map((item) => item.label);
+    assert.deepEqual(labels, [
+      "Search",
+      "Select",
+      "Arena mode",
+      "New Group Chat",
+    ]);
   });
 });

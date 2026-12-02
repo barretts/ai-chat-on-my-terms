@@ -13,7 +13,12 @@ import {
   planGroupUserTurn,
   planTopicInterestOrder,
   roundRobinOrder,
+  runChooseWhoSpeaks,
   runGroupUserTurn,
+  runReplyAtTheSameTime,
+  runSeatsSavingMemory,
+  runTakeTurns,
+  runTalkWhenMentioned,
   topicInterestPrompt,
   type GroupSelectorPort,
   type GroupTurnEntry,
@@ -330,6 +335,138 @@ test("discussion context mode shows later speakers earlier replies", async () =>
   };
   await runGroupUserTurn(plan, port, "go");
   assert.deepEqual(transcripts, [0, 1, 2]);
+});
+
+test("take turns runs seats in order for one message", async () => {
+  const calls: string[] = [];
+  const entries = await runTakeTurns(room, "one message", {
+    generate: async ({ speaker }) => {
+      calls.push(speaker.displayName);
+      return "reply";
+    },
+  });
+  assert.deepEqual(calls, ["Ada", "Grace", "Alan"]);
+  assert.equal(entries.length, 3);
+  assert.deepEqual(
+    entries.map((entry) => entry.round),
+    [1, 1, 1],
+  );
+});
+
+test("talk when mentioned lets a later seat jump in only when named", async () => {
+  const named: string[] = [];
+  const jumped = await runTalkWhenMentioned(room, "hello", {
+    generate: async ({ speaker }) => {
+      named.push(speaker.displayName);
+      return speaker.displayName === "Ada" ? "ask @Alan" : "here";
+    },
+  });
+  assert.deepEqual(named, ["Ada", "Alan"]);
+  assert.equal(jumped.length, 2);
+  named.length = 0;
+  const quiet = await runTalkWhenMentioned(room, "hello", {
+    generate: async ({ speaker }) => {
+      named.push(speaker.displayName);
+      return "no names here";
+    },
+  });
+  assert.deepEqual(named, ["Ada"]);
+  assert.equal(quiet.length, 1);
+  named.length = 0;
+  await runTalkWhenMentioned(room, "hey @Grace", {
+    generate: async ({ speaker }) => {
+      named.push(speaker.displayName);
+      return "ok";
+    },
+  });
+  assert.deepEqual(named, ["Ada", "Grace"]);
+});
+
+test("I choose who speaks with no @name asks and does not run the room", async () => {
+  let calls = 0;
+  const refused = await runChooseWhoSpeaks(room, "hello everyone", {
+    generate: async () => {
+      calls += 1;
+      return "no";
+    },
+  });
+  assert.equal(calls, 0);
+  assert.deepEqual(refused.entries, []);
+  assert.match(refused.ask ?? "", /@Name/);
+  const only = await runChooseWhoSpeaks(room, "only @Grace please", {
+    generate: async ({ speaker }) => {
+      calls += 1;
+      return speaker.displayName;
+    },
+  });
+  assert.deepEqual(
+    only.entries.map((entry) => entry.speaker.displayName),
+    ["Grace"],
+  );
+  assert.equal(only.ask, null);
+  assert.equal(calls, 1);
+});
+
+test("reply to you only does not depend on the other answers", async () => {
+  const plan = planGroupUserTurn(room, {
+    userText: "go",
+    mode: "round-robin",
+    replyToUserOnly: true,
+  });
+  const seen: number[] = [];
+  await runGroupUserTurn(
+    plan,
+    {
+      generate: async ({ transcript }) => {
+        seen.push(transcript.length);
+        return "mine";
+      },
+    },
+    "go",
+  );
+  assert.deepEqual(seen, [0, 0, 0]);
+});
+
+test("reply at the same time streams the seats that should answer together", async () => {
+  const plan = planGroupUserTurn(room, { userText: "go", mode: "round-robin" });
+  let inFlight = 0;
+  let peak = 0;
+  const entries = await runReplyAtTheSameTime(plan, {
+    generate: async () => {
+      inFlight += 1;
+      peak = Math.max(peak, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 15));
+      inFlight -= 1;
+      return "stream";
+    },
+  }, "go");
+  assert.equal(peak, plan.speakers.length);
+  assert.equal(entries.length, plan.speakers.length);
+});
+
+test("save memory unloads the previous local model before the next load", async () => {
+  const events: string[] = [];
+  await runSeatsSavingMemory(
+    ["model-a", "model-b"],
+    {
+      load: async (modelKey) => {
+        events.push(`load:${modelKey}`);
+      },
+      unload: async (modelKey) => {
+        events.push(`unload:${modelKey}`);
+      },
+    },
+    async (modelKey) => {
+      events.push(`speak:${modelKey}`);
+    },
+  );
+  assert.deepEqual(events, [
+    "load:model-a",
+    "speak:model-a",
+    "unload:model-a",
+    "load:model-b",
+    "speak:model-b",
+  ]);
 });
 
 test("persona edits after planning never leak into a running round", async () => {

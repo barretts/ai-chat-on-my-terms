@@ -68,6 +68,9 @@ export interface ConnectionRepository {
   save(input: SaveConnectionInput): Promise<SavedConnection>;
   reorder(ids: readonly string[]): Promise<void>;
   delete(id: string): Promise<void>;
+  /** "on-device" or a saved connection id. A failed server test does not change it. */
+  readActiveTarget(): Promise<string>;
+  writeActiveTarget(target: string): Promise<void>;
 }
 
 type ConnectionRow = {
@@ -94,6 +97,11 @@ const CREATE_CONNECTIONS = `CREATE TABLE IF NOT EXISTS provider_connections_loca
   position INTEGER NOT NULL,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
+)`;
+
+const CREATE_ACTIVE_TARGET = `CREATE TABLE IF NOT EXISTS connection_active_target_local (
+  singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
+  target TEXT NOT NULL
 )`;
 
 /** Persistent app-local connection CRUD. The row shape deliberately has no raw header value column. */
@@ -196,6 +204,25 @@ export class SQLiteConnectionRepository implements ConnectionRepository {
           id,
         );
     });
+  }
+
+  async readActiveTarget(): Promise<string> {
+    await this.ensureSchema();
+    const row = await this.db.getFirstAsync<{ target: string }>(
+      "SELECT target FROM connection_active_target_local WHERE singleton = 1",
+    );
+    return row?.target ?? "on-device";
+  }
+
+  async writeActiveTarget(target: string): Promise<void> {
+    await this.ensureSchema();
+    const trimmed = target.trim();
+    if (!trimmed) throw new Error("Choose on-device or a saved server.");
+    await this.db.runAsync(
+      `INSERT INTO connection_active_target_local (singleton, target) VALUES (1, ?)
+       ON CONFLICT(singleton) DO UPDATE SET target = excluded.target`,
+      trimmed,
+    );
   }
 
   async delete(id: string): Promise<void> {
@@ -306,7 +333,10 @@ export class SQLiteConnectionRepository implements ConnectionRepository {
   }
 
   private ensureSchema(): Promise<void> {
-    this.ready ??= this.db.execAsync(CREATE_CONNECTIONS);
+    this.ready ??= (async () => {
+      await this.db.execAsync(CREATE_CONNECTIONS);
+      await this.db.execAsync(CREATE_ACTIVE_TARGET);
+    })();
     return this.ready;
   }
 }
@@ -488,6 +518,78 @@ const PROVIDER_HELP: Readonly<Record<string, ConnectionHelp>> = Object.freeze({
       "Create an API key in your Anthropic account.",
       "Store the key in the device secure store.",
       "Choose a model available to your account.",
+    ],
+  },
+  jan: {
+    title: "JAN AI",
+    steps: [
+      "Start the JAN AI app on the computer and enable its local server.",
+      "Enter the computer’s LAN origin, without a path or credentials.",
+      "Use Models to choose a model id the server lists.",
+    ],
+  },
+  omlx: {
+    title: "oMLX",
+    steps: [
+      "Start the oMLX server on an Apple Silicon Mac.",
+      "Enter the computer’s LAN origin.",
+      "Use Models to choose a model id the server lists.",
+    ],
+  },
+  unsloth: {
+    title: "Unsloth",
+    steps: [
+      "Start Unsloth Desktop on the computer and enable its server.",
+      "Enter the computer’s LAN origin.",
+      "Use Models to choose a model id the server lists.",
+    ],
+  },
+  gemini: {
+    title: "Gemini",
+    steps: [
+      "Create an API key in your Google AI account.",
+      "Store the key in the device secure store.",
+      "Choose a model available to that key.",
+    ],
+  },
+  mistral: {
+    title: "Mistral",
+    steps: [
+      "Create an API key in your Mistral account.",
+      "Store the key in the device secure store.",
+      "Choose a model available to that key.",
+    ],
+  },
+  openrouter: {
+    title: "OpenRouter",
+    steps: [
+      "Create an API key in your OpenRouter account.",
+      "Store the key in the device secure store.",
+      "Choose a model id your account can call.",
+    ],
+  },
+  deepseek: {
+    title: "DeepSeek",
+    steps: [
+      "Create an API key in your DeepSeek account.",
+      "Store the key in the device secure store.",
+      "Choose a model available to that key.",
+    ],
+  },
+  zai: {
+    title: "Z.ai",
+    steps: [
+      "Create an API key in your Z.ai account.",
+      "Store the key in the device secure store.",
+      "Choose a model available to that key.",
+    ],
+  },
+  "vercel-gateway": {
+    title: "Vercel Gateway",
+    steps: [
+      "Create an API key for your Vercel AI Gateway.",
+      "Store the key in the device secure store.",
+      "Choose a model id the gateway exposes.",
     ],
   },
 });

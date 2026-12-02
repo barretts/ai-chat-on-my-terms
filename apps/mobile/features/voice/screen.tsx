@@ -1,12 +1,6 @@
-import { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
-import {
-  List,
-  ProgressBar,
-  Switch,
-  Text,
-  useTheme,
-} from "react-native-paper";
+import { useState, useSyncExternalStore } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { List, ProgressBar, Switch, Text, useTheme } from "react-native-paper";
 import {
   NativeButton,
   NativeDropdown,
@@ -14,27 +8,43 @@ import {
   NativeSurface,
   useWorkspaceLayout,
 } from "@locallab/ui-native-primitives";
+import { mobileSpeech } from "../../platform/speech";
+import { whisperTranscription } from "../../platform/whisper";
+import { KOKORO_VOICES } from "./kokoro";
+import {
+  personaVoiceChoices,
+  recognitionRows,
+  speakOptions,
+  TEST_VOICE_DETAIL,
+  voiceHome,
+  whisperDeleteCopy,
+} from "./home";
+import { deleteSharedPackWarning } from "./packs";
+import {
+  chosenSecondsLabel,
+  setListeningSeconds,
+  setPauseSeconds,
+  TIMING_SECTION,
+} from "./timing";
+import type { VoiceKeyProvider } from "./keys";
 import {
   effectiveVoiceControls,
   VOICE_ENGINE_CAPABILITIES,
-  VOICE_ENGINE_IDS,
-  VOICE_LISTENING_LIMITS,
   type ImportedTranscription,
-  type PersonaVoice,
   type PersonaVoicePatchInput,
   type VoiceEngineId,
   type VoicePreferences,
 } from "./index";
 
-const TEST_SENTENCE =
-  "Hello. This is how your selected voice will read replies aloud.";
-
-const VOICE_PITCH_OPTIONS = [0.5, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2];
-
 export interface VoiceStudioPersona {
   readonly id: string;
   readonly name: string;
-  readonly voice: PersonaVoice;
+  readonly voice: {
+    readonly engine: VoiceEngineId | undefined;
+    readonly voiceId: string | undefined;
+    readonly connectionId: string | undefined;
+    readonly rate: number | undefined;
+  };
 }
 
 export interface VoiceStudioConnectionOption {
@@ -48,6 +58,7 @@ export interface VoiceSettingsPanelProps {
   onPrefsChange(update: Partial<VoicePreferences>): void;
   voices: readonly { id: string; name: string }[];
   locales: readonly string[];
+  recognitionLocales?: readonly string[];
   personas: readonly VoiceStudioPersona[];
   cloudConnections: readonly VoiceStudioConnectionOption[];
   onBinding(personaId: string, patch: PersonaVoicePatchInput): void;
@@ -67,63 +78,120 @@ export interface VoiceSettingsPanelProps {
   onStopPlayback(): void;
   onRemove(item: ImportedTranscription): void;
   onTestVoice(): void;
+  onSaveKey?(provider: VoiceKeyProvider, key: string): Promise<void>;
 }
+
+type VoiceSheet = "home" | "speak" | "packs" | "recognition" | "hearing";
 
 function engineLabel(engine: VoiceEngineId): string {
   return VOICE_ENGINE_CAPABILITIES[engine].label;
 }
 
-function secondsField(ms: number): string {
-  return (ms / 1000).toFixed(1).replace(/\.0$/, "");
+function SecondsSlider(props: {
+  label: string;
+  hint: string;
+  milliseconds: number;
+  min: number;
+  max: number;
+  onChange(seconds: number): void;
+}) {
+  const [width, setWidth] = useState(1);
+  const seconds = props.milliseconds / 1000;
+  const fraction = Math.min(
+    1,
+    Math.max(0, (seconds - props.min) / (props.max - props.min)),
+  );
+  const choose = (x: number) => {
+    const ratio = Math.min(1, Math.max(0, x / Math.max(1, width)));
+    props.onChange(Math.round(props.min + ratio * (props.max - props.min)));
+  };
+  return (
+    <View>
+      <Text variant="titleSmall">{props.label}</Text>
+      <Text
+        accessibilityLabel={`${props.label} ${chosenSecondsLabel(props.milliseconds)}`}
+      >
+        {chosenSecondsLabel(props.milliseconds)}
+      </Text>
+      <Text variant="bodySmall">{props.hint}</Text>
+      <View
+        accessibilityRole="adjustable"
+        accessibilityLabel={props.label}
+        accessibilityValue={{
+          min: props.min,
+          max: props.max,
+          now: Math.round(seconds),
+          text: chosenSecondsLabel(props.milliseconds),
+        }}
+        onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+        onStartShouldSetResponder={() => true}
+        onMoveShouldSetResponder={() => true}
+        onResponderGrant={(event) => choose(event.nativeEvent.locationX)}
+        onResponderMove={(event) => choose(event.nativeEvent.locationX)}
+        style={styles.slider}
+      >
+        <View style={styles.track} />
+        <View style={[styles.thumb, { left: `${fraction * 100}%` }]} />
+      </View>
+    </View>
+  );
 }
 
 /**
- * Voice settings surface (VO-05, VO-06, VO-15, VO-16): read-aloud engine,
- * language, rate/pitch, listening controls, file transcription imports with
- * a retained player, and per-Persona voice bindings. All state lives in the
- * chat screen; this component only renders and reports edits.
+ * Voice settings: speaking and listening ready lights, how replies are
+ * spoken, and how the microphone is understood. Chat owns the saved
+ * preferences; pack and Whisper files are read from the on-device stores.
  */
 export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
   const theme = useTheme();
   const { phone } = useWorkspaceLayout();
   const { prefs, onPrefsChange } = props;
-  const capabilities = VOICE_ENGINE_CAPABILITIES[prefs.engine];
+  const speech = useSyncExternalStore(
+    mobileSpeech.subscribe,
+    mobileSpeech.snapshot,
+    mobileSpeech.snapshot,
+  );
+  const whisperFiles = useSyncExternalStore(
+    whisperTranscription.subscribe,
+    whisperTranscription.snapshot,
+    whisperTranscription.snapshot,
+  );
+  const [sheet, setSheet] = useState<VoiceSheet>("home");
+  const [timingOpen, setTimingOpen] = useState<boolean>(
+    TIMING_SECTION.expanded,
+  );
+  const [keyDraft, setKeyDraft] = useState({ elevenlabs: "", xai: "" });
+  const [localError, setLocalError] = useState("");
+  const home = voiceHome({
+    prefs,
+    installedModelIds: speech.installedModelIds,
+    whisperInstalledIds: whisperFiles.installedModelIds,
+  });
   const controls = effectiveVoiceControls(prefs);
-  const [silenceDraft, setSilenceDraft] = useState<string | null>(null);
-  const [listeningDraft, setListeningDraft] = useState<string | null>(null);
-  const [voiceDraft, setVoiceDraft] = useState<{
-    personaId: string;
-    text: string;
-  } | null>(null);
-  const commitListening = (
-    draft: string | null,
-    key: "silenceTimeoutMs" | "maxListeningMs",
-    reset: (value: string | null) => void,
-  ): void => {
-    reset(null);
-    if (draft === null) return;
-    const limit = VOICE_LISTENING_LIMITS[key];
-    const seconds = Number(draft.replace(",", "."));
-    if (!Number.isFinite(seconds) || seconds <= 0) return;
-    const ms = Math.min(
-      limit.max,
-      Math.max(limit.min, Math.round(seconds * 1000)),
-    );
-    if (ms === prefs[key]) return;
-    onPrefsChange(
-      key === "silenceTimeoutMs"
-        ? { silenceTimeoutMs: ms }
-        : { maxListeningMs: ms },
-    );
-  };
-  const silenceValue =
-    silenceDraft ?? secondsField(prefs.silenceTimeoutMs);
-  const listeningValue =
-    listeningDraft ?? secondsField(prefs.maxListeningMs);
+  const languages = recognitionRows(props.recognitionLocales ?? []);
+  const whisperId =
+    whisperFiles.installedModelIds.find((id) => id.startsWith("whisper-")) ??
+    "";
   const listeningBusy =
     props.whisper.phase === "downloading" ||
     props.whisper.phase === "loading" ||
     props.whisper.phase === "transcribing";
+  const saveKey = (provider: VoiceKeyProvider) => {
+    const secret = keyDraft[provider].trim();
+    if (!secret || !props.onSaveKey) return;
+    setLocalError("");
+    void props
+      .onSaveKey(provider, secret)
+      .then(() => setKeyDraft((current) => ({ ...current, [provider]: "" })))
+      .catch((cause: unknown) => {
+        setLocalError(
+          cause instanceof Error
+            ? cause.message
+            : "The key could not be saved.",
+        );
+      });
+  };
+
   return (
     <ScrollView
       style={styles.scroll}
@@ -135,14 +203,15 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
       <Text accessibilityRole="header" variant="headlineSmall">
         Voice settings
       </Text>
-      {props.error ? (
+      <Text variant="bodyMedium">{home.subtitle}</Text>
+      {props.error || localError ? (
         <Text
           testID="voice-settings-error"
           accessibilityLiveRegion="polite"
           variant="bodySmall"
           style={{ color: theme.colors.error }}
         >
-          {props.error}
+          {localError || props.error}
         </Text>
       ) : null}
       {props.notice ? (
@@ -156,152 +225,444 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
         </Text>
       ) : null}
 
-      <NativeSurface
-        accessibilityLabel="Read aloud settings"
-        style={styles.card}
-      >
-        <Text accessibilityRole="header" variant="titleMedium">
-          Reading replies aloud
-        </Text>
-        <View style={styles.switchRow}>
-          <Switch
-            value={prefs.autoRead}
-            onValueChange={(autoRead) => onPrefsChange({ autoRead })}
-            accessibilityLabel="Automatically read assistant replies aloud"
-          />
-          <Text variant="bodyMedium">Read new replies aloud</Text>
-        </View>
-        <NativeDropdown
-          label="Voice engine"
-          value={prefs.engine}
-          options={VOICE_ENGINE_IDS.map((engine) => ({
-            value: engine,
-            label: engineLabel(engine),
-            detail:
-              engine === "elevenlabs" || engine === "xai"
-                ? "Needs a saved API connection on the Persona below"
-                : engine === "system"
-                  ? "The voice installed with your phone"
-                  : "The offline voice packs from Voices",
-          }))}
-          disabled={props.busy}
-          onChange={(engine) => onPrefsChange({ engine: engine as VoiceEngineId })}
-        />
-        {capabilities.rate ? (
-          <NativeDropdown
-            label="Speech rate"
-            value={String(controls.rate ?? 1)}
-            options={capabilities.rates.map((rate) => ({
-              value: String(rate),
-              label: `${rate}×${rate === 1 ? " · Natural" : rate < 1 ? " · Unhurried" : " · Brisk"}`,
-            }))}
-            disabled={props.busy}
-            onChange={(rate) => onPrefsChange({ rate: Number(rate) })}
-          />
-        ) : null}
-        {capabilities.pitch && controls.pitch !== undefined ? (
-          <NativeDropdown
-            label="Pitch"
-            value={String(controls.pitch)}
-            options={VOICE_PITCH_OPTIONS.map((pitch) => ({
-              value: String(pitch),
-              label: `${pitch.toFixed(2)}×${pitch === 1 ? " · Natural" : pitch < 1 ? " · Lower" : " · Higher"}`,
-            }))}
-            disabled={props.busy}
-            onChange={(pitch) => onPrefsChange({ pitch: Number(pitch) })}
-          />
-        ) : null}
-        <NativeDropdown
-          label="Spoken language"
-          value={prefs.locale || "auto"}
-          options={[
-            { value: "auto", label: "Auto (match the reply)" },
-            ...props.locales.map((locale) => ({
-              value: locale,
-              label: locale,
-            })),
-          ]}
-          disabled={props.busy}
-          onChange={(locale) =>
-            onPrefsChange({ locale: locale === "auto" ? "" : locale })
-          }
-        />
-        <NativeInput
-          label="Test phrase"
-          accessibilityLabel="Test phrase for the selected voice"
-          value={TEST_SENTENCE}
-          onChangeText={() => {}}
-          editable={false}
-          multiline
-          style={styles.input}
-        />
+      {sheet !== "home" ? (
         <NativeButton
-          mode="contained"
-          icon="volume-high"
-          disabled={props.busy}
-          accessibilityLabel="Play a test voice sample"
-          testID="voice-test-button"
-          onPress={props.onTestVoice}
+          accessibilityLabel="Back to voice settings"
+          onPress={() => setSheet("home")}
         >
-          Test voice
+          Back
         </NativeButton>
-      </NativeSurface>
+      ) : null}
 
-      <NativeSurface
-        accessibilityLabel="Listening settings"
-        style={styles.card}
-      >
-        <Text accessibilityRole="header" variant="titleMedium">
-          Dictation limits
-        </Text>
-        <NativeInput
-          label="Pause before auto-send (seconds)"
-          accessibilityLabel="Pause of silence before dictation stops"
-          value={silenceValue}
-          keyboardType="decimal-pad"
-          onChangeText={setSilenceDraft}
-          onBlur={() =>
-            commitListening(silenceDraft, "silenceTimeoutMs", setSilenceDraft)
-          }
-          onSubmitEditing={() =>
-            commitListening(silenceDraft, "silenceTimeoutMs", setSilenceDraft)
-          }
-          returnKeyType="done"
-          style={styles.input}
-        />
-        <Text variant="bodySmall">
-          Silence that ends dictation early. Device speech recognition applies
-          this while listening.
-        </Text>
-        <NativeInput
-          label="Maximum listening (seconds)"
-          accessibilityLabel="Maximum listening duration"
-          value={listeningValue}
-          keyboardType="decimal-pad"
-          onChangeText={setListeningDraft}
-          onBlur={() =>
-            commitListening(
-              listeningDraft,
-              "maxListeningMs",
-              setListeningDraft,
-            )
-          }
-          onSubmitEditing={() =>
-            commitListening(
-              listeningDraft,
-              "maxListeningMs",
-              setListeningDraft,
-            )
-          }
-          returnKeyType="done"
-          style={styles.input}
-        />
-        <Text variant="bodySmall">
-          Listening stops on its own after this long (
-          {VOICE_LISTENING_LIMITS.maxListeningMs.min / 1000}-
-          {VOICE_LISTENING_LIMITS.maxListeningMs.max / 1000} seconds).
-        </Text>
-      </NativeSurface>
+      {sheet === "speak" ? (
+        <NativeSurface accessibilityLabel="How I speak" style={styles.card}>
+          <Text accessibilityRole="header" variant="titleMedium">
+            How I speak
+          </Text>
+          {speakOptions().map((option) => (
+            <Pressable
+              key={option.id}
+              accessibilityRole="button"
+              accessibilityLabel={option.label}
+              accessibilityState={{ selected: prefs.engine === option.id }}
+              onPress={() => onPrefsChange({ engine: option.id })}
+              style={styles.choice}
+            >
+              <Text variant="titleSmall">
+                {option.label}
+                {prefs.engine === option.id ? " · Selected" : ""}
+              </Text>
+              <Text variant="bodySmall">{option.detail}</Text>
+            </Pressable>
+          ))}
+          <NativeInput
+            label="ElevenLabs API key"
+            accessibilityLabel="ElevenLabs API key"
+            value={keyDraft.elevenlabs}
+            secureTextEntry
+            onChangeText={(elevenlabs) =>
+              setKeyDraft((current) => ({ ...current, elevenlabs }))
+            }
+          />
+          <NativeButton
+            accessibilityLabel="Save ElevenLabs key"
+            onPress={() => saveKey("elevenlabs")}
+          >
+            Save ElevenLabs key
+          </NativeButton>
+          <NativeInput
+            label="Grok API key"
+            accessibilityLabel="Grok API key"
+            value={keyDraft.xai}
+            secureTextEntry
+            onChangeText={(xai) =>
+              setKeyDraft((current) => ({ ...current, xai }))
+            }
+          />
+          <NativeButton
+            accessibilityLabel="Save Grok key"
+            onPress={() => saveKey("xai")}
+          >
+            Save Grok key
+          </NativeButton>
+        </NativeSurface>
+      ) : null}
+
+      {sheet === "packs" ? (
+        <NativeSurface accessibilityLabel="Voice packs" style={styles.card}>
+          <Text variant="bodyMedium">{home.packs.note}</Text>
+          {home.packs.rows.map((row) => (
+            <View key={row.id} style={styles.choice}>
+              <Text variant="titleSmall">
+                {row.label}
+                {row.ready ? " · Voice ready" : ""}
+              </Text>
+              <Text variant="bodySmall">
+                {row.engine} · {row.sizeLabel}
+              </Text>
+              {row.ready && row.shared ? (
+                <Text variant="bodySmall">{home.packs.deleteWarning}</Text>
+              ) : null}
+              {row.ready ? (
+                <NativeButton
+                  accessibilityLabel={`Delete ${row.label} voice pack`}
+                  textColor={theme.colors.error}
+                  onPress={() => {
+                    setLocalError("");
+                    void mobileSpeech
+                      .remove(row.modelId)
+                      .catch((cause: unknown) => {
+                        setLocalError(
+                          cause instanceof Error
+                            ? cause.message
+                            : "The voice pack could not be deleted.",
+                        );
+                      });
+                  }}
+                >
+                  Delete
+                </NativeButton>
+              ) : (
+                <NativeButton
+                  accessibilityLabel={`Download ${row.label}`}
+                  onPress={() => {
+                    setLocalError("");
+                    void mobileSpeech
+                      .install(row.modelId)
+                      .catch((cause: unknown) => {
+                        setLocalError(
+                          cause instanceof Error
+                            ? cause.message
+                            : "The voice pack could not be downloaded.",
+                        );
+                      });
+                  }}
+                >
+                  Download
+                </NativeButton>
+              )}
+            </View>
+          ))}
+        </NativeSurface>
+      ) : null}
+
+      {sheet === "recognition" ? (
+        <NativeSurface
+          accessibilityLabel="Recognition language"
+          style={styles.card}
+        >
+          <Text variant="bodySmall">{home.recognitionDetail}</Text>
+          {languages.length === 0 ? (
+            <Text variant="bodyMedium">
+              The system recognizer has not reported any languages on this
+              device.
+            </Text>
+          ) : (
+            languages.map((language) => (
+              <Pressable
+                key={language.code}
+                accessibilityRole="button"
+                accessibilityLabel={language.label}
+                accessibilityState={{
+                  selected: prefs.recognitionLocale === language.code,
+                }}
+                onPress={() =>
+                  onPrefsChange({ recognitionLocale: language.code })
+                }
+                style={styles.choice}
+              >
+                <Text>
+                  {language.label}
+                  {prefs.recognitionLocale === language.code
+                    ? " · Selected"
+                    : ""}
+                </Text>
+              </Pressable>
+            ))
+          )}
+        </NativeSurface>
+      ) : null}
+
+      {sheet === "hearing" ? (
+        <NativeSurface accessibilityLabel="How I hear you" style={styles.card}>
+          {home.hearingOptions.map((option) => (
+            <Pressable
+              key={option.id}
+              accessibilityRole="button"
+              accessibilityLabel={option.label}
+              accessibilityState={{ selected: prefs.hearing === option.id }}
+              onPress={() => onPrefsChange({ hearing: option.id })}
+              style={styles.choice}
+            >
+              <Text variant="titleSmall">
+                {option.label}
+                {prefs.hearing === option.id ? " · Selected" : ""}
+              </Text>
+              <Text variant="bodySmall">{option.detail}</Text>
+            </Pressable>
+          ))}
+          <Text variant="bodySmall">{home.fallbackNote}</Text>
+        </NativeSurface>
+      ) : null}
+
+      {sheet === "home" ? (
+        <>
+          <View style={styles.readyRow}>
+            <NativeSurface
+              accessibilityLabel={home.speaking.title}
+              style={styles.readyCard}
+              testID="voice-speaking-card"
+            >
+              <Text variant="titleSmall">
+                {home.speaking.ready ? "✓ " : ""}
+                {home.speaking.title}
+              </Text>
+              <Text variant="bodySmall">{home.speaking.detail}</Text>
+            </NativeSurface>
+            <NativeSurface
+              accessibilityLabel={home.listening.title}
+              style={styles.readyCard}
+              testID="voice-listening-card"
+            >
+              <Text variant="titleSmall">
+                {home.listening.ready ? "✓ " : ""}
+                {home.listening.title}
+              </Text>
+              {home.listening.note ? (
+                <Text variant="bodySmall">{home.listening.note}</Text>
+              ) : null}
+            </NativeSurface>
+          </View>
+
+          <NativeSurface accessibilityLabel="Speaking" style={styles.card}>
+            <Text accessibilityRole="header" variant="titleMedium">
+              Speaking
+            </Text>
+            <View style={styles.switchRow}>
+              <Switch
+                value={prefs.autoRead}
+                onValueChange={(autoRead) => onPrefsChange({ autoRead })}
+                accessibilityLabel="Auto-read responses"
+              />
+              <View style={styles.choice}>
+                <Text variant="bodyMedium">Auto-read responses</Text>
+                <Text variant="bodySmall">{home.autoReadDetail}</Text>
+              </View>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="How I speak"
+              onPress={() => setSheet("speak")}
+            >
+              <Text variant="titleSmall">How I speak</Text>
+              <Text variant="bodySmall">
+                {home.howISpeak.label}. {home.howISpeak.detail}
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Voice packs"
+              onPress={() => setSheet("packs")}
+            >
+              <Text variant="titleSmall">Voice packs</Text>
+              <Text variant="bodySmall">{home.packs.summary}</Text>
+            </Pressable>
+            <NativeDropdown
+              label="Kokoro Voice"
+              value={prefs.voiceId || "af_bella"}
+              options={KOKORO_VOICES.map((voice) => ({
+                value: voice.id ?? voice.name,
+                label: voice.name,
+              }))}
+              disabled={props.busy}
+              onChange={(voiceId) => onPrefsChange({ voiceId })}
+            />
+            <Text variant="bodySmall">
+              {home.kokoroVoice.name}
+              {home.testVoice.detail ? ` · ${TEST_VOICE_DETAIL}` : ""}
+            </Text>
+            <NativeButton
+              mode="contained"
+              icon="volume-high"
+              disabled={props.busy}
+              accessibilityLabel="Test Voice"
+              testID="voice-test-button"
+              onPress={props.onTestVoice}
+            >
+              Test Voice
+            </NativeButton>
+          </NativeSurface>
+
+          <NativeSurface accessibilityLabel="Listening" style={styles.card}>
+            <Text accessibilityRole="header" variant="titleMedium">
+              Listening
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Recognition language"
+              onPress={() => setSheet("recognition")}
+            >
+              <Text variant="titleSmall">Recognition language</Text>
+              <Text variant="bodySmall">
+                {languages.find(
+                  (language) => language.code === prefs.recognitionLocale,
+                )?.label || "System default"}
+                . {home.recognitionDetail}
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="How I hear you"
+              onPress={() => setSheet("hearing")}
+            >
+              <Text variant="titleSmall">How I hear you</Text>
+              <Text variant="bodySmall">
+                {prefs.hearing === "whisper"
+                  ? "On-device Whisper"
+                  : "On this device"}
+              </Text>
+            </Pressable>
+            <Text variant="titleSmall">Listening model</Text>
+            <Text variant="bodySmall">{home.listening.modelLine}</Text>
+            <Text variant="bodySmall">{home.fallbackNote}</Text>
+            <View style={styles.switchRow}>
+              <Switch
+                value={prefs.autoSend}
+                onValueChange={(autoSend) => onPrefsChange({ autoSend })}
+                accessibilityLabel="Auto-send after speech"
+              />
+              <View style={styles.choice}>
+                <Text>Auto-send after speech</Text>
+                <Text variant="bodySmall">
+                  Automatically send message when speech recognition ends.
+                </Text>
+              </View>
+            </View>
+            <View style={styles.switchRow}>
+              <Switch
+                value={prefs.continuous}
+                onValueChange={(continuous) => onPrefsChange({ continuous })}
+                accessibilityLabel="Continuous conversation"
+              />
+              <View style={styles.choice}>
+                <Text>Continuous conversation</Text>
+                <Text variant="bodySmall">
+                  Automatically start listening after response is read aloud.
+                </Text>
+              </View>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={home.timingTitle}
+              onPress={() => setTimingOpen((open) => !open)}
+            >
+              <Text variant="titleSmall">{home.timingTitle}</Text>
+              <Text variant="bodySmall">{TIMING_SECTION.hint}</Text>
+            </Pressable>
+            {timingOpen ? (
+              <View style={styles.choice}>
+                <NativeDropdown
+                  label="Speech Speed"
+                  value={String(controls.rate ?? 1)}
+                  options={VOICE_ENGINE_CAPABILITIES[prefs.engine].rates.map(
+                    (rate) => ({
+                      value: String(rate),
+                      label: `${rate}x`,
+                    }),
+                  )}
+                  disabled={props.busy}
+                  onChange={(rate) => onPrefsChange({ rate: Number(rate) })}
+                />
+                {VOICE_ENGINE_CAPABILITIES[prefs.engine].pitch ? (
+                  <NativeDropdown
+                    label="Pitch"
+                    value={String(controls.pitch ?? 1)}
+                    options={[0.5, 0.75, 1, 1.25, 1.5, 2].map((pitch) => ({
+                      value: String(pitch),
+                      label: `${pitch}x`,
+                    }))}
+                    disabled={props.busy}
+                    onChange={(pitch) =>
+                      onPrefsChange({ pitch: Number(pitch) })
+                    }
+                  />
+                ) : null}
+                <Text variant="bodySmall">
+                  {deleteSharedPackWarning().warning}
+                </Text>
+                <NativeButton
+                  accessibilityLabel="Delete Kokoro model"
+                  textColor={theme.colors.error}
+                  onPress={() => {
+                    setLocalError("");
+                    void mobileSpeech
+                      .remove("kokoro-v1")
+                      .catch((cause: unknown) => {
+                        setLocalError(
+                          cause instanceof Error
+                            ? cause.message
+                            : "Kokoro could not be deleted.",
+                        );
+                      });
+                  }}
+                >
+                  Delete Kokoro model
+                </NativeButton>
+                <SecondsSlider
+                  label="Pause before send"
+                  hint="How long to wait after you stop talking."
+                  milliseconds={prefs.silenceTimeoutMs}
+                  min={1}
+                  max={84}
+                  onChange={(seconds) =>
+                    onPrefsChange({
+                      silenceTimeoutMs: setPauseSeconds(seconds),
+                    })
+                  }
+                />
+                <SecondsSlider
+                  label="Listening limit"
+                  hint="Longest stretch before the mic restarts."
+                  milliseconds={prefs.maxListeningMs}
+                  min={5}
+                  max={300}
+                  onChange={(seconds) =>
+                    onPrefsChange({
+                      maxListeningMs: setListeningSeconds(seconds),
+                    })
+                  }
+                />
+                <Text variant="bodySmall">
+                  {whisperId
+                    ? whisperDeleteCopy(whisperId)
+                    : "No Whisper model is downloaded."}
+                </Text>
+                <NativeButton
+                  accessibilityLabel="Delete selected Whisper model"
+                  disabled={!whisperId}
+                  textColor={theme.colors.error}
+                  onPress={() => {
+                    if (!whisperId) return;
+                    setLocalError("");
+                    void whisperTranscription
+                      .remove(whisperId)
+                      .catch((cause: unknown) => {
+                        setLocalError(
+                          cause instanceof Error
+                            ? cause.message
+                            : "The Whisper model could not be deleted.",
+                        );
+                      });
+                  }}
+                >
+                  Delete selected Whisper model
+                </NativeButton>
+              </View>
+            ) : null}
+            <Text variant="bodySmall">{home.quickTip}</Text>
+          </NativeSurface>
+        </>
+      ) : null}
 
       <NativeSurface
         accessibilityLabel="Transcribed audio files"
@@ -336,7 +697,10 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
           Import audio
         </NativeButton>
         {props.imports.length === 0 ? (
-          <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+          <Text
+            variant="bodySmall"
+            style={{ color: theme.colors.onSurfaceVariant }}
+          >
             No imported recordings yet.
           </Text>
         ) : null}
@@ -401,11 +765,14 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
           Per-Persona voices
         </Text>
         <Text variant="bodySmall">
-          A Persona can use its own engine, voice and API connection. With
-          nothing chosen here, it follows the settings above.
+          A persona can follow the global voice or pick a provider, voice, and
+          speed.
         </Text>
         {props.personas.length === 0 ? (
-          <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+          <Text
+            variant="bodySmall"
+            style={{ color: theme.colors.onSurfaceVariant }}
+          >
             Add a Persona to bind a dedicated voice to it.
           </Text>
         ) : null}
@@ -423,30 +790,61 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
               <Text variant="bodySmall">
                 {persona.voice.engine
                   ? `${engineLabel(persona.voice.engine)}${persona.voice.voiceId ? ` · ${persona.voice.voiceId}` : ""}`
-                  : `Following the app default (${engineLabel(prefs.engine)})`}
+                  : "Use global voice settings"}
               </Text>
               <NativeDropdown
-                label="Engine"
-                value={persona.voice.engine ?? "default"}
-                options={[
-                  {
-                    value: "default",
-                    label: "App default",
-                    detail: engineLabel(prefs.engine),
-                  },
-                  ...VOICE_ENGINE_IDS.map((engine) => ({
-                    value: engine,
-                    label: engineLabel(engine),
-                  })),
-                ]}
+                label="Voice"
+                value={persona.voice.engine ?? "global"}
+                options={personaVoiceChoices().map((choice) => ({
+                  value: choice.id,
+                  label: choice.label,
+                }))}
                 disabled={props.busy}
                 onChange={(engine) =>
                   props.onBinding(persona.id, {
                     engine:
-                      engine === "default" ? null : (engine as VoiceEngineId),
-                    ...(engine === "default"
+                      engine === "global" ? null : (engine as VoiceEngineId),
+                    ...(engine === "global"
                       ? { connectionId: null, voiceId: null }
                       : {}),
+                  })
+                }
+              />
+              <NativeDropdown
+                label="Kokoro voice"
+                value={persona.voice.voiceId || "global-voice"}
+                options={[
+                  { value: "global-voice", label: "Use global voice setting" },
+                  ...KOKORO_VOICES.map((voice) => ({
+                    value: voice.id ?? voice.name,
+                    label: voice.name,
+                  })),
+                ]}
+                disabled={props.busy}
+                onChange={(voiceId) =>
+                  props.onBinding(persona.id, {
+                    voiceId: voiceId === "global-voice" ? null : voiceId,
+                  })
+                }
+              />
+              <NativeDropdown
+                label="Speech Speed"
+                value={
+                  persona.voice.rate === undefined
+                    ? "global"
+                    : String(persona.voice.rate)
+                }
+                options={[
+                  { value: "global", label: "Use global speed" },
+                  ...[0.75, 1, 1.15, 1.3, 1.5].map((rate) => ({
+                    value: String(rate),
+                    label: `${rate}x`,
+                  })),
+                ]}
+                disabled={props.busy}
+                onChange={(value) =>
+                  props.onBinding(persona.id, {
+                    rate: value === "global" ? null : Number(value),
                   })
                 }
               />
@@ -477,28 +875,6 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
                   }}
                 />
               ) : null}
-              <NativeInput
-                label="Voice identifier"
-                accessibilityLabel={`Voice identifier for ${persona.name}`}
-                value={
-                  voiceDraft?.personaId === persona.id
-                    ? voiceDraft.text
-                    : (persona.voice.voiceId ?? "")
-                }
-                placeholder={
-                  cloud ? "Provider voice id" : "Leave empty for the default"
-                }
-                onChangeText={(text) =>
-                  setVoiceDraft({ personaId: persona.id, text })
-                }
-                onBlur={() => {
-                  if (voiceDraft?.personaId !== persona.id) return;
-                  setVoiceDraft(null);
-                  if (voiceDraft.text !== (persona.voice.voiceId ?? ""))
-                    props.onBinding(persona.id, { voiceId: voiceDraft.text });
-                }}
-                style={styles.input}
-              />
             </View>
           );
         })}
@@ -513,8 +889,20 @@ const styles = StyleSheet.create({
   phoneContent: { paddingHorizontal: 16, paddingTop: 12 },
   desktopContent: { paddingHorizontal: 24, paddingTop: 16, maxWidth: 720 },
   card: { gap: 12, padding: 16 },
+  readyRow: { flexDirection: "row", gap: 12 },
+  readyCard: { flex: 1, gap: 6, padding: 12 },
   switchRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  input: { marginBottom: 0 },
+  choice: { gap: 4 },
   rowActions: { flexDirection: "row", alignItems: "center", gap: 4 },
   personaBlock: { gap: 8 },
+  slider: { height: 36, justifyContent: "center" },
+  track: { height: 4, borderRadius: 2, backgroundColor: "#d0d0d0" },
+  thumb: {
+    position: "absolute",
+    width: 20,
+    height: 20,
+    marginLeft: -10,
+    borderRadius: 10,
+    backgroundColor: "#6750a4",
+  },
 });

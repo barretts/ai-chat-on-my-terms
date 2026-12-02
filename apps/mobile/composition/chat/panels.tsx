@@ -22,6 +22,11 @@ import { SQLiteConversationLibrary } from "@locallab/conversation-library";
 import { LibraryScreen } from "../../features/library/screen";
 import type { LibraryFeatureProps } from "../../features/library";
 import { ChatSettingsScreen } from "../../features/chat-settings/screen";
+import { SQLitePersonaLibrary } from "@locallab/personas-library";
+import {
+  activePromptId,
+  profileWithPromptLibrary,
+} from "../../features/personas/prompts";
 import type { PersonaAvatarPort } from "../../features/personas";
 import { isOutputLimitFinish } from "@locallab/contracts/run-events";
 import {
@@ -96,6 +101,9 @@ export interface ChatPanelsProps {
   contextPolicy?: ContextPolicy;
   /** Notify the host after a durable save so it can apply new settings. */
   onSettingsChanged?: (kind: "parameters" | "appearance") => void;
+  onContextPolicyChange?: (
+    policy: "stop" | "roll" | "cut-middle",
+  ) => Promise<void> | void;
   /** Managed photo port for the conversation avatar (GR-13). */
   avatarPort?: PersonaAvatarPort;
   semanticSearch?: ChatSemanticQueryPort;
@@ -108,6 +116,40 @@ export function ChatPanels(props: ChatPanelsProps) {
   const theme = useTheme();
   const [error, setError] = useState("");
   const [webResearchStatus, setWebResearchStatus] = useState<string>();
+  const [savedPersonas, setSavedPersonas] = useState<
+    { id: string; name: string; prompt: string }[]
+  >([]);
+  const [libraryActiveId, setLibraryActiveId] = useState<string | null>(null);
+  useEffect(() => {
+    if (props.panel !== "settings") return;
+    let live = true;
+    const library = new SQLitePersonaLibrary(props.db, {
+      createId: props.createId,
+    });
+    void library
+      .list()
+      .then((records) => {
+        if (!live) return;
+        setLibraryActiveId(activePromptId(records));
+        setSavedPersonas(
+          records
+            .filter((record) => !record.isDefault)
+            .map((record) => ({
+              id: record.id,
+              name: record.name,
+              prompt: record.prompt,
+            })),
+        );
+      })
+      .catch(() => {
+        if (!live) return;
+        setSavedPersonas([]);
+        setLibraryActiveId(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [props.panel, props.db, props.createId]);
   useEffect(() => {
     const settings = props.webSettings;
     if (props.panel !== "settings" || !settings) return;
@@ -375,6 +417,38 @@ export function ChatPanels(props: ChatPanelsProps) {
                 avatarPort: props.avatarPort,
                 avatarOwnerId: `chat-avatar:${props.conversationId}`,
               }
+            : {})}
+          savedPersonas={savedPersonas}
+          libraryActiveId={libraryActiveId}
+          onSelectChatPersona={async (personaId) => {
+            const library = new SQLitePersonaLibrary(props.db, {
+              createId: props.createId,
+            });
+            await library.select(props.conversationId, personaId);
+          }}
+          onSavePersonaToLibrary={async (text) => {
+            const library = new SQLitePersonaLibrary(props.db, {
+              createId: props.createId,
+            });
+            await library.create({
+              name: text.trim().slice(0, 40) || "Custom",
+              prompt: text,
+              profile: profileWithPromptLibrary(undefined, { active: false }),
+            });
+            const records = await library.list();
+            setLibraryActiveId(activePromptId(records));
+            setSavedPersonas(
+              records
+                .filter((record) => !record.isDefault)
+                .map((record) => ({
+                  id: record.id,
+                  name: record.name,
+                  prompt: record.prompt,
+                })),
+            );
+          }}
+          {...(props.onContextPolicyChange
+            ? { onContextPolicyChange: props.onContextPolicyChange }
             : {})}
         />
       ) : (

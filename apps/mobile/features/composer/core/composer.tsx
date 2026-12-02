@@ -1,7 +1,11 @@
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { normalizeComposerDraft, submitComposerDraft } from "./index";
-import type { ComposerSendIntent } from "./index";
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  enterKeyAction,
+  normalizeComposerDraft,
+  submitComposerDraft,
+} from "./index";
+import type { ComposerSendIntent, EnterKeyMode } from "./index";
 
 export interface ComposerProps {
   onSend: ComposerSendIntent;
@@ -9,6 +13,8 @@ export interface ComposerProps {
   onStop?: () => void | Promise<void>;
   placeholder?: string;
   errorMessage?: string;
+  enterKey?: EnterKeyMode;
+  hardwareKeyboard?: boolean;
 }
 
 export function Composer({
@@ -17,7 +23,11 @@ export function Composer({
   onStop,
   placeholder = "Message",
   errorMessage,
+  enterKey = "auto",
+  hardwareKeyboard = Platform.OS === "web",
 }: ComposerProps) {
+  const returnSends =
+    enterKeyAction(enterKey, hardwareKeyboard) === "send";
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
@@ -63,13 +73,16 @@ export function Composer({
       <View style={styles.row}>
         <TextInput
           accessibilityLabel="Message"
-          blurOnSubmit
+          blurOnSubmit={returnSends}
           editable={!isWorking}
           multiline
           onChangeText={setDraft}
-          onSubmitEditing={() => void send()}
+          onSubmitEditing={() => {
+            if (returnSends) void send();
+          }}
           placeholder={placeholder}
-          returnKeyType="send"
+          returnKeyType={returnSends ? "send" : "default"}
+          submitBehavior={returnSends ? "submit" : "newline"}
           style={styles.input}
           testID="composer-input"
           value={draft}

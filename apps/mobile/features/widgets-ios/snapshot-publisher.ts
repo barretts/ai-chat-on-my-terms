@@ -1,8 +1,7 @@
-/** Device-side snapshot publishing for the iOS widgets (AU-01/AU-02).
+/** Device-side snapshot publishing for the iOS widgets.
  * On non-Apple builds no bridge is wired and every operation is a no-op.
- * Everything written to the App Group container passes the strict
- * contract from `@locallab/widgets-ios` first, so chat text, prompts and
- * keys are structurally excluded (card step 2). */
+ * Everything written passes the `@locallab/widgets-ios` contract first.
+ * Prompts and secret keys are rejected. The latest widget answer is allowed. */
 
 import {
   ActivityStateSchema,

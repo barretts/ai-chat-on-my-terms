@@ -3,10 +3,13 @@ import { MemoryJobStore } from "@locallab/jobs/memory-store";
 import {
   createHuggingFaceDescriptor,
   createHuggingFaceJob,
+  huggingFaceLinkFromUrl,
   importGguf,
   importMlxFolder,
+  loadOnNextSend,
   ModelImportError,
   ModelLifecycleRegistry,
+  unloadOnDeviceModel,
 } from "../src/index.js";
 
 const fakeFs = (
@@ -149,5 +152,39 @@ describe("model imports and lifecycle", () => {
       ),
     ).rejects.toThrow();
     expect(await partial.listAll()).toHaveLength(0);
+  });
+
+  it("unloads the loaded model and loads it again on the next send", () => {
+    const unloaded = unloadOnDeviceModel({
+      modelId: "qwen",
+      reloadOnNextSend: false,
+    });
+    expect(unloaded).toEqual({ modelId: null, reloadOnNextSend: true });
+    expect(loadOnNextSend(unloaded, "qwen")).toEqual({
+      modelId: "qwen",
+      reloadOnNextSend: false,
+    });
+    expect(
+      unloadOnDeviceModel({ modelId: null, reloadOnNextSend: false }),
+    ).toEqual({ modelId: null, reloadOnNextSend: false });
+  });
+
+  it("resolves a public GGUF link without an API key", () => {
+    const descriptor = huggingFaceLinkFromUrl(
+      "https://huggingface.co/fixture-owner/fixture-model/blob/main/fixture.gguf?download=true",
+    );
+    expect(descriptor).toEqual({
+      repository: "fixture-owner/fixture-model",
+      revision: "main",
+      file: "fixture.gguf",
+      url: "https://huggingface.co/fixture-owner/fixture-model/resolve/main/fixture.gguf",
+    });
+    expect(descriptor.credentialRef).toBeUndefined();
+    expect(JSON.stringify(descriptor)).not.toMatch(/token|api[_-]?key/i);
+    expect(() =>
+      huggingFaceLinkFromUrl(
+        "https://huggingface.co/fixture-owner/fixture-model/resolve/main/fixture.gguf?token=secret",
+      ),
+    ).toThrow(/API key/);
   });
 });

@@ -24,9 +24,21 @@ export interface MemoryFeatureProps {
   store: MemoryManagementPort;
   /** A Persona management surface can restrict this view to its own scope. */
   scope?: MemoryScope;
+  /** When true, this persona's facts stay out of the shared pool. */
+  keepOutOfSharedPool?: boolean;
+  onKeepOutOfSharedPool?: (keepOut: boolean) => void;
   onOpenSource?: (conversationId: string, messageId: string) => void;
   onClose?: () => void;
   onPreferencesChanged?: (preferences: MemoryPreferences) => void;
+}
+
+/** Facts the persona memory icon opens: that persona's scope, and no other. */
+export function factsOpenedByPersonaDoor<
+  T extends { entry: { scope: string; scopeId: string | null } },
+>(personaId: string, facts: readonly T[]): T[] {
+  return facts.filter(
+    (fact) => fact.entry.scope === "persona" && fact.entry.scopeId === personaId,
+  );
 }
 
 export function memoryScopeLabel(memory: SavedMemory): string {

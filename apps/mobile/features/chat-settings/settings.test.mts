@@ -1,4 +1,17 @@
 import { describe, expect, it } from "vitest";
+import { activePromptId, profileWithPromptLibrary } from "../personas/prompts";
+import {
+  blankInheritanceDraft,
+  cancelInheritanceDraft,
+  customPersonaForChat,
+  draftFromSaved,
+  inheritanceRows,
+  resetAllInheritance,
+  saveCustomPersonaToLibrary,
+  saveInheritance,
+  selectPersonaForChat,
+  setInheritanceToggle,
+} from "./inheritance";
 import {
   catalogPublisherDefaults,
   EMPTY_PRESETS,
@@ -196,4 +209,116 @@ it("summarizes recorded sampling without displaying other or invalid parameters"
   })).toBe("Last request settings included temperature 0, top-p 0.9, low reasoning effort.");
   expect(describeRecordedSampling({})).toContain("sampling defaults");
   expect(describeRecordedSampling(undefined)).toBeUndefined();
+});
+
+describe("chat inheritance rows", () => {
+  const global = {
+    model: "Fixture model",
+    reasoning: "Off",
+    temperature: 0.5,
+    max_output_tokens: 5120,
+    top_p: 0.9,
+    top_k: 40,
+    min_p: 0.05,
+    repeat_penalty: 1.1,
+    contextWindow: 4096,
+    tool_calling: true,
+  };
+
+  it("shows global numbers while every toggle is off and Save changes nothing", () => {
+    const draft = blankInheritanceDraft();
+    const rows = inheritanceRows({ global }, draft);
+    expect(rows.every((row) => row.on === false)).toBe(true);
+    expect(rows.find((row) => row.key === "temperature")).toMatchObject({
+      shown: 0.5,
+      source: "global",
+    });
+    expect(rows.find((row) => row.key === "max_output_tokens")?.shown).toBe(5120);
+    expect(rows.find((row) => row.key === "contextWindow")?.shown).toBe(4096);
+    expect(
+      inheritanceRows(
+        { global, persona: { temperature: 0.2 }, personaActive: true },
+        draft,
+      ).find((row) => row.key === "temperature"),
+    ).toMatchObject({ shown: 0.2, source: "persona" });
+    const saved = saveInheritance({}, draft);
+    expect(saved.changed).toBe(false);
+    expect(saved.chat).toEqual({});
+    const edited = setInheritanceToggle(draft, "temperature", true, 0.9);
+    expect(cancelInheritanceDraft(draft).toggles.temperature).toBeUndefined();
+    expect(edited.toggles.temperature).toBe(true);
+  });
+
+  it("stores temperature 0.9 on this chat only and Reset All removes it", () => {
+    const draft = setInheritanceToggle(
+      blankInheritanceDraft(),
+      "temperature",
+      true,
+      0.9,
+    );
+    const saved = saveInheritance({}, draft);
+    expect(saved.changed).toBe(true);
+    expect(saved.chat.temperature).toBe(0.9);
+    expect(global.temperature).toBe(0.5);
+    const cleared = saveInheritance(
+      saved.chat,
+      resetAllInheritance(draftFromSaved(saved.chat)),
+    );
+    expect(cleared.chat.temperature).toBeUndefined();
+    expect(
+      inheritanceRows({ global }, resetAllInheritance(draftFromSaved(saved.chat))).find(
+        (row) => row.key === "temperature",
+      ),
+    ).toMatchObject({ on: false, shown: 0.5, source: "global" });
+  });
+
+  it("selects one persona for this chat and leaves the library active id unchanged", () => {
+    const records = [
+      {
+        id: "default",
+        name: "Default",
+        prompt: "",
+        isDefault: true,
+        profile: profileWithPromptLibrary(undefined, { active: false }),
+      },
+      {
+        id: "test",
+        name: "Test",
+        prompt: "Fixture prompt",
+        isDefault: false,
+        profile: profileWithPromptLibrary(undefined, { active: true }),
+      },
+      {
+        id: "eniqwern",
+        name: "Eniqwern",
+        prompt: "A saved prompt",
+        isDefault: false,
+        profile: profileWithPromptLibrary(undefined, { active: false }),
+      },
+    ];
+    const before = activePromptId(records);
+    expect(before).toBe("test");
+    const selected = selectPersonaForChat(
+      blankInheritanceDraft(),
+      "eniqwern",
+      records,
+      before,
+    );
+    expect(selected.draft.selectedPersonaId).toBe("eniqwern");
+    expect(selected.draft.toggles.persona).toBe(true);
+    expect(selected.libraryActiveId).toBe("test");
+    expect(activePromptId(selected.library)).toBe("test");
+    expect(selected.library).toBe(records);
+  });
+
+  it("keeps custom persona text on this chat until an explicit library save", () => {
+    const draft = customPersonaForChat(blankInheritanceDraft(), "Only this chat");
+    const saved = saveInheritance({}, draft);
+    expect(saved.chat.customPersona).toBe("Only this chat");
+    expect(saved.chat).not.toHaveProperty("active");
+    expect(saveCustomPersonaToLibrary("Only this chat")).toEqual({
+      prompt: "Only this chat",
+      active: false,
+    });
+  });
 });

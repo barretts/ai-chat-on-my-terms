@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Keyboard, Platform, ScrollView, StyleSheet, View } from "react-native";
+import type { ReactNode } from "react";
+import {
+  Keyboard,
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
 import { SecretStoreError } from "@locallab/security-secrets";
 import { Switch, Text } from "react-native-paper";
 import type { SecretRef } from "@locallab/security-secrets";
@@ -19,8 +28,46 @@ import {
 } from "./index";
 import { describeError } from "../diagnostics/errors";
 import { ErrorNotice } from "../diagnostics/error-notice";
+import {
+  liveActivityEnabled,
+  setLiveActivityEnabled,
+} from "../live-activity/preference";
+import {
+  loadArenaSharing,
+  saveArenaSharing,
+} from "../arena/share";
+import { openMobileDatabase } from "../../platform/database-open";
+import {
+  defaultAdvancedKnobs,
+  openRemoteAccess,
+  pairingStateLabel,
+  setArenaSharing,
+  setEmbeddingModel,
+  setLiveActivity,
+  setSemanticSearch,
+  setShowRuntimeInfo,
+  shareArenaSpeedResults,
+} from "./remote-knobs";
+import {
+  NO_DEVICE_LINK,
+  ON_DEVICE_TARGET,
+  addServerSheet,
+  applyServerTests,
+  draftForSheetRow,
+  hostEditedByPencil,
+  targetForRow,
+  visibleTarget,
+  type DeviceLink,
+} from "./servers";
+import {
+  ADVANCED_DEFAULT,
+  closedLinkMessage,
+  groupSettingsRows,
+  settingsRows,
+  type SettingsRow,
+} from "./settings-root";
 
-/** Settings screen; caller supplies the migrated database, secure store and platform permission adapter. */
+/** Settings root. There is no separate settings screen, so this list is the map. */
 export function ConnectionsScreen({
   repository,
   secrets,
@@ -28,7 +75,26 @@ export function ConnectionsScreen({
   probe,
   connectivity,
   discoveryAvailable = true,
-}: ConnectionFeatureDependencies) {
+  deviceLink = NO_DEVICE_LINK,
+  pairing = { paired: false, relayReachable: false },
+  embeddingModelId,
+  pairingPanel,
+  onBack,
+  onOpenRow,
+  modelSelectionLabel,
+  personaName,
+  imageGeneration,
+}: ConnectionFeatureDependencies & {
+  deviceLink?: DeviceLink;
+  pairing?: { paired: boolean; relayReachable: boolean };
+  embeddingModelId?: string | null;
+  pairingPanel?: ReactNode;
+  onBack?: () => void;
+  onOpenRow?: (id: string) => void;
+  modelSelectionLabel?: string;
+  personaName?: string;
+  imageGeneration?: string;
+}) {
   const [items, setItems] = useState<SavedConnection[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -43,8 +109,22 @@ export function ConnectionsScreen({
   >([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [advanced, setAdvanced] = useState(ADVANCED_DEFAULT);
+  const [activeTarget, setActiveTarget] = useState(ON_DEVICE_TARGET);
+  const [serverStatus, setServerStatus] = useState<"Ready" | "Action Required">(
+    "Ready",
+  );
+  const [knobs, setKnobs] = useState(() =>
+    setLiveActivity(defaultAdvancedKnobs(), liveActivityEnabled()),
+  );
+  const [mode, setMode] = useState<
+    "root" | "add" | "edit" | "more" | "pairing"
+  >("root");
+  const [draftNote, setDraftNote] = useState("");
+  const [pairingOpen, setPairingOpen] = useState(false);
   const scroll = useRef<ScrollView>(null);
   const pendingCleanup = useRef(new Map<SecretRef, string>());
+  const shareLoaded = useRef(false);
   const reportFailure = (
     cause: unknown,
     operation: string,
@@ -76,12 +156,36 @@ export function ConnectionsScreen({
       scroll.current?.scrollTo({ y: 0, animated: true }),
     );
   }, [error]);
+  useEffect(() => {
+    if (embeddingModelId === undefined) return;
+    setKnobs((current) => setEmbeddingModel(current, embeddingModelId));
+  }, [embeddingModelId]);
+  useEffect(() => {
+    let mounted = true;
+    void openMobileDatabase()
+      .then((db) => loadArenaSharing(db))
+      .then((on) => {
+        if (!mounted || shareLoaded.current) return;
+        shareLoaded.current = true;
+        setKnobs((current) => setArenaSharing(current, on).knobs);
+      })
+      .catch(() => {
+        shareLoaded.current = true;
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
   const [busy, setBusy] = useState(false);
 
-  const reload = useCallback(
-    async () => setItems(await repository.list()),
-    [repository],
-  );
+  const reload = useCallback(async () => {
+    const saved = await repository.list();
+    const stored = await repository.readActiveTarget();
+    const visible = visibleTarget(saved, stored);
+    if (visible !== stored) await repository.writeActiveTarget(visible);
+    setItems(saved);
+    setActiveTarget(visible);
+  }, [repository]);
   useEffect(() => {
     void reload().catch((cause: unknown) =>
       reportFailure(
@@ -351,9 +455,12 @@ export function ConnectionsScreen({
           },
         },
       });
-      if (result === "connected") setMessage("Connection succeeded.");
-      else {
+      if (result === "connected") {
+        setMessage("Connection succeeded.");
+        if (item.id === activeTarget) setServerStatus("Ready");
+      } else {
         setMessage("");
+        setServerStatus("Action Required");
         reportFailure(
           new Error(
             `The request to ${item.host}/v1/models ${observed ? `returned HTTP ${observed.status} (final URL: ${observed.finalUrl})` : "returned no response details"}. ${result === "auth-required" ? "Authentication is required." : "The connection or redirect check failed."}`,
@@ -364,6 +471,7 @@ export function ConnectionsScreen({
       }
     } catch (cause) {
       setMessage("");
+      setServerStatus("Action Required");
       reportFailure(
         cause,
         "Test saved connection",
@@ -372,6 +480,149 @@ export function ConnectionsScreen({
     } finally {
       setBusy(false);
     }
+  };
+
+  const testAll = async () => {
+    setBusy(true);
+    setMessage("");
+    setError("");
+    try {
+      const probed: { id: string; ok: boolean }[] = [];
+      for (const item of items) {
+        try {
+          const result = await testConnection({
+            connection: item,
+            secrets,
+            request: {
+              request: async (url, headers, signal) =>
+                connectivity.request(url, headers, signal),
+            },
+          });
+          probed.push({ id: item.id, ok: result === "connected" });
+        } catch {
+          probed.push({ id: item.id, ok: false });
+        }
+      }
+      const next = applyServerTests({
+        checkedTarget: activeTarget,
+        results: probed,
+      });
+      setServerStatus(next.status);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const choose = async (rowId: string) => {
+    const target = targetForRow(rowId);
+    if (!target) return;
+    setBusy(true);
+    setError("");
+    try {
+      await repository.writeActiveTarget(target);
+      setActiveTarget(target);
+    } catch (cause) {
+      reportFailure(
+        cause,
+        "Choose the server for new messages",
+        "Try the checked row again.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const pencil = (rowId: string) => {
+    if (rowId === "on-device") {
+      setDraftNote("");
+      setMessage("On-device engine is GGUF.");
+      return;
+    }
+    const target = targetForRow(rowId);
+    if (!target) return;
+    const editedHost = hostEditedByPencil(items, target);
+    const item = items.find((entry) => entry.id === target);
+    if (!item || editedHost === null) return;
+    edit(item);
+    setDraftNote("");
+    setMode("edit");
+  };
+
+  const pickKind = (rowId: string) => {
+    const draft = draftForSheetRow(rowId);
+    const sheet = addServerSheet(deviceLink);
+    beginNew();
+    setName(draft.name);
+    setKind(draft.kind);
+    setHost(draft.host);
+    setDraftNote(
+      draft.transport === "usb"
+        ? sheet.usbExplanation
+        : draft.transport === "cloud"
+          ? "Your API key stays on this device. Add it below when you have one."
+          : "",
+    );
+    setMode("edit");
+  };
+
+  const changeSwitch = (id: string, on: boolean) => {
+    setKnobs((current) => {
+      if (id === "runtime-info") return setShowRuntimeInfo(current, on);
+      if (id === "live-activity") {
+        void setLiveActivityEnabled(on).catch((cause: unknown) =>
+          reportFailure(
+            cause,
+            "Save Live Activity",
+            "Turn the switch again.",
+          ),
+        );
+        return setLiveActivity(current, on);
+      }
+      if (id === "semantic-search") return setSemanticSearch(current, on);
+      if (id === "arena-share") {
+        shareLoaded.current = true;
+        const next = setArenaSharing(current, on);
+        shareArenaSpeedResults(next.knobs);
+        void openMobileDatabase()
+          .then((db) => saveArenaSharing(db, next.knobs.shareArenaResults))
+          .catch((cause: unknown) =>
+            reportFailure(
+              cause,
+              "Save Arena sharing",
+              "Turn Share Arena speed results again.",
+            ),
+          );
+        return next.knobs;
+      }
+      return current;
+    });
+  };
+
+  const openHref = (href: string) => {
+    void Linking.openURL(href).catch(() => {
+      setMessage("Could not open that link.");
+    });
+  };
+
+  const pressButton = (row: SettingsRow) => {
+    if (row.id === "test-servers") {
+      void testAll();
+      return;
+    }
+    if (row.id === "more-servers") {
+      setMode("more");
+      return;
+    }
+    if (row.id === "add-server") {
+      setMode("add");
+      return;
+    }
+    if (row.id === "remote-access") {
+      setPairingOpen(false);
+      setMode("pairing");
+      return;
+    }
+    onOpenRow?.(row.id);
   };
 
   const retryCleanup = async () => {
@@ -398,6 +649,119 @@ export function ConnectionsScreen({
     }
   };
   const help = getProviderHelp(kind);
+  const rows = settingsRows({
+    advanced,
+    status: serverStatus,
+    connections: items.map((item) => ({
+      id: item.id,
+      name: item.name,
+      host: item.host,
+    })),
+    checkedTarget: activeTarget,
+    knobs,
+    ...(modelSelectionLabel ? { modelSelectionLabel } : {}),
+    ...(personaName ? { personaName } : {}),
+    ...(imageGeneration ? { imageGeneration } : {}),
+  });
+  const guest = rows.find((row) => row.id === "guest");
+  const footer = rows.filter((row) => row.section === "footer");
+  const sheet = addServerSheet(deviceLink);
+  const pairingView = openRemoteAccess(pairing);
+  const renderRow = (row: SettingsRow) => {
+    if (row.role === "header")
+      return (
+        <Text key={row.id} accessibilityRole="header" variant="titleLarge">
+          {row.title}
+        </Text>
+      );
+    if (row.role === "check")
+      return (
+        <View key={row.id} style={styles.row}>
+          <Pressable
+            accessibilityRole="radio"
+            accessibilityLabel={`Use ${row.title}`}
+            accessibilityState={{ selected: row.checked === true }}
+            disabled={busy}
+            onPress={() => void choose(row.id)}
+          >
+            <Text>{row.checked ? "✓" : "○"}</Text>
+          </Pressable>
+          <View style={styles.grow}>
+            <Text variant="titleMedium">{row.title}</Text>
+            {row.subtitle ? <Text>{row.subtitle}</Text> : null}
+          </View>
+          {row.editable ? (
+            <NativeButton
+              compact
+              accessibilityLabel={`Edit ${row.title}`}
+              disabled={busy}
+              onPress={() => pencil(row.id)}
+            >
+              Edit
+            </NativeButton>
+          ) : null}
+        </View>
+      );
+    if (row.role === "switch")
+      return (
+        <View key={row.id} style={styles.row}>
+          <View style={styles.grow}>
+            <Text>{row.title}</Text>
+            {row.subtitle ? <Text>{row.subtitle}</Text> : null}
+          </View>
+          <Switch
+            accessibilityLabel={row.title}
+            value={row.switchOn === true}
+            disabled={busy || row.switchDisabled === true}
+            onValueChange={(on) => changeSwitch(row.id, on)}
+          />
+        </View>
+      );
+    if (row.role === "button")
+      return (
+        <View key={row.id}>
+          <NativeButton
+            accessibilityLabel={row.title}
+            disabled={busy}
+            onPress={() => pressButton(row)}
+          >
+            {row.title}
+          </NativeButton>
+          {row.subtitle ? <Text>{row.subtitle}</Text> : null}
+        </View>
+      );
+    if (row.role === "link")
+      return (
+        <View key={row.id}>
+          <NativeButton
+            accessibilityLabel={row.title}
+            disabled={busy}
+            onPress={() => {
+              if (row.href) openHref(row.href);
+              else {
+                const note = closedLinkMessage(row.id);
+                if (note) setMessage(note);
+              }
+            }}
+          >
+            {row.title}
+          </NativeButton>
+          {row.subtitle ? <Text>{row.subtitle}</Text> : null}
+        </View>
+      );
+    return (
+      <View
+        key={row.id}
+        accessibilityLabel={
+          row.value ? `${row.title}, ${row.value}` : row.title
+        }
+      >
+        <Text>{row.title}</Text>
+        {row.value ? <Text>{row.value}</Text> : null}
+        {row.subtitle ? <Text>{row.subtitle}</Text> : null}
+      </View>
+    );
+  };
   return (
     <ScrollView
       ref={scroll}
@@ -414,239 +778,367 @@ export function ConnectionsScreen({
           Retry secure cleanup
         </NativeButton>
       ) : null}
+      {mode !== "root" || onBack ? (
+        <NativeButton
+          accessibilityLabel={mode === "root" ? "Back" : "Back to settings"}
+          disabled={busy}
+          onPress={() => {
+            if (mode === "root") onBack?.();
+            else {
+              setPairingOpen(false);
+              setMode("root");
+            }
+          }}
+        >
+          {mode === "root" ? "Back" : "Back to settings"}
+        </NativeButton>
+      ) : null}
       <Text accessibilityRole="header" variant="headlineMedium">
-        Connections
+        Settings
       </Text>
-      <Text>
-        {Platform.OS === "web"
-          ? "Connections persist in this browser. Header values stay only in this tab; re-enter them after reloading. The iPhone app stores credentials in system secure storage."
-          : "Saved connections stay on this device. Credentials are stored separately in the operating system secure store."}
-      </Text>
-      <NativeSurface
-        accessibilityLabel="Saved provider connections"
-        style={styles.card}
-      >
-        <Text accessibilityRole="header" variant="titleLarge">
-          Saved providers
-        </Text>
-        {items.length === 0 ? (
-          <Text>No connections saved yet.</Text>
-        ) : (
-          items.map((item, index) => (
-            <View key={item.id} style={styles.row}>
-              <View style={styles.grow}>
-                <Text variant="titleMedium">{item.name}</Text>
-                <Text>
-                  {item.kind} · {item.host}
-                </Text>
-              </View>
+      {guest ? (
+        <View accessibilityLabel="Guest, Not signed in">
+          <Text>{guest.title}</Text>
+          {guest.subtitle ? <Text>{guest.subtitle}</Text> : null}
+        </View>
+      ) : null}
+      <View style={styles.row}>
+        <Text style={styles.grow}>Advanced</Text>
+        <Switch
+          accessibilityLabel="Advanced"
+          value={advanced}
+          onValueChange={setAdvanced}
+          disabled={busy}
+        />
+      </View>
+      {mode === "add" ? (
+        <NativeSurface accessibilityLabel="Add server" style={styles.card}>
+          <Text accessibilityRole="header" variant="titleLarge">
+            {sheet.title}
+          </Text>
+          {sheet.activeLink ? (
+            <Text accessibilityLabel="Active link">{sheet.activeLink}</Text>
+          ) : null}
+          <Text accessibilityRole="header" variant="titleMedium">
+            {sheet.localHeading}
+          </Text>
+          {sheet.local.map((row) => (
+            <View key={row.id}>
+              <Text variant="titleMedium">{row.title}</Text>
+              <Text>
+                {row.transport === "usb" ? sheet.usbExplanation : row.detail}
+              </Text>
               <NativeButton
-                compact
-                accessibilityLabel={`Edit ${item.name}`}
+                accessibilityLabel={`Add ${row.title}`}
                 disabled={busy}
-                onPress={() => edit(item)}
+                onPress={() => pickKind(row.id)}
               >
-                Edit
-              </NativeButton>
-              <NativeButton
-                compact
-                accessibilityLabel={`Move ${item.name} up`}
-                disabled={busy || index === 0}
-                onPress={() => void move(item, -1)}
-              >
-                ↑
-              </NativeButton>
-              <NativeButton
-                compact
-                accessibilityLabel={`Move ${item.name} down`}
-                disabled={busy || index === items.length - 1}
-                onPress={() => void move(item, 1)}
-              >
-                ↓
-              </NativeButton>
-              <NativeButton
-                compact
-                accessibilityLabel={`Delete ${item.name}`}
-                disabled={busy}
-                onPress={() => void remove(item)}
-              >
-                Delete
+                Choose
               </NativeButton>
             </View>
-          ))
-        )}
-        <NativeButton
-          accessibilityLabel="Add a new connection"
-          disabled={busy}
-          onPress={beginNew}
-        >
-          Add connection
-        </NativeButton>
-      </NativeSurface>
-      <NativeSurface
-        accessibilityLabel="Connection editor and provider setup help"
-        style={styles.card}
-      >
-        <Text accessibilityRole="header" variant="titleLarge">
-          {selected ? "Edit connection" : "New connection"}
-        </Text>
-        <NativeInput
-          accessibilityLabel="Connection name"
-          label="Name"
-          value={name}
-          onChangeText={setName}
-          editable={!busy}
-        />
-        <NativeInput
-          accessibilityLabel="Provider type"
-          label="Provider (e.g. lm-studio, ollama, openai)"
-          value={kind}
-          onChangeText={setKind}
-          editable={!busy}
-          autoCapitalize="none"
-        />
-        <NativeInput
-          accessibilityLabel="Server host"
-          label="Server URL or LAN host"
-          value={host}
-          onChangeText={setHost}
-          editable={!busy}
-          autoCapitalize="none"
-          keyboardType="url"
-          placeholder="http://192.168.1.20:1234"
-        />
-        <NativeInput
-          accessibilityLabel="Custom header name"
-          label="Custom header name"
-          value={headerName}
-          onChangeText={setHeaderName}
-          editable={!busy}
-          autoCapitalize="none"
-        />
-        <NativeInput
-          accessibilityLabel="Custom header value"
-          label="Custom header value (stored securely)"
-          value={headerValue}
-          onChangeText={setHeaderValue}
-          editable={!busy}
-          secureTextEntry
-        />
-        <View style={styles.row}>
-          <Text style={styles.grow}>Enable custom headers when connecting</Text>
-          <Switch
-            accessibilityLabel="Enable custom headers"
-            value={headersEnabled}
-            onValueChange={setHeadersEnabled}
-            disabled={busy}
-          />
-        </View>
-        <Text>
-          {Platform.OS === "web"
-            ? "Header values stay in memory for this tab. Only opaque references are saved with this connection. Re-enter values after reloading. Discovery never reads or sends them."
-            : "Header values are written to secure storage and only their opaque references are saved with this connection. Discovery never reads or sends them."}
-        </Text>
-        {selected && selected.headerRefs.length > 0 ? (
-          <NativeButton
-            accessibilityLabel="Remove custom headers from selected connection"
-            disabled={busy}
-            onPress={() => void clearHeaders(selected)}
+          ))}
+          <Text>{sheet.remoteExplanation}</Text>
+          <Text accessibilityRole="header" variant="titleMedium">
+            {sheet.cloudHeading}
+          </Text>
+          {sheet.cloud.map((row) => (
+            <View key={row.id}>
+              <Text variant="titleMedium">{row.title}</Text>
+              <Text>{row.detail}</Text>
+              <NativeButton
+                accessibilityLabel={`Add ${row.title}`}
+                disabled={busy}
+                onPress={() => pickKind(row.id)}
+              >
+                Choose
+              </NativeButton>
+            </View>
+          ))}
+        </NativeSurface>
+      ) : null}
+      {mode === "pairing" ? (
+        <NativeSurface accessibilityLabel="Remote pairing" style={styles.card}>
+          <Text accessibilityRole="header" variant="titleLarge">
+            Remote Access
+          </Text>
+          <Text
+            accessibilityLabel={`Pairing ${pairingStateLabel(pairingView.state)}`}
           >
-            Remove saved custom headers
-          </NativeButton>
-        ) : null}
-        <View style={styles.row}>
-          <NativeButton
-            accessibilityLabel="Save connection"
-            disabled={busy || !name.trim() || !host.trim()}
-            onPress={() => void save()}
-          >
-            {busy ? "Working…" : "Save connection"}
-          </NativeButton>
-          {selected ? (
+            {pairingStateLabel(pairingView.state)}
+          </Text>
+          <Text accessibilityLabel="Pairing diagram">
+            {pairingView.diagram.join(" — ")}
+          </Text>
+          <Text>{pairingView.body}</Text>
+          <View style={styles.row}>
             <NativeButton
-              accessibilityLabel="Test selected connection"
+              accessibilityLabel="Pair"
               disabled={busy}
-              onPress={() => void check(selected)}
+              onPress={() => setPairingOpen(true)}
             >
-              Test
+              Pair
+            </NativeButton>
+            <NativeButton
+              accessibilityLabel="Not now"
+              disabled={busy}
+              onPress={() => {
+                setPairingOpen(false);
+                setMode("root");
+              }}
+            >
+              Not now
+            </NativeButton>
+          </View>
+          {pairingOpen && pairingPanel ? pairingPanel : null}
+        </NativeSurface>
+      ) : null}
+      {mode === "root"
+        ? groupSettingsRows(rows).map((group) => (
+            <NativeSurface
+              key={group.section}
+              accessibilityLabel={group.section}
+              style={styles.card}
+            >
+              {group.rows.map((row) => renderRow(row))}
+            </NativeSurface>
+          ))
+        : null}
+      {mode === "edit" ? (
+        <NativeSurface
+          accessibilityLabel="Connection editor and provider setup help"
+          style={styles.card}
+        >
+          <Text accessibilityRole="header" variant="titleLarge">
+            {selected ? "Edit connection" : "New connection"}
+          </Text>
+          {draftNote ? <Text>{draftNote}</Text> : null}
+          <NativeInput
+            accessibilityLabel="Connection name"
+            label="Name"
+            value={name}
+            onChangeText={setName}
+            editable={!busy}
+          />
+          <NativeInput
+            accessibilityLabel="Provider type"
+            label="Provider (e.g. lm-studio, ollama, openai)"
+            value={kind}
+            onChangeText={setKind}
+            editable={!busy}
+            autoCapitalize="none"
+          />
+          <NativeInput
+            accessibilityLabel="Server host"
+            label="Server URL or LAN host"
+            value={host}
+            onChangeText={setHost}
+            editable={!busy}
+            autoCapitalize="none"
+            keyboardType="url"
+            placeholder="http://192.168.1.20:1234"
+          />
+          <NativeInput
+            accessibilityLabel="Custom header name"
+            label="Custom header name"
+            value={headerName}
+            onChangeText={setHeaderName}
+            editable={!busy}
+            autoCapitalize="none"
+          />
+          <NativeInput
+            accessibilityLabel="Custom header value"
+            label="Custom header value (stored securely)"
+            value={headerValue}
+            onChangeText={setHeaderValue}
+            editable={!busy}
+            secureTextEntry
+          />
+          <View style={styles.row}>
+            <Text style={styles.grow}>
+              Enable custom headers when connecting
+            </Text>
+            <Switch
+              accessibilityLabel="Enable custom headers"
+              value={headersEnabled}
+              onValueChange={setHeadersEnabled}
+              disabled={busy}
+            />
+          </View>
+          <Text>
+            {Platform.OS === "web"
+              ? "Header values stay in memory for this tab. Only opaque references are saved with this connection. Re-enter values after reloading. Discovery never reads or sends them."
+              : "Header values are written to secure storage and only their opaque references are saved with this connection. Discovery never reads or sends them."}
+          </Text>
+          {selected && selected.headerRefs.length > 0 ? (
+            <NativeButton
+              accessibilityLabel="Remove custom headers from selected connection"
+              disabled={busy}
+              onPress={() => void clearHeaders(selected)}
+            >
+              Remove saved custom headers
             </NativeButton>
           ) : null}
-        </View>
-        <Text accessibilityRole="header" variant="titleMedium">
-          {help.title}
-        </Text>
-        {help.steps.map((step) => (
-          <Text key={step}>• {step}</Text>
-        ))}
-      </NativeSurface>
-      <NativeSurface
-        accessibilityLabel="Local network server discovery"
-        style={styles.card}
-      >
-        <Text accessibilityRole="header" variant="titleLarge">
-          Find a server on your LAN
-        </Text>
-        <Text>
-          Enter specific host names or IP addresses separated by commas or new
-          lines. The scan asks for local network permission, checks at most 16
-          hosts with a short timeout, and sends no auth headers. Protected
-          servers are shown as requiring authentication.
-        </Text>
-        {!discoveryAvailable ? (
-          <Text>
-            Native LAN discovery permission is unavailable in this browser. Add
-            a known server URL above and use Test. On an iPhone, use your
-            computer's LAN address instead of localhost.
-          </Text>
-        ) : null}
-        <NativeInput
-          accessibilityLabel="LAN hosts to check"
-          label="LAN hosts to check"
-          value={discoveryHosts}
-          onChangeText={setDiscoveryHosts}
-          autoCapitalize="none"
-          placeholder="192.168.1.20:1234"
-          multiline
-        />
-        <NativeButton
-          accessibilityLabel="Request permission and scan entered LAN hosts"
-          disabled={busy || !discoveryAvailable || !discoveryHosts.trim()}
-          onPress={() => void discover()}
-        >
-          Request permission and scan
-        </NativeButton>
-        {results.map((result) => (
-          <View key={`${result.host}:${result.status}`} style={styles.row}>
-            <Text style={styles.grow}>
-              {result.host} —{" "}
-              {result.status === "found"
-                ? `${result.provider} server`
-                : result.status === "auth-required"
-                  ? "server found; authentication required"
-                  : "no compatible server found"}
-            </Text>
-            {result.status !== "not-found" ? (
+          <View style={styles.row}>
+            <NativeButton
+              accessibilityLabel="Save connection"
+              disabled={busy || !name.trim() || !host.trim()}
+              onPress={() => void save()}
+            >
+              {busy ? "Working…" : "Save connection"}
+            </NativeButton>
+            {selected ? (
               <NativeButton
-                compact
-                accessibilityLabel={`Add server at ${result.host}`}
+                accessibilityLabel="Test selected connection"
                 disabled={busy}
-                onPress={() => {
-                  beginNew();
-                  setHost(`http://${result.host}`);
-                  setKind(result.provider ?? "openai-compatible");
-                  setName(
-                    result.provider === "lm-studio"
-                      ? "LM Studio"
-                      : "Discovered server",
-                  );
-                }}
+                onPress={() => void check(selected)}
               >
-                Add
+                Test
               </NativeButton>
             ) : null}
           </View>
-        ))}
-      </NativeSurface>
+          <Text accessibilityRole="header" variant="titleMedium">
+            {help.title}
+          </Text>
+          {help.steps.map((step) => (
+            <Text key={step}>• {step}</Text>
+          ))}
+        </NativeSurface>
+      ) : null}
+      {mode === "more" ? (
+        <>
+          <NativeSurface
+            accessibilityLabel="Saved provider connections"
+            style={styles.card}
+          >
+            <Text accessibilityRole="header" variant="titleLarge">
+              Saved providers
+            </Text>
+            {items.length === 0 ? (
+              <Text>No connections saved yet.</Text>
+            ) : (
+              items.map((item, index) => (
+                <View key={item.id} style={styles.row}>
+                  <View style={styles.grow}>
+                    <Text variant="titleMedium">{item.name}</Text>
+                    <Text>
+                      {item.kind} · {item.host}
+                    </Text>
+                  </View>
+                  <NativeButton
+                    compact
+                    accessibilityLabel={`Edit ${item.name}`}
+                    disabled={busy}
+                    onPress={() => {
+                      edit(item);
+                      setDraftNote("");
+                      setMode("edit");
+                    }}
+                  >
+                    Edit
+                  </NativeButton>
+                  <NativeButton
+                    compact
+                    accessibilityLabel={`Move ${item.name} up`}
+                    disabled={busy || index === 0}
+                    onPress={() => void move(item, -1)}
+                  >
+                    ↑
+                  </NativeButton>
+                  <NativeButton
+                    compact
+                    accessibilityLabel={`Move ${item.name} down`}
+                    disabled={busy || index === items.length - 1}
+                    onPress={() => void move(item, 1)}
+                  >
+                    ↓
+                  </NativeButton>
+                  <NativeButton
+                    compact
+                    accessibilityLabel={`Delete ${item.name}`}
+                    disabled={busy}
+                    onPress={() => void remove(item)}
+                  >
+                    Delete
+                  </NativeButton>
+                </View>
+              ))
+            )}
+          </NativeSurface>
+          <NativeSurface
+            accessibilityLabel="Local network server discovery"
+            style={styles.card}
+          >
+            <Text accessibilityRole="header" variant="titleLarge">
+              Find a server on your LAN
+            </Text>
+            <Text>
+              Enter specific host names or IP addresses separated by commas or
+              new lines. The scan asks for local network permission, checks at
+              most 16 hosts with a short timeout, and sends no auth headers.
+              Protected servers are shown as requiring authentication.
+            </Text>
+            {!discoveryAvailable ? (
+              <Text>
+                Native LAN discovery permission is unavailable in this browser.
+                Add a known server URL above and use Test. On an iPhone, use
+                your computer's LAN address instead of localhost.
+              </Text>
+            ) : null}
+            <NativeInput
+              accessibilityLabel="LAN hosts to check"
+              label="LAN hosts to check"
+              value={discoveryHosts}
+              onChangeText={setDiscoveryHosts}
+              autoCapitalize="none"
+              placeholder="192.168.1.20:1234"
+              multiline
+            />
+            <NativeButton
+              accessibilityLabel="Request permission and scan entered LAN hosts"
+              disabled={busy || !discoveryAvailable || !discoveryHosts.trim()}
+              onPress={() => void discover()}
+            >
+              Request permission and scan
+            </NativeButton>
+            {results.map((result) => (
+              <View key={`${result.host}:${result.status}`} style={styles.row}>
+                <Text style={styles.grow}>
+                  {result.host} —{" "}
+                  {result.status === "found"
+                    ? `${result.provider} server`
+                    : result.status === "auth-required"
+                      ? "server found; authentication required"
+                      : "no compatible server found"}
+                </Text>
+                {result.status !== "not-found" ? (
+                  <NativeButton
+                    compact
+                    accessibilityLabel={`Add server at ${result.host}`}
+                    disabled={busy}
+                    onPress={() => {
+                      beginNew();
+                      setHost(`http://${result.host}`);
+                      setKind(result.provider ?? "openai-compatible");
+                      setName(
+                        result.provider === "lm-studio"
+                          ? "LM Studio"
+                          : "Discovered server",
+                      );
+                      setDraftNote("");
+                      setMode("edit");
+                    }}
+                  >
+                    Add
+                  </NativeButton>
+                ) : null}
+              </View>
+            ))}
+          </NativeSurface>
+        </>
+      ) : null}
+      {footer.map((row) => (
+        <Text key={row.id}>{row.title}</Text>
+      ))}
       {message ? <Text accessibilityLiveRegion="polite">{message}</Text> : null}
     </ScrollView>
   );

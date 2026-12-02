@@ -11,6 +11,7 @@ import { describeError } from "../../diagnostics/errors";
 import {
   AccessibilityInfo,
   FlatList,
+  Image,
   Linking,
   Pressable,
   StyleSheet,
@@ -21,7 +22,11 @@ import {
 } from "react-native";
 import {
   Button,
+  Dialog,
+  Icon,
   IconButton,
+  Portal,
+  TextInput,
   useTheme,
   type MD3Theme,
 } from "react-native-paper";
@@ -32,6 +37,17 @@ import {
   type TranscriptRow,
   type UserTranscriptMessage,
 } from "./index";
+import {
+  DELETE_MESSAGE_QUESTION,
+  editReturnInsertsNewline,
+  formatMessageTimestamp,
+  messageActionIds,
+  siblingDots,
+  speakRequest,
+  visibleModelLabel,
+  visibleSibling,
+  type BranchState,
+} from "./thread";
 import { RichMarkdown } from "../rich/renderer";
 import type { StudioPaperTheme } from "../../themes";
 import { markdownCopyPayload } from "../rich/markdown";
@@ -48,6 +64,9 @@ export interface TranscriptProps {
   onCopyMarkdown?: (markdown: string, messageId: string) => void;
   onReadAloud?: (text: string, messageId: string) => void;
   onEditPrompt?: (message: UserTranscriptMessage) => void;
+  onCommitEdit?: (messageId: string, text: string) => Promise<void> | void;
+  onDeleteMessage?: (messageId: string) => Promise<void> | void;
+  assistantModel?: { modelId?: string; modelName?: string };
   regenerateReply?: { messageId: string; onPress(): void };
   /** A provenance link opens and highlights the exact original message. */
   focusMessageId?: string;
@@ -55,6 +74,25 @@ export interface TranscriptProps {
   emptyContent?: ReactNode;
   /** This run already has a complete error displayed by the chat screen. */
   displayedErrorRunId?: string;
+  branches?: Readonly<Record<string, BranchState>>;
+  onBranch?: (messageId: string, text: string) => void;
+  onSelectSibling?: (messageId: string, siblingId: string) => void;
+  continuationText?: string;
+  omissionNote?: string;
+  lookFrame?: TranscriptLookFrame;
+}
+
+export interface TranscriptLookFrame {
+  sprite: { uri: string; pixels: number; position: "left" | "right" } | null;
+  messageAvatar: boolean;
+  pictureAbove: boolean;
+  hidePictures: boolean;
+  assistantUsesRow: boolean;
+  textSize: number;
+  buttonSize: number;
+  plainStream: boolean;
+  followReplies: boolean;
+  faceUri: string | null;
 }
 
 function TranscriptRowView({
@@ -62,17 +100,29 @@ function TranscriptRowView({
   onCopyMarkdown,
   onReadAloud,
   onEditPrompt,
+  onDelete,
   onRegenerate,
+  assistantModel,
   highlighted,
   errorDisplayed = false,
+  branch,
+  onBranch,
+  onSelectSibling,
+  lookFrame,
 }: {
   item: TranscriptRow;
   onCopyMarkdown?: TranscriptProps["onCopyMarkdown"];
   onReadAloud?: TranscriptProps["onReadAloud"];
   onEditPrompt?: TranscriptProps["onEditPrompt"];
+  onDelete?: () => void;
   onRegenerate?: () => void;
+  assistantModel?: TranscriptProps["assistantModel"];
   highlighted?: boolean;
   errorDisplayed?: boolean;
+  branch?: BranchState;
+  onBranch?: () => void;
+  onSelectSibling?: (siblingId: string) => void;
+  lookFrame?: TranscriptLookFrame;
 }) {
   const theme = useTheme<StudioPaperTheme>();
   const { phone } = useWorkspaceLayout();
@@ -106,63 +156,77 @@ function TranscriptRowView({
           </Text>
         ) : null}
         <RichMarkdown
-          markdown={item.text}
-          accessibilityLabel={`Your message: ${item.text}`}
+          markdown={branch ? visibleSibling(branch).text : item.text}
+          accessibilityLabel={`Your message: ${branch ? visibleSibling(branch).text : item.text}`}
           phoneLayout={phone}
-          showCopyAction={!phone}
-          {...(onCopyMarkdown
-            ? {
-                onCopyMarkdown: (markdown: string) =>
-                  onCopyMarkdown(markdown, item.id),
-              }
-            : {})}
+          showCopyAction={false}
         />
       </View>
     );
-    return phone ? (
-      <View
-        style={[
-          styles.phoneUserMessage,
-          onCopyMarkdown ? styles.phoneUserMessageWithActions : undefined,
-        ]}
-      >
-        {bubble}
-        {onCopyMarkdown || onEditPrompt ? (
+    const userActions = messageActionIds("user");
+    return (
+      <View style={styles.userRow}>
+        <View style={styles.userColumn}>
+          {bubble}
+          {item.createdAt ? (
+            <Text style={styles.detail}>
+              {formatMessageTimestamp(item.createdAt)}
+            </Text>
+          ) : null}
           <View style={styles.userActions}>
-            {onEditPrompt ? (
+            {userActions.includes("edit") && onEditPrompt ? (
               <IconButton
                 icon="pencil-outline"
                 size={18}
                 iconColor={theme.colors.onSurfaceVariant}
-                accessibilityLabel="Edit prompt"
+                accessibilityLabel="Edit message"
                 style={styles.phoneUserCopy}
                 onPress={() => onEditPrompt(item)}
               />
             ) : null}
-            {onCopyMarkdown ? (
+            {userActions.includes("branch") && onBranch ? (
               <IconButton
-                icon="content-copy"
+                icon="source-branch"
                 size={18}
                 iconColor={theme.colors.onSurfaceVariant}
-                accessibilityLabel="Copy Markdown"
+                accessibilityLabel="Branch"
                 style={styles.phoneUserCopy}
-                onPress={() =>
-                  onCopyMarkdown(markdownCopyPayload(item.text), item.id)
-                }
+                onPress={onBranch}
+              />
+            ) : null}
+            {branch && onSelectSibling ? (
+              <SiblingDots
+                dots={siblingDots(branch)}
+                onSelect={onSelectSibling}
+              />
+            ) : null}
+            {userActions.includes("delete") && onDelete ? (
+              <IconButton
+                icon="delete-outline"
+                size={18}
+                iconColor={theme.colors.onSurfaceVariant}
+                accessibilityLabel="Delete message"
+                style={styles.phoneUserCopy}
+                onPress={onDelete}
               />
             ) : null}
           </View>
-        ) : null}
+        </View>
+        {lookFrame?.hidePictures ? null : (
+          <View style={styles.personAvatar} accessible accessibilityLabel="You">
+            <Icon source="account" size={18} color={theme.colors.onPrimary} />
+          </View>
+        )}
       </View>
-    ) : (
-      bubble
     );
   }
 
-  const responseText = item.parts
-    .filter((part) => part.type === "text")
-    .map((part) => (part.type === "text" ? part.text : ""))
-    .join("\n");
+  const responseText = branch
+    ? visibleSibling(branch).text
+    : item.parts
+        .filter((part) => part.type === "text")
+        .map((part) => (part.type === "text" ? part.text : ""))
+        .join("\n");
   const hasResponseText = responseText.trim().length > 0;
   const status = assistantStatusLabel(item);
   const activity = item.parts.filter(
@@ -212,13 +276,14 @@ function TranscriptRowView({
         ]
       : [],
   );
-  return (
+  const assistantFull = lookFrame ? lookFrame.assistantUsesRow : phone;
+  const assistantBody = (
     <View
       testID={highlighted ? "source-message" : undefined}
       style={[
         styles.bubble,
         styles.assistantBubble,
-        phone && {
+        assistantFull && {
           maxWidth: "100%",
           alignSelf: "stretch",
           borderWidth: 0,
@@ -278,6 +343,18 @@ function TranscriptRowView({
         .map((part, index) => {
           switch (part.type) {
             case "text":
+              if (lookFrame?.plainStream && item.status === "running") {
+                return (
+                  <Text
+                    key={`text-${index}`}
+                    testID="assistant-response-text"
+                    accessibilityLabel={part.text}
+                    style={{ fontSize: lookFrame.textSize }}
+                  >
+                    {part.text}
+                  </Text>
+                );
+              }
               return (
                 <RichMarkdown
                   key={`text-${index}`}
@@ -456,62 +533,174 @@ function TranscriptRowView({
             : status}
         </Text>
       ) : null}
-      {phone &&
-      (onRegenerate ||
-        (hasResponseText &&
-          (onCopyMarkdown || (onReadAloud && item.status !== "running")))) ? (
-        <View style={styles.phoneMessageActions}>
-          {hasResponseText && onCopyMarkdown ? (
-            <Button
-              icon="content-copy"
-              mode="text"
-              compact
-              textColor={theme.colors.onSurfaceVariant}
-              contentStyle={{ minHeight: 44 }}
-              accessibilityLabel="Copy Markdown"
-              onPress={() =>
-                onCopyMarkdown(markdownCopyPayload(responseText), item.id)
-              }
-            >
-              Copy
-            </Button>
-          ) : null}
-          {hasResponseText && onReadAloud && item.status !== "running" ? (
-            <Button
-              icon="volume-high"
-              mode="text"
-              compact
-              textColor={theme.colors.onSurfaceVariant}
-              contentStyle={{ minHeight: 44 }}
-              accessibilityLabel="Read response aloud"
-              onPress={() => onReadAloud(responseText, item.id)}
-            >
-              Read aloud
-            </Button>
-          ) : null}
-          {onRegenerate ? (
-            <Button
-              icon="refresh"
-              mode="text"
-              compact
-              textColor={theme.colors.onSurfaceVariant}
-              contentStyle={{ minHeight: 44 }}
-              onPress={onRegenerate}
-            >
-              Regenerate
-            </Button>
-          ) : null}
-        </View>
-      ) : null}
-      {!phone && onReadAloud && item.status !== "running" && hasResponseText ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Read response aloud"
-          onPress={() => onReadAloud(responseText, item.id)}
+      {visibleModelLabel(item, assistantModel) ? (
+        <Text
+          numberOfLines={1}
+          style={styles.detail}
+          testID={`assistant-model-${item.id}`}
         >
-          <Text style={{ color: theme.colors.primary }}>Read aloud</Text>
-        </Pressable>
+          {visibleModelLabel(item, assistantModel)}
+        </Text>
       ) : null}
+      {item.createdAt ? (
+        <Text style={styles.detail}>{formatMessageTimestamp(item.createdAt)}</Text>
+      ) : null}
+      <View style={styles.phoneMessageActions}>
+        {messageActionIds("assistant").includes("copy") &&
+        hasResponseText &&
+        onCopyMarkdown ? (
+          <Button
+            icon="content-copy"
+            mode="text"
+            compact
+            textColor={theme.colors.onSurfaceVariant}
+            contentStyle={{ minHeight: 44 }}
+            accessibilityLabel="Copy"
+            onPress={() =>
+              onCopyMarkdown(markdownCopyPayload(responseText), item.id)
+            }
+          >
+            Copy
+          </Button>
+        ) : null}
+        {messageActionIds("assistant").includes("speak") &&
+        hasResponseText &&
+        onReadAloud &&
+        item.status !== "running" ? (
+          <Button
+            icon="volume-high"
+            mode="text"
+            compact
+            textColor={theme.colors.onSurfaceVariant}
+            contentStyle={{ minHeight: 44 }}
+            accessibilityLabel="Speak"
+            onPress={() =>
+              onReadAloud(speakRequest(responseText).text, item.id)
+            }
+          >
+            Speak
+          </Button>
+        ) : null}
+        {messageActionIds("assistant").includes("regenerate") && onRegenerate ? (
+          <Button
+            icon="refresh"
+            mode="text"
+            compact
+            textColor={theme.colors.onSurfaceVariant}
+            contentStyle={{ minHeight: 44 }}
+            accessibilityLabel="Regenerate"
+            onPress={onRegenerate}
+          >
+            Regenerate
+          </Button>
+        ) : null}
+        {messageActionIds("assistant").includes("branch") && onBranch ? (
+          <Button
+            icon="source-branch"
+            mode="text"
+            compact
+            textColor={theme.colors.onSurfaceVariant}
+            contentStyle={{ minHeight: 44 }}
+            accessibilityLabel="Branch"
+            onPress={onBranch}
+          >
+            Branch
+          </Button>
+        ) : null}
+        {branch && onSelectSibling ? (
+          <SiblingDots dots={siblingDots(branch)} onSelect={onSelectSibling} />
+        ) : null}
+        {messageActionIds("assistant").includes("delete") && onDelete ? (
+          <Button
+            icon="delete-outline"
+            mode="text"
+            compact
+            textColor={theme.colors.onSurfaceVariant}
+            contentStyle={{ minHeight: 44 }}
+            accessibilityLabel="Delete message"
+            onPress={onDelete}
+          >
+            Delete
+          </Button>
+        ) : null}
+      </View>
+    </View>
+  );
+  const showMessageFace = Boolean(
+    lookFrame?.messageAvatar && lookFrame.faceUri && !lookFrame.pictureAbove,
+  );
+  if (
+    !lookFrame?.sprite &&
+    !(lookFrame?.pictureAbove && lookFrame.faceUri) &&
+    !showMessageFace
+  ) {
+    return assistantBody;
+  }
+  return (
+    <View
+      style={{
+        flexDirection:
+          lookFrame?.sprite?.position === "left" ? "row-reverse" : "row",
+        alignItems: "flex-start",
+        gap: 8,
+      }}
+    >
+      <View style={{ flex: 1 }}>
+        {lookFrame?.pictureAbove && lookFrame.faceUri ? (
+          <Image
+            source={{ uri: lookFrame.faceUri }}
+            accessibilityLabel="Picture above the message"
+            style={{ width: 36, height: 36, borderRadius: 18, marginBottom: 6 }}
+          />
+        ) : null}
+        {showMessageFace && lookFrame?.faceUri ? (
+          <Image
+            source={{ uri: lookFrame.faceUri }}
+            accessibilityLabel="Message avatar"
+            style={{ width: 26, height: 26, borderRadius: 13, marginBottom: 6 }}
+          />
+        ) : null}
+        {assistantBody}
+      </View>
+      {lookFrame?.sprite ? (
+        <Image
+          source={{ uri: lookFrame.sprite.uri }}
+          accessibilityLabel="Character expression"
+          testID="character-sprite"
+          style={{
+            width: lookFrame.sprite.pixels,
+            height: lookFrame.sprite.pixels,
+          }}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+function SiblingDots(props: {
+  dots: readonly { id: string; selected: boolean }[];
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <View
+      accessibilityLabel="Message siblings"
+      style={{ flexDirection: "row", gap: 6, alignItems: "center" }}
+    >
+      {props.dots.map((dot, index) => (
+        <Pressable
+          key={dot.id}
+          accessibilityRole="button"
+          accessibilityLabel={`Sibling ${index + 1}`}
+          accessibilityState={{ selected: dot.selected }}
+          onPress={() => props.onSelect(dot.id)}
+          style={{
+            width: 8,
+            height: 8,
+            borderRadius: 4,
+            backgroundColor: dot.selected ? "#6750A4" : "#C4C4C4",
+          }}
+        />
+      ))}
     </View>
   );
 }
@@ -523,10 +712,19 @@ export function Transcript({
   onCopyMarkdown,
   onReadAloud,
   onEditPrompt,
+  onCommitEdit,
+  onDeleteMessage,
+  assistantModel,
   regenerateReply,
   focusMessageId,
   emptyContent,
   displayedErrorRunId,
+  branches,
+  onBranch,
+  onSelectSibling,
+  continuationText,
+  omissionNote,
+  lookFrame,
 }: TranscriptProps) {
   const theme = useTheme();
   const { phone, width } = useWorkspaceLayout();
@@ -537,6 +735,9 @@ export function Transcript({
   const followFrame = useRef<number | undefined>(undefined);
   const pendingOffset = useRef<number | undefined>(undefined);
   const [showLatest, setShowLatest] = useState(false);
+  const [editing, setEditing] = useState<UserTranscriptMessage | null>(null);
+  const [editText, setEditText] = useState("");
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [reduceMotion, setReduceMotion] = useState(true);
   useEffect(() => {
     let mounted = true;
@@ -574,7 +775,12 @@ export function Transcript({
   const scheduleFollow = useCallback(
     (animated = false) => {
       updateLatest();
-      if (!followLatest.current || geometry.current.viewport <= 0) return;
+      if (
+        !followLatest.current ||
+        lookFrame?.followReplies === false ||
+        geometry.current.viewport <= 0
+      )
+        return;
       // Content measurement can precede FlatList's cell/layout bookkeeping.
       // Use its measured extent on the next frame instead of an estimated final cell.
       pendingOffset.current = Math.max(
@@ -585,7 +791,7 @@ export function Transcript({
         cancelAnimationFrame(followFrame.current);
       followFrame.current = requestAnimationFrame(() => {
         followFrame.current = undefined;
-        if (!followLatest.current) return;
+        if (!followLatest.current || lookFrame?.followReplies === false) return;
         const offset = Math.max(
           0,
           geometry.current.height - geometry.current.viewport,
@@ -596,7 +802,7 @@ export function Transcript({
         updateLatest();
       });
     },
-    [updateLatest],
+    [lookFrame?.followReplies, updateLatest],
   );
   useEffect(() => () => cancelFollow(), [cancelFollow]);
   useEffect(() => {
@@ -672,6 +878,12 @@ export function Transcript({
           ) : null}
         </View>
       ) : null}
+      {continuationText ? (
+        <Text accessibilityLabel="Continuation marker">{continuationText}</Text>
+      ) : null}
+      {omissionNote ? (
+        <Text accessibilityLabel="Omitted turns">{omissionNote}</Text>
+      ) : null}
       <FlatList
         ref={list}
         testID="chat-transcript-scroll"
@@ -686,7 +898,42 @@ export function Transcript({
             }
             onCopyMarkdown={onCopyMarkdown}
             onReadAloud={onReadAloud}
-            {...(onEditPrompt ? { onEditPrompt } : {})}
+            {...(branches?.[item.id] ? { branch: branches[item.id] } : {})}
+            {...(onBranch
+              ? {
+                  onBranch: () =>
+                    onBranch(
+                      item.id,
+                      item.role === "user"
+                        ? item.text
+                        : item.parts
+                            .filter((part) => part.type === "text")
+                            .map((part) => (part.type === "text" ? part.text : ""))
+                            .join("\n"),
+                    ),
+                }
+              : {})}
+            {...(onSelectSibling
+              ? {
+                  onSelectSibling: (siblingId: string) =>
+                    onSelectSibling(item.id, siblingId),
+                }
+              : {})}
+            {...(assistantModel ? { assistantModel } : {})}
+            {...(lookFrame ? { lookFrame } : {})}
+            {...(onCommitEdit || onEditPrompt
+              ? {
+                  onEditPrompt: (message: UserTranscriptMessage) => {
+                    if (onCommitEdit) {
+                      setEditing(message);
+                      setEditText(message.text);
+                    } else onEditPrompt?.(message);
+                  },
+                }
+              : {})}
+            {...(onDeleteMessage
+              ? { onDelete: () => setDeletingId(item.id) }
+              : {})}
             {...(item.id === regenerateReply?.messageId
               ? { onRegenerate: regenerateReply.onPress }
               : {})}
@@ -772,6 +1019,57 @@ export function Transcript({
           </Pressable>
         )
       ) : null}
+      <Portal>
+        <Dialog visible={editing !== null} onDismiss={() => setEditing(null)}>
+          <Dialog.Title>Edit message</Dialog.Title>
+          <Dialog.Content>
+            <TextInput
+              accessibilityLabel="Message text"
+              multiline
+              value={editText}
+              onChangeText={setEditText}
+              blurOnSubmit={!editReturnInsertsNewline()}
+              submitBehavior={editReturnInsertsNewline() ? "newline" : "submit"}
+              mode="outlined"
+            />
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button onPress={() => setEditing(null)}>Cancel</Button>
+            <Button
+              onPress={() => {
+                const message = editing;
+                if (!message || !onCommitEdit) return;
+                void Promise.resolve(onCommitEdit(message.id, editText)).then(
+                  () => setEditing(null),
+                );
+              }}
+            >
+              Save
+            </Button>
+          </Dialog.Actions>
+        </Dialog>
+        <Dialog
+          visible={deletingId !== null}
+          onDismiss={() => setDeletingId(null)}
+        >
+          <Dialog.Title>{DELETE_MESSAGE_QUESTION}</Dialog.Title>
+          <Dialog.Actions>
+            <Button onPress={() => setDeletingId(null)}>Cancel</Button>
+            <Button
+              textColor={theme.colors.error}
+              onPress={() => {
+                const id = deletingId;
+                if (!id || !onDeleteMessage) return;
+                void Promise.resolve(onDeleteMessage(id))
+                  .then(() => setDeletingId(null))
+                  .catch(() => undefined);
+              }}
+            >
+              Delete
+            </Button>
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
     </View>
   );
 }
@@ -796,6 +1094,22 @@ const createStyles = (colors: MD3Theme["colors"]) =>
     phoneUserMessage: { alignSelf: "flex-end", maxWidth: "92%", gap: 2 },
     // The copy action already supplies separation before the next reply.
     phoneUserMessageWithActions: { marginBottom: -12 },
+    userRow: {
+      alignSelf: "flex-end",
+      maxWidth: "92%",
+      flexDirection: "row",
+      alignItems: "flex-end",
+      gap: 8,
+    },
+    userColumn: { flexShrink: 1, gap: 2 },
+    personAvatar: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.primary,
+    },
     userActions: { flexDirection: "row", justifyContent: "flex-end" },
     phoneUserCopy: {
       alignSelf: "flex-end",

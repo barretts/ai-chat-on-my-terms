@@ -1,8 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  COMPACT_TARGET,
+  CONTINUATION_MARKER,
   ContextBudgetError,
+  OMISSION_NOTE,
+  compactHistory,
+  contextMeter,
+  fitHistoryForSend,
   packContext,
+  replyCanContinue,
+  requestAfterCompact,
+  requestAfterLostSession,
   type ContextMessage,
 } from "../src/index.js";
 
@@ -274,4 +283,142 @@ test("summary retries never send the required current message to the summarizer"
   assert.ok(summaryInputs.length > 1);
   assert.ok(summaryInputs.every((ids) => !ids.includes(current.id)));
   assert.deepEqual(messages, before);
+});
+
+test("stop, roll, and cut middle handle a prompt over the limit", async () => {
+  const system: ContextMessage = {
+    id: "system",
+    role: "system",
+    parts: [{ type: "text", text: "rules" }],
+  };
+  const messages: ContextMessage[] = [
+    system,
+    message("old", "x".repeat(30)),
+    message("mid", "y".repeat(30)),
+    message("latest-user", "now"),
+    message("latest-assistant", "yes"),
+  ];
+  const stopped = await fitHistoryForSend({
+    messages,
+    tokenBudget: 20,
+    reservedOutputTokens: 5,
+    policy: "stop",
+    countTokens: charsAsTokens,
+  });
+  assert.equal(stopped.sent, false);
+  assert.match(stopped.error ?? "", /context/i);
+  assert.equal(stopped.messages, messages);
+
+  const rolled = await fitHistoryForSend({
+    messages,
+    tokenBudget: 20,
+    reservedOutputTokens: 5,
+    policy: "roll",
+    countTokens: charsAsTokens,
+  });
+  assert.equal(rolled.sent, true);
+  const rolledIds = rolled.messages.map((item) => item.id);
+  assert.ok(rolledIds.includes("system"));
+  assert.ok(rolledIds.includes("latest-user"));
+  assert.ok(rolledIds.includes("latest-assistant"));
+  assert.equal(rolledIds.includes("old"), false);
+  assert.equal(rolled.transcriptNote, OMISSION_NOTE);
+  const told = await fitHistoryForSend({
+    messages,
+    tokenBudget: 20,
+    reservedOutputTokens: 5,
+    policy: "roll",
+    countTokens: charsAsTokens,
+    alreadyTold: true,
+  });
+  assert.equal(told.transcriptNote, undefined);
+
+  const opening = message("opening", "start");
+  const cutMessages = [
+    opening,
+    message("middle-a", "m".repeat(20)),
+    message("middle-b", "n".repeat(20)),
+    message("latest", "end"),
+  ];
+  const cut = await fitHistoryForSend({
+    messages: cutMessages,
+    tokenBudget: 20,
+    reservedOutputTokens: 4,
+    policy: "cut-middle",
+    countTokens: charsAsTokens,
+  });
+  assert.equal(cut.sent, true);
+  assert.equal(cut.messages[0]?.id, "opening");
+  assert.equal(cut.messages.at(-1)?.id, "latest");
+  assert.equal(
+    cut.messages.some((item) => item.id === "middle-a"),
+    false,
+  );
+  assert.equal(cut.transcriptNote, OMISSION_NOTE);
+  const cutAgain = await fitHistoryForSend({
+    messages: cutMessages,
+    tokenBudget: 20,
+    reservedOutputTokens: 4,
+    policy: "cut-middle",
+    countTokens: charsAsTokens,
+    alreadyTold: true,
+  });
+  assert.equal(cutAgain.transcriptNote, undefined);
+});
+
+test("compact writes a reusable summary and the continuation marker", async () => {
+  const source = [
+    message("old", "x".repeat(80)),
+    message("older", "y".repeat(80)),
+    message("ask", "question"),
+  ];
+  const compacted = await compactHistory({
+    messages: source,
+    tokenBudget: 100,
+    countTokens: charsAsTokens,
+    summarize: async () => "brief summary",
+  });
+  assert.match(compacted.visible, /brief summary/);
+  assert.match(compacted.visible, /\[\[Previous conversation context — continue from here\]\]/);
+  assert.equal(compacted.marker, CONTINUATION_MARKER);
+  assert.ok(
+    compacted.messages.some((item) =>
+      item.parts.some((part) => part.text?.includes(CONTINUATION_MARKER)),
+    ),
+  );
+  const counted = charsAsTokens(compacted.messages);
+  assert.ok(counted <= Math.floor(100 * COMPACT_TARGET));
+  const next = requestAfterCompact(compacted.messages, "What next?");
+  assert.ok(
+    next.some((item) =>
+      item.parts.some((part) => part.text?.includes("brief summary")),
+    ),
+  );
+  assert.equal(replyCanContinue(next), true);
+  const lost = requestAfterLostSession(
+    { summary: compacted.summary, marker: compacted.marker },
+    "What next?",
+  );
+  assert.ok(
+    lost.some((item) =>
+      item.parts.some((part) => part.text?.includes("brief summary")),
+    ),
+  );
+  assert.ok(
+    lost.some((item) =>
+      item.parts.some((part) => part.text?.includes(CONTINUATION_MARKER)),
+    ),
+  );
+  assert.equal(replyCanContinue(lost), true);
+});
+
+test("the context meter is hot and compact is available only over full", () => {
+  const over = contextMeter(4530, 1000);
+  assert.equal(over.percentLabel, "453%");
+  assert.equal(over.hot, true);
+  assert.equal(over.compact, "available");
+  const under = contextMeter(40, 100);
+  assert.equal(under.hot, false);
+  assert.equal(under.compact, "quiet");
+  assert.equal(under.percentLabel, "40%");
 });

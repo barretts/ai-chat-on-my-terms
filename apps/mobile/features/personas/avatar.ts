@@ -96,6 +96,75 @@ export function createManagedPersonaAvatarPort(options: {
 function isAvatarMime(mime: string): boolean {
   return /^(image\/(?:jpeg|png|webp|heic|heif))$/i.test(mime);
 }
+export interface FaceCrop {
+  centerX: number;
+  centerY: number;
+  /** Radius as a fraction of the shorter photo side. */
+  radius: number;
+}
+
+export interface ChatBubbleFace {
+  uri: string;
+  crop: FaceCrop;
+}
+
+function clampUnit(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+/** Pinch scales the circle. Drag moves it. The circle stays on the photo. */
+export function moveFaceCrop(
+  crop: FaceCrop,
+  delta: { scale?: number; dx?: number; dy?: number } = {},
+): FaceCrop {
+  const radius = clampUnit(
+    (Number.isFinite(crop.radius) ? crop.radius : 0.25) * (delta.scale ?? 1),
+    0.08,
+    0.5,
+  );
+  return {
+    radius,
+    centerX: clampUnit(
+      (Number.isFinite(crop.centerX) ? crop.centerX : 0.5) + (delta.dx ?? 0),
+      radius,
+      1 - radius,
+    ),
+    centerY: clampUnit(
+      (Number.isFinite(crop.centerY) ? crop.centerY : 0.5) + (delta.dy ?? 0),
+      radius,
+      1 - radius,
+    ),
+  };
+}
+
+/** Done writes this circle. A later Done replaces it. */
+export function writeChatBubbleFace(uri: string, crop: FaceCrop): ChatBubbleFace {
+  return { uri, crop: moveFaceCrop(crop) };
+}
+
+/** The thread header reads the circle that Done stored. */
+export function readHeaderFace(
+  stored: ChatBubbleFace | null | undefined,
+): ChatBubbleFace | null {
+  if (!stored?.uri) return null;
+  return writeChatBubbleFace(stored.uri, stored.crop);
+}
+
+/** Lay the photo out so the stored circle fills a square header bubble. */
+export function headerFaceFrame(
+  crop: FaceCrop,
+  size: number,
+): { width: number; height: number; marginLeft: number; marginTop: number } {
+  const diameter = Math.max(crop.radius * 2, 1e-6);
+  const edge = size / diameter;
+  return {
+    width: edge,
+    height: edge,
+    marginLeft: size / 2 - crop.centerX * edge,
+    marginTop: size / 2 - crop.centerY * edge,
+  };
+}
+
 function isManagedAvatarUri(uri: string): boolean {
   // Managed previews are private on-device files, with no remote image fetches.
   if (!/^file:\/\/\//i.test(uri) || /[\u0000-\u001f]/.test(uri)) return false;

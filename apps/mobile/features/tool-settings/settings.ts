@@ -1,4 +1,5 @@
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import { ensureToolCallingTables } from "./tool-calling";
 
 /**
  * Identity rule: labels are display-only. The tool name is the stable identity
@@ -52,13 +53,18 @@ export interface ToolGlobalSettings {
   roundLimit: number | null;
   labels: Record<string, string>;
   tools: Record<string, boolean>;
+  /** SearXNG is off until a URL is saved. Search uses that URL and no other. */
+  searxngEnabled: boolean;
+  searxngUrl: string;
 }
 
 export const DEFAULT_TOOL_GLOBAL_SETTINGS: ToolGlobalSettings = {
   globalEnabled: true,
-  roundLimit: 6,
+  roundLimit: null,
   labels: {},
   tools: {},
+  searxngEnabled: false,
+  searxngUrl: "",
 };
 
 /** Per-chat overrides; an absent field means "inherit the app-wide value". */
@@ -130,10 +136,31 @@ function parseLabels(value: unknown): Record<string, string> {
 
 function parseRoundLimit(value: unknown): number | null {
   if (value === null) return null;
-  if (typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 50) {
+  if (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= 50
+  ) {
     return value;
   }
   throw new Error("tool round limit must be null or an integer from 1 to 50");
+}
+
+function parseSearxngEnabled(value: unknown): boolean {
+  if (value === undefined) return false;
+  if (typeof value !== "boolean") {
+    throw new Error("tool settings searxngEnabled must be a boolean");
+  }
+  return value;
+}
+
+function parseSearxngUrl(value: unknown): string {
+  if (value === undefined || value === "") return "";
+  if (typeof value !== "string" || value.trim().length > 500) {
+    throw new Error("SearXNG URL must be an http or https address");
+  }
+  return value.trim();
 }
 
 export function parseToolGlobalSettings(raw: string): ToolGlobalSettings {
@@ -149,6 +176,8 @@ export function parseToolGlobalSettings(raw: string): ToolGlobalSettings {
     roundLimit: parseRoundLimit(parsed.roundLimit),
     labels: parseLabels(parsed.labels),
     tools: parseToolSwitches(parsed.tools, "tools") ?? {},
+    searxngEnabled: parseSearxngEnabled(parsed.searxngEnabled),
+    searxngUrl: parseSearxngUrl(parsed.searxngUrl),
   };
 }
 
@@ -197,9 +226,9 @@ function serializeSettings(value: unknown, what: string): string {
  */
 export class SQLiteToolSettingsStore {
   private ready: Promise<void> | undefined;
-  constructor(private readonly database: SQLiteDatabasePort) {}
+  constructor(private readonly db: SQLiteDatabasePort) {}
   private ensureSchema() {
-    this.ready ??= this.database
+    this.ready ??= this.db
       .execAsync(
         `CREATE TABLE IF NOT EXISTS tool_settings (
       singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
@@ -210,12 +239,16 @@ export class SQLiteToolSettingsStore {
       settings TEXT NOT NULL
     )`,
       )
-      .then(() => {});
+      .then(() => ensureToolCallingTables(this.db));
     return this.ready;
+  }
+  /** The on-device database these tool rows already use. */
+  database(): SQLiteDatabasePort {
+    return this.db;
   }
   async load(): Promise<ToolGlobalSettings> {
     await this.ensureSchema();
-    const row = await this.database.getFirstAsync<{ settings: string }>(
+    const row = await this.db.getFirstAsync<{ settings: string }>(
       "SELECT settings FROM tool_settings WHERE singleton=1",
     );
     if (!row) return DEFAULT_TOOL_GLOBAL_SETTINGS;
@@ -226,7 +259,7 @@ export class SQLiteToolSettingsStore {
     // Round-trip through the real parser before persisting.
     const text = serializeSettings(settings, "tool settings");
     parseToolGlobalSettings(text);
-    await this.database.runAsync(
+    await this.db.runAsync(
       "INSERT INTO tool_settings (singleton,settings) VALUES (1,?) ON CONFLICT(singleton) DO UPDATE SET settings=excluded.settings",
       text,
     );
@@ -235,7 +268,7 @@ export class SQLiteToolSettingsStore {
     conversationId: string,
   ): Promise<ToolConversationSettings> {
     await this.ensureSchema();
-    const row = await this.database.getFirstAsync<{ settings: string }>(
+    const row = await this.db.getFirstAsync<{ settings: string }>(
       "SELECT settings FROM tool_settings_conversation WHERE conversation_id=?",
       conversationId,
     );
@@ -252,7 +285,7 @@ export class SQLiteToolSettingsStore {
       `conversation ${conversationId} tool settings`,
     );
     parseToolConversationSettings(text);
-    await this.database.runAsync(
+    await this.db.runAsync(
       "INSERT INTO tool_settings_conversation (conversation_id,settings) VALUES (?,?) ON CONFLICT(conversation_id) DO UPDATE SET settings=excluded.settings",
       conversationId,
       text,
@@ -260,7 +293,7 @@ export class SQLiteToolSettingsStore {
   }
   async clearConversation(conversationId: string): Promise<void> {
     await this.ensureSchema();
-    await this.database.runAsync(
+    await this.db.runAsync(
       "DELETE FROM tool_settings_conversation WHERE conversation_id=?",
       conversationId,
     );
@@ -300,8 +333,9 @@ export function resolveToolPolicy(input: ToolPolicyInput): ToolPolicy {
         : "global";
   const tools: Record<string, boolean> = {};
   for (const name of Object.keys(TOOL_SETTINGS_CATALOG)) {
+    const fallback = name === "web_search" ? false : true;
     tools[name] =
-      input.conversation?.tools?.[name] ?? input.global.tools[name] ?? true;
+      input.conversation?.tools?.[name] ?? input.global.tools[name] ?? fallback;
   }
   return {
     engaged: master && input.capabilities.tools === "yes",

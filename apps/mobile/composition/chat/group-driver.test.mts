@@ -106,6 +106,8 @@ interface Fake {
   seatTurns: {
     participantId?: string;
     preparedTexts: string[];
+    lastRole: string | undefined;
+    lastId: string | undefined;
     required: readonly string[];
   }[];
   selectorTurns: number;
@@ -174,6 +176,8 @@ function fake(options: FakeOptions = {}): Fake {
       fakeState.seatTurns.push({
         ...(input.participantId ? { participantId: input.participantId } : {}),
         preparedTexts,
+        lastRole: input.preparedMessages.at(-1)?.role,
+        lastId: input.preparedMessages.at(-1)?.id,
         required: input.requiredMessageIds ?? [],
       });
       turnNumber += 1;
@@ -379,10 +383,10 @@ test("Send inserts one user message and one attributed reply per seat", async ()
     ),
     "seat instruction carries persona and scenario",
   );
-  assert.ok(
-    third.required.length >= 2,
-    "instruction and newest row survive packing",
-  );
+  assert.equal(third.lastRole, "user");
+  assert.match(third.preparedTexts.at(-1) ?? "", /one brief reply as Seat 2/);
+  assert.ok(third.lastId && third.required.includes(third.lastId));
+  assert.equal(third.required.length, 4);
 });
 test("seat prompts carry persona text but never ids of any kind", async () => {
   const state = fake();

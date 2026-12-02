@@ -514,9 +514,27 @@ export class GroupTurnDriver {
       ],
     });
     const newest = messages.at(-1);
+    const replyCueId = createId();
+    messages.push({
+      id: replyCueId,
+      role: "user",
+      parts: [
+        {
+          type: "text",
+          text: `It is now ${seatLabel(seat)}'s turn. Give one brief reply as ${seatLabel(seat)} without a speaker label. Speak for yourself only and stop after your reply.`,
+        },
+      ],
+    });
     return {
       messages,
-      requiredMessageIds: [instructionId, ...(newest ? [newest.id] : [])],
+      requiredMessageIds: [
+        ...new Set([
+          instructionId,
+          replyCueId,
+          ...roundUser.map((entry) => entry.id),
+          ...(newest ? [newest.id] : []),
+        ]),
+      ],
     };
   }
 }

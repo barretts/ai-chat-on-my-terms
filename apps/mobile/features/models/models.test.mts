@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
+import { MemoryJobStore } from "@locallab/jobs/memory-store";
 import { ModelLifecycleRegistry } from "@locallab/models-imports";
+import {
+  appleIntelligenceCard,
+  modelSelectionLabel,
+} from "@locallab/models-catalog";
 import { applyModelSelection, modelStatus } from "./index";
+import { LANGUAGE_CHOICES, presentModelsLanguage } from "./language";
+import {
+  chooseModelSelection,
+  currentModelSelection,
+  resetModelSelection,
+} from "./model-selection";
+import { cancelPastedLink, queuePastedLink } from "./paste-link";
 import { DatabaseSync } from "node:sqlite";
 import type {
   SQLiteDatabasePort,
@@ -252,5 +264,76 @@ describe("durable exact server/model binding", () => {
       "does not match",
     );
     expect(requests).toEqual(["https://server.test/v1/models"]);
+  });
+});
+
+describe("catalog language and pasted downloads", () => {
+  it("pastes a fixture Hugging Face URL and cancels the download", async () => {
+    const jobs = new MemoryJobStore();
+    const fixture =
+      "https://huggingface.co/fixture-owner/fixture-model/resolve/main/fixture.gguf";
+    const queued = await queuePastedLink(fixture, jobs, {
+      now: "2026-01-01T00:00:00.000Z",
+      id: "018f0b1a-7b3c-7abc-8def-123456789abd",
+      revision: {
+        wallMs: 1_750_000_000_000,
+        counter: 0,
+        deviceId: "018f0b1a-7b3c-7abc-8def-123456789abc",
+      },
+      idempotencyKey: "paste-fixture",
+    });
+    expect(queued.descriptor.file).toBe("fixture.gguf");
+    expect(queued.descriptor.credentialRef).toBeUndefined();
+    expect(JSON.stringify(queued.descriptor)).not.toMatch(/token|api[_-]?key/i);
+    const canceled = await cancelPastedLink(
+      jobs,
+      queued.jobId,
+      "2026-01-01T00:00:01.000Z",
+    );
+    expect(canceled.state).toBe("canceled");
+    expect((await jobs.get(queued.jobId))?.state).toBe("canceled");
+  });
+
+  it("switches a chrome string to Deutsch and leaves the persona prompt unchanged", () => {
+    const prompt =
+      "You are a careful librarian. Speak only about the books in front of you.";
+    expect(LANGUAGE_CHOICES.map((choice) => choice.label)).toEqual([
+      "System Default",
+      "English",
+      "Español",
+      "Deutsch",
+      "Français",
+      "Русский",
+      "中文",
+    ]);
+    const deutsch = presentModelsLanguage({
+      choice: "de",
+      systemLocale: "en-US",
+      personaPrompt: prompt,
+    });
+    expect(deutsch.chrome.title).toBe("Modelle");
+    expect(deutsch.personaPrompt).toBe(prompt);
+    const followed = presentModelsLanguage({
+      choice: "system",
+      systemLocale: "de-DE",
+      personaPrompt: prompt,
+    });
+    expect(followed.locale).toBe("de");
+    expect(followed.chrome.title).toBe("Modelle");
+    expect(followed.personaPrompt).toBe(prompt);
+    expect(
+      presentModelsLanguage({
+        choice: "system",
+        systemLocale: "en-US",
+        personaPrompt: prompt,
+      }).chrome.title,
+    ).toBe("Models");
+    resetModelSelection();
+    expect(appleIntelligenceCard(false)).toBeNull();
+    expect(
+      chooseModelSelection(modelSelectionLabel(appleIntelligenceCard(true), "")),
+    ).toBe("Apple Intelligence");
+    expect(currentModelSelection()).toBe("Apple Intelligence");
+    resetModelSelection();
   });
 });
