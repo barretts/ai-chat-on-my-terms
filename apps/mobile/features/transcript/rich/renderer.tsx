@@ -91,7 +91,7 @@ function highlightedCode(
 ) {
   // Token coloring is deliberately a lightweight presentation aid, never execution.
   const pattern =
-    /(\/\/[^\n]*|#[^\n]*|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\b(?:const|let|var|function|return|if|else|for|while|class|import|from|export|async|await|def|print|true|false|null|None)\b|\b\d+(?:\.\d+)?\b)/g;
+    /\/\/[^\n]*|#[^\n]*|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`|\b(?:const|let|var|function|return|if|else|for|while|class|import|from|export|async|await|def|print|true|false|null|None|type|interface|as|of)\b|\b\d+(?:\.\d+)?\b|(\b[A-Z]\w*\b)|(\b[a-z_]\w*(?=[ \t]*:))/g;
   const result: Array<{ value: string; color?: string }> = [];
   let offset = 0;
   for (const match of value.matchAll(pattern)) {
@@ -100,11 +100,15 @@ function highlightedCode(
     const token = match[0];
     const color = /^(\/\/|#)/.test(token)
       ? (syntax?.comment ?? colors.onSurfaceVariant)
-      : /^["']/.test(token)
+      : /^["'`]/.test(token)
         ? (syntax?.string ?? colors.secondary)
         : /^\d/.test(token)
           ? (syntax?.number ?? colors.tertiary)
-          : (syntax?.keyword ?? colors.primary);
+          : match[1]
+            ? (syntax?.type ?? colors.onSurface)
+            : match[2]
+              ? (syntax?.property ?? colors.onSurface)
+              : (syntax?.keyword ?? colors.primary);
     result.push({ value: token, color });
     offset = at + token.length;
   }
