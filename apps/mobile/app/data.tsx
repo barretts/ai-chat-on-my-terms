@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
-import { Text } from "react-native-paper";
+import { Text, useTheme } from "react-native-paper";
 import { Link, useLocalSearchParams } from "expo-router";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import { deleteConversation } from "../composition/chat/conversation-lifecycle";
@@ -64,6 +64,7 @@ function importStatus(created: number, badFiles: readonly string[]): string {
 }
 
 export default function DataRoute() {
+  const theme = useTheme();
   const params = useLocalSearchParams<{ section?: string | string[] }>();
   const section = readDataSection(params.section);
   const [ready, setReady] = useState(false);
@@ -142,7 +143,9 @@ export default function DataRoute() {
   return (
     <View style={{ flex: 1 }}>
       <Link href="/chat?panel=connections" style={{ padding: 16 }}>
-        <Text>Back to settings</Text>
+        <Text style={{ color: theme.colors.primary, fontWeight: "600" }}>
+          Back to settings
+        </Text>
       </Link>
       <DataScreen
         section={section}
