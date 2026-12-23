@@ -901,3 +901,19 @@ test("independent conversation mode hides other seats' replies from earlier roun
       "discussion mode still shows every earlier reply",
     );
 });
+
+test("Stop with nothing in flight reports that it stopped nothing", async () => {
+  const state = fake();
+  const driver = new GroupTurnDriver({ ...state, createId });
+  assert.equal(await driver.stopCurrent("Stopped by user"), false);
+  const result = await driver.startTurn({
+    room: room(),
+    trigger: "send",
+    userText: "talk",
+    history: [],
+    binding,
+    presenter: collect().presenter,
+  });
+  assert.equal(result.status, "completed", "an idle Stop does not poison the next round");
+  assert.equal(await driver.stopCurrent("Stopped by user"), false);
+});
