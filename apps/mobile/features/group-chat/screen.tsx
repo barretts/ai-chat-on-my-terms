@@ -5,6 +5,7 @@ import { NativeButton, NativeSurface } from "@locallab/ui-native-primitives";
 import type { SpeechOutputPort } from "@locallab/audio-session";
 import type {
   GroupReplyDisplay,
+  GroupReplyTiming,
   GroupRoomDraft,
 } from "@locallab/groups-config";
 import { ErrorNotice } from "../diagnostics/error-notice";
@@ -17,6 +18,9 @@ import {
   type GroupSpeakStatus,
   type GroupTranscriptEntry,
 } from ".";
+import { replyModeCaption, type GroupSeatLive } from "./live";
+
+export type { GroupSeatLive } from "./live";
 
 /** Send/Pass/Ask/Stop turn controller (GR-05): one action per tap. */
 export interface GroupChatController {
@@ -27,19 +31,13 @@ export interface GroupChatController {
   /** A stored round never finished; input stays locked until a fresh round. */
   staleRound: boolean;
   replyDisplay: GroupReplyDisplay;
+  replyTiming: GroupReplyTiming;
+  /** The room's model can write more than one reply at once. */
+  canReplyTogether: boolean;
   onSend(text: string): void;
   onPass(): void;
   onStop(): void;
   onStartNewRound(): void;
-}
-
-/** The seat generating right now; drives the thinking line and live text. */
-export interface GroupSeatLive {
-  seatIndex: number;
-  displayName: string;
-  accentColor: string;
-  /** Cumulative streamed text; empty in complete-reply mode. */
-  text: string;
 }
 
 export interface GroupChatScreenProps {
@@ -47,7 +45,8 @@ export interface GroupChatScreenProps {
   entries: readonly GroupTranscriptEntry[];
   speech: SpeechOutputPort;
   controller: GroupChatController;
-  live: GroupSeatLive | null;
+  /** Every seat generating right now, in the order they started. */
+  live: readonly GroupSeatLive[];
   queuedSeats?: readonly number[];
   /** Ask routes one direct request to a participant (composer text optional). */
   onAsk: (seatIndex: number, text: string) => void;
@@ -197,7 +196,7 @@ export function GroupChatScreen(props: GroupChatScreenProps) {
               {seatAvatar(seatIndex, seat.displayName, theme.colors.primary)}
               <Text variant="bodySmall" accessibilityLiveRegion="polite">
                 {seat.displayName || `Participant ${seatIndex + 1}`}
-                {live?.seatIndex === seatIndex
+                {live.some((item) => item.seatIndex === seatIndex)
                   ? " · Responding"
                   : props.queuedSeats?.includes(seatIndex)
                     ? " · Queued"
@@ -248,7 +247,7 @@ export function GroupChatScreen(props: GroupChatScreenProps) {
               </NativeButton>
             </View>
           ) : null}
-          {props.entries.length === 0 && !live ? (
+          {props.entries.length === 0 && live.length === 0 ? (
             <Text variant="bodyMedium">
               No replies yet. Send a message to the room, or ask a participant
               directly to start the conversation.
@@ -284,8 +283,9 @@ export function GroupChatScreen(props: GroupChatScreenProps) {
               <RichMarkdown markdown={entry.text} />
             </View>
           ))}
-          {live ? (
+          {live.map((seat) => (
             <View
+              key={`live-${seat.seatIndex}`}
               style={{
                 flexDirection: "row",
                 alignItems: "center",
@@ -293,26 +293,22 @@ export function GroupChatScreen(props: GroupChatScreenProps) {
               }}
             >
               {seatAvatar(
-                live.seatIndex,
-                live.displayName,
-                live.accentColor || theme.colors.primary,
+                seat.seatIndex,
+                seat.displayName,
+                seat.accentColor || theme.colors.primary,
               )}
               <Text
                 variant="bodySmall"
                 style={{ flex: 1 }}
                 accessibilityLiveRegion="polite"
               >
-                {live.text === ""
-                  ? `${live.displayName} is thinking…`
-                  : live.text}
+                {seat.text === ""
+                  ? `${seat.displayName} is thinking…`
+                  : seat.text}
               </Text>
             </View>
-          ) : null}
-          <Text variant="bodySmall">
-            {controller.replyDisplay === "live"
-              ? "Replies stream in as each participant generates."
-              : "Replies appear when each participant finishes."}
-          </Text>
+          ))}
+          <Text variant="bodySmall">{replyModeCaption(controller)}</Text>
           <Text variant="titleMedium">Ask a participant</Text>
           <View style={{ gap: 8 }}>
             {participants.map((seat, seatIndex) => (
