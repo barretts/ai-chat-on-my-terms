@@ -262,7 +262,7 @@ Nothing in code. Items 0–15 are done, except 4 (no change, by decision) and 7 
 
 ### Needs an owner decision
 
-1. **CI workflow.** The branch is pushed. Still open: the owner said to drop CI on the belief that it does nothing, but "Initial fixture checks" runs on every push to `main` and its last five runs were green. Nothing was removed. Choose: keep the widened workflow (recommended), revert to the old one, or delete it. A workflow with only `push` to `main` paths is unchanged here: it also runs on pushes to this branch.
+1. **CI workflow.** The branch is pushed and the widened workflow has had its first Linux runs: the first failed in `@locallab/testkit` (a stream-cancellation test timed out while four packages' tests ran at once), `test:packages` now runs one package at a time (`29fc0f5`), and the next run was green in about five and a half minutes. Still open: the owner said to drop CI on the belief that it does nothing, but "Initial fixture checks" runs on every push, to any branch. Nothing was removed. Choose: keep the widened workflow (recommended), revert to the old one, or delete it.
 2. **Image resampling (item 7): decided.** Honest note now, resampling as a TODO. See 7b and below.
 3. **Chat web search control: decided.** Web research mode stays in charge of chat search; the Tools page switch is kept and its wording corrected. See 16a.
 4. **Controls that did nothing: decided.** Three Advanced rows hidden, one option relabelled, two controls kept because they turned out to do something or to be needed. See 16b.
