@@ -209,16 +209,22 @@ One entry per item, oldest first. "Gap" is what the item leaves open.
 - **What:** Build 34 has a record, written from the November readiness files and marked as written after the fact; `docs/builds/README.md` indexes every build number and says which have no record and why.
 - **Files:** `docs/builds/ios-production-34.md`, `docs/builds/README.md`
 - **Checks run:** Each statement checked against `submission/readiness/2026-11-13/{apple-testflight-build34.json,apple-selected-build34.json,STATUS.md}` and `git log` for the build-number commits. Nothing re-read from Apple.
-- **Commit:** this commit
+- **Commit:** `cdf0be4`
 - **Gap:** No record for 0.1.1 (40): that needs the App Store Connect readback (owner item 16).
+
+#### 15
+
+- **What:** The two NInfer patches moved from `patches/` to `docs/external-patches/ninfer/` with a README saying what they are; `patches/` now holds only the two pnpm patches wired in `package.json`.
+- **Files:** `docs/external-patches/ninfer/{context-metadata.patch,workspace-tool-parser.patch,README.md}` (moved and new), `docs/troubleshooting.md`, `docs/chat-workspace-files.md`
+- **Checks run:** `git mv` (history kept); both doc links updated; `pnpm.patchedDependencies` still points at the two remaining files; no other non-archived file references the old paths.
+- **Commit:** this commit
+- **Gap:** `@siteed/sherpa-onnx.rn` stays pinned to a beta (`1.3.2-beta.0`) with a patch. `archived/` still mentions the old patch paths.
 
 ### Next item
 
-15 — Move `patches/ninfer-*.patch` out of `patches/`.
+None in code. The remaining items are owner items 16–20 and the decisions listed under "Needs an owner decision".
 
 ### Remaining, in order
-
-15. Move `patches/ninfer-*.patch` out of `patches/`.
 
 ### Blocked: image resampling (item 7)
 
