@@ -91,11 +91,8 @@ const ROOT_IDS = [
 
 const ADVANCED_IDS = [
   "advanced-header",
-  "runtime-info",
   "arena-share",
   "live-activity",
-  "embedding-model",
-  "semantic-search",
   "idle-ttl",
   "tool-calling",
 ] as const;
@@ -470,11 +467,11 @@ describe("remote and advanced knobs", () => {
 
     const blocked = setSemanticSearch(defaultAdvancedKnobs(), true);
     expect(blocked.semanticSearch).toBe(false);
-    expect(
-      settingsRows(baseInput(true, blocked)).find(
-        (row) => row.id === "semantic-search",
-      )?.switchOn,
-    ).toBe(false);
+    // No embedding model can be chosen yet, so neither row is listed.
+    for (const id of ["semantic-search", "embedding-model", "runtime-info"])
+      expect(
+        settingsRows(baseInput(true, blocked)).some((row) => row.id === id),
+      ).toBe(false);
     const chosen = setSemanticSearch(
       setEmbeddingModel(defaultAdvancedKnobs(), "fixture-embed"),
       true,

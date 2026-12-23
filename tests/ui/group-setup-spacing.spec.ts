@@ -62,7 +62,7 @@ test("phone group setup keeps 16px spacing, saves a room, and the room gates web
   await page.getByRole("button", { name: "Shared model", exact: true }).click();
   await page
     .getByRole("button", {
-      name: "Choose No shared model (each seat uses its own)",
+      name: "Choose No shared model",
     })
     .dispatchEvent("click");
   await page.getByRole("button", { name: "Close Shared model" }).click();

@@ -233,12 +233,20 @@ One entry per item, oldest first. "Gap" is what the item leaves open.
 - **What:** Chat web search stays on Web research mode. **Correction to item 4 above:** the Tools page "Web Search" switch is not Shortcuts-only. It decides whether the model may call the `web_search` tool itself in Automatic web research (`toolPolicy.tools[tool.name]` at `composition/chat/screen.tsx:2253-2257`), so it was kept, not removed. Its copy was wrong and is fixed: off no longer says "disabled for all chats" (the Search button still works), on no longer says it uses only SearXNG, and the SearXNG line says it applies to Shortcuts searches.
 - **Files:** `apps/mobile/features/tool-settings/{tool-calling.ts,tool-calling.test.mts}`
 - **Checks run:** `vitest run apps/mobile/features/tool-settings`: 4 files, 32 pass.
-- **Commit:** this commit
+- **Commit:** `079a453`
 - **Gap:** Two search settings still exist side by side (Web research provider for chat, Tools-page SearXNG for Shortcuts); only the wording changed.
+
+#### 16b (decision 4)
+
+- **What:** Dead controls. Hidden: "Show Runtime Info", "Embedding Model" and "Enable Semantic Search" (nothing reads the first; no embedding model can be chosen, so the switch could never turn on). Relabelled: the empty shared-model option is "No shared model". **Kept, with corrections to earlier notes:** the Live Activity switch does have an effect, since it lets a reply start or continue while the app is not active (`ForegroundRunAdmission` at `composition/chat/screen.tsx:753-758`); only the lock-screen drawing is missing. The per-seat provider and model pickers are kept because saving validates each seat's binding and hiding them would leave a broken seat with no way to fix it; the seat editor now says the room's shared model answers for everyone and the seat's own model is not used yet.
+- **Files:** `apps/mobile/features/connections/{settings-root.ts,connections-screen.test.mts}`, `apps/mobile/features/group-setup/{talk.ts,screen.tsx,group-setup.test.mts}`, `tests/ui/group-setup-spacing.spec.ts`
+- **Checks run:** `vitest run apps/mobile`: 111 files, 825 pass, 1 todo. `tsc --noEmit` in `apps/mobile`: exit 0.
+- **Commit:** this commit
+- **Gap:** "Add a direct model" in group setup still adds a seat named after a model that the room will not use. The remembered "Show runtime info" and "Semantic search" values stay stored but unreachable.
 
 ### Next item
 
-In progress: decisions 4 and 5.
+In progress: decision 5 (UI suite).
 
 ### Remaining, in order
 
