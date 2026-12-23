@@ -1,0 +1,102 @@
+# Status
+
+The single current record for this repository. It replaces `handoff.md` and `STATUS-2026-11-03.md` (both now point here; their full text is in git history before this commit). Update it in the same commit as each completed item.
+
+Last updated: 2026-12-23.
+
+## Release state
+
+| Item | Value | Source |
+| --- | --- | --- |
+| App | AI Chat on My Terms, `app.locallab.mobile`, EAS `barrett/locallab` | `apps/mobile/app.json` |
+| Pinned version / build | **0.1.1 (40)** | `apps/mobile/app.json:6,18`, commit `120359d` (2026-12-02) |
+| Last build with upload proof | **0.1.0 (34)**, `VALID`, `IN_BETA_TESTING`, 2026-11-14 | `submission/readiness/2026-11-13/apple-testflight-build34.json` |
+| App Store Connect draft on record | 0.1.0 with build 34 selected, `PREPARE_FOR_SUBMISSION` | `submission/readiness/2026-11-13/STATUS.md` |
+| Builds 33, 35–38 | No record. `eas.json` uses `autoIncrement`, so 35–38 were probably consumed by local builds. | `apps/mobile/eas.json:4,41` |
+| Builds 39, 40 | **No evidence either reached Apple.** `1cd32f1` says "for TestFlight 0.1.1 (39)" (intent only). `120359d` says a production build 0.1.1 (40) finished and that an earlier 233 MB upload failed mid-transfer. | commit messages |
+| Public site `aichat.sosuke.com` | Did not resolve on 2026-12-23. No deploy tooling in the repo; publish `site/public/`. | `site/README.md` |
+
+**Unknown until the owner checks App Store Connect and TestFlight:** which build, if any, exists for 0.1.1. Every release step below attaches to that answer.
+
+## Current work: review follow-ups
+
+Branch `review-followups`, off `main` at `3977e49`. Plan order is fixed; one commit per item. Nothing is pushed or merged unless asked.
+
+Tooling on this Mac: `pnpm` and `corepack` are not on PATH (Node v26.13.0). Checks run through the root `node_modules/.bin` binaries with the same arguments as the `package.json` scripts; each entry below says exactly what ran.
+
+### Completed
+
+| # | Item | Files | Checks run | Commit | Remaining gap |
+| --- | --- | --- | --- | --- | --- |
+| 0 | One current status record; stale records retired | `STATUS.md`, `handoff.md`, `STATUS-2026-11-03.md`, `README.md`, `plans/status/README.md`, `CLAUDE.md` | `git diff --stat` (docs only) | this commit | — |
+
+### Next item
+
+1 — Remove the private LAN default from `apps/mobile/composition/chat/provider-setup.tsx`.
+
+### Remaining, in order
+
+1. Remove the private LAN default (`provider-setup.tsx:55`); supply it from `EXPO_PUBLIC_STRATA_THIS_PC_URL` in dev builds only.
+2. Hide the Apple Watch and Widget Settings entries (no native code behind them).
+3. Group switches: remove "Save memory"; hide the two talk cards that do not survive a save; make "Reply to you only" hide all peer replies; add `replyTiming` and a concurrent reply path, shown only when the room's model can reply concurrently (steps 3a–3j).
+4. Search pill follows the Tools page switch.
+5. Persist the session-only connection and image form values.
+6. Write analytics timing samples from the send path.
+7. Real image resampling (`expo-image-manipulator`, `ImageCompressionPort`).
+8. Fix the stale `tests/smoke/iphone-offline/managed-gguf-fixture.test.mts` assertion.
+9. Extract and test code highlighting (`features/transcript/rich`).
+10. Group cancel UI path tests (delivered with 3i); repair `tests/ui/group-chat-stream.spec.ts`.
+11. `packages/groups/parallel` test imports `@locallab/groups-config` by name.
+12. One `prettier --write .` commit, `.git-blame-ignore-revs`.
+13. Widen CI: lint, more fixture lanes, typecheck for the ungated packages.
+14. Build records: `docs/builds/ios-production-34.md` and a `docs/builds/README.md`.
+15. Move `patches/ninfer-*.patch` out of `patches/`.
+
+### Owner items (cannot be done from this machine)
+
+16. Read back App Store Connect / TestFlight for 0.1.1 (builds 39, 40). Record in this file and `docs/builds/ios-production-40.md`.
+17. Cut a new build after items 1–13, then run the 12-row acceptance sheet in `submission/APPLE-HANDOFF.md` on a physical iPhone, including airplane-mode chat and a resampled photo.
+18. Retake the 18 store screenshots on that build (the uploaded set is build 34, before the home, thread, persona and Charcoal changes). Finalise reviewer notes. Reassess the encryption answer for the new artifact.
+19. Publish `site/public/` and point DNS for `aichat.sosuke.com`; check the in-app privacy and support links against it.
+20. T179 device proof (below).
+
+## T179 device proof (P12, persona group chat)
+
+Card `plans/tasks/P12/T179.md`. Evidence `docs/implementation/evidence/parity/t179/README.md`. No evidence commits since 2026-10-22.
+
+| Row | Status |
+| --- | --- |
+| 1 pinned build + id recorded | done (build 24, `8951af8`) |
+| 2 both GGUF downloads + integrity pass | pending device |
+| 3 benchmark matrix (models × seats × orders) | in progress |
+| 4 lifecycle (background / Stop / model switch / memory) | pending device |
+| 5 Liquid rows, including LFM3 1.7B / VL / Omni | pending device |
+| 6 avatars pick / replace / remove | pending device |
+| 7 starter-pack busts on fresh install | pending device (web equivalent proven) |
+| 8 continuity rerun (no `Name:` prefixes, bench self-naming, spacing) | pending device (unit and web proof passed) |
+
+Open defects, device-proven:
+- **Parroting:** persona replies echo the preceding seat; up to 16/45 exact-duplicate pairs at five seats (build 27). The standalone card stays open.
+- **HauhauCS Qwen3.5 2B crash:** SIGABRT from an uncaught C++ throw in llama.rn `common_sampler_init` at the first `json_object` selector. The JS grammar guard (T183) shipped; the native error conversion in `modules/gguf` is still owed.
+- Thermal state and peak RSS are not observable in-app. Record the gap; never read `unknown` as nominal.
+- Default-model decision (Liquid vs Qwen) is deferred until row 3 closes.
+
+Signing caveat: the reused ad hoc profile predates the memory entitlements, so preview builds 24+ run without Extended Virtual Addressing / Increased Memory Limit until the owner regenerates it.
+
+## Deferred (not in the current work)
+
+- Per-seat models in group rooms, and with it "Save memory on local models". Every seat uses the room's one shared model today.
+- Remote providers as a room's shared model. Until then, concurrent replies run only against the dev harness.
+- Mention-only group turns ("Talk when mentioned", "Choose who speaks").
+- Native widget / Live Activity bridge and a watch client (`modules/widgets`, `modules/app-intents` are contracts only).
+- Low-battery sync deferral has no sync port.
+- A queued image job does not paint a sprite back into the expression grid.
+- Full suite Arena content stays blocked. PC voice falls back to the phone. Large v3 Turbo has no on-device file.
+- Repo weight: `lm-mini-screenshots/` (90 MB) and `submission/` (27 MB) stay tracked, by owner decision.
+- The relay trust boundary (`services/relay`) has tests in CI but has not been audited.
+- `plans/status/README.md` ledger (128 unfinished cards as of 2026-10-18) has not been reconciled with work since.
+
+## Standing rules
+
+- App Review submission and public release are owner-only. Never `--auto-submit`; keep release manual.
+- A build record in `docs/builds/` is written only from a real artifact or Apple readback, never from intent.

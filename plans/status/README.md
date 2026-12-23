@@ -1,5 +1,7 @@
 # Remaining work and verification
 
+> 2026-12-23: this ledger has not been reconciled with work after 2026-10-18. For the current release state and work in progress see [STATUS.md](../../STATUS.md).
+
 As of 2026-10-18, inspected at source commit `c559078`. There are **118 active cards** and **84 archived cards**, preserving all 202 original units. This is a document disposition audit, not a new product acceptance run.
 
 Integrated implementation cards are [archived](../../archived/plans/tasks/). Their native, live-service and release proof is still pending in the applicable T158/T128/T159A–H/T160–T169 gates. The old P03–P06 ledgers are [historical snapshots](../../archived/plans/status/), including stale pending/implemented labels. Use the source and rows below for the next action; do not restart completed units.

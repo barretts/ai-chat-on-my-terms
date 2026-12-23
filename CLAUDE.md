@@ -1,6 +1,8 @@
-# OMP workflow for this repository
+# Agent workflow for this repository
 
-These instructions apply to OMP work in `C:\code\cht`.
+These instructions apply to any coding-agent work in this repository, on any checkout. The progress record is [STATUS.md](STATUS.md).
+
+The Windows workstation rules are in `plans/POWERSHELL.md`. On macOS, scripts need Node 22.13 or newer and pnpm 8.15.9 on PATH; where pnpm is missing, run the same commands through the binaries in the root `node_modules/.bin` and say so in the record.
 
 ## Ordered tasks and session recovery
 
