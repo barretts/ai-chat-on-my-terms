@@ -1,3 +1,6 @@
+// The relay narrows the "ws" types it uses in ws.d.ts. Packages that import
+// this file directly (the remote-* tests) must see that declaration too.
+/// <reference path="./ws.d.ts" />
 import { createHash, timingSafeEqual } from "node:crypto";
 import {
   createServer,
