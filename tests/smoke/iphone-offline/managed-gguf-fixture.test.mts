@@ -69,8 +69,14 @@ describe("iPhone offline controlled GGUF smoke", () => {
       events.push(event);
     expect(acquired).toEqual([id]);
     expect(released).toEqual([id]);
+    // Checking the file, loading it, and the loaded context each report
+    // progress; the prompt fits the 256-token context, so it reports once.
     expect(events.map((event) => event.type)).toEqual([
       "RunStarted",
+      "LoadProgress",
+      "LoadProgress",
+      "LoadProgress",
+      "PromptProgress",
       "TextDelta",
       "Usage",
       "RunCompleted",
