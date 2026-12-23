@@ -87,6 +87,9 @@ export function validateArchivedRooms(
         settings.speakerOrder !== "topic-interest") ||
       (settings.replyDisplay !== "complete" &&
         settings.replyDisplay !== "live") ||
+      (settings.replyTiming !== undefined &&
+        settings.replyTiming !== "sequential" &&
+        settings.replyTiming !== "together") ||
       !isNullableString(settings.sharedModelId) ||
       typeof settings.responseLimitTokens !== "number" ||
       !Number.isSafeInteger(settings.responseLimitTokens) ||

@@ -31,11 +31,18 @@ export interface GroupParticipantDraft {
 export type GroupConversationMode = "discussion" | "independent";
 export type GroupSpeakerOrder = "round-robin" | "dice" | "topic-interest";
 export type GroupReplyDisplay = "complete" | "live";
+/** Whether the seats answering a round run one after another or together. */
+export type GroupReplyTiming = "sequential" | "together";
 
 export interface GroupRoomSettings {
   conversationMode: GroupConversationMode;
   speakerOrder: GroupSpeakerOrder;
   replyDisplay: GroupReplyDisplay;
+  /**
+   * "together" asks for concurrent replies; the room still answers one at a
+   * time when its model cannot run more than one reply at once.
+   */
+  replyTiming: GroupReplyTiming;
   /** Device model ID shared by every seat (GR-13 Shared model). */
   sharedModelId: string | null;
   /** Per-speaker response length cap in tokens; plan default 256. */
@@ -71,6 +78,7 @@ export function defaultGroupRoomSettings(): GroupRoomSettings {
     conversationMode: "discussion",
     speakerOrder: "round-robin",
     replyDisplay: "complete",
+    replyTiming: "sequential",
     sharedModelId: null,
     responseLimitTokens: 256,
   };
@@ -246,6 +254,11 @@ export class SQLiteGroupConfigStore {
         response_limit_tokens INTEGER NOT NULL DEFAULT 256,
         updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
       );
+      CREATE TABLE IF NOT EXISTS group_room_prefs (
+        room_id TEXT PRIMARY KEY NOT NULL REFERENCES group_rooms(id) ON DELETE CASCADE,
+        reply_timing TEXT NOT NULL DEFAULT 'sequential'
+          CHECK (reply_timing IN ('sequential', 'together'))
+      );
       CREATE TABLE IF NOT EXISTS group_participant_prefs (
         participant_id TEXT PRIMARY KEY NOT NULL REFERENCES group_participants(id) ON DELETE CASCADE,
         drunk INTEGER NOT NULL DEFAULT 0 CHECK (drunk IN (0, 1))
@@ -360,6 +373,12 @@ export class SQLiteGroupConfigStore {
         draft.settings.sharedModelId,
         draft.settings.responseLimitTokens,
       );
+      await scoped.runAsync(
+        `INSERT INTO group_room_prefs(room_id,reply_timing) VALUES(?,?)
+         ON CONFLICT(room_id) DO UPDATE SET reply_timing=excluded.reply_timing`,
+        roomId,
+        draft.settings.replyTiming,
+      );
       const previousSeats = await scoped.getAllAsync<{ id: string }>(
         "SELECT id FROM group_participants WHERE group_room_id=?",
         roomId,
@@ -442,9 +461,11 @@ export class SQLiteGroupConfigStore {
       roomId,
     );
     const settingsRow = await this.db.getFirstAsync<SettingsRow>(
-      `SELECT conversation_mode,speaker_order,reply_display,
-              shared_model_id,response_limit_tokens
-       FROM group_room_settings WHERE room_id=?`,
+      `SELECT s.conversation_mode,s.speaker_order,s.reply_display,
+              s.shared_model_id,s.response_limit_tokens,prefs.reply_timing
+       FROM group_room_settings s
+       LEFT JOIN group_room_prefs prefs ON prefs.room_id=s.room_id
+       WHERE s.room_id=?`,
       roomId,
     );
     return {
@@ -679,6 +700,8 @@ type SettingsRow = {
   reply_display: string;
   shared_model_id: string | null;
   response_limit_tokens: number;
+  /** Null when the room has no group_room_prefs row. */
+  reply_timing: string | null;
 };
 type RoundRow = {
   id: string;
@@ -724,6 +747,10 @@ function readDisplay(value: unknown): GroupReplyDisplay {
     ? (value as GroupReplyDisplay)
     : "complete";
 }
+/** Rooms and round snapshots from before reply timing existed were sequential. */
+function readTiming(value: unknown): GroupReplyTiming {
+  return value === "together" ? "together" : "sequential";
+}
 function readLimit(value: unknown): number {
   return typeof value === "number" &&
     Number.isSafeInteger(value) &&
@@ -738,6 +765,7 @@ function settingsFromRow(row: SettingsRow): GroupRoomSettings {
     conversationMode: readMode(row.conversation_mode),
     speakerOrder: readOrder(row.speaker_order),
     replyDisplay: readDisplay(row.reply_display),
+    replyTiming: readTiming(row.reply_timing),
     sharedModelId: row.shared_model_id,
     responseLimitTokens: readLimit(row.response_limit_tokens),
   };
@@ -749,6 +777,7 @@ function settingsFromJson(json: string): GroupRoomSettings {
     conversationMode: readMode(parsed.conversationMode),
     speakerOrder: readOrder(parsed.speakerOrder),
     replyDisplay: readDisplay(parsed.replyDisplay),
+    replyTiming: readTiming(parsed.replyTiming),
     sharedModelId:
       typeof parsed.sharedModelId === "string" ? parsed.sharedModelId : null,
     responseLimitTokens: readLimit(parsed.responseLimitTokens),

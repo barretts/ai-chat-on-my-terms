@@ -13,6 +13,9 @@ export interface GroupTalkChoices {
   primary: GroupPrimaryTalk | null;
   extraOrder: GroupExtraOrder;
   replyToYouOnly: boolean;
+  /** Text appears while a reply is being written, instead of when it ends. */
+  showRepliesLive: boolean;
+  /** Seats answer together. Only offered when the room's model can do it. */
   replyAtTheSameTime: boolean;
 }
 
@@ -28,15 +31,28 @@ export const GROUP_TALK_CARDS: readonly {
   },
 ];
 
-export const GROUP_MORE_SWITCHES: readonly {
-  id: "reply-to-you-only" | "reply-at-the-same-time";
+export type GroupMoreSwitchId =
+  | "reply-to-you-only"
+  | "show-replies-live"
+  | "reply-at-the-same-time";
+
+export interface GroupMoreSwitch {
+  id: GroupMoreSwitchId;
   title: string;
   sentence: string;
-}[] = [
+}
+
+export const GROUP_MORE_SWITCHES: readonly GroupMoreSwitch[] = [
   {
     id: "reply-to-you-only",
     title: "Reply to you only",
     sentence: "Each AI ignores the other AIs — best for smaller models.",
+  },
+  {
+    id: "show-replies-live",
+    title: "Show replies as they are written",
+    sentence:
+      "Text appears while each AI is still writing, instead of when it finishes.",
   },
   {
     id: "reply-at-the-same-time",
@@ -44,6 +60,55 @@ export const GROUP_MORE_SWITCHES: readonly {
     sentence: "When more than one AI should answer, stream them together.",
   },
 ];
+
+/**
+ * A model on this device writes one reply at a time, so only a room whose
+ * shared model is served elsewhere can have its seats answer together.
+ * On-device shared models are stored as `blob:<id>` (see groupModelChoices).
+ */
+export function roomModelRepliesTogether(sharedModelId: string | null): boolean {
+  return sharedModelId !== null && !sharedModelId.startsWith("blob:");
+}
+
+/** The switches a room can actually honor with its current shared model. */
+export function groupMoreSwitches(
+  sharedModelId: string | null,
+): readonly GroupMoreSwitch[] {
+  return roomModelRepliesTogether(sharedModelId)
+    ? GROUP_MORE_SWITCHES
+    : GROUP_MORE_SWITCHES.filter(
+        (option) => option.id !== "reply-at-the-same-time",
+      );
+}
+
+export function moreSwitchValue(
+  choices: GroupTalkChoices,
+  id: GroupMoreSwitchId,
+  sharedModelId: string | null,
+): boolean {
+  const together =
+    choices.replyAtTheSameTime && roomModelRepliesTogether(sharedModelId);
+  if (id === "reply-to-you-only") return choices.replyToYouOnly;
+  if (id === "reply-at-the-same-time") return together;
+  // Replies written together are always shown as they are written.
+  return choices.showRepliesLive || together;
+}
+
+export function setMoreSwitch(
+  choices: GroupTalkChoices,
+  id: GroupMoreSwitchId,
+  value: boolean,
+): GroupTalkChoices {
+  if (id === "reply-to-you-only") return { ...choices, replyToYouOnly: value };
+  if (id === "reply-at-the-same-time")
+    return { ...choices, replyAtTheSameTime: value };
+  return {
+    ...choices,
+    showRepliesLive: value,
+    // Turning live text off also turns off replying together, which needs it.
+    replyAtTheSameTime: value ? choices.replyAtTheSameTime : false,
+  };
+}
 
 export const GROUP_MORE_ORDERS: readonly {
   id: Exclude<GroupExtraOrder, null>;
@@ -79,6 +144,7 @@ export function defaultGroupTalkChoices(): GroupTalkChoices {
     primary: "take-turns",
     extraOrder: null,
     replyToYouOnly: false,
+    showRepliesLive: false,
     replyAtTheSameTime: false,
   };
 }
@@ -113,10 +179,13 @@ export function settingsForChoices(
   choices: GroupTalkChoices,
   base: GroupRoomSettings,
 ): GroupRoomSettings {
+  const together =
+    choices.replyAtTheSameTime && roomModelRepliesTogether(base.sharedModelId);
   return {
     ...base,
     conversationMode: choices.replyToYouOnly ? "independent" : "discussion",
-    replyDisplay: choices.replyAtTheSameTime ? "live" : "complete",
+    replyDisplay: choices.showRepliesLive || together ? "live" : "complete",
+    replyTiming: together ? "together" : "sequential",
     speakerOrder:
       choices.extraOrder === "dice"
         ? "dice"
@@ -137,7 +206,10 @@ export function choicesFromSettings(settings: GroupRoomSettings): GroupTalkChoic
           ? "topic-interest"
           : null,
     replyToYouOnly: settings.conversationMode === "independent",
-    replyAtTheSameTime: settings.replyDisplay === "live",
+    showRepliesLive: settings.replyDisplay === "live",
+    replyAtTheSameTime:
+      settings.replyTiming === "together" &&
+      roomModelRepliesTogether(settings.sharedModelId),
   };
 }
 

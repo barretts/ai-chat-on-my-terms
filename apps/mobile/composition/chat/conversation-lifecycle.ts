@@ -192,6 +192,8 @@ export async function deleteConversation(
           );
         if (has("group_room_settings"))
           await run("DELETE FROM group_room_settings WHERE room_id=?", room.id);
+        if (has("group_room_prefs"))
+          await run("DELETE FROM group_room_prefs WHERE room_id=?", room.id);
       }
       if (has("group_room_conversations"))
         await run(
