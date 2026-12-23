@@ -201,8 +201,6 @@ export class GroupTurnDriver {
     if (engine.isGroupRoundActive(room.conversationId))
       throw new Error("A round is already running in this conversation.");
 
-    const latest = await config.latestRound(room.id);
-    const cursor = latest?.round.seatCursor ?? 0;
     this.stopping = false;
     this.currentStop = undefined;
     const roundId = createId();
@@ -212,9 +210,11 @@ export class GroupTurnDriver {
     const entries: GroupTranscriptEntry[] = [];
     let round: GroupRoundRecord | undefined;
     let status: Exclude<GroupRoundStatus, "active"> = "completed";
-    let seatCursor = cursor;
+    let seatCursor = 0;
     try {
-      const frozenOrder = await this.frozenOrder(options, cursor);
+      const latest = await config.latestRound(room.id);
+      seatCursor = latest?.round.seatCursor ?? 0;
+      const frozenOrder = await this.frozenOrder(options, seatCursor);
       round = await config.beginRound(
         room.id,
         room.conversationId,
@@ -284,7 +284,8 @@ export class GroupTurnDriver {
           [...options.history]
             .reverse()
             .find((entry) => entry.speakerSeat === -1)?.text;
-        if (text === undefined) return roundRobinOrder(count, cursor);
+        if (text === undefined || this.stopping || options.signal?.aborted)
+          return roundRobinOrder(count, cursor);
         const seats: GroupSelectorSeat[] = options.room.participants.map(
           (seat, index) => ({
             // Unsaved rooms never run a selector round; seat rows exist
@@ -334,7 +335,14 @@ export class GroupTurnDriver {
             }),
           signal,
         );
-        return consumeRun(handle, signal);
+        this.currentStop = (reason) => handle.stop(reason);
+        try {
+          if (this.stopping || signal?.aborted)
+            await handle.stop("Stopped by user").catch(() => undefined);
+          return await consumeRun(handle, signal);
+        } finally {
+          this.currentStop = undefined;
+        }
       },
     };
   }
@@ -402,6 +410,8 @@ export class GroupTurnDriver {
             ? (full) => options.presenter.onDelta?.(seatIndex, full)
             : undefined,
         );
+        const reply = stripSpeakerPrefix(text, seatLabel(seat));
+        if (!reply.trim()) throw new Error("No visible participant reply.");
         await config.finishSpeakerRun(speakerRunId, "completed");
         options.presenter.onStatus(seatIndex, "done");
         const entry: GroupTranscriptEntry = {
@@ -409,7 +419,7 @@ export class GroupTurnDriver {
           speakerSeat: seatIndex,
           speakerName: seatLabel(seat),
           accentColor: seat.accentColor,
-          text: stripSpeakerPrefix(text, seatLabel(seat)),
+          text: reply,
         };
         entries.push(entry);
         options.presenter.onEntry(entry);
@@ -562,5 +572,6 @@ async function consumeRun(
   if (terminal?.type === "RunCanceled")
     throw new Error(signal?.aborted ? "stopped" : "The reply was canceled.");
   if (terminal?.type === "RunFailed") throw new Error(terminal.error.message);
+  if (!terminal) throw new Error("The reply stream ended before completion.");
   return full;
 }

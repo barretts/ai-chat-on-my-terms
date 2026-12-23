@@ -72,6 +72,7 @@
     "test:personas-avatars": "pnpm --filter @locallab/models-imports exec vitest run --root ../../.. apps/mobile/features/personas",
     "test:models-integration": "pnpm --filter @locallab/models-integration test",
     "test:chat-composition": "pnpm --filter @locallab/models-imports exec vitest run --root ../../.. apps/mobile/composition",
+    "test:chat:local": "tsx tools/local-chat.mts",
     "test:groups": "pnpm --filter @locallab/groups-config --filter @locallab/groups-parallel --filter @locallab/groups-turns test",
     "test:group-features": "pnpm --filter @locallab/models-imports exec vitest run --root ../../.. apps/mobile/features/group-chat apps/mobile/features/group-setup apps/mobile/features/group-bench",
     "test:chat-integration": "pnpm --filter @locallab/chat-integration test",

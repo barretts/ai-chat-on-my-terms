@@ -37,6 +37,7 @@ import { createManagedPersonaAvatarPort } from "../../features/personas/avatar";
 import {
   DRUNK_STYLE,
   GroupTurnDriver,
+  stripSpeakerPrefix,
   type GroupTurnPresenter,
 } from "./group-driver";
 import {
@@ -116,21 +117,15 @@ async function roomTranscript(
       continue;
     }
     const seat = seatByParticipant.get(row.participant_id ?? "");
+    const speakerName = seat?.displayName.trim() || "Participant";
+    const text = stripSpeakerPrefix(partsText(json), speakerName);
+    if (!text.trim()) continue;
     entries.push({
       id: row.id,
-      ...(seat
-        ? {
-            speakerSeat: room.participants.indexOf(seat),
-            speakerName:
-              seat.displayName.trim() === "" ? "Participant" : seat.displayName,
-            accentColor: seat.accentColor,
-          }
-        : {
-            speakerSeat: -2,
-            speakerName: "Participant",
-            accentColor: "",
-          }),
-      text: partsText(json),
+      speakerSeat: seat ? room.participants.indexOf(seat) : -2,
+      speakerName,
+      accentColor: seat?.accentColor ?? "",
+      text,
     });
   }
   return entries;
@@ -472,6 +467,10 @@ export default function GroupChatRoute() {
               liveRef.current = next;
               setLive(next);
               return;
+            }
+            if (status === "failed") {
+              const name = room.participants[seatIndex]?.displayName.trim();
+              setError(`${name || "Participant"} could not finish a reply.`);
             }
             liveRef.current = null;
             setLive(null);

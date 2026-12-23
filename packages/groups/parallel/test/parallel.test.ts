@@ -7,7 +7,11 @@ import {
   type GroupTurnPort,
   type GroupTurnSpeaker,
 } from "@locallab/groups-turns";
-import type { GroupRoomDraft } from "@locallab/groups-config";
+import {
+  defaultGroupRoomSettings,
+  emptyGroupParticipant,
+  type GroupRoomDraft,
+} from "../../config/src/index.js";
 import {
   LeaseCanceledError,
   leasedTurnPort,
@@ -19,6 +23,7 @@ import {
 } from "../src/index.js";
 
 const seat = (displayName: string) => ({
+  ...emptyGroupParticipant(),
   personaId: null,
   providerConnectionId: "0195c000-0000-7000-8000-0000000000f1",
   modelId: `model-${displayName.toLocaleLowerCase()}`,
@@ -32,6 +37,7 @@ const seat = (displayName: string) => ({
 const room: GroupRoomDraft = {
   id: null,
   name: "Room",
+  settings: defaultGroupRoomSettings(),
   scenario: "",
   userDisplayName: "Me",
   conversationId: "0195c000-0000-7000-8000-0000000000f2",
@@ -59,14 +65,17 @@ const delay = (ms: number, signal?: AbortSignal) => {
 
 test("interleaved streams stay attributed to the right speaker", async () => {
   const chunks: GroupParallelChunk[] = [];
-  const firstDelay = (speaker: GroupTurnSpeaker) =>
-    speaker.displayName === "Ada" ? 5 : speaker.displayName === "Grace" ? 1 : 3;
+  const order = ["Grace", "Alan", "Ada"];
+  const gates = Array.from({ length: 7 }, () => Promise.withResolvers<void>());
+  gates[0]!.resolve();
   const port: GroupParallelPort = {
     generate: async ({ speaker, onChunk }) => {
-      await delay(firstDelay(speaker));
-      onChunk?.(`${speaker.displayName}-one`);
-      await delay(10);
-      onChunk?.(`${speaker.displayName}-two`);
+      for (const [round, suffix] of ["one", "two"].entries()) {
+        const i = round * order.length + order.indexOf(speaker.displayName);
+        await gates[i]!.promise;
+        onChunk?.(`${speaker.displayName}-${suffix}`);
+        gates[i + 1]!.resolve();
+      }
       return `${speaker.displayName}-done`;
     },
   };

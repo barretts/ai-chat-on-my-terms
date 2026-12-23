@@ -199,10 +199,7 @@ function fake(options: FakeOptions = {}): Fake {
           return;
         }
         if (options.failSeatIndex === seatIndex) {
-          yield {
-            ...terminal("RunFailed", input.participantId),
-            error: { code: "offline", message: "boom", recoverable: false },
-          };
+          yield terminal("RunFailed", input.participantId);
           return;
         }
         const name = seatIds.indexOf(input.participantId ?? "");
@@ -278,13 +275,19 @@ function terminal(
   type: "RunCompleted" | "RunCanceled" | "RunFailed",
   participantId: string | undefined,
 ): RunEvent {
-  return {
-    type,
+  const base = {
     runId: createId(),
     sequence: 1,
     timestamp: new Date().toISOString(),
     ...(participantId ? { participantId } : {}),
   };
+  return type === "RunFailed"
+    ? {
+        ...base,
+        type,
+        error: { code: "offline", message: "boom", recoverable: false },
+      }
+    : { ...base, type };
 }
 
 function collect() {
@@ -486,7 +489,9 @@ test("an echoed speaker prefix is stripped so labels never compound", async () =
   );
   const third = state.seatTurns[2]!;
   assert.ok(
-    third.preparedTexts.some((text) => text.includes("Seat 0: Hi from Seat 0.")),
+    third.preparedTexts.some((text) =>
+      text.includes("Seat 0: Hi from Seat 0."),
+    ),
     "the re-labelled row still carries exactly one speaker prefix",
   );
   assert.ok(
@@ -594,6 +599,63 @@ test("Ask produces exactly one attributed reply for that seat", async () => {
   );
 });
 
+test("Stop during latestRound survives startup and skips selection", async () => {
+  const state = fake();
+  const driver = new GroupTurnDriver({ ...state, createId });
+  const pending = driver.startTurn({
+    room: room({ speakerOrder: "topic-interest" }),
+    trigger: "send",
+    userText: "go",
+    history: [],
+    binding,
+    presenter: collect().presenter,
+  });
+  await driver.stopCurrent();
+  assert.equal((await pending).status, "stopped");
+  assert.equal(state.selectorTurns, 0);
+  assert.equal(state.seatTurns.length, 0);
+  assert.equal(state.appended.length, 1);
+  assert.deepEqual(state.guards, { begin: 1, end: 1 });
+});
+
+test("Stop cancels the active selector before any participant runs", async () => {
+  const state = fake();
+  const ready = Promise.withResolvers<void>();
+  const gate = Promise.withResolvers<void>();
+  const begin = state.engine.beginAssistantTurn;
+  let stops = 0;
+  state.engine.beginAssistantTurn = async (input) => {
+    const handle = await begin(input);
+    if (!input.json) return handle;
+    return {
+      ...handle,
+      async stop() {
+        stops++;
+        gate.resolve();
+      },
+      events: (async function* () {
+        ready.resolve();
+        await gate.promise;
+        yield terminal("RunCanceled", undefined);
+      })(),
+    };
+  };
+  const driver = new GroupTurnDriver({ ...state, createId });
+  const pending = driver.startTurn({
+    room: room({ speakerOrder: "topic-interest" }),
+    trigger: "send",
+    userText: "go",
+    history: [],
+    binding,
+    presenter: collect().presenter,
+  });
+  await ready.promise;
+  assert.equal(await driver.stopCurrent(), true);
+  assert.equal((await pending).status, "stopped");
+  assert.equal(stops, 1);
+  assert.equal(state.seatTurns.length, 0);
+});
+
 test("Stop keeps completed replies, marks the partial seat and blocks later seats", async () => {
   let signalSeatBegan!: (seatIndex: number) => void;
   const began = new Promise<number>((resolve) => {
@@ -686,6 +748,29 @@ test("a stopped round leaves the driver ready for the next round", async () => {
     "rotation resumes at the interrupted seat",
   );
   assert.equal(second.entries.length, 3, "every seat answers the new round");
+});
+
+test("empty and label-only replies fail without hiding the next speaker", async () => {
+  const state = fake({
+    replyText: (index) => ["", "Seat 1: ", "hello"][index]!,
+  });
+  const driver = new GroupTurnDriver({ ...state, createId });
+  const result = await driver.startTurn({
+    room: room(),
+    trigger: "send",
+    userText: "talk",
+    history: [],
+    binding,
+    presenter: collect().presenter,
+  });
+  assert.deepEqual(
+    state.finishes.map((finish) => finish.status),
+    ["failed", "failed", "completed"],
+  );
+  assert.deepEqual(
+    result.entries.map((entry) => entry.speakerSeat),
+    [-1, 2],
+  );
 });
 
 test("one seat provider failure marks it failed and the round continues", async () => {
