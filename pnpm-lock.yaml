@@ -1070,6 +1070,9 @@ importers:
         specifier: workspace:*
         version: link:../turns
     devDependencies:
+      '@locallab/groups-config':
+        specifier: workspace:*
+        version: link:../config
       tsx:
         specifier: 4.16.2
         version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)

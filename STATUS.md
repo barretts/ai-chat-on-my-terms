@@ -22,7 +22,7 @@ Last updated: 2026-12-23.
 
 Branch `review-followups`, off `main` at `3977e49`. Plan order is fixed; one commit per item. Nothing is pushed or merged unless asked.
 
-Tooling on this Mac: `pnpm` and `corepack` are not on PATH (Node v26.13.0). Checks run through the root `node_modules/.bin` binaries with the same arguments as the `package.json` scripts; each entry below says exactly what ran.
+Tooling on this Mac: `pnpm` and `corepack` are not on PATH (Node v26.13.0). Checks run through the root `node_modules/.bin` binaries with the same arguments as the `package.json` scripts; each entry below says exactly what ran. `npx -y pnpm@8.15.9 <command>` does work here and is used where pnpm itself is needed (lockfile updates).
 
 ### Completed
 
@@ -46,15 +46,15 @@ Tooling on this Mac: `pnpm` and `corepack` are not on PATH (Node v26.13.0). Chec
 | 6 | A completed on-device reply now writes a timing sample (first-token time, tokens per second), so the Analytics chart fills from real use. Stopped, failed or uncounted replies write nothing. | `apps/mobile/features/data/{reply-timing.ts,reply-timing.test.mts}`, `apps/mobile/composition/chat/screen.tsx`, `package.json` (`test:data`) | `vitest run apps/mobile/features/data` (= new `test:data`): 2 files pass. `vitest run apps/mobile`: 110 files, 814 pass, 1 todo. `tsc --noEmit` in `apps/mobile`: exit 0. | `80c4065` | The send-path wiring is covered by typecheck only; a real on-device reply filling the chart needs a device. Remote-model replies are not recorded (the table is on-device only). |
 | 7 | **Not done — stopped before any code change.** Real image resampling could not be built to a verified state from this machine. | `STATUS.md` | Read of `packages/attachments/src/index.ts:334-470` and the caller at `apps/mobile/composition/chat/screen.tsx:2405-2432`. `npx -y pnpm@8.15.9 --version` works (8.15.9), so the dependency could be added; Expo 57.0.30 pairs with `expo-image-manipulator ~57.0.21`. | `1720f19` | See "Blocked: image resampling" below. The app still shows "This photo was shrunk to fit the physical batch." while sending the original bytes. |
 | 8 | Offline GGUF smoke test asserts the full event sequence, including the load and prompt progress events the port has emitted since `4517205`. | `tests/smoke/iphone-offline/managed-gguf-fixture.test.mts` | `vitest run tests/smoke/iphone-offline` (= `test:iphone-offline`): all files pass (was 1 failing). | `080ac66` | — |
-| 9 | Code highlighting is a pure, tested tokenizer. `#` is a comment only where the language uses it (so `#include`, `#fff`, `#private` are left alone), `//` is not a comment in `#` languages or right after a colon (URLs), and a URL scheme is not coloured as a property. Unlabelled code blocks behave as before. | `apps/mobile/features/transcript/rich/{highlight.ts,highlight.test.mts,renderer.tsx}` | `vitest run apps/mobile/features/transcript` (covers `test:transcript-rich` and `test:transcript`): 3 files, 29 pass. `vitest run apps/mobile`: 111 files, 825 pass, 1 todo. `tsc --noEmit` in `apps/mobile`: exit 0. | this commit | Still no block comments (`/* */`, `"""`) or SQL `--`; `True`/`False` colour as types. Rendered colours were not looked at in the preview. |
+| 9 | Code highlighting is a pure, tested tokenizer. `#` is a comment only where the language uses it (so `#include`, `#fff`, `#private` are left alone), `//` is not a comment in `#` languages or right after a colon (URLs), and a URL scheme is not coloured as a property. Unlabelled code blocks behave as before. | `apps/mobile/features/transcript/rich/{highlight.ts,highlight.test.mts,renderer.tsx}` | `vitest run apps/mobile/features/transcript` (covers `test:transcript-rich` and `test:transcript`): 3 files, 29 pass. `vitest run apps/mobile`: 111 files, 825 pass, 1 todo. `tsc --noEmit` in `apps/mobile`: exit 0. | `986eedc` | Still no block comments (`/* */`, `"""`) or SQL `--`; `True`/`False` colour as types. Rendered colours were not looked at in the preview. |
+| 11 | `@locallab/groups-parallel` declares `@locallab/groups-config` as a dev dependency and its test imports it by name instead of reaching into a sibling folder. | `packages/groups/parallel/{package.json,test/parallel.test.ts}`, `pnpm-lock.yaml` (3 lines) | Lockfile updated with `npx -y pnpm@8.15.9 install --lockfile-only`. `tsx --test test/*.test.ts` in `packages/groups/parallel`: 7 pass. `tsc --noEmit`: exit 0. | this commit | The workspace link in `packages/groups/parallel/node_modules/@locallab/` was created by hand on this Mac (same target pnpm would create); a normal `pnpm install` makes it elsewhere. |
 
 ### Next item
 
-11 — `packages/groups/parallel` test imports `@locallab/groups-config` by name.
+12 — One `prettier --write .` commit and `.git-blame-ignore-revs`.
 
 ### Remaining, in order
 
-11. `packages/groups/parallel` test imports `@locallab/groups-config` by name.
 12. One `prettier --write .` commit, `.git-blame-ignore-revs`.
 13. Widen CI: lint, more fixture lanes, typecheck for the ungated packages.
 14. Build records: `docs/builds/ios-production-34.md` and a `docs/builds/README.md`.
