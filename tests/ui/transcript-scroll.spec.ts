@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { expectChatOpen } from "./first-run";
 
 async function expandSetupPreferences(page: Page) {
   const controls = page.getByRole("button", {
@@ -66,11 +67,7 @@ test("hydrated transcript follows the latest reply and preserves manual reading 
   await page
     .getByRole("button", { name: "Continue without a model", exact: true })
     .click();
-  await expect(
-    page
-      .getByRole("heading", { name: /^(AI Chat|Offline chat)$/, exact: true })
-      .first(),
-  ).toBeVisible();
+  await expectChatOpen(page);
   const importExport = page.getByRole("button", {
     name: "Import LM Studio export",
     exact: true,

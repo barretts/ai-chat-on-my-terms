@@ -244,9 +244,17 @@ One entry per item, oldest first. "Gap" is what the item leaves open.
 - **Commit:** `cbb5cf1`
 - **Gap:** "Add a direct model" in group setup still adds a seat named after a model that the room will not use. The remembered "Show runtime info" and "Semantic search" values stay stored but unreachable.
 
+#### 16c (decision 5)
+
+- **What:** UI suite: browser option, `main` baseline of two specs, and a shared first-screen helper used by ten specs. The suite is still mostly failing; see decision 5 for numbers and what repair needs.
+- **Files:** `tests/ui/first-run.ts` (new), ten `tests/ui/*.spec.ts`, `tests/ui/playwright.config.ts`, `tests/ui/group-setup-spacing.spec.ts`
+- **Checks run:** Playwright on Chromium via `LOCALLAB_UI_BROWSER=chromium`: phone 4 passed / 60 failed / 8 skipped (25.8 min); desktop 11 passed / 53 failed / 8 skipped (29.9 min). On `main`, phone, the two connection specs: 7 failed. `prettier --check tests/ui`: clean.
+- **Commit:** this commit
+- **Gap:** The helper did not reduce the failure count on phone. Desktop not baselined on `main`.
+
 ### Next item
 
-In progress: decision 5 (UI suite).
+None in code. Open: owner items 16–20; the UI suite repair (decision 5); image resampling (TODO); and whether to keep the widened CI workflow (decision 1: it does run, on every push to `main`).
 
 ### Remaining, in order
 
@@ -254,16 +262,17 @@ Nothing in code. Items 0–15 are done, except 4 (no change, by decision) and 7 
 
 ### Needs an owner decision
 
-1. **Push and merge.** `review-followups` is local only. CI has not run on it; the widened workflow's first run on Linux is unverified.
-2. **Image resampling (item 7): decided 2026-12-23.** The note and the setting are now honest and real resampling is a TODO. See below.
-3. **Which control governs chat web search (item 4).** Web research mode (today) or the Tools page "Web search" switch, which currently affects only Shortcuts.
-4. **Controls found along the way that still do nothing.** Each is recorded under its item above; none was changed because it was not in the plan:
-   - the Advanced "Live Activity" switch (no ActivityKit bridge);
-   - "Show runtime info" and "Semantic search" (remembered now, read by nothing);
-   - the per-seat model picker in group setup, and the shared-model dropdown's "each seat uses its own" option (every seat uses the room's one model).
-5. **UI suite (Playwright).** Two separate facts:
-   - On this Mac the suite cannot run on Google Chrome as configured (`channel: "chrome"`): the managed browser logs "DevTools remote debugging is disallowed by the system admin" about five seconds after launch and the session ends. Runs here used Playwright's own Chromium through a config kept outside the repo, against `expo start --web` in dev mode with the group dev harness.
-   - On the final tree, `group-chat-stream.spec.ts` passes on both desktop and phone (twice). The whole suite on the phone project: **4 passed, 60 failed, 8 skipped** (31 minutes). 36 of the failures wait for the old first screen (the "AI Chat" / "Offline chat" heading, the chat transcript or the Message box), which the phone home rewrite in `7bf78fa` replaced with a chat list; the rest fail reaching panels from there. This was not compared against `main`, so it is not proven that none of the 60 comes from this branch; `openrouter-provider.spec.ts` and `library-connections.spec.ts` touch the connection editor changed in item 1 and should be looked at first. The desktop project was run only for the group spec.
+1. **CI workflow.** The branch is pushed. Still open: the owner said to drop CI on the belief that it does nothing, but "Initial fixture checks" runs on every push to `main` and its last five runs were green. Nothing was removed. Choose: keep the widened workflow (recommended), revert to the old one, or delete it. A workflow with only `push` to `main` paths is unchanged here: it also runs on pushes to this branch.
+2. **Image resampling (item 7): decided.** Honest note now, resampling as a TODO. See 7b and below.
+3. **Chat web search control: decided.** Web research mode stays in charge of chat search; the Tools page switch is kept and its wording corrected. See 16a.
+4. **Controls that did nothing: decided.** Three Advanced rows hidden, one option relabelled, two controls kept because they turned out to do something or to be needed. See 16b.
+5. **UI suite (Playwright): still mostly failing; repair is a per-spec job.** Updated 2026-12-23 after the owner asked for the recommended steps.
+   - **Browser:** `LOCALLAB_UI_BROWSER=chromium` makes `tests/ui/playwright.config.ts` use Playwright's own Chromium. Needed on this Mac, where managed Google Chrome logs "DevTools remote debugging is disallowed by the system admin" about five seconds after launch and ends the session.
+   - **Baseline on `main`:** `openrouter-provider.spec.ts` and `library-connections.spec.ts`, phone project: 7 of 7 fail on `main`, waiting for the same heading as on this branch. Those failures predate this branch.
+   - **Shared first step:** `tests/ui/first-run.ts` (`expectChatOpen`) replaces the copy-pasted wait for an "AI Chat" / "Offline chat" heading in ten specs. That heading is gone: the first screen is the chat list, whose header heading is deliberately empty (`composition/chat/screen.tsx:3398-3402`), and a phone has to open a chat from the list.
+   - **Result, both runs against `expo start --web` in dev mode with the group harness:** phone **4 passed, 60 failed, 8 skipped**; desktop **11 passed, 53 failed, 8 skipped**. The helper moved the ten specs past the first screen but did not reduce the phone failures: they now stop at the next step, looking for navigation the rewritten layout reaches differently ("Open chat menu", "Providers" / "Connections", "Add provider", "Archives", "Choose chat connection", the `chat-transcript-scroll` test id). Those labels still exist in the app on both `main` and this branch; the path to them changed.
+   - **Not established:** the desktop project was not baselined on `main`, so it is not proven that none of its 53 failures comes from this branch. The connection editor changed in item 1 is the place to check first.
+   - **What a real repair needs:** each of the roughly 30 failing specs re-walked against the current layout. `group-chat-stream.spec.ts` is the one spec repaired that way, and it passes on both projects.
 
 ### TODO: image resampling (item 7)
 
