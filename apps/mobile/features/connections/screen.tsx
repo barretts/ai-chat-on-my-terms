@@ -16,7 +16,7 @@ import {
   View,
 } from "react-native";
 import { SecretStoreError } from "@locallab/security-secrets";
-import { Switch, Text } from "react-native-paper";
+import { Icon, Switch, Text, useTheme } from "react-native-paper";
 import type { SecretRef } from "@locallab/security-secrets";
 import {
   NativeButton,
@@ -98,6 +98,7 @@ export function ConnectionsScreen({
   personaName?: string;
   imageGeneration?: string;
 }) {
+  const theme = useTheme();
   const [items, setItems] = useState<SavedConnection[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -721,10 +722,17 @@ export function ConnectionsScreen({
   const footer = rows.filter((row) => row.section === "footer");
   const sheet = addServerSheet(deviceLink);
   const pairingView = openRemoteAccess(pairing);
+  const quiet = { color: theme.colors.onSurfaceVariant };
+  const accent = { color: theme.colors.primary };
   const renderRow = (row: SettingsRow) => {
     if (row.role === "header")
       return (
-        <Text key={row.id} accessibilityRole="header" variant="titleLarge">
+        <Text
+          key={row.id}
+          accessibilityRole="header"
+          variant="labelLarge"
+          style={[styles.sectionLabel, quiet]}
+        >
           {row.title}
         </Text>
       );
@@ -737,12 +745,13 @@ export function ConnectionsScreen({
             accessibilityState={{ selected: row.checked === true }}
             disabled={busy}
             onPress={() => void choose(row.id)}
+            style={styles.check}
           >
             <Text>{row.checked ? "✓" : "○"}</Text>
           </Pressable>
           <View style={styles.grow}>
             <Text variant="titleMedium">{row.title}</Text>
-            {row.subtitle ? <Text>{row.subtitle}</Text> : null}
+            {row.subtitle ? <Text style={quiet}>{row.subtitle}</Text> : null}
           </View>
           {row.editable ? (
             <NativeButton
@@ -761,7 +770,7 @@ export function ConnectionsScreen({
         <View key={row.id} style={styles.row}>
           <View style={styles.grow}>
             <Text>{row.title}</Text>
-            {row.subtitle ? <Text>{row.subtitle}</Text> : null}
+            {row.subtitle ? <Text style={quiet}>{row.subtitle}</Text> : null}
           </View>
           <Switch
             accessibilityLabel={row.title}
@@ -771,37 +780,48 @@ export function ConnectionsScreen({
           />
         </View>
       );
-    if (row.role === "button")
+    if (row.role === "button" || row.role === "link")
       return (
-        <View key={row.id}>
-          <NativeButton
-            accessibilityLabel={row.title}
-            disabled={busy}
-            onPress={() => pressButton(row)}
-          >
-            {row.title}
-          </NativeButton>
-          {row.subtitle ? <Text>{row.subtitle}</Text> : null}
-        </View>
-      );
-    if (row.role === "link")
-      return (
-        <View key={row.id}>
-          <NativeButton
-            accessibilityLabel={row.title}
-            disabled={busy}
-            onPress={() => {
-              if (row.href) openHref(row.href);
-              else {
-                const note = closedLinkMessage(row.id);
-                if (note) setMessage(note);
-              }
-            }}
-          >
-            {row.title}
-          </NativeButton>
-          {row.subtitle ? <Text>{row.subtitle}</Text> : null}
-        </View>
+        <Pressable
+          key={row.id}
+          accessibilityRole="button"
+          accessibilityLabel={row.title}
+          {...(row.subtitle ? { accessibilityHint: row.subtitle } : {})}
+          accessibilityState={{ disabled: busy }}
+          disabled={busy}
+          onPress={() => {
+            if (row.role === "button") pressButton(row);
+            else if (row.href) openHref(row.href);
+            else {
+              const note = closedLinkMessage(row.id);
+              if (note) setMessage(note);
+            }
+          }}
+          style={({ pressed }) => [
+            styles.navRow,
+            (pressed || busy) && styles.dimmed,
+          ]}
+        >
+          <View style={styles.grow}>
+            <Text variant="titleMedium" style={accent}>
+              {row.title}
+            </Text>
+            {row.subtitle ? <Text style={quiet}>{row.subtitle}</Text> : null}
+          </View>
+          {row.role === "link" && row.href ? (
+            <Icon
+              source="open-in-new"
+              size={18}
+              color={theme.colors.onSurfaceVariant}
+            />
+          ) : row.role === "button" && row.subtitle ? (
+            <Icon
+              source="chevron-right"
+              size={20}
+              color={theme.colors.onSurfaceVariant}
+            />
+          ) : null}
+        </Pressable>
       );
     return (
       <View
@@ -811,8 +831,8 @@ export function ConnectionsScreen({
         }
       >
         <Text>{row.title}</Text>
-        {row.value ? <Text>{row.value}</Text> : null}
-        {row.subtitle ? <Text>{row.subtitle}</Text> : null}
+        {row.value ? <Text style={quiet}>{row.value}</Text> : null}
+        {row.subtitle ? <Text style={quiet}>{row.subtitle}</Text> : null}
       </View>
     );
   };
@@ -853,7 +873,7 @@ export function ConnectionsScreen({
       {guest ? (
         <View accessibilityLabel="Guest, Not signed in">
           <Text>{guest.title}</Text>
-          {guest.subtitle ? <Text>{guest.subtitle}</Text> : null}
+          {guest.subtitle ? <Text style={quiet}>{guest.subtitle}</Text> : null}
         </View>
       ) : null}
       <View style={styles.row}>
@@ -1191,7 +1211,9 @@ export function ConnectionsScreen({
         </>
       ) : null}
       {footer.map((row) => (
-        <Text key={row.id}>{row.title}</Text>
+        <Text key={row.id} style={quiet}>
+          {row.title}
+        </Text>
       ))}
       {message ? <Text accessibilityLiveRegion="polite">{message}</Text> : null}
     </ScrollView>
@@ -1203,4 +1225,13 @@ const styles = StyleSheet.create({
   card: { padding: 16, gap: 12 },
   row: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
   grow: { flex: 1 },
+  sectionLabel: { letterSpacing: 0.8 },
+  check: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  navRow: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8 },
+  dimmed: { opacity: 0.55 },
 });
