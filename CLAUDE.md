@@ -2,7 +2,7 @@
 
 These instructions apply to any coding-agent work in this repository, on any checkout. The progress record is [STATUS.md](STATUS.md).
 
-The Windows workstation rules are in `plans/POWERSHELL.md`. On macOS, scripts need Node 22.13 or newer and pnpm 8.15.9 on PATH; where pnpm is missing, run the same commands through the binaries in the root `node_modules/.bin` and say so in the record.
+The Windows workstation rules are in `plans/POWERSHELL.md`. On macOS, scripts need Node 22.13 or newer and pnpm 8.15.9 on PATH; where pnpm is missing, `npx -y pnpm@8.15.9 <script>` runs the root scripts as written (for example `npx -y pnpm@8.15.9 typecheck`); say in the record which way a check was run.
 
 ## Ordered tasks and session recovery
 
