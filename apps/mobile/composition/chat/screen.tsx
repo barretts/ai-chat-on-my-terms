@@ -2405,7 +2405,7 @@ export default function CompleteChatScreen() {
               const text = typeof part.text === "string" ? part.text : "";
               return text ? [{ ...part, type: "text", text }] : [];
             });
-            const shrinkNotes: string[] = [];
+            const batchNotes: string[] = [];
             const resolved = await Promise.all(
               visible.map(async (part) => {
                 if (typeof part.attachmentId !== "string") return part;
@@ -2428,18 +2428,15 @@ export default function CompleteChatScreen() {
                   },
                   settings.effective.resize_images === true,
                 );
-                if (fitted.note) shrinkNotes.push(fitted.note);
+                if (fitted.note) batchNotes.push(fitted.note);
                 return {
                   type: "image",
                   attachmentId: item.id,
                   byteLength: item.byteLength,
-                  ...(fitted.note
-                    ? { visionTokens: fitted.photo.visionTokens }
-                    : {}),
                 };
               }),
             );
-            if (shrinkNotes[0]) setAttachmentNotice(shrinkNotes[0]);
+            if (batchNotes[0]) setAttachmentNotice(batchNotes[0]);
             return resolved;
           },
           resolveProviderContext: async (message) => {

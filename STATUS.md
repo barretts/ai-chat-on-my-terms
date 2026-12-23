@@ -162,7 +162,7 @@ One entry per item, oldest first. "Gap" is what the item leaves open.
 - **Files:** `STATUS.md`
 - **Checks run:** Read of `packages/attachments/src/index.ts:334-470` and the caller at `apps/mobile/composition/chat/screen.tsx:2405-2432`. `npx -y pnpm@8.15.9 --version` works (8.15.9), so the dependency could be added; Expo 57.0.30 pairs with `expo-image-manipulator ~57.0.21`.
 - **Commit:** `1720f19`
-- **Gap:** See "Blocked: image resampling" below. The app still shows "This photo was shrunk to fit the physical batch." while sending the original bytes.
+- **Gap:** Resolved by owner decision: see "TODO: image resampling" below and item 7b.
 
 #### 8
 
@@ -220,9 +220,17 @@ One entry per item, oldest first. "Gap" is what the item leaves open.
 - **Commit:** `eb9b260`
 - **Gap:** `@siteed/sherpa-onnx.rn` stays pinned to a beta (`1.3.2-beta.0`) with a patch. `archived/` still mentions the old patch paths.
 
+#### 7b
+
+- **What:** Owner decision: the photo note is honest and resampling is a TODO. A photo over the batch is flagged as sent at full size; the setting is relabelled "Flag images over the physical batch" with matching help; no shrunken token count is invented.
+- **Files:** `packages/attachments/src/index.ts` + test, `packages/parameters/src/index.ts`, `apps/mobile/composition/chat/screen.tsx`
+- **Checks run:** Through `npx -y pnpm@8.15.9`: attachments tests 6 pass, parameters tests 9 pass, typecheck of attachments, parameters and mobile exit 0, `test:mobile` 111 files 825 pass 1 todo, `test:chat-settings` 14 pass, `lint` exit 0.
+- **Commit:** the commit titled "Say what happens to photos over the batch"
+- **Gap:** Real resampling is still to build; see "TODO: image resampling". The note was not looked at in the preview or on a device.
+
 ### Next item
 
-None in code. The remaining items are owner items 16–20 and the decisions listed under "Needs an owner decision".
+None in code. Open: owner items 16–20 and decisions 1, 3, 4 and 5 under "Needs an owner decision".
 
 ### Remaining, in order
 
@@ -231,7 +239,7 @@ Nothing in code. Items 0–15 are done, except 4 (no change, by decision) and 7 
 ### Needs an owner decision
 
 1. **Push and merge.** `review-followups` is local only. CI has not run on it; the widened workflow's first run on Linux is unverified.
-2. **Image resampling (item 7).** Build it for the next build and test on a device, or make the note honest until then. Details below.
+2. **Image resampling (item 7): decided 2026-12-23.** The note and the setting are now honest and real resampling is a TODO. See below.
 3. **Which control governs chat web search (item 4).** Web research mode (today) or the Tools page "Web search" switch, which currently affects only Shortcuts.
 4. **Controls found along the way that still do nothing.** Each is recorded under its item above; none was changed because it was not in the plan:
    - the Advanced "Live Activity" switch (no ActivityKit bridge);
@@ -241,16 +249,18 @@ Nothing in code. Items 0–15 are done, except 4 (no change, by decision) and 7 
    - On this Mac the suite cannot run on Google Chrome as configured (`channel: "chrome"`): the managed browser logs "DevTools remote debugging is disallowed by the system admin" about five seconds after launch and the session ends. Runs here used Playwright's own Chromium through a config kept outside the repo, against `expo start --web` in dev mode with the group dev harness.
    - On the final tree, `group-chat-stream.spec.ts` passes on both desktop and phone (twice). The whole suite on the phone project: **4 passed, 60 failed, 8 skipped** (31 minutes). 36 of the failures wait for the old first screen (the "AI Chat" / "Offline chat" heading, the chat transcript or the Message box), which the phone home rewrite in `7bf78fa` replaced with a chat list; the rest fail reaching panels from there. This was not compared against `main`, so it is not proven that none of the 60 comes from this branch; `openrouter-provider.spec.ts` and `library-connections.spec.ts` touch the connection editor changed in item 1 and should be looked at first. The desktop project was run only for the group spec.
 
-### Blocked: image resampling (item 7)
+### TODO: image resampling (item 7)
 
-With "Resize images" on, a photo over the 512-token batch gets a note saying it was shrunk, but the original bytes are sent (`fitPhotoToPhysicalBatch` only scales a token estimate). Doing it for real needs all of:
+Owner decision, 2026-12-23: make the note honest now, build resampling later.
 
-- a new native module (`expo-image-manipulator ~57.0.21`), which means a lockfile change, a `pnpm install` on a tree already noted as inconsistent, and new pods in the next iOS build;
-- an implementation of `ImageCompressionPort` whose contract requires orientation, colour profile and capture time to be preserved (`compressAndResend` throws otherwise), where the manipulator drops EXIF by default;
-- swapping the resampled copy into a message that is already being sent, through the attachment store;
+Done: with the setting on, a photo over the 512-token batch shows "This photo is larger than the model's 512-token batch. It was sent at full size; shrinking photos is not built yet." The setting is labelled "Flag images over the physical batch" and its help says the same. The app no longer claims a shrink or attaches a made-up smaller token count (`fitPhotoToPhysicalBatch` in `packages/attachments/src/index.ts`, marked `TODO(image-resampling)`).
+
+Still to build, in one piece and with a device check:
+
+- a native image module (`expo-image-manipulator ~57.0.21` pairs with Expo 57.0.30), so a lockfile change and new pods in the next iOS build;
+- an implementation of `ImageCompressionPort`, whose contract requires orientation, colour profile and capture time to be preserved (`compressAndResend` throws otherwise), where the manipulator drops EXIF by default;
+- swapping the resampled copy into the message being sent, through the attachment store;
 - a check on a physical iPhone, because a mistake here breaks sending photos.
-
-None of the last three can be verified here, and this is a release candidate. Owner decision needed: build it for the next build and test on device, or make the note honest and drop the promise until then.
 
 ### Owner items (cannot be done from this machine)
 
