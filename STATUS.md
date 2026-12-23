@@ -201,16 +201,23 @@ One entry per item, oldest first. "Gap" is what the item leaves open.
 - **What:** CI now runs formatting, a typecheck of every workspace package (116, was 59), the whole mobile fixture suite, the offline and OpenAI smoke fixtures, the tools tests, the store-configuration tests and every package's own tests (115). To get there: four packages declared workspace dependencies they imported without declaring (`65ace15`); the relay's `ws` type declaration is referenced from its entry file (`b5d8f7c`); fifteen packages gained a `typecheck` script; `services/api` gained a tsconfig, `typecheck` and `test` scripts and declared five workspace packages it imported.
 - **Files:** `.github/workflows/initial-checks.yml`, `package.json` (`typecheck` is now `pnpm -r run typecheck`; new `test:mobile`, `test:release`, `test:packages`), `services/api/{package.json,tsconfig.json}`, 15 package manifests, `pnpm-lock.yaml`, `CLAUDE.md`
 - **Checks run:** Run as written through `npx -y pnpm@8.15.9`: `typecheck` exit 0 (116 packages), `test:packages` exit 0 (115 packages), `lint` exit 0, `test:mobile` exit 0 (111 files, 825 pass, 1 todo), `test:release` exit 0 (10 pass). `vitest` over `tests/smoke/iphone-openai` and `iphone-offline`: 3 files, 6 pass; `tools/fake-model-server.test.mts` and `tools/avatar-goldens`: 4 pass. Workflow parses as YAML with 27 steps.
-- **Commit:** this commit
+- **Commit:** `f727c53`
 - **Gap:** The workflow has not run on GitHub: nothing is pushed. First run on Linux may surface platform differences these macOS runs cannot. Local workspace links for the newly declared dependencies were made by hand on this Mac. Playwright, desktop UI, Rust and live-model lanes stay out of CI.
+
+#### 14
+
+- **What:** Build 34 has a record, written from the November readiness files and marked as written after the fact; `docs/builds/README.md` indexes every build number and says which have no record and why.
+- **Files:** `docs/builds/ios-production-34.md`, `docs/builds/README.md`
+- **Checks run:** Each statement checked against `submission/readiness/2026-11-13/{apple-testflight-build34.json,apple-selected-build34.json,STATUS.md}` and `git log` for the build-number commits. Nothing re-read from Apple.
+- **Commit:** this commit
+- **Gap:** No record for 0.1.1 (40): that needs the App Store Connect readback (owner item 16).
 
 ### Next item
 
-14 — Build records: `docs/builds/ios-production-34.md` and a `docs/builds/README.md`.
+15 — Move `patches/ninfer-*.patch` out of `patches/`.
 
 ### Remaining, in order
 
-14. Build records: `docs/builds/ios-production-34.md` and a `docs/builds/README.md`.
 15. Move `patches/ninfer-*.patch` out of `patches/`.
 
 ### Blocked: image resampling (item 7)
