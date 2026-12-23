@@ -414,25 +414,34 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
                     : addSeat(`persona:${persona.id}`)
                 }
               >
-                {`${personaInitials(persona.name)} ${persona.name}`}
+                {`${seated >= 0 ? "✓" : personaInitials(persona.name)} ${persona.name}`}
               </NativeButton>
             );
           })}
-          <NativeDropdown
-            label="Add a direct model"
-            value=""
-            options={seatChoices.filter((choice) =>
-              choice.value.startsWith("connection:"),
-            )}
-            emptyText="Save a connection first."
-            disabled={busy}
-            onChange={addSeat}
-          />
         </View>
+        <NativeDropdown
+          label="Add a direct model"
+          value=""
+          options={seatChoices.filter((choice) =>
+            choice.value.startsWith("connection:"),
+          )}
+          emptyText="Save a connection first."
+          disabled={busy}
+          onChange={addSeat}
+        />
+        {draft.participants.length > 0 ? (
+          <Text variant="titleSmall">
+            In this chat ({draft.participants.length})
+          </Text>
+        ) : null}
         {draft.participants.map((seat, index) => (
-          <View key={`${draft.id ?? "new"}-${index}`} style={{ gap: 8 }}>
+          <View
+            key={`${draft.id ?? "new"}-${index}`}
+            style={{ gap: 8, alignItems: "flex-start" }}
+          >
             <NativeButton
               accessibilityLabel={`Edit ${seat.displayName || `participant ${index + 1}`}`}
+              mode="outlined"
               disabled={busy}
               onPress={() => setEditingSeat(index)}
             >
@@ -511,6 +520,7 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
             </View>
           );
         })}
+        <Text variant="titleSmall">Other ways to choose who answers</Text>
         {GROUP_MORE_ORDERS.map((order) => {
           const selected = choices.extraOrder === order.id;
           return (
@@ -562,9 +572,10 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
           disabled={busy}
         />
         <Text variant="bodySmall">
-          A model removed from Connections or a deleted Persona blocks the save
-          with a per-participant message; nothing is replaced automatically. One
-          model can hold several seats with different system prompts.
+          If a model is removed from Connections or a persona is deleted, the
+          group will not save until you fix that person, and nothing is swapped
+          in for you. One model can play several people, each with their own
+          prompt.
         </Text>
         <Portal>
           <Dialog visible={infoOpen} onDismiss={() => setInfoOpen(false)}>
