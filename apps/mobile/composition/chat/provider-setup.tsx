@@ -37,6 +37,9 @@ import {
   OPENAI_RESPONSES_ENDPOINT,
   putProviderCredential,
   validateProviderEndpoint,
+  EXAMPLE_LOCAL_ENDPOINT,
+  isThisPcEndpoint,
+  thisPcPresetEndpoint,
   verifyOpenRouterCredential,
 } from "./provider-setup-helpers";
 import { LanConnectionDiscovery } from "./lan-connection-discovery";
@@ -52,7 +55,12 @@ const localServerKinds = [
   "unsloth",
   "compatible",
 ];
-const thisPcEndpoint = "http://192.168.1.213:35961/v1";
+// A developer's own PC server. It comes only from a dev build's environment;
+// store builds reject EXPO_PUBLIC_STRATA_* (app.config.js), so it is empty there.
+const thisPcEndpoint = thisPcPresetEndpoint(
+  process.env.EXPO_PUBLIC_STRATA_THIS_PC_URL,
+);
+const hasThisPc = thisPcEndpoint !== "";
 const kindLabel = (kind: string): string =>
   (
     ({
@@ -89,11 +97,12 @@ export function ProviderSetupPanel(props: {
   >([]);
   const [loadingSaved, setLoadingSaved] = useState(true);
   const [kind, setKind] = useState<ChatProviderKind>("compatible");
-  const [label, setLabel] = useState(phone ? "This PC" : "");
-  const [endpoint, setEndpoint] = useState(phone ? thisPcEndpoint : "");
+  const [label, setLabel] = useState(phone && hasThisPc ? "This PC" : "");
+  const [endpoint, setEndpoint] = useState(phone && hasThisPc ? thisPcEndpoint : "");
   const [model, setModel] = useState("");
   const [key, setKey] = useState("");
-  const [cleartext, setCleartext] = useState(phone);
+  const [cleartext, setCleartext] = useState(phone && hasThisPc);
+  const isThisPc = isThisPcEndpoint(kind, endpoint, thisPcEndpoint);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
@@ -227,7 +236,7 @@ export function ProviderSetupPanel(props: {
       setEditing(previous);
       setLabel(previous.label);
     }
-    if (value === "this-pc") {
+    if (value === "this-pc" && hasThisPc) {
       setKind("compatible");
       setLabel("This PC");
       setEndpoint(thisPcEndpoint);
@@ -810,7 +819,7 @@ export function ProviderSetupPanel(props: {
           disabled={busy}
           onPress={() => {
             reset();
-            chooseKind(phone ? "this-pc" : "compatible");
+            chooseKind(phone && hasThisPc ? "this-pc" : "compatible");
             setShowEditor(true);
           }}
         >
@@ -854,8 +863,7 @@ export function ProviderSetupPanel(props: {
           {phone && !editing ? (
             <SegmentedButtons
               value={
-                kind === "compatible" &&
-                endpoint.replace(/\/$/, "") === thisPcEndpoint
+                isThisPc
                   ? "this-pc"
                   : kind === "openrouter"
                     ? "openrouter"
@@ -865,12 +873,16 @@ export function ProviderSetupPanel(props: {
                 chooseKind(value === "custom" ? "compatible" : value)
               }
               buttons={[
-                {
-                  value: "this-pc",
-                  label: "This PC",
-                  disabled: busy,
-                  style: { minHeight: 44 },
-                },
+                ...(hasThisPc
+                  ? [
+                      {
+                        value: "this-pc",
+                        label: "This PC",
+                        disabled: busy,
+                        style: { minHeight: 44 },
+                      },
+                    ]
+                  : []),
                 {
                   value: "openrouter",
                   label: "OpenRouter",
@@ -890,22 +902,17 @@ export function ProviderSetupPanel(props: {
             folded={
               phone &&
               !editing &&
-              ((kind === "compatible" &&
-                endpoint.replace(/\/$/, "") === thisPcEndpoint) ||
-                kind === "openrouter")
+              (isThisPc || kind === "openrouter")
             }
             title="Connection settings"
           >
             <NativeDropdown
               label="Provider type"
-              value={
-                kind === "compatible" &&
-                endpoint.replace(/\/$/, "") === thisPcEndpoint
-                  ? "this-pc"
-                  : kind
-              }
+              value={isThisPc ? "this-pc" : kind}
               options={[
-                { value: "this-pc", label: "This PC · local coder" },
+                ...(hasThisPc
+                  ? [{ value: "this-pc", label: "This PC · local coder" }]
+                  : []),
                 ...CHAT_PROVIDER_KINDS.filter(
                   (value) => !nativeKinds.includes(value),
                 ).map((value) => ({ value, label: kindLabel(value) })),
@@ -929,7 +936,7 @@ export function ProviderSetupPanel(props: {
               editable={!busy && kind !== "openrouter"}
               autoCapitalize="none"
               autoCorrect={false}
-              placeholder="http://192.168.1.213:35961/v1"
+              placeholder={EXAMPLE_LOCAL_ENDPOINT}
             />
             {kind !== "openrouter" ? (
               <NativeInput
@@ -960,8 +967,7 @@ export function ProviderSetupPanel(props: {
               />
             ) : null}
           </ConnectionDetails>
-          {kind === "compatible" &&
-          endpoint.replace(/\/$/, "") === thisPcEndpoint ? (
+          {isThisPc ? (
             <Text
               variant="bodyMedium"
               style={{ color: theme.colors.onSurfaceVariant }}

@@ -15,6 +15,39 @@ import { CLOUD_COMPATIBLE_PRESETS } from "@locallab/provider-cloud-compatible";
 
 export const OPENAI_RESPONSES_ENDPOINT = "https://api.openai.com/v1/responses";
 
+/** A made-up private address for placeholders and messages. Never a real host. */
+export const EXAMPLE_LOCAL_ENDPOINT = "http://192.168.1.20:1234/v1";
+
+/**
+ * The "This PC" preset address from a dev build's environment, normalized.
+ * Empty when unset or not an HTTP(S) URL, which turns the preset off.
+ */
+export function thisPcPresetEndpoint(value: string | undefined): string {
+  const trimmed = (value ?? "").trim().replace(/\/$/, "");
+  if (!trimmed) return "";
+  try {
+    const url = new URL(trimmed);
+    if (!["http:", "https:"].includes(url.protocol)) return "";
+    if (url.username || url.password) return "";
+  } catch {
+    return "";
+  }
+  return trimmed;
+}
+
+/** Whether the form currently holds the "This PC" preset. Never true without one. */
+export function isThisPcEndpoint(
+  kind: string,
+  endpoint: string,
+  preset: string,
+): boolean {
+  return (
+    preset !== "" &&
+    kind === "compatible" &&
+    endpoint.trim().replace(/\/$/, "") === preset
+  );
+}
+
 /** Check the selected adapter's protocol before saving keys or making requests. */
 export function validateProviderEndpoint(
   kind: ChatProviderKind,
@@ -28,7 +61,7 @@ export function validateProviderEndpoint(
     throw new Error(
       kind === "openai"
         ? `Enter a complete OpenAI Responses endpoint, such as ${OPENAI_RESPONSES_ENDPOINT}.`
-        : "Enter a complete endpoint, such as http://192.168.1.213:35961/v1.",
+        : `Enter a complete endpoint, such as ${EXAMPLE_LOCAL_ENDPOINT}.`,
     );
   }
   if (kind === "openai") {
