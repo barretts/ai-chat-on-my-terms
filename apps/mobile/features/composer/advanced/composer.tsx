@@ -768,17 +768,22 @@ export function AdvancedComposer({
             pill.id === "search"
               ? searchPillCopy({ webSearch: pill.sendsSearch, searxng: false })
               : null;
+          // Only the Search pill does anything when pressed; the others
+          // report a state, so they are announced and behave as disabled.
+          const inert = !(pill.id === "search" && pill.sendsSearch);
           return (
             <Pressable
               key={pill.id}
               accessibilityRole="button"
               accessibilityLabel={shown?.text ?? pill.explanation ?? pill.label}
-              accessibilityState={{ selected: pill.active }}
-              onPress={() => {
-                if (pill.id === "search" && pill.sendsSearch)
-                  setSearchEnabled((value) => !value);
-              }}
-              style={[styles.chip, !pill.active && { opacity: 0.72 }]}
+              accessibilityState={{ selected: pill.active, disabled: inert }}
+              disabled={inert}
+              onPress={() => setSearchEnabled((value) => !value)}
+              style={[
+                styles.chip,
+                styles.pill,
+                !pill.active && { opacity: 0.72 },
+              ]}
               testID={`tool-pill-${pill.id}`}
             >
               <Text style={styles.chipText}>
@@ -1459,6 +1464,8 @@ const createStyles = (colors: MD3Theme["colors"]) =>
       paddingHorizontal: 10,
       paddingVertical: 6,
     },
+    // A long explanation wraps inside the sheet instead of running off it.
+    pill: { maxWidth: "100%", minHeight: 44 },
     selectedChip: {
       backgroundColor: colors.secondaryContainer,
       borderColor: colors.secondary,
