@@ -3393,7 +3393,9 @@ export default function CompleteChatScreen() {
                     numberOfLines={1}
                     variant="titleMedium"
                     style={{ fontSize: 18, fontWeight: "600" }}
-                    accessibilityRole="header"
+                    {...(panel === "history"
+                      ? { accessible: false }
+                      : { accessibilityRole: "header" as const })}
                   >
                     {panel === "history"
                       ? ""
