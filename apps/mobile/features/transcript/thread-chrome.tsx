@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { Image, Pressable, StyleSheet, View } from "react-native";
-import { Button, Dialog, Portal, Text, TextInput } from "react-native-paper";
+import {
+  Button,
+  Dialog,
+  Portal,
+  Text,
+  TextInput,
+  useTheme,
+} from "react-native-paper";
 import { setStringAsync } from "expo-clipboard";
 import * as FileSystem from "expo-file-system/legacy";
 import { shareAsync } from "expo-sharing";
@@ -51,7 +58,15 @@ export interface ThreadChromeProps {
   frosted?: boolean;
 }
 
+/** The surface colour at 72% opacity, so the frosted bar follows the theme. */
+function frostedSurface(surface: string): string {
+  return /^#[0-9a-f]{6}$/i.test(surface) ? `${surface}B8` : surface;
+}
+
 export function ThreadChrome(props: ThreadChromeProps) {
+  const theme = useTheme();
+  const chip = { backgroundColor: theme.colors.surfaceVariant };
+  const link = { color: theme.colors.primary };
   const [menu, setMenu] = useState(false);
   const [card, setCard] = useState(false);
   const [previewing, setPreviewing] = useState(false);
@@ -99,7 +114,9 @@ export function ThreadChrome(props: ThreadChromeProps) {
       <View
         style={[
           styles.bar,
-          props.frosted ? { backgroundColor: "rgba(255,255,255,0.72)" } : null,
+          props.frosted
+            ? { backgroundColor: frostedSurface(theme.colors.surface) }
+            : null,
         ]}
         testID={props.frosted ? "thread-header-frosted" : "thread-header-plain"}
       >
@@ -109,7 +126,7 @@ export function ThreadChrome(props: ThreadChromeProps) {
           onPress={props.onBack}
           style={styles.hit}
         >
-          <Text>Back</Text>
+          <Text style={styles.hitText}>Back</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -122,7 +139,7 @@ export function ThreadChrome(props: ThreadChromeProps) {
         >
           {props.personaFaceUri ? (
             props.personaFaceCrop ? (
-              <View style={[styles.face, styles.faceCrop]}>
+              <View style={[styles.face, chip, styles.faceCrop]}>
                 <Image
                   source={{ uri: props.personaFaceUri }}
                   resizeMode="stretch"
@@ -132,11 +149,11 @@ export function ThreadChrome(props: ThreadChromeProps) {
             ) : (
               <Image
                 source={{ uri: props.personaFaceUri }}
-                style={styles.face}
+                style={[styles.face, chip]}
               />
             )
           ) : (
-            <View style={styles.face}>
+            <View style={[styles.face, chip]}>
               <Text>{(props.personaName || "C").slice(0, 1)}</Text>
             </View>
           )}
@@ -149,7 +166,8 @@ export function ThreadChrome(props: ThreadChromeProps) {
             accessibilityRole="tab"
             accessibilityState={{ selected: true }}
             accessibilityLabel="Chat"
-            style={[styles.pillSide, styles.pillOn]}
+            hitSlop={pillSlop}
+            style={[styles.pillSide, chip]}
           >
             <Text>Chat</Text>
           </Pressable>
@@ -158,6 +176,7 @@ export function ThreadChrome(props: ThreadChromeProps) {
             accessibilityState={{ selected: false }}
             accessibilityLabel="Voice"
             onPress={props.onVoice}
+            hitSlop={pillSlop}
             style={styles.pillSide}
             testID="thread-voice-pill"
           >
@@ -171,7 +190,7 @@ export function ThreadChrome(props: ThreadChromeProps) {
           style={styles.hit}
           testID="thread-overflow"
         >
-          <Text>…</Text>
+          <Text style={styles.hitText}>…</Text>
           {threadOverflowShowsDot(!!props.hasOverride) ? (
             <View
               style={styles.dot}
@@ -181,7 +200,16 @@ export function ThreadChrome(props: ThreadChromeProps) {
         </Pressable>
       </View>
       {menu ? (
-        <View style={styles.menu} testID="thread-overflow-menu">
+        <View
+          style={[
+            styles.menu,
+            {
+              backgroundColor: theme.colors.surface,
+              borderColor: theme.colors.outlineVariant,
+            },
+          ]}
+          testID="thread-overflow-menu"
+        >
           {threadOverflowItems().map((item) => (
             <Pressable
               key={item.id}
@@ -301,7 +329,10 @@ export function ThreadChrome(props: ThreadChromeProps) {
         </Dialog>
         <Dialog visible={card} onDismiss={() => setCard(false)}>
           <View style={styles.card} testID="thread-title-card">
-            <Text numberOfLines={previewing ? undefined : 1}>
+            <Text
+              numberOfLines={previewing ? undefined : 1}
+              style={styles.cardTitle}
+            >
               {cardLines.title}
             </Text>
             <View style={styles.cardActions}>
@@ -309,8 +340,9 @@ export function ThreadChrome(props: ThreadChromeProps) {
                 accessibilityRole="button"
                 accessibilityLabel="Preview title"
                 onPress={() => setPreviewing(true)}
+                style={styles.cardAction}
               >
-                <Text>Preview</Text>
+                <Text style={[styles.cardActionText, link]}>Preview</Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
@@ -319,8 +351,9 @@ export function ThreadChrome(props: ThreadChromeProps) {
                   setRenameText(props.title);
                   setRenaming(true);
                 }}
+                style={styles.cardAction}
               >
-                <Text>Rename</Text>
+                <Text style={[styles.cardActionText, link]}>Rename</Text>
               </Pressable>
             </View>
             {previewing && props.preview ? <Text>{props.preview}</Text> : null}
@@ -379,6 +412,9 @@ export function ThreadChrome(props: ThreadChromeProps) {
   );
 }
 
+/** The 36pt Chat/Voice pill reaches a 44pt touch height without growing. */
+const pillSlop = { top: 4, bottom: 4 };
+
 const styles = StyleSheet.create({
   bar: {
     flexDirection: "row",
@@ -388,6 +424,7 @@ const styles = StyleSheet.create({
     minHeight: 56,
   },
   hit: { minWidth: 44, minHeight: 44, justifyContent: "center" },
+  hitText: { textAlign: "center" },
   titleHit: {
     flex: 1,
     minHeight: 44,
@@ -402,12 +439,10 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#ece7df",
   },
   faceCrop: { overflow: "hidden" },
   pill: { flexDirection: "row", borderRadius: 16, overflow: "hidden" },
   pillSide: { minHeight: 36, justifyContent: "center", paddingHorizontal: 10 },
-  pillOn: { backgroundColor: "#ece7df" },
   dot: {
     position: "absolute",
     top: 8,
@@ -422,8 +457,6 @@ const styles = StyleSheet.create({
     marginRight: 8,
     minWidth: 200,
     borderWidth: 1,
-    borderColor: "#d7d2c8",
-    backgroundColor: "white",
     borderRadius: 12,
   },
   menuItem: { minHeight: 44, justifyContent: "center", paddingHorizontal: 12 },
@@ -436,5 +469,8 @@ const styles = StyleSheet.create({
   },
   bannerText: { color: "white", flexShrink: 1 },
   card: { padding: 20, gap: 8 },
+  cardTitle: { fontWeight: "700" },
   cardActions: { flexDirection: "row", gap: 16 },
+  cardAction: { minWidth: 44, minHeight: 44, justifyContent: "center" },
+  cardActionText: { fontWeight: "600" },
 });

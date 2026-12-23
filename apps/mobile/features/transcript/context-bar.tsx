@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, View } from "react-native";
-import { Text } from "react-native-paper";
+import { Text, useTheme } from "react-native-paper";
 import { contextMeter } from "@locallab/context";
 
 export function ContextBar(props: {
@@ -9,6 +9,7 @@ export function ContextBar(props: {
 }) {
   const meter = contextMeter(props.used, props.budget);
   const quiet = meter.compact === "quiet";
+  const theme = useTheme();
   return (
     <View
       accessibilityLabel={`Context: ${meter.countLabel}, ${meter.percentLabel}${meter.hot ? ", over full" : ""}`}
@@ -16,7 +17,9 @@ export function ContextBar(props: {
     >
       <Text>Context: {meter.countLabel}</Text>
       <Text>{meter.percentLabel}</Text>
-      <View style={styles.track}>
+      <View
+        style={[styles.track, { backgroundColor: theme.colors.outlineVariant }]}
+      >
         <View
           style={[
             styles.fill,
@@ -33,6 +36,7 @@ export function ContextBar(props: {
         accessibilityState={{ disabled: quiet }}
         disabled={quiet}
         onPress={props.onCompact}
+        hitSlop={compactSlop}
         style={{ opacity: quiet ? 0.35 : 1 }}
       >
         <Text>Compact</Text>
@@ -40,6 +44,9 @@ export function ContextBar(props: {
     </View>
   );
 }
+
+/** The one-line Compact label reaches a 44pt touch height without growing. */
+const compactSlop = { top: 10, bottom: 10, left: 8, right: 8 };
 
 const styles = StyleSheet.create({
   bar: {
@@ -53,7 +60,6 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 6,
     borderRadius: 3,
-    backgroundColor: "#E6E0EC",
     overflow: "hidden",
   },
   fill: { height: 6 },
