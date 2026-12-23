@@ -89,14 +89,22 @@ export interface WritingArtifact {
 
 export type RunResult =
   | { ok: true; artifact: WritingArtifact }
-  | { ok: false; reason: "source-empty" | "source-too-long" | "model-unavailable" };
+  | {
+      ok: false;
+      reason: "source-empty" | "source-too-long" | "model-unavailable";
+    };
 
 export async function runWritingWorkflow(
   workflow: WritingWorkflow,
   source: unknown,
   options: {
     modelClass: string;
-    generate(prompt: string, modelClass: string): Promise<{ ok: true; text: string } | { ok: false; reason: "model-unavailable" }>;
+    generate(
+      prompt: string,
+      modelClass: string,
+    ): Promise<
+      { ok: true; text: string } | { ok: false; reason: "model-unavailable" }
+    >;
     tone?: Tone;
     persona?: z.infer<typeof personaSchema>;
     instruction?: string;

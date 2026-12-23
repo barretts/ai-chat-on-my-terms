@@ -76,15 +76,11 @@ async function modelsFor(
           .filter((id) => id.length > 0),
       ),
     ];
-    if (ids.length)
-      return ids.map((modelId) => ({ modelId, label: modelId }));
+    if (ids.length) return ids.map((modelId) => ({ modelId, label: modelId }));
   } catch {
     // Keep the model this connection was saved with.
   }
-  if (
-    registration.modelId.trim() &&
-    registration.modelId !== "pending"
-  ) {
+  if (registration.modelId.trim() && registration.modelId !== "pending") {
     return [
       {
         modelId: registration.modelId,

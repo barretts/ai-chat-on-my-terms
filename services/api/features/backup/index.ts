@@ -47,11 +47,16 @@ export function registerBackupRoutes(
   gate?: ProGate,
   auth?: Pick<AuthStore, "findSession">,
 ): void {
-  const userIdFor = async (authorization: string | undefined): Promise<string | null> => {
-    if (auth === undefined || !authorization?.startsWith("Bearer ")) return null;
+  const userIdFor = async (
+    authorization: string | undefined,
+  ): Promise<string | null> => {
+    if (auth === undefined || !authorization?.startsWith("Bearer "))
+      return null;
     const token = authorization.slice(7);
     if (token === "") return null;
-    const session = await auth.findSession(createHash("sha256").update(token).digest("hex"));
+    const session = await auth.findSession(
+      createHash("sha256").update(token).digest("hex"),
+    );
     return session?.userId ?? null;
   };
   app.addContentTypeParser(

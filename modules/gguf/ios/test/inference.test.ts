@@ -40,7 +40,11 @@ function setup(
     },
   };
   const context = {
-    async getFormattedChat(_messages: unknown, _template: unknown, options: unknown) {
+    async getFormattedChat(
+      _messages: unknown,
+      _template: unknown,
+      options: unknown,
+    ) {
       calls.push({ format: options });
       return { prompt: "formatted test prompt" };
     },
@@ -122,25 +126,38 @@ test("loads only a managed blob, clamps parameters, streams ordered deltas, then
   assert.deepEqual(
     events.map((event) => event.type),
     [
-      "RunStarted", "LoadProgress", "LoadProgress", "LoadProgress",
-      "PromptProgress", "PromptProgress", "TextDelta", "Usage", "RunCompleted",
+      "RunStarted",
+      "LoadProgress",
+      "LoadProgress",
+      "LoadProgress",
+      "PromptProgress",
+      "PromptProgress",
+      "TextDelta",
+      "Usage",
+      "RunCompleted",
     ],
   );
-  assert.ok(events.some(
-    (event) => event.type === "LoadProgress" &&
-      event.fraction === 1 &&
-      event.contextAllocation?.allocated === 666 &&
-      event.contextAllocation.requested === 4096 &&
-      event.detail === "Preparing on-device generation",
-  ));
+  assert.ok(
+    events.some(
+      (event) =>
+        event.type === "LoadProgress" &&
+        event.fraction === 1 &&
+        event.contextAllocation?.allocated === 666 &&
+        event.contextAllocation.requested === 4096 &&
+        event.detail === "Preparing on-device generation",
+    ),
+  );
   const promptBudget = events.find(
     (event) => event.type === "PromptProgress" && event.fraction === 1,
   );
-  assert.deepEqual(promptBudget?.type === "PromptProgress" && promptBudget.nativeBudget, {
-    formattedInputTokens: 2,
-    replyLimit: 663,
-    requestedReplyLimit: 8192,
-  });
+  assert.deepEqual(
+    promptBudget?.type === "PromptProgress" && promptBudget.nativeBudget,
+    {
+      formattedInputTokens: 2,
+      replyLimit: 663,
+      requestedReplyLimit: 8192,
+    },
+  );
   const load = calls.find((call) => "load" in call)?.["load"] as Record<
     string,
     unknown
@@ -158,17 +175,28 @@ test("loads only a managed blob, clamps parameters, streams ordered deltas, then
 });
 
 test("rejects a formatted prompt that leaves no reply space in the reduced native context", async () => {
-  const { calls, port } = setup({
-    memory: { async availableBytes() { return 1_000_000_000; } },
-  }, 665);
+  const { calls, port } = setup(
+    {
+      memory: {
+        async availableBytes() {
+          return 1_000_000_000;
+        },
+      },
+    },
+    665,
+  );
   const events = [];
   for await (const event of port.startRun(
     request({ contextWindow: 4096, max_output_tokens: 512 }),
     new AbortController().signal,
-  )) events.push(event);
+  ))
+    events.push(event);
   const terminal = events.at(-1);
   assert.equal(terminal?.type, "RunFailed");
-  assert.equal(terminal?.type === "RunFailed" && terminal.error.code, "context-full");
+  assert.equal(
+    terminal?.type === "RunFailed" && terminal.error.code,
+    "context-full",
+  );
   assert.match(
     terminal?.type === "RunFailed" ? terminal.error.message : "",
     /allocated 666 context tokens instead of 4096.*uses 665 tokens/,
@@ -291,94 +319,121 @@ test("cancels a live native request and emits a single terminal cancellation", a
   assert.equal(events.at(-1)?.type, "RunCanceled");
 });
 
-test("Stop releases a queued request even when native removes its result callback", { timeout: 2000 }, async () => {
-  const enteredCompletion = deferred<void>();
-  const enteredRelease = deferred<void>();
-  const releaseContext = deferred<void>();
-  let releasedFile = false;
-  let stops = 0;
-  const context = {
-    parallel: {
-      async completion() {
-        enteredCompletion.resolve();
-        return {
-          requestId: 1,
-          promise: new Promise(() => {}),
-          async stop() { stops++; },
-        };
+test(
+  "Stop releases a queued request even when native removes its result callback",
+  { timeout: 2000 },
+  async () => {
+    const enteredCompletion = deferred<void>();
+    const enteredRelease = deferred<void>();
+    const releaseContext = deferred<void>();
+    let releasedFile = false;
+    let stops = 0;
+    const context = {
+      parallel: {
+        async completion() {
+          enteredCompletion.resolve();
+          return {
+            requestId: 1,
+            promise: new Promise(() => {}),
+            async stop() {
+              stops++;
+            },
+          };
+        },
       },
-    },
-    async release() {
-      enteredRelease.resolve();
-      await releaseContext.promise;
-    },
-  } as unknown as LlamaContext;
-  const { port } = setup({
-    runtime: { async initLlama() { return context; } },
-    files: {
-      async acquire() {
-        return {
-          uri: "file:///private/fixture.gguf",
-          async release() { releasedFile = true; },
-        };
+      async release() {
+        enteredRelease.resolve();
+        await releaseContext.promise;
       },
-    },
-  });
-  const controller = new AbortController();
-  const collected = (async () => {
+    } as unknown as LlamaContext;
+    const { port } = setup({
+      runtime: {
+        async initLlama() {
+          return context;
+        },
+      },
+      files: {
+        async acquire() {
+          return {
+            uri: "file:///private/fixture.gguf",
+            async release() {
+              releasedFile = true;
+            },
+          };
+        },
+      },
+    });
+    const controller = new AbortController();
+    const collected = (async () => {
+      const events = [];
+      for await (const event of port.startRun(request(), controller.signal))
+        events.push(event);
+      return events;
+    })();
+
+    await enteredCompletion.promise;
+    controller.abort();
+    try {
+      await enteredRelease.promise;
+      assert.equal(stops, 1);
+      assert.equal(releasedFile, false);
+    } finally {
+      releaseContext.resolve();
+    }
+    const events = await collected;
+    assert.equal(events.at(-1)?.type, "RunCanceled");
+    assert.equal(releasedFile, true);
+    await port.dispose();
+  },
+);
+
+test(
+  "a silent queued generation fails with a recoverable timeout and releases the model",
+  { timeout: 2000 },
+  async () => {
+    let stops = 0;
+    let released = false;
+    const context = {
+      parallel: {
+        async completion() {
+          return {
+            requestId: 1,
+            promise: new Promise(() => {}),
+            async stop() {
+              stops++;
+            },
+          };
+        },
+      },
+      async release() {
+        released = true;
+      },
+    } as unknown as LlamaContext;
+    const { port, calls } = setup({
+      generationIdleTimeoutMs: 10,
+      runtime: {
+        async initLlama() {
+          return context;
+        },
+      },
+    });
     const events = [];
-    for await (const event of port.startRun(request(), controller.signal))
+    for await (const event of port.startRun(
+      request(),
+      new AbortController().signal,
+    ))
       events.push(event);
-    return events;
-  })();
-
-  await enteredCompletion.promise;
-  controller.abort();
-  try {
-    await enteredRelease.promise;
+    const terminal = events.at(-1);
     assert.equal(stops, 1);
-    assert.equal(releasedFile, false);
-  } finally {
-    releaseContext.resolve();
-  }
-  const events = await collected;
-  assert.equal(events.at(-1)?.type, "RunCanceled");
-  assert.equal(releasedFile, true);
-  await port.dispose();
-});
-
-test("a silent queued generation fails with a recoverable timeout and releases the model", { timeout: 2000 }, async () => {
-  let stops = 0;
-  let released = false;
-  const context = {
-    parallel: {
-      async completion() {
-        return {
-          requestId: 1,
-          promise: new Promise(() => {}),
-          async stop() { stops++; },
-        };
-      },
-    },
-    async release() { released = true; },
-  } as unknown as LlamaContext;
-  const { port, calls } = setup({
-    generationIdleTimeoutMs: 10,
-    runtime: { async initLlama() { return context; } },
-  });
-  const events = [];
-  for await (const event of port.startRun(request(), new AbortController().signal))
-    events.push(event);
-  const terminal = events.at(-1);
-  assert.equal(stops, 1);
-  assert.equal(terminal?.type, "RunFailed");
-  assert.ok(terminal?.type === "RunFailed");
-  assert.equal(terminal.error.code, "timeout");
-  assert.equal(terminal.error.recoverable, true);
-  assert.equal(released, true);
-  assert.ok(calls.some((call) => "released" in call));
-  await port.dispose();
-});
+    assert.equal(terminal?.type, "RunFailed");
+    assert.ok(terminal?.type === "RunFailed");
+    assert.equal(terminal.error.code, "timeout");
+    assert.equal(terminal.error.recoverable, true);
+    assert.equal(released, true);
+    assert.ok(calls.some((call) => "released" in call));
+    await port.dispose();
+  },
+);
 
 test("streamed progress refreshes the native idle timeout", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
@@ -394,7 +449,9 @@ test("streamed progress refreshes the native idle timeout", async (t) => {
         return {
           requestId: 1,
           promise: completion.promise,
-          async stop() { stops++; },
+          async stop() {
+            stops++;
+          },
         };
       },
     },
@@ -402,11 +459,18 @@ test("streamed progress refreshes the native idle timeout", async (t) => {
   } as unknown as LlamaContext;
   const { port } = setup({
     generationIdleTimeoutMs: 100,
-    runtime: { async initLlama() { return context; } },
+    runtime: {
+      async initLlama() {
+        return context;
+      },
+    },
   });
   const collected = (async () => {
     const events = [];
-    for await (const event of port.startRun(request(), new AbortController().signal))
+    for await (const event of port.startRun(
+      request(),
+      new AbortController().signal,
+    ))
       events.push(event);
     return events;
   })();
@@ -546,8 +610,14 @@ test("native completion enables its slot before dispatch and maps app context/ou
   assert.deepEqual(
     events.map((event) => event.type),
     [
-      "RunStarted", "LoadProgress", "LoadProgress", "LoadProgress",
-      "PromptProgress", "TextDelta", "Usage", "RunCompleted",
+      "RunStarted",
+      "LoadProgress",
+      "LoadProgress",
+      "LoadProgress",
+      "PromptProgress",
+      "TextDelta",
+      "Usage",
+      "RunCompleted",
     ],
   );
   assert.equal(

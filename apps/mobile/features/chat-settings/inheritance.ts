@@ -107,7 +107,12 @@ export function inheritanceRows(
       return { ...row, on: true, shown, source: "chat" as const };
     }
     const inherited = inheritedValue(sources, row.key);
-    return { ...row, on: false, shown: inherited.value, source: inherited.source };
+    return {
+      ...row,
+      on: false,
+      shown: inherited.value,
+      source: inherited.source,
+    };
   });
 }
 
@@ -121,9 +126,7 @@ export function setInheritanceToggle(
     ...draft,
     toggles: { ...draft.toggles, [key]: on },
     values:
-      value === undefined
-        ? draft.values
-        : { ...draft.values, [key]: value },
+      value === undefined ? draft.values : { ...draft.values, [key]: value },
   };
 }
 
@@ -136,7 +139,9 @@ export function resetAllInheritance(draft: InheritanceDraft): InheritanceDraft {
   };
 }
 
-export function cancelInheritanceDraft(saved: InheritanceDraft): InheritanceDraft {
+export function cancelInheritanceDraft(
+  saved: InheritanceDraft,
+): InheritanceDraft {
   return {
     toggles: { ...saved.toggles },
     values: { ...saved.values },
@@ -167,7 +172,8 @@ export function saveInheritance(
       }
       continue;
     }
-    if (draft.values[row.key] !== undefined) next[row.key] = draft.values[row.key];
+    if (draft.values[row.key] !== undefined)
+      next[row.key] = draft.values[row.key];
   }
   const changed = JSON.stringify(next) !== JSON.stringify(saved);
   if (!changed) return { chat: { ...saved }, changed: false };

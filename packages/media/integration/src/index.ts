@@ -11,7 +11,10 @@ import {
   type MediaBackendPort,
   type MediaSettings,
 } from "@locallab/media-engine";
-import { RecoveringMediaBackend, SqliteServerJobLedger } from "@locallab/media-queue";
+import {
+  RecoveringMediaBackend,
+  SqliteServerJobLedger,
+} from "@locallab/media-queue";
 
 export type MediaFailure = z.infer<typeof TypedErrorSchema>;
 
@@ -71,7 +74,10 @@ export function buildMediaBackend(
   config: MediaServerConfig,
   deps: MediaBackendDeps,
 ): MediaBackendSelection {
-  const failure = (code: MediaFailure["code"], message: string): MediaFailure => ({
+  const failure = (
+    code: MediaFailure["code"],
+    message: string,
+  ): MediaFailure => ({
     code,
     message,
     recoverable: code !== "malformed",
@@ -121,7 +127,9 @@ export function buildMediaBackend(
       ? new ComfyUiMediaBackend(
           new ComfyUiClient(url.toString(), {
             ...(deps.fetchImpl ? { fetchImpl: deps.fetchImpl } : {}),
-            ...(deps.socketFactory ? { socketFactory: deps.socketFactory } : {}),
+            ...(deps.socketFactory
+              ? { socketFactory: deps.socketFactory }
+              : {}),
           }),
           deps.blobSink,
           deps.mimeType,
@@ -146,11 +154,13 @@ const SETTINGS_ROW = "media";
 
 /** Durable Settings-page media toggles (single-row JSON). */
 export class SqliteMediaSettingsStore {
-  constructor(private readonly db: {
-    execAsync(sql: string): Promise<void>;
-    runAsync(sql: string, ...params: unknown[]): Promise<unknown>;
-    getFirstAsync<T>(sql: string, ...params: unknown[]): Promise<T | null>;
-  }) {}
+  constructor(
+    private readonly db: {
+      execAsync(sql: string): Promise<void>;
+      runAsync(sql: string, ...params: unknown[]): Promise<unknown>;
+      getFirstAsync<T>(sql: string, ...params: unknown[]): Promise<T | null>;
+    },
+  ) {}
 
   initialize(): Promise<void> {
     return this.db.execAsync(`
@@ -187,11 +197,13 @@ CREATE TABLE IF NOT EXISTS media_settings (
 
 /** Durable media server pick (host-bound URLs only; never logged). */
 export class SqliteMediaServerConfigStore {
-  constructor(private readonly db: {
-    execAsync(sql: string): Promise<void>;
-    runAsync(sql: string, ...params: unknown[]): Promise<unknown>;
-    getFirstAsync<T>(sql: string, ...params: unknown[]): Promise<T | null>;
-  }) {}
+  constructor(
+    private readonly db: {
+      execAsync(sql: string): Promise<void>;
+      runAsync(sql: string, ...params: unknown[]): Promise<unknown>;
+      getFirstAsync<T>(sql: string, ...params: unknown[]): Promise<T | null>;
+    },
+  ) {}
 
   initialize(): Promise<void> {
     return this.db.execAsync(`
@@ -206,7 +218,9 @@ CREATE TABLE IF NOT EXISTS media_server_config (
       `SELECT value_json FROM media_server_config WHERE id = ?`,
       SETTINGS_ROW,
     );
-    return row ? MediaServerConfigSchema.parse(JSON.parse(row.value_json)) : undefined;
+    return row
+      ? MediaServerConfigSchema.parse(JSON.parse(row.value_json))
+      : undefined;
   }
 
   async save(config: MediaServerConfig): Promise<void> {

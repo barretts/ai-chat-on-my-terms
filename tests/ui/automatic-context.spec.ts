@@ -138,7 +138,9 @@ test("phone saves a capped reply and restores the budget after a reload", async 
   await page.goto("/");
   await button(page, "Continue without a model").click();
   await addConnection(page, "Saved budget fixture", `${origin}/v1`);
-  await page.getByRole("textbox", { name: "Message", exact: true }).fill("Say hello");
+  await page
+    .getByRole("textbox", { name: "Message", exact: true })
+    .fill("Say hello");
   await page.getByTestId("advanced-composer-send").click();
   await answerSharingPrompt(page, origin);
   await expect(page.getByText(/Output limit reached/)).toBeVisible();
@@ -146,15 +148,29 @@ test("phone saves a capped reply and restores the budget after a reload", async 
 
   await page.goto("/chat?panel=settings");
   await expect(
-    page.getByText(/Last request · .*8192 total context, 2048 reserved for the reply/),
+    page.getByText(
+      /Last request · .*8192 total context, 2048 reserved for the reply/,
+    ),
   ).toBeVisible();
-  await expect(page.getByText(/The reply reached its token limit/)).toBeVisible();
-  await expect(page.getByText(/Web research is Manual \(app default\)/)).toBeVisible();
-  await expect(page.getByText(/Active model: Saved budget fixture/)).toBeVisible();
   await expect(
-    page.getByText("The current selection matches the model used in this chat."),
+    page.getByText(/The reply reached its token limit/),
   ).toBeVisible();
-  await expect(page.getByText("The last request let the model or provider choose its sampling defaults.")).toBeVisible();
+  await expect(
+    page.getByText(/Web research is Manual \(app default\)/),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Active model: Saved budget fixture/),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "The current selection matches the model used in this chat.",
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "The last request let the model or provider choose its sampling defaults.",
+    ),
+  ).toBeVisible();
   expect(fixture.requests).toHaveLength(1);
 });
 
@@ -162,7 +178,9 @@ test("a manual phone search does not carry into the next message", async ({
   page,
 }, testInfo) => {
   const origin = "https://one-turn-search-fixture.example";
-  const fixture = await installContextFixtures(page, testInfo, { [origin]: 8192 });
+  const fixture = await installContextFixtures(page, testInfo, {
+    [origin]: 8192,
+  });
   const webRequests: string[] = [];
   await page.route("**/_locallab/web?**", async (route) => {
     const destination = new URL(route.request().url()).searchParams.get("url")!;
@@ -174,12 +192,15 @@ test("a manual phone search does not carry into the next message", async ({
       });
     await route.fulfill({
       contentType: "application/json",
-      json: { code: 200, data: {
-        title: "Fixture result",
-        url: "https://search-evidence.example/",
-        content: "Page evidence for this reply.",
-        httpStatus: 200,
-      } },
+      json: {
+        code: 200,
+        data: {
+          title: "Fixture result",
+          url: "https://search-evidence.example/",
+          content: "Page evidence for this reply.",
+          httpStatus: 200,
+        },
+      },
     });
   });
 
@@ -189,7 +210,9 @@ test("a manual phone search does not carry into the next message", async ({
   const showTools = button(page, "Show message tools");
   if (await showTools.isVisible()) await showTools.click();
   await page.getByRole("switch", { name: "Web search", exact: true }).click();
-  const closeTools = page.getByRole("button", { name: /^(Close|Hide) message tools$/ });
+  const closeTools = page.getByRole("button", {
+    name: /^(Close|Hide) message tools$/,
+  });
   if (await closeTools.first().isVisible()) await closeTools.first().click();
 
   const input = page.getByRole("textbox", { name: "Message", exact: true });
@@ -199,12 +222,16 @@ test("a manual phone search does not carry into the next message", async ({
   await answerSharingPrompt(page, origin);
   await answerSharingPrompt(page, "https://html.duckduckgo.com");
   await answerSharingPrompt(page, "https://r.jina.ai");
-  await expect(page.getByText("Response complete", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Response complete", { exact: true }),
+  ).toBeVisible();
   expect(webRequests).toHaveLength(2);
 
   await input.fill("Say hello");
   await send.click();
-  await expect(page.getByText("Response complete", { exact: true })).toHaveCount(2);
+  await expect(
+    page.getByText("Response complete", { exact: true }),
+  ).toHaveCount(2);
   expect(webRequests).toHaveLength(2);
   expect(fixture.requests).toHaveLength(2);
 });

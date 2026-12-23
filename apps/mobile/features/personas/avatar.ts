@@ -138,7 +138,10 @@ export function moveFaceCrop(
 }
 
 /** Done writes this circle. A later Done replaces it. */
-export function writeChatBubbleFace(uri: string, crop: FaceCrop): ChatBubbleFace {
+export function writeChatBubbleFace(
+  uri: string,
+  crop: FaceCrop,
+): ChatBubbleFace {
   return { uri, crop: moveFaceCrop(crop) };
 }
 

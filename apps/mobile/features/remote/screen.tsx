@@ -48,7 +48,10 @@ export function RemotePanel(props: RemotePanelProps) {
 
   const block = pairingBlockedReason(
     consent,
-    scan ?? { kind: "invalid", message: "Scan or paste the pairing code first." },
+    scan ?? {
+      kind: "invalid",
+      message: "Scan or paste the pairing code first.",
+    },
   );
 
   const pair = async () => {
@@ -60,10 +63,16 @@ export function RemotePanel(props: RemotePanelProps) {
     try {
       await next.connect();
       setStatus(
-        `${connectionNote(next.state(), next.note())} Backends: ${next.routes().map((route) => route.label).join(", ")}.`,
+        `${connectionNote(next.state(), next.note())} Backends: ${next
+          .routes()
+          .map((route) => route.label)
+          .join(", ")}.`,
       );
       const qr = PairingQrV1Schema.parse(JSON.parse(scanText));
-      const saved = storeStoredPairing(records, recordFromScan(qr, scan.summary.host, props.now()));
+      const saved = storeStoredPairing(
+        records,
+        recordFromScan(qr, scan.summary.host, props.now()),
+      );
       await props.vault.save(saved);
       setRecords(saved);
     } catch {
@@ -91,7 +100,9 @@ export function RemotePanel(props: RemotePanelProps) {
     try {
       await props.rotate(routeId);
       setRecords([...(await props.vault.load())]);
-      setStatus("Keys rotated. The old pairing is revoked; scan the new QR if this device reconnects.");
+      setStatus(
+        "Keys rotated. The old pairing is revoked; scan the new QR if this device reconnects.",
+      );
     } finally {
       setBusy(false);
     }
@@ -103,8 +114,9 @@ export function RemotePanel(props: RemotePanelProps) {
         <NativeSurface accessibilityLabel="Pair a desktop">
           <Text variant="titleMedium">Pair with the desktop app</Text>
           <NativeText accessibilityLabel="Pairing help">
-            Open the desktop app, choose Connect, and scan its QR (or paste the pairing text).
-            This app pairs only with its own desktop app; official LM Mini codes are not supported.
+            Open the desktop app, choose Connect, and scan its QR (or paste the
+            pairing text). This app pairs only with its own desktop app;
+            official LM Mini codes are not supported.
           </NativeText>
           <NativeInput
             accessibilityLabel="Pairing text input"
@@ -116,33 +128,54 @@ export function RemotePanel(props: RemotePanelProps) {
             }}
           />
           {scan !== null && scan.kind === "invalid" && (
-            <NativeText accessibilityLabel="Invalid pairing code">{scan.message}</NativeText>
+            <NativeText accessibilityLabel="Invalid pairing code">
+              {scan.message}
+            </NativeText>
           )}
           {scan !== null && scan.kind === "valid" && (
             <NativeText accessibilityLabel="Pairing code recognized">
-              Connects through {scan.summary.host} · desktop key …{scan.summary.fingerprintTail}
+              Connects through {scan.summary.host} · desktop key …
+              {scan.summary.fingerprintTail}
             </NativeText>
           )}
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Switch value={consent} onValueChange={setConsent} />
-            <NativeText accessibilityLabel="Share with this desktop">Share with my desktop (opt-in)</NativeText>
+            <NativeText accessibilityLabel="Share with this desktop">
+              Share with my desktop (opt-in)
+            </NativeText>
           </View>
-          {block !== "" && <NativeText accessibilityLabel="Pairing blocked">{block}</NativeText>}
+          {block !== "" && (
+            <NativeText accessibilityLabel="Pairing blocked">
+              {block}
+            </NativeText>
+          )}
           <View style={{ flexDirection: "row", gap: 8 }}>
-            <NativeButton accessibilityLabel="Pair now" disabled={block !== "" || busy} onPress={() => void pair()}>
+            <NativeButton
+              accessibilityLabel="Pair now"
+              disabled={block !== "" || busy}
+              onPress={() => void pair()}
+            >
               Pair
             </NativeButton>
-            <NativeButton accessibilityLabel="Disconnect" disabled={engine === null} onPress={disconnect}>
+            <NativeButton
+              accessibilityLabel="Disconnect"
+              disabled={engine === null}
+              onPress={disconnect}
+            >
               Disconnect
             </NativeButton>
           </View>
-          <NativeText accessibilityLabel="Connection status">{status}</NativeText>
+          <NativeText accessibilityLabel="Connection status">
+            {status}
+          </NativeText>
         </NativeSurface>
 
         <NativeSurface accessibilityLabel="Paired devices">
           <Text variant="titleMedium">Paired devices</Text>
           {pairedDeviceViews(records).length === 0 && (
-            <NativeText accessibilityLabel="No paired devices">Nothing paired yet.</NativeText>
+            <NativeText accessibilityLabel="No paired devices">
+              Nothing paired yet.
+            </NativeText>
           )}
           {pairedDeviceViews(records).map((row) => (
             <View key={row.routeId} style={{ gap: 6, paddingVertical: 8 }}>

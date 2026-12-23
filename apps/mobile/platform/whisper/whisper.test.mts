@@ -194,9 +194,7 @@ it("skips complete files on retry", async () => {
 
 it("gates installs that cannot fit on disk", async () => {
   const { whisper, fsHarness } = harness();
-  fsHarness.setDiskBytes(
-    model("whisper-large-v3").requiredFreeBytes - 1,
-  );
+  fsHarness.setDiskBytes(model("whisper-large-v3").requiredFreeBytes - 1);
   await whisper.install("whisper-large-v3");
   expect(whisper.snapshot().phase).toBe("error");
   expect(whisper.snapshot().message).toContain("MB free");

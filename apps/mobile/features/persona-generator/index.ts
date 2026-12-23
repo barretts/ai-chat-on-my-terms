@@ -45,7 +45,10 @@ export function surpriseDescription(index = 0): string {
 }
 
 /** Surprise me fills the field. The person can still change it afterward. */
-export function editGeneratedDescription(_current: string, next: string): string {
+export function editGeneratedDescription(
+  _current: string,
+  next: string,
+): string {
   return next;
 }
 

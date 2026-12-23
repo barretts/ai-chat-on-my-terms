@@ -491,7 +491,11 @@ export function HistoryScreen(
         )}
 
         {overflowOpen && mode === "browse" ? (
-          <View accessibilityRole="menu" style={styles.menu} testID="history-overflow-menu">
+          <View
+            accessibilityRole="menu"
+            style={styles.menu}
+            testID="history-overflow-menu"
+          >
             {homeOverflowItems().map((item) => (
               <Pressable
                 key={item.id}
@@ -513,7 +517,10 @@ export function HistoryScreen(
         ) : null}
 
         {!props.hideBackButton ? (
-          <NativeButton accessibilityLabel="Back to chat" onPress={props.onClose}>
+          <NativeButton
+            accessibilityLabel="Back to chat"
+            onPress={props.onClose}
+          >
             Back to chat
           </NativeButton>
         ) : null}
@@ -553,9 +560,7 @@ export function HistoryScreen(
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={
-            personaStrip ? "Hide personas" : "Show personas"
-          }
+          accessibilityLabel={personaStrip ? "Hide personas" : "Show personas"}
           onPress={() => {
             if (personaStrip) setPersonaStrip(false);
             else revealPersonas();
@@ -731,7 +736,9 @@ export function HistoryScreen(
                     >
                       <Icon
                         source={
-                          selected ? "checkbox-marked" : "checkbox-blank-outline"
+                          selected
+                            ? "checkbox-marked"
+                            : "checkbox-blank-outline"
                         }
                         size={22}
                       />
@@ -981,8 +988,8 @@ export function HistoryScreen(
               ))
             ) : (
               <Text>
-                No folders yet. Create one from the folder icon, then move
-                these chats.
+                No folders yet. Create one from the folder icon, then move these
+                chats.
               </Text>
             )}
           </Dialog.Content>
@@ -995,10 +1002,7 @@ export function HistoryScreen(
             </NativeButton>
           </Dialog.Actions>
         </Dialog>
-        <Dialog
-          visible={renaming !== null}
-          onDismiss={() => setRenaming(null)}
-        >
+        <Dialog visible={renaming !== null} onDismiss={() => setRenaming(null)}>
           <Dialog.Title>Rename</Dialog.Title>
           <Dialog.Content>
             <TextInput
@@ -1031,7 +1035,9 @@ function avatarUriFor(
 ): string | undefined {
   const wanted =
     conversation.avatarAttachmentId ??
-    (conversation.kind === "solo" ? conversation.personaPhotoAttachmentId : null);
+    (conversation.kind === "solo"
+      ? conversation.personaPhotoAttachmentId
+      : null);
   return wanted ? uris[wanted] : undefined;
 }
 
@@ -1099,7 +1105,11 @@ const createStyles = (theme: MD3Theme, phone: boolean) =>
       borderRadius: 12,
       overflow: "hidden",
     },
-    menuItem: { minHeight: 44, justifyContent: "center", paddingHorizontal: 16 },
+    menuItem: {
+      minHeight: 44,
+      justifyContent: "center",
+      paddingHorizontal: 16,
+    },
     personaHandle: { minHeight: 36, justifyContent: "center" },
     personaRow: { gap: 12, paddingVertical: 4 },
     persona: { width: 76, alignItems: "center", gap: 4 },

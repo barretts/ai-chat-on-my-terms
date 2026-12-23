@@ -91,7 +91,10 @@ test("phone preserves an oversized persona draft and sends exact special charact
       await advanced.click();
     await expect(window).toBeEnabled();
     await window.fill(context);
-    if ((await advanced.count()) && (await window.isVisible().catch(() => false)))
+    if (
+      (await advanced.count()) &&
+      (await window.isVisible().catch(() => false))
+    )
       await advanced.click();
     await expect(
       page.getByText(

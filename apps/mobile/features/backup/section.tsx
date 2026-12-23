@@ -59,7 +59,11 @@ export function BackupSection() {
           testID="backup-create"
           mode="contained"
           loading={backup.busy}
-          disabled={!backup.cryptoAvailable || !backup.storeConfigured || passphrase.length < 8}
+          disabled={
+            !backup.cryptoAvailable ||
+            !backup.storeConfigured ||
+            passphrase.length < 8
+          }
           accessibilityLabel="Create and upload encrypted backup"
           onPress={() => void backup.createAndUpload(passphrase, objectId)}
         >

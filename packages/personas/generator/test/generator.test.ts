@@ -130,10 +130,7 @@ describe("ProviderPersonaGenerator", () => {
 
   it("fails after the bounded attempts when replies stay malformed", async () => {
     const fake = fakePort((attempt, runId) =>
-      stream(runId, [
-        "not json",
-        attempt === 2 ? " still not json" : "",
-      ]),
+      stream(runId, ["not json", attempt === 2 ? " still not json" : ""]),
     );
     const result = await generator(fake.port).generate({
       idea: "harbor",

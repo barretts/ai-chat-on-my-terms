@@ -60,5 +60,8 @@ test("every recipe has a golden request that its real schema accepts", () => {
 test("dev entry routes resolve by recipe id", () => {
   assert.equal(workflowDevRoute("morning-news"), "/workflows/morning-news");
   assert.equal(workflowDevRoute("nope"), undefined);
-  assert.equal(recipeById("callkit-call")?.pkg, "@locallab/workflows-voice-actions");
+  assert.equal(
+    recipeById("callkit-call")?.pkg,
+    "@locallab/workflows-voice-actions",
+  );
 });

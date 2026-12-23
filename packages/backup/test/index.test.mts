@@ -101,7 +101,11 @@ test("a backup round-trips through the envelope with argon2id parameters", async
   const header = readHeader(bytes);
   assert.equal(header.kdf.algorithm, "argon2id");
   assert.equal(header.cipher.algorithm, "AES-256-GCM");
-  const opened = await openBackup(bytes, "correct horse battery staple", crypto);
+  const opened = await openBackup(
+    bytes,
+    "correct horse battery staple",
+    crypto,
+  );
   assert.equal(opened.manifest.counts.chats, 2);
   const preview = await previewBackup(
     bytes,
@@ -230,8 +234,5 @@ test("manifest schema version outside ours refuses restore", async () => {
 });
 
 test("short passphrases are rejected at create time", async () => {
-  await assert.rejects(
-    makeBackup("short"),
-    /at least 8 characters/,
-  );
+  await assert.rejects(makeBackup("short"), /at least 8 characters/);
 });

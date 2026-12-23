@@ -131,7 +131,9 @@ export function ThemeEditorSheet({
   const [draftId, setDraftId] = useState("");
   const [draftName, setDraftName] = useState("");
   const [scheme, setScheme] = useState<ThemeScheme>("light");
-  const [paletteDraft, setPaletteDraft] = useState<Record<keyof PaletteV1, string>>({
+  const [paletteDraft, setPaletteDraft] = useState<
+    Record<keyof PaletteV1, string>
+  >({
     background: "#f8f9fb",
     surface: "#ffffff",
     primary: "#2f5fa8",
@@ -167,7 +169,9 @@ export function ThemeEditorSheet({
   const paletteReady = (Object.keys(paletteDraft) as (keyof PaletteV1)[]).every(
     (key) => isHexColor(paletteDraft[key]),
   );
-  const previewPalette = paletteReady ? paletteDraft : (selected?.palette ?? paletteDraft);
+  const previewPalette = paletteReady
+    ? paletteDraft
+    : (selected?.palette ?? paletteDraft);
   const previewDim = controls.gradient ?? null;
   async function saveDraft() {
     if (perChat && conversationId !== undefined) {
@@ -305,10 +309,9 @@ export function ThemeEditorSheet({
       )}
       {!perChat && (
         <>
-          <Text
-            variant="labelLarge"
-            style={{ marginTop: 16 }}
-          >New custom theme</Text>
+          <Text variant="labelLarge" style={{ marginTop: 16 }}>
+            New custom theme
+          </Text>
           <TextInput
             label="Id (a-z0-9-)"
             value={draftId}
@@ -441,9 +444,7 @@ export function ThemeEditorSheet({
         }
       />
       {controls.gradient !== null && (
-        <View
-          style={{ flexDirection: "row", gap: 4, alignItems: "center" }}
-        >
+        <View style={{ flexDirection: "row", gap: 4, alignItems: "center" }}>
           <TextInput
             label="From"
             value={controls.gradient.from}
@@ -488,7 +489,10 @@ export function ThemeEditorSheet({
                 angle < 0 ||
                 angle > 359
                   ? current
-                  : { ...current, gradient: { ...current.gradient, angleDegrees: angle } },
+                  : {
+                      ...current,
+                      gradient: { ...current.gradient, angleDegrees: angle },
+                    },
               );
             }}
             style={{ flex: 1 }}
@@ -513,7 +517,8 @@ export function ThemeEditorSheet({
         onValueChange={(value) =>
           setControls((current) => ({
             ...current,
-            avatarPlacement: value as (typeof AVATAR_PLACEMENT_OPTIONS)[number]["value"],
+            avatarPlacement:
+              value as (typeof AVATAR_PLACEMENT_OPTIONS)[number]["value"],
           }))
         }
         buttons={AVATAR_PLACEMENT_OPTIONS}
@@ -547,9 +552,7 @@ export function ThemeEditorSheet({
         <View
           style={{
             flexDirection:
-              controls.avatarPlacement === "trailing"
-                ? "row-reverse"
-                : "row",
+              controls.avatarPlacement === "trailing" ? "row-reverse" : "row",
             alignItems: "center",
             gap: 8,
           }}

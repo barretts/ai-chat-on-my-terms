@@ -168,13 +168,17 @@ describe("dictation locale and on-device policy", () => {
   it("reports network-backed operation before any dictated text", async () => {
     const native = new FakeNative();
     native.onDeviceSupported = false;
-    native.startResult = { ok: true, value: { locale: "en-US", onDevice: false } };
+    native.startResult = {
+      ok: true,
+      value: { locale: "en-US", onDevice: false },
+    };
     const input = createSpeechSystemInput(native);
     const controller = new AbortController();
     const disclosures: (boolean | null)[] = [];
     const listening = input.listen({
       signal: controller.signal,
-      onPartial: () => disclosures.push(input.operationInfo()?.onDevice ?? null),
+      onPartial: () =>
+        disclosures.push(input.operationInfo()?.onDevice ?? null),
     });
     await flush();
     native.emit("dictation-1", "he");

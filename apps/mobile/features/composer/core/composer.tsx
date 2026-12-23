@@ -1,5 +1,12 @@
 import { useCallback, useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import {
   enterKeyAction,
   normalizeComposerDraft,
@@ -26,8 +33,7 @@ export function Composer({
   enterKey = "auto",
   hardwareKeyboard = Platform.OS === "web",
 }: ComposerProps) {
-  const returnSends =
-    enterKeyAction(enterKey, hardwareKeyboard) === "send";
+  const returnSends = enterKeyAction(enterKey, hardwareKeyboard) === "send";
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");

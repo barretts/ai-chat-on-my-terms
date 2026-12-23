@@ -22,9 +22,13 @@ function fetchDouble(
     log.push({
       path: parsed.pathname + parsed.search,
       method: init.method ?? "GET",
-      body: init.body === undefined ? undefined : JSON.parse(init.body as string),
+      body:
+        init.body === undefined ? undefined : JSON.parse(init.body as string),
     });
-    const res = routes[parsed.pathname] ?? { status: 404, body: { code: "not-found" } };
+    const res = routes[parsed.pathname] ?? {
+      status: 404,
+      body: { code: "not-found" },
+    };
     return new Response(JSON.stringify(res.body), {
       status: res.status,
       headers: { "content-type": "application/json" },

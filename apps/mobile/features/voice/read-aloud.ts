@@ -52,10 +52,7 @@ export function parsePersonaVoice(
       voiceId ??
       asTrimmedString(profile["speechVoiceId"])?.slice(0, 256) ??
       undefined,
-    connectionId: asTrimmedString(profile["speechConnectionId"])?.slice(
-      0,
-      128,
-    ),
+    connectionId: asTrimmedString(profile["speechConnectionId"])?.slice(0, 128),
     rate: typeof rate === "number" && Number.isFinite(rate) ? rate : undefined,
   };
 }
@@ -139,7 +136,8 @@ export function resolveReadAloudTarget(
   const stage = persona
     ? readPersonaStage(persona.profile).voice
     : { providerName: "", name: "", speed: "global" as const };
-  const engine = voice.engine ?? mapSpeakProvider(stage.providerName) ?? prefs.engine;
+  const engine =
+    voice.engine ?? mapSpeakProvider(stage.providerName) ?? prefs.engine;
   const capabilities = VOICE_ENGINE_CAPABILITIES[engine];
   const stageRate = stage.speed === "global" ? undefined : stage.speed;
   const chosenRate = voice.rate ?? stageRate;

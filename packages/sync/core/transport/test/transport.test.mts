@@ -6,14 +6,19 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SyncTransport, SyncTransportError, syncAckPayload } from "../src/index.js";
+import {
+  SyncTransport,
+  SyncTransportError,
+  syncAckPayload,
+} from "../src/index.js";
 import { MergeStore } from "@locallab/sync-merge";
 import { EncryptedPayloadSchema } from "@locallab/service-contracts/relay";
 
 const DEV = "0198f2a3-0000-7000-8000-0000000000aa";
 const ROUTE = "0198f2a3-0000-7000-8000-0000000000f0";
 const hex = (n: number) => n.toString(16).padStart(12, "0");
-const UUID7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID7 =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const T0 = "2026-10-01T00:00:00.000Z";
 const id = (n: number) => `0198f2a3-0000-7000-8000-${hex(n)}`;
@@ -52,7 +57,11 @@ test("batches are chunked to the frozen cap and drained by acks", async () => {
     delay: noDelay,
     send: async (payload, requestId) => {
       EncryptedPayloadSchema.parse(payload);
-      assert.match(requestId, UUID7, "requestIds follow the pairing wire contract");
+      assert.match(
+        requestId,
+        UUID7,
+        "requestIds follow the pairing wire contract",
+      );
       sent.push({ ids: payload.records.map((r) => r.id), requestId });
       // The receiver acks every record it applied.
       transport.handleAck({
@@ -139,12 +148,19 @@ test("dropped frames retry bounded then resume via wake without resending acked 
   await transport.sendPending();
   assert.deepEqual(transport.status().resumeCursor, 2);
   const afterWake = sentIds.slice(4);
-  assert.ok(afterWake.every((ids) => ids[0] === id(500)), "batch 1 never re-sent");
+  assert.ok(
+    afterWake.every((ids) => ids[0] === id(500)),
+    "batch 1 never re-sent",
+  );
   assert.equal(transport.status().state, "idle");
 });
 
 test("duplicated and stale acks resume idempotently", async () => {
-  const batches: { tag: "sync-batch"; batchId: string; records: { id: string }[] }[] = [];
+  const batches: {
+    tag: "sync-batch";
+    batchId: string;
+    records: { id: string }[];
+  }[] = [];
   const transport = new SyncTransport({
     routeId: ROUTE,
     allowed: () => true,
@@ -165,12 +181,19 @@ test("duplicated and stale acks resume idempotently", async () => {
     batchId: id(42_424),
     recordIds: batches[0]!.records.map((r) => r.id),
   });
-  transport.handleAck({ tag: "sync-ack", batchId: batches[0]!.batchId, recordIds: [id(99_999)] });
+  transport.handleAck({
+    tag: "sync-ack",
+    batchId: batches[0]!.batchId,
+    recordIds: [id(99_999)],
+  });
   assert.equal(transport.status().resumeCursor, 0);
   assert.equal(transport.status().pendingRecords, 600);
 
   // Duplicated acks drain the head exactly once.
-  const one = syncAckPayload(batches[0]!.batchId, batches[0]!.records.map((r) => r.id));
+  const one = syncAckPayload(
+    batches[0]!.batchId,
+    batches[0]!.records.map((r) => r.id),
+  );
   transport.handleAck(one);
   transport.handleAck(one);
   assert.equal(transport.status().resumeCursor, 1);
@@ -179,7 +202,10 @@ test("duplicated and stale acks resume idempotently", async () => {
   // Pump again: batch 2 goes out; duplicate acks and a stale replay are no-ops.
   await transport.sendPending();
   assert.equal(batches.length, 2);
-  const two = syncAckPayload(batches[1]!.batchId, batches[1]!.records.map((r) => r.id));
+  const two = syncAckPayload(
+    batches[1]!.batchId,
+    batches[1]!.records.map((r) => r.id),
+  );
   transport.handleAck(two);
   transport.handleAck(two);
   transport.handleAck(one);
@@ -188,7 +214,8 @@ test("duplicated and stale acks resume idempotently", async () => {
 
   assert.throws(
     () => transport.handleAck({ tag: "request", body: {} }),
-    (error: unknown) => error instanceof SyncTransportError && error.kind === "malformed",
+    (error: unknown) =>
+      error instanceof SyncTransportError && error.kind === "malformed",
   );
 });
 
@@ -206,14 +233,22 @@ test("re-delivered batches dedup in the receiver merge store", async () => {
           receiver.apply(change);
           accepted.push(change.id);
         }
-        transport.handleAck({ tag: "sync-ack", batchId: payload.batchId, recordIds: accepted });
+        transport.handleAck({
+          tag: "sync-ack",
+          batchId: payload.batchId,
+          recordIds: accepted,
+        });
       }
     },
   });
   transport.enqueue(records(0, 3));
   await transport.sendPending();
   assert.equal(transport.status().resumeCursor, 1);
-  assert.equal(receiver.liveCount(), 3, "duplicate frames do not duplicate rows");
+  assert.equal(
+    receiver.liveCount(),
+    3,
+    "duplicate frames do not duplicate rows",
+  );
   assert.equal(transport.status().state, "idle");
 });
 
@@ -241,15 +276,27 @@ test("R023: an acked record id re-enqueued (newer revision, then tombstone) stil
     { ...record(1), revision: { wallMs: 999_001, counter: 0, deviceId: DEV } },
   ]);
   await transport.sendPending();
-  assert.equal(sent.length, 2, "acked ids are scoped to their batch, not global");
+  assert.equal(
+    sent.length,
+    2,
+    "acked ids are scoped to their batch, not global",
+  );
   assert.deepEqual(sent[1]!.ids, [id(1)]);
-  assert.notEqual(sent[1]!.batchId, sent[0]!.batchId, "each batch carries a fresh identity");
+  assert.notEqual(
+    sent[1]!.batchId,
+    sent[0]!.batchId,
+    "each batch carries a fresh identity",
+  );
 
   // The deletion under the same entity id (tombstone reuses the id) also
   // reaches the wire instead of being silently dropped.
   transport.enqueue([tombstone("message", id(10_001), 2_000)]);
   await transport.sendPending();
-  assert.equal(sent.length, 3, "the tombstone under an acked entity id must send");
+  assert.equal(
+    sent.length,
+    3,
+    "the tombstone under an acked entity id must send",
+  );
   assert.equal(transport.status().resumeCursor, 3);
 });
 
@@ -260,7 +307,10 @@ test("R023: a stale ack replayed for a drained batch cannot drain the newer batc
     allowed: () => true,
     delay: noDelay,
     send: async (payload) => {
-      sent.push({ batchId: payload.batchId, ids: payload.records.map((r) => r.id) });
+      sent.push({
+        batchId: payload.batchId,
+        ids: payload.records.map((r) => r.id),
+      });
       // Acks are held back; the test drives them manually.
     },
   });
@@ -279,7 +329,11 @@ test("R023: a stale ack replayed for a drained batch cannot drain the newer batc
   // Replayed/delayed ack of batch 1 while batch 2 (same record id) is in
   // flight: it names a drained batch identity and must be rejected.
   transport.handleAck(ackOfBatchOne);
-  assert.equal(transport.status().resumeCursor, 1, "stale ack cannot drain the newer batch");
+  assert.equal(
+    transport.status().resumeCursor,
+    1,
+    "stale ack cannot drain the newer batch",
+  );
   assert.equal(transport.status().pendingRecords, 1);
 
   transport.handleAck(syncAckPayload(sent[1]!.batchId, [id(1)]));
@@ -305,7 +359,8 @@ test("malformed records never enter the queue", () => {
   });
   assert.throws(
     () => transport.enqueue([{ nope: 1 }]),
-    (error: unknown) => error instanceof SyncTransportError && error.kind === "malformed",
+    (error: unknown) =>
+      error instanceof SyncTransportError && error.kind === "malformed",
   );
   assert.equal(transport.status().pendingRecords, 0);
 });
@@ -339,11 +394,19 @@ test("R008: a lost acknowledgement is retried by the watchdog within the shared 
   assert.match(transport.status().note, /no acknowledgement/i);
   timers.shift()!();
   await new Promise((r) => setTimeout(r, 0));
-  assert.equal(sends, 2, "the bounded budget suspends instead of retrying forever");
+  assert.equal(
+    sends,
+    2,
+    "the bounded budget suspends instead of retrying forever",
+  );
   const status = transport.status();
   assert.equal(status.state, "failed");
   assert.match(status.note, /no acknowledgement/i);
-  assert.equal(status.pendingRecords, 1, "the cursor is preserved for a later wake");
+  assert.equal(
+    status.pendingRecords,
+    1,
+    "the cursor is preserved for a later wake",
+  );
 });
 
 test("R008: a watchdog firing after its batch drained cannot disturb the newer window", async () => {
@@ -362,14 +425,22 @@ test("R008: a watchdog firing after its batch drained cannot disturb the newer w
       const ids = payload.records.map((r) => r.id);
       sent.push({ batchId: payload.batchId, ids });
       if (sent.length > 1)
-        transport.handleAck({ tag: "sync-ack", batchId: payload.batchId, recordIds: ids });
+        transport.handleAck({
+          tag: "sync-ack",
+          batchId: payload.batchId,
+          recordIds: ids,
+        });
       // batch 1's ack is held for the test to deliver by hand.
     },
   });
   transport.enqueue(records(0, 600));
   await transport.sendPending(); // batch 1 in flight, watchdog armed
   assert.equal(sent.length, 1);
-  transport.handleAck({ tag: "sync-ack", batchId: sent[0]!.batchId, recordIds: sent[0]!.ids });
+  transport.handleAck({
+    tag: "sync-ack",
+    batchId: sent[0]!.batchId,
+    recordIds: sent[0]!.ids,
+  });
   await transport.sendPending(); // batch 2 goes out and self-acks
   assert.equal(sent.length, 2);
   assert.equal(transport.status().pendingRecords, 0);
@@ -393,8 +464,16 @@ test("R008: concurrent sendPending invocations collapse into one active pump", a
     },
   });
   transport.enqueue(records(0, 2));
-  await Promise.all([transport.sendPending(), transport.sendPending(), transport.sendPending()]);
-  assert.equal(sends, 1, "one active send pump, no double sends or overlapping loops");
+  await Promise.all([
+    transport.sendPending(),
+    transport.sendPending(),
+    transport.sendPending(),
+  ]);
+  assert.equal(
+    sends,
+    1,
+    "one active send pump, no double sends or overlapping loops",
+  );
 });
 
 test("R006: snapshot enqueue stamps chunk descriptors; plain stays bare; empty marker ships", async () => {
@@ -405,7 +484,11 @@ test("R006: snapshot enqueue stamps chunk descriptors; plain stays bare; empty m
     delay: noDelay,
     send: async (payload) => {
       EncryptedPayloadSchema.parse(payload);
-      sent.push({ batchId: payload.batchId, snapshot: payload.snapshot, count: payload.records.length });
+      sent.push({
+        batchId: payload.batchId,
+        snapshot: payload.snapshot,
+        count: payload.records.length,
+      });
       transport.handleAck({
         tag: "sync-ack",
         batchId: payload.batchId,
@@ -415,21 +498,56 @@ test("R006: snapshot enqueue stamps chunk descriptors; plain stays bare; empty m
   });
   assert.equal(transport.enqueue(records(0, 2)), 2);
   await transport.sendPending();
-  assert.equal(sent[0]!.snapshot, undefined, "plain batches stay snapshot-free");
+  assert.equal(
+    sent[0]!.snapshot,
+    undefined,
+    "plain batches stay snapshot-free",
+  );
 
   sent.length = 0;
-  assert.equal(transport.enqueue(records(100, 600), { snapshotId: id(4_242) }), 600);
+  assert.equal(
+    transport.enqueue(records(100, 600), { snapshotId: id(4_242) }),
+    600,
+  );
   await transport.sendPending();
   assert.equal(sent.length, 2, "500 + 100 chunk split");
-  assert.deepEqual(sent[0]!.snapshot, { snapshotId: id(4_242), seq: 1, chunks: 2 });
-  assert.deepEqual(sent[1]!.snapshot, { snapshotId: id(4_242), seq: 2, chunks: 2 });
-  assert.notEqual(sent[0]!.batchId, sent[1]!.batchId, "each chunk keeps its own ack-able batch identity");
+  assert.deepEqual(sent[0]!.snapshot, {
+    snapshotId: id(4_242),
+    seq: 1,
+    chunks: 2,
+  });
+  assert.deepEqual(sent[1]!.snapshot, {
+    snapshotId: id(4_242),
+    seq: 2,
+    chunks: 2,
+  });
+  assert.notEqual(
+    sent[0]!.batchId,
+    sent[1]!.batchId,
+    "each chunk keeps its own ack-able batch identity",
+  );
 
   sent.length = 0;
-  assert.equal(transport.enqueue([], { snapshotId: id(4_243) }), 0, "an empty set carries no records");
+  assert.equal(
+    transport.enqueue([], { snapshotId: id(4_243) }),
+    0,
+    "an empty set carries no records",
+  );
   await transport.sendPending();
-  assert.equal(sent.length, 1, "the empty marker chunk still ships so the copy can complete");
+  assert.equal(
+    sent.length,
+    1,
+    "the empty marker chunk still ships so the copy can complete",
+  );
   assert.equal(sent[0]!.count, 0);
-  assert.deepEqual(sent[0]!.snapshot, { snapshotId: id(4_243), seq: 1, chunks: 1 });
-  assert.equal(transport.status().pendingRecords, 0, "the marker drains on its ack");
+  assert.deepEqual(sent[0]!.snapshot, {
+    snapshotId: id(4_243),
+    seq: 1,
+    chunks: 1,
+  });
+  assert.equal(
+    transport.status().pendingRecords,
+    0,
+    "the marker drains on its ack",
+  );
 });

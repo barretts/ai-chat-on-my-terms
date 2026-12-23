@@ -33,7 +33,11 @@ test("default graph carries all mapped values", () => {
   assert.equal(graph["1"]?.inputs.ckpt_name, "dreamshaper.safetensors");
   assert.equal(graph["2"]?.inputs.text, "a red fox");
   assert.equal(graph["3"]?.inputs.text, "blurry");
-  assert.deepEqual(graph["4"]?.inputs, { width: 640, height: 480, batch_size: 1 });
+  assert.deepEqual(graph["4"]?.inputs, {
+    width: 640,
+    height: 480,
+    batch_size: 1,
+  });
   assert.deepEqual(graph["5"]?.inputs, {
     model: ["1", 0],
     seed: 7,
@@ -167,7 +171,9 @@ test("run posts graph, follows progress, returns outputs", async () => {
         }
         return jsonResponse({
           "p-1": {
-            outputs: { "7": { images: [{ filename: "out_00001.png", subfolder: "" }] } },
+            outputs: {
+              "7": { images: [{ filename: "out_00001.png", subfolder: "" }] },
+            },
           },
         });
       }
@@ -181,10 +187,15 @@ test("run posts graph, follows progress, returns outputs", async () => {
     reportProgress: (fraction) => progress.push(fraction),
     clientId: "c-1",
   });
-  assert.deepEqual(result.outputs, [{ filename: "out_00001.png", subfolder: "" }]);
+  assert.deepEqual(result.outputs, [
+    { filename: "out_00001.png", subfolder: "" },
+  ]);
   assert.deepEqual(progress, [0.5]);
   assert.equal(socket.closedCount, 1);
-  assert.equal((postedBody?.prompt as ComfyGraph)["7"]?.class_type, "SaveImage");
+  assert.equal(
+    (postedBody?.prompt as ComfyGraph)["7"]?.class_type,
+    "SaveImage",
+  );
   assert.equal(postedBody?.client_id, "c-1");
   assert.ok(urls.some((u) => u.includes("/history/p-1")));
 });
@@ -265,7 +276,9 @@ test("backend port maps snapshot through to blob refs", async () => {
       if (url.includes("/history/"))
         return jsonResponse({
           "p-9": {
-            outputs: { "7": { images: [{ filename: "a.png", subfolder: "" }] } },
+            outputs: {
+              "7": { images: [{ filename: "a.png", subfolder: "" }] },
+            },
           },
         });
       if (url.includes("/view")) {
@@ -345,7 +358,9 @@ test("resume follows the recorded prompt id without resubmitting", async () => {
       if (url.includes("/history/"))
         return jsonResponse({
           "p-7": {
-            outputs: { "7": { images: [{ filename: "late.png", subfolder: "" }] } },
+            outputs: {
+              "7": { images: [{ filename: "late.png", subfolder: "" }] },
+            },
           },
         });
       if (url.includes("/view"))

@@ -25,7 +25,10 @@ describe("persona model bindings", () => {
   });
 
   it("clears the binding explicitly", () => {
-    const bound = personaProfileWithModel(undefined, "0195c000-0000-7000-8000-0000000000a1");
+    const bound = personaProfileWithModel(
+      undefined,
+      "0195c000-0000-7000-8000-0000000000a1",
+    );
     const cleared = personaProfileWithModel(bound, null);
     expect(cleared.model).toBeUndefined();
     expect(personaModelChoice(cleared)).toBe(DEFAULT_MODEL_CHOICE);

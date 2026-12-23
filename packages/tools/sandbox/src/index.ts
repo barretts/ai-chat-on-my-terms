@@ -1,7 +1,4 @@
-import {
-  spawn,
-  type ChildProcessWithoutNullStreams,
-} from "node:child_process";
+import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 
 export type SandboxLanguage = "python" | "javascript";
 
@@ -66,8 +63,7 @@ const MAX_ARTIFACTS = 8;
 export function validateSandboxJob(job: SandboxJob): void {
   if (job.language !== "python" && job.language !== "javascript")
     throw new Error(`Unsupported sandbox language "${job.language}".`);
-  if (job.code.trim() === "")
-    throw new Error("The sandbox program is empty.");
+  if (job.code.trim() === "") throw new Error("The sandbox program is empty.");
   if (job.limits.timeoutMs < 100 || job.limits.timeoutMs > MAX_TIMEOUT_MS)
     throw new Error(`Sandbox timeout must be 100–${MAX_TIMEOUT_MS} ms.`);
   if (job.limits.maxOutputBytes < 1)
@@ -139,8 +135,7 @@ export class DockerSandboxRunner implements SandboxRunner {
       maxOutputBytes: job.limits.maxOutputBytes,
       ...(job.artifactNames ? { artifactNames: job.artifactNames } : {}),
     });
-    const { promise, resolve, reject } =
-      Promise.withResolvers<SandboxResult>();
+    const { promise, resolve, reject } = Promise.withResolvers<SandboxResult>();
     const child = this.spawnProcess(argv);
     let stdoutBytes = 0;
     let stderrBytes = 0;
@@ -243,9 +238,7 @@ export class DockerSandboxRunner implements SandboxRunner {
     return promise;
   }
 
-  protected spawnProcess(
-    argv: string[],
-  ): ChildProcessWithoutNullStreams {
+  protected spawnProcess(argv: string[]): ChildProcessWithoutNullStreams {
     return spawn(this.dockerPath, argv, {
       stdio: ["pipe", "pipe", "pipe"],
     });

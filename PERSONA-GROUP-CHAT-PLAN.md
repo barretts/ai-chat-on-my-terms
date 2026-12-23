@@ -13,14 +13,14 @@ Build persona group chats for the **iPhone 17 Pro Max**, using one selected loca
 
 ### Settings and controls
 
-| Setting | Choices | Default |
-|---|---|---|
-| Conversation | Discussion / Independent answers | Discussion |
-| Order | Round robin / Dice roll / Topic interest | Round robin |
-| Reply display | Complete replies / Live text | Complete replies |
-| Drunk | Per-persona toggle within this room | Off |
-| Shared model | Qwen / Liquid | Qwen |
-| Response limit | Adjustable | 256 tokens |
+| Setting        | Choices                                  | Default          |
+| -------------- | ---------------------------------------- | ---------------- |
+| Conversation   | Discussion / Independent answers         | Discussion       |
+| Order          | Round robin / Dice roll / Topic interest | Round robin      |
+| Reply display  | Complete replies / Live text             | Complete replies |
+| Drunk          | Per-persona toggle within this room      | Off              |
+| Shared model   | Qwen / Liquid                            | Qwen             |
+| Response limit | Adjustable                               | 256 tokens       |
 
 - **Discussion:** later speakers receive earlier completed replies.
 - **Independent answers:** everyone receives the same starting transcript, with their own persona instructions.

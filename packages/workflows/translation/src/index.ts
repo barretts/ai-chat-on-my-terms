@@ -15,7 +15,10 @@ export interface ClipboardPort {
 
 const targetLangSchema = z.string().regex(/^[a-z][a-z-]{1,7}$/);
 
-export function buildTranslationPrompt(text: string, targetLang: string): string {
+export function buildTranslationPrompt(
+  text: string,
+  targetLang: string,
+): string {
   return `Translate the text below to the language coded "${targetLang}". Preserve layout, numbers and names. Output ONLY the translation.\n\n"""\n${text}\n"""`;
 }
 
@@ -27,7 +30,8 @@ export type TranslateResult =
         | "empty-clipboard"
         | "too-long"
         | "model-unavailable"
-        | "empty-output" | "invalid-input";
+        | "empty-output"
+        | "invalid-input";
     };
 
 export async function translateClipboard(
@@ -38,7 +42,9 @@ export async function translateClipboard(
     generate(
       prompt: string,
       modelClass: string,
-    ): Promise<{ ok: true; text: string } | { ok: false; reason: "model-unavailable" }>;
+    ): Promise<
+      { ok: true; text: string } | { ok: false; reason: "model-unavailable" }
+    >;
   },
 ): Promise<TranslateResult> {
   const lang = targetLangSchema.safeParse(targetLang);

@@ -75,9 +75,9 @@ export function createCommunityClient(
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
-    const json = (await response.json().catch(() => null)) as
-      | { code?: string }
-      | null;
+    const json = (await response.json().catch(() => null)) as {
+      code?: string;
+    } | null;
     if (!response.ok)
       throw new CatalogApiError(
         response.status,

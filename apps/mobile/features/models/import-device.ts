@@ -7,7 +7,10 @@ import {
 } from "@locallab/models-imports";
 
 export function modelIdFromFileName(name: string): string {
-  const base = name.replace(/\.[^.]+$/, "").replace(/[\\/\0\r\n]/g, "").trim();
+  const base = name
+    .replace(/\.[^.]+$/, "")
+    .replace(/[\\/\0\r\n]/g, "")
+    .trim();
   const cleaned = base.replace(/^\.+$/, "").slice(0, 240);
   return cleaned || "imported-model";
 }
@@ -27,7 +30,10 @@ async function copyIntoManagedStorage(
   await FileSystem.copyAsync({ from: sourceUri, to: dest });
 }
 
-async function readPrefix(sourceUri: string, length: number): Promise<Uint8Array> {
+async function readPrefix(
+  sourceUri: string,
+  length: number,
+): Promise<Uint8Array> {
   const encoded = await FileSystem.readAsStringAsync(sourceUri, {
     encoding: FileSystem.EncodingType.Base64,
     position: 0,

@@ -63,7 +63,10 @@ export function isTombstone(change: SyncChange): boolean {
   return !("payload" in change);
 }
 
-export function mergeKey(change: { entityType: string; entityId: string }): string {
+export function mergeKey(change: {
+  entityType: string;
+  entityId: string;
+}): string {
   return `${change.entityType}/${change.entityId}`;
 }
 
@@ -71,8 +74,8 @@ export function mergeKey(change: { entityType: string; entityId: string }): stri
 export function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
   if (value !== null && typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) =>
-      a.localeCompare(b),
+    const entries = Object.entries(value as Record<string, unknown>).sort(
+      ([a], [b]) => a.localeCompare(b),
     );
     return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(",")}}`;
   }
@@ -87,7 +90,9 @@ export function canonicalJson(value: unknown): string {
 export function contentDigest(value: unknown): string {
   let hash = 0xcbf29ce484222325n;
   for (const ch of canonicalJson(value))
-    hash = ((hash ^ BigInt(ch.codePointAt(0)!)) * 0x100000001b3n) & 0xffffffffffffffffn;
+    hash =
+      ((hash ^ BigInt(ch.codePointAt(0)!)) * 0x100000001b3n) &
+      0xffffffffffffffffn;
   return hash.toString(16).padStart(16, "0");
 }
 
@@ -96,15 +101,24 @@ function parseChange(change: unknown): SyncChange {
   if (tombstone.success) return tombstone.data;
   const record = SyncRecordSchema.safeParse(change);
   if (record.success) return record.data;
-  throw new SyncMergeError("malformed", "sync change does not match the record or tombstone shape");
+  throw new SyncMergeError(
+    "malformed",
+    "sync change does not match the record or tombstone shape",
+  );
 }
 
 function validatePayload(entityType: string, payload: unknown): void {
   const schema = PAYLOAD_SCHEMAS[entityType];
   if (schema === undefined)
-    throw new SyncMergeError("unsupported", `entity type ${entityType} never syncs`);
+    throw new SyncMergeError(
+      "unsupported",
+      `entity type ${entityType} never syncs`,
+    );
   if (!schema.safeParse(payload).success)
-    throw new SyncMergeError("malformed", `payload for ${entityType} is invalid`);
+    throw new SyncMergeError(
+      "malformed",
+      `payload for ${entityType} is invalid`,
+    );
 }
 
 /**
@@ -116,7 +130,10 @@ export function assertChangeAllowed(change: unknown): void {
   const parsed = parseChange(change);
   if (!("payload" in parsed)) {
     if (PAYLOAD_SCHEMAS[parsed.entityType] === undefined)
-      throw new SyncMergeError("unsupported", `entity type ${parsed.entityType} never syncs`);
+      throw new SyncMergeError(
+        "unsupported",
+        `entity type ${parsed.entityType} never syncs`,
+      );
     return;
   }
   validatePayload(parsed.entityType, parsed.payload);
@@ -153,22 +170,34 @@ export class MergeStore {
   constructor(private extraTypes: Record<string, z.ZodType> = {}) {}
 
   private allowedType(entityType: string): boolean {
-    return PAYLOAD_SCHEMAS[entityType] !== undefined || this.extraTypes[entityType] !== undefined;
+    return (
+      PAYLOAD_SCHEMAS[entityType] !== undefined ||
+      this.extraTypes[entityType] !== undefined
+    );
   }
 
   private validatePayload(entityType: string, payload: unknown): void {
     const schema = PAYLOAD_SCHEMAS[entityType] ?? this.extraTypes[entityType];
     if (schema === undefined)
-      throw new SyncMergeError("unsupported", `entity type ${entityType} never syncs`);
+      throw new SyncMergeError(
+        "unsupported",
+        `entity type ${entityType} never syncs`,
+      );
     if (!schema.safeParse(payload).success)
-      throw new SyncMergeError("malformed", `payload for ${entityType} is invalid`);
+      throw new SyncMergeError(
+        "malformed",
+        `payload for ${entityType} is invalid`,
+      );
   }
 
   apply(change: unknown): MergeEffect {
     const parsed = parseChange(change);
     if (!("payload" in parsed)) {
       if (!this.allowedType(parsed.entityType))
-        throw new SyncMergeError("unsupported", `entity type ${parsed.entityType} never syncs`);
+        throw new SyncMergeError(
+          "unsupported",
+          `entity type ${parsed.entityType} never syncs`,
+        );
       return this.applyTombstone(parsed);
     }
     this.validatePayload(parsed.entityType, parsed.payload);
@@ -197,9 +226,11 @@ export class MergeStore {
     members: readonly SyncRecord[],
     at: Revision,
     stamp: string,
-    ownsRow: (row: MergeStateRow) => boolean = (row) => isChatTierType(row.entityType),
+    ownsRow: (row: MergeStateRow) => boolean = (row) =>
+      isChatTierType(row.entityType),
   ): string[] {
-    for (const member of members) this.validatePayload(member.entityType, member.payload);
+    for (const member of members)
+      this.validatePayload(member.entityType, member.payload);
     const covered = new Set<string>();
     for (const member of members) {
       const key = mergeKey(member);
@@ -210,7 +241,10 @@ export class MergeStore {
     for (const { key, row } of this.snapshot()) {
       if (row.payload === null || covered.has(key) || !ownsRow(row)) continue;
       const [entityType, entityId] = key.split("/") as [string, EntityId];
-      this.rows.set(key, rowOf({ id: entityId, entityType, entityId, revision: at }, null));
+      this.rows.set(
+        key,
+        rowOf({ id: entityId, entityType, entityId, revision: at }, null),
+      );
       removed.push(key);
     }
     return removed;
@@ -230,15 +264,15 @@ export class MergeStore {
       return "applied";
     }
     // Equal revision.
-    if (existing.payload === null)
-      return "superseded"; // equal revision: the stored tombstone beats an update (SY-06)
+    if (existing.payload === null) return "superseded"; // equal revision: the stored tombstone beats an update (SY-06)
     if (contentDigest(existing.payload) === contentDigest(record.payload)) {
       if (existing.recordId === record.id) return "duplicate";
       this.rows.set(key, rowOf(record, record.payload));
       return "duplicate";
     }
     // Divergent payloads at the same revision: deterministic winner.
-    const incomingWins = contentDigest(record.payload) < contentDigest(existing.payload);
+    const incomingWins =
+      contentDigest(record.payload) < contentDigest(existing.payload);
     const conflict: MergeConflict = {
       entityType: record.entityType,
       entityId: record.entityId,
@@ -292,7 +326,12 @@ export class MergeStore {
 }
 
 function rowOf(
-  change: { id: EntityId; entityType: string; entityId: string; revision: Revision },
+  change: {
+    id: EntityId;
+    entityType: string;
+    entityId: string;
+    revision: Revision;
+  },
   payload: unknown | null,
 ): MergeStateRow {
   return {
@@ -319,7 +358,10 @@ export class CoverStager {
     for (const raw of records) {
       const parsed = parseChange(raw);
       if (!("payload" in parsed))
-        throw new SyncMergeError("malformed", "covers stage live records only; deletions are represented by their absence");
+        throw new SyncMergeError(
+          "malformed",
+          "covers stage live records only; deletions are represented by their absence",
+        );
       validatePayload(parsed.entityType, parsed.payload);
       members.push(parsed);
     }
@@ -364,7 +406,12 @@ export class CoverStager {
    * composition stamps it at choice wall time) and `stamp` the ISO used
    * for synthesized tombstones.
    */
-  applyCover(store: MergeStore, digest: string, at: Revision, stamp: string): string[] {
+  applyCover(
+    store: MergeStore,
+    digest: string,
+    at: Revision,
+    stamp: string,
+  ): string[] {
     const members = this.covers.get(digest);
     if (members === undefined)
       throw new SyncMergeError("malformed", `cover ${digest} is not staged`);
@@ -390,4 +437,3 @@ export class CoverStager {
     return removed;
   }
 }
-

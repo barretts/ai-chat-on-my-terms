@@ -215,21 +215,20 @@ export function createGgufInferencePort(
         yield emit({
           type: "LoadProgress",
           fraction: 0,
-          detail: nCtx < chosenContext
-            ? `Loading on-device model with ${nCtx} of ${chosenContext} requested context tokens`
-            : "Loading on-device model",
+          detail:
+            nCtx < chosenContext
+              ? `Loading on-device model with ${nCtx} of ${chosenContext} requested context tokens`
+              : "Loading on-device model",
         });
         if (canceled || signal.aborted) throw new Error("Generation stopped");
-        context = await runtime.initLlama(
-          {
-            model: lease.uri,
-            n_ctx: nCtx,
-            n_batch: nBatch,
-            n_gpu_layers: nGpuLayers,
-            n_parallel: 1,
-            use_mlock: false,
-          },
-        );
+        context = await runtime.initLlama({
+          model: lease.uri,
+          n_ctx: nCtx,
+          n_batch: nBatch,
+          n_gpu_layers: nGpuLayers,
+          n_parallel: 1,
+          use_mlock: false,
+        });
         if (canceled || signal.aborted) {
           canceled = true;
           yield emit({
@@ -284,9 +283,24 @@ export function createGgufInferencePort(
             1,
             8192,
           ),
-          temperature: boundedNumber(params["temperature"], GGUF_SAMPLING_DEFAULTS.temperature, 0, 2),
-          top_p: boundedNumber(params["top_p"], GGUF_SAMPLING_DEFAULTS.top_p, 0, 1),
-          top_k: boundedInteger(params["top_k"], GGUF_SAMPLING_DEFAULTS.top_k, 0, 1000),
+          temperature: boundedNumber(
+            params["temperature"],
+            GGUF_SAMPLING_DEFAULTS.temperature,
+            0,
+            2,
+          ),
+          top_p: boundedNumber(
+            params["top_p"],
+            GGUF_SAMPLING_DEFAULTS.top_p,
+            0,
+            1,
+          ),
+          top_k: boundedInteger(
+            params["top_k"],
+            GGUF_SAMPLING_DEFAULTS.top_k,
+            0,
+            1000,
+          ),
           penalty_repeat: penaltyRepeat,
           // llama.rn names verified in lib/typescript/types.d.ts (0.12.4):
           // top_k, penalty_last_n, penalty_repeat - not repeat_penalty.
@@ -328,14 +342,20 @@ export function createGgufInferencePort(
         if (canceled || signal.aborted) throw new Error("Generation stopped");
         if (nCtx < chosenContext) {
           const formatted = completionParams.messages.length
-            ? await context.getFormattedChat(completionParams.messages, undefined, {
-                ...(tools.length ? { jinja: true, tools, tool_choice: "auto" } : {}),
-                enable_thinking: completionParams.enable_thinking,
-                reasoning_format: completionParams.reasoning_format,
-                ...(completionParams.response_format
-                  ? { response_format: completionParams.response_format }
-                  : {}),
-              })
+            ? await context.getFormattedChat(
+                completionParams.messages,
+                undefined,
+                {
+                  ...(tools.length
+                    ? { jinja: true, tools, tool_choice: "auto" }
+                    : {}),
+                  enable_thinking: completionParams.enable_thinking,
+                  reasoning_format: completionParams.reasoning_format,
+                  ...(completionParams.response_format
+                    ? { response_format: completionParams.response_format }
+                    : {}),
+                },
+              )
             : { prompt };
           if (canceled || signal.aborted) throw new Error("Generation stopped");
           const { tokens } = await context.tokenize(formatted.prompt);
@@ -349,7 +369,10 @@ export function createGgufInferencePort(
               `The on-device runtime allocated ${nCtx} context tokens instead of ${chosenContext}. The formatted prompt uses ${tokens.length} tokens before the reply. Shorten the current message or instructions, or compact the chat history before retrying.`,
             );
           const requestedReplyLimit = completionParams.n_predict;
-          completionParams.n_predict = Math.min(requestedReplyLimit, replyCapacity);
+          completionParams.n_predict = Math.min(
+            requestedReplyLimit,
+            replyCapacity,
+          );
           yield emit({
             type: "PromptProgress",
             fraction: 1,
@@ -402,7 +425,8 @@ export function createGgufInferencePort(
           }
           break;
         }
-        while (queued.length && !canceled && !signal.aborted) yield queued.shift()!;
+        while (queued.length && !canceled && !signal.aborted)
+          yield queued.shift()!;
         settled = true;
         if (cancelPromise) await cancelPromise;
         if (idleFailure && !signal.aborted) throw idleFailure;

@@ -1,5 +1,9 @@
 import type { ProviderPort } from "@locallab/contracts/ports";
-import { isOutputLimitFinish, type RunEvent, type RunRequest } from "@locallab/contracts/run-events";
+import {
+  isOutputLimitFinish,
+  type RunEvent,
+  type RunRequest,
+} from "@locallab/contracts/run-events";
 import {
   ChatEngine,
   type AssistantRunHandle,
@@ -57,7 +61,8 @@ export interface AdvancedChatEngineOptions {
   ) => Promise<RunRequest["context"]>;
 }
 
-export interface AdvancedSendInput extends Omit<SendInput, "binding" | "contextSummary"> {
+export interface AdvancedSendInput
+  extends Omit<SendInput, "binding" | "contextSummary"> {
   readonly binding?: ChatBinding;
   readonly contextParts?: readonly import("@locallab/context").ContextPart[];
   readonly pendingContext?: RunRequest["context"];
@@ -231,7 +236,10 @@ export class AdvancedChatEngine {
       ...(input.participantId ? { participantId: input.participantId } : {}),
       binding: {
         ...binding,
-        port: contextualPort(retryingPort(binding.port, this.options.retryAfterOutputLimit), packed.messages),
+        port: contextualPort(
+          retryingPort(binding.port, this.options.retryAfterOutputLimit),
+          packed.messages,
+        ),
       },
       ...(input.parameters ? { parameters: input.parameters } : {}),
       ...(input.json ? { json: true } : {}),

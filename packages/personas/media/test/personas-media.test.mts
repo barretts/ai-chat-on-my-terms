@@ -11,7 +11,10 @@ import {
 } from "../src/index.ts";
 
 const workflows: Record<string, PersonaWorkflowRegistration> = {
-  "cyberpunk-pack": { name: "cyberpunk-pack", definition: { ckpt: "cy.safetensors" } },
+  "cyberpunk-pack": {
+    name: "cyberpunk-pack",
+    definition: { ckpt: "cy.safetensors" },
+  },
   "comfy-default": { name: "comfy-default", definition: {} },
 };
 

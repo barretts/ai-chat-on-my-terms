@@ -35,9 +35,7 @@ it("offers each supported language as an individually downloadable pack", () => 
   expect(byTag.get("es-ES")).toBe("Spanish");
   expect(byTag.get("fr-FR")).toBe("French");
   for (const language of byTag.keys()) {
-    const models = speechModels.filter(
-      (model) => model.language === language,
-    );
+    const models = speechModels.filter((model) => model.language === language);
     expect(models.length, language).toBeGreaterThan(0);
     for (const model of models)
       expect(

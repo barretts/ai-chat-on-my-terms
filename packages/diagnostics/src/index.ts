@@ -27,7 +27,8 @@ export const EVENT_ALLOWLIST: Record<string, readonly string[]> = {
 };
 
 const SLUG_VALUE = /^[A-Za-z0-9_.:-]{1,64}$/;
-const SECRETISH = /(sk-[A-Za-z0-9]|api[_-]?key|secret|token|passw|bearer|private[_-]?key)/i;
+const SECRETISH =
+  /(sk-[A-Za-z0-9]|api[_-]?key|secret|token|passw|bearer|private[_-]?key)/i;
 
 export function validateEvent(
   raw: unknown,
@@ -131,8 +132,7 @@ export function createAnalyticsBuffer(
   return {
     record(raw) {
       const validated = validateEvent(raw);
-      if (!validated.ok)
-        return { stored: false, reason: validated.reason };
+      if (!validated.ok) return { stored: false, reason: validated.reason };
       // Consent gate: off means the event never enters the buffer, so a
       // network audit with consent off observes zero analytics.
       if (!options.isConsented(consentKindFor(validated.event.event)))

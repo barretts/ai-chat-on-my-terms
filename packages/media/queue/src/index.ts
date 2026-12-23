@@ -21,7 +21,11 @@ export interface ServerJobLedger {
 export class MemoryServerJobLedger implements ServerJobLedger {
   private rows = new Map<string, { serverJobId: string; backend: string }>();
   async initialize(): Promise<void> {}
-  async record(jobId: string, serverJobId: string, backend: string): Promise<void> {
+  async record(
+    jobId: string,
+    serverJobId: string,
+    backend: string,
+  ): Promise<void> {
     this.rows.set(jobId, { serverJobId, backend });
   }
   async lookup(jobId: string): Promise<string | undefined> {
@@ -45,7 +49,11 @@ export class SqliteServerJobLedger implements ServerJobLedger {
       );
     `);
   }
-  async record(jobId: string, serverJobId: string, backend: string): Promise<void> {
+  async record(
+    jobId: string,
+    serverJobId: string,
+    backend: string,
+  ): Promise<void> {
     await this.db.runAsync(
       `INSERT INTO media_server_jobs (job_id, server_job_id, backend)
        VALUES (?, ?, ?)
@@ -66,7 +74,10 @@ export class SqliteServerJobLedger implements ServerJobLedger {
     return row ? row.server_job_id : undefined;
   }
   async clear(jobId: string): Promise<void> {
-    await this.db.runAsync(`DELETE FROM media_server_jobs WHERE job_id = ?`, jobId);
+    await this.db.runAsync(
+      `DELETE FROM media_server_jobs WHERE job_id = ?`,
+      jobId,
+    );
   }
 }
 

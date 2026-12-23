@@ -50,7 +50,9 @@ export interface SessionChannels {
   companion: CompanionSessionChannel;
 }
 
-export type RemoteSessionChannel = MobileSessionChannel | CompanionSessionChannel;
+export type RemoteSessionChannel =
+  | MobileSessionChannel
+  | CompanionSessionChannel;
 
 export interface RemoteSessionHandle {
   /** Seal with a fresh UUIDv7 requestId and push the JSON frame to the socket. */
@@ -70,7 +72,9 @@ export interface RemoteSessionInput {
   socket: WebSocketLike;
 }
 
-export function attachRemoteSession(input: RemoteSessionInput): RemoteSessionHandle {
+export function attachRemoteSession(
+  input: RemoteSessionInput,
+): RemoteSessionHandle {
   const { channel, socket } = input;
   const mobile = "toCompanion" in channel;
   const seal = mobile ? channel.toCompanion : channel.toMobile;
@@ -100,7 +104,9 @@ export function attachRemoteSession(input: RemoteSessionInput): RemoteSessionHan
     },
     close(reason) {
       try {
-        socket.send(JSON.stringify(seal.seal({ tag: "close", reason }, createUuidV7())));
+        socket.send(
+          JSON.stringify(seal.seal({ tag: "close", reason }, createUuidV7())),
+        );
       } catch {
         // best-effort: the close handshake below still runs
       }
@@ -121,8 +127,16 @@ export interface ChatRequest {
   tools: readonly unknown[];
 }
 
-function isBodyType(body: unknown, type: string): body is Record<string, unknown> {
-  return typeof body === "object" && body !== null && "type" in body && body.type === type;
+function isBodyType(
+  body: unknown,
+  type: string,
+): body is Record<string, unknown> {
+  return (
+    typeof body === "object" &&
+    body !== null &&
+    "type" in body &&
+    body.type === type
+  );
 }
 
 /** Mobile side: send the chat-request body convention over the sealed channel. */
@@ -135,7 +149,7 @@ export function sendChatRequest(
     body: {
       type: "chat-request",
       version: 1, // R028: versioned payload contract with the companion; an
-                  // unsupported version comes back as chat-refused, never a hang.
+      // unsupported version comes back as chat-refused, never a hang.
       routeId: request.routeId,
       messages: request.messages,
       tools: request.tools,
@@ -164,23 +178,31 @@ export function streamChat(
     else if (
       payload.tag === "request" &&
       isBodyType(payload.body, "chat-complete") &&
-      "runId" in payload.body && payload.body.runId === request.runId
+      "runId" in payload.body &&
+      payload.body.runId === request.runId
     ) {
       done = true;
       settled.resolve(events);
     } else if (
       payload.tag === "request" &&
       isBodyType(payload.body, "chat-refused") &&
-      "runId" in payload.body && payload.body.runId === request.runId
+      "runId" in payload.body &&
+      payload.body.runId === request.runId
     ) {
       // R028: a refusal settles the waiter — the companion answered "no",
       // which is terminal just like chat-complete. Without this branch a
       // refused run hangs the phone's caller forever.
       done = true;
-      settled.reject(new Error(String(payload.body.reason ?? "chat request refused")));
+      settled.reject(
+        new Error(String(payload.body.reason ?? "chat request refused")),
+      );
     } else if (payload.tag === "close") {
       done = true;
-      settled.reject(new Error(`chat stream closed before completion: ${payload.reason ?? "no reason"}`));
+      settled.reject(
+        new Error(
+          `chat stream closed before completion: ${payload.reason ?? "no reason"}`,
+        ),
+      );
     }
   });
   sendChatRequest(handle, request);
@@ -193,7 +215,10 @@ export function respondToChat(
   opts: { runId: string; events: readonly RunEvent[] },
 ): void {
   for (const event of opts.events) handle.send({ tag: "event", event });
-  handle.send({ tag: "request", body: { type: "chat-complete", runId: opts.runId } });
+  handle.send({
+    tag: "request",
+    body: { type: "chat-complete", runId: opts.runId },
+  });
 }
 
 /**
@@ -201,7 +226,11 @@ export function respondToChat(
  * the reason (single-run channels); runId is kept in the signature so
  * multi-run channels can route the cancel without an API break.
  */
-export function cancelChat(handle: RemoteSessionHandle, runId: string, reason: string): void {
+export function cancelChat(
+  handle: RemoteSessionHandle,
+  runId: string,
+  reason: string,
+): void {
   void runId;
   handle.send({ tag: "cancel", reason });
 }
@@ -243,7 +272,10 @@ export function sendBinary(
       settled.reject(error);
     }
   });
-  for (const payload of binaryFrames({ transferId: opts.transferId, mimeType: opts.mimeType }, bytes))
+  for (const payload of binaryFrames(
+    { transferId: opts.transferId, mimeType: opts.mimeType },
+    bytes,
+  ))
     mobileHandle.send(payload);
   return settled.promise;
 }
@@ -270,7 +302,10 @@ export function ackSyncBatch(
   if (gate !== undefined && !gate.allow(payload.records[0]?.entityId ?? "")) {
     handle.send({
       tag: "request",
-      body: { type: "sync-refused", reason: gate.reason ?? "sync is off for this pair" },
+      body: {
+        type: "sync-refused",
+        reason: gate.reason ?? "sync is off for this pair",
+      },
     });
     return [];
   }
@@ -284,7 +319,11 @@ export function ackSyncBatch(
     }
   }
   if (accepted.length > 0)
-    handle.send({ tag: "sync-ack", batchId: payload.batchId, recordIds: accepted });
+    handle.send({
+      tag: "sync-ack",
+      batchId: payload.batchId,
+      recordIds: accepted,
+    });
   return accepted;
 }
 
@@ -330,7 +369,10 @@ export function syncOneConversation(
     if (payload.tag === "sync-ack") {
       transport.handleAck(payload);
       void transport.sendPending().then(finishIfDrained, fail);
-    } else if (payload.tag === "request" && isBodyType(payload.body, "sync-refused")) {
+    } else if (
+      payload.tag === "request" &&
+      isBodyType(payload.body, "sync-refused")
+    ) {
       done = true;
       settled.reject(
         new Error(

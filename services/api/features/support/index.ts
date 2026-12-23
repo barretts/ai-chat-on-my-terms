@@ -164,9 +164,9 @@ export function registerSupportRoutes(
 ): void {
   const now = options.now ?? (() => new Date());
 
-  async function sessionUserId(
-    headers: { authorization?: string },
-  ): Promise<string | null> {
+  async function sessionUserId(headers: {
+    authorization?: string;
+  }): Promise<string | null> {
     const header = headers.authorization;
     if (header === undefined || !header.startsWith("Bearer ")) return null;
     const tokenHash = createHash("sha256")
@@ -218,12 +218,13 @@ export function registerSupportRoutes(
     const kind = body.kind;
     const title = body.title;
     const text = body.body;
-    if (
-      kind !== "feature-request" &&
-      kind !== "support-ticket"
-    )
+    if (kind !== "feature-request" && kind !== "support-ticket")
       return reply.code(400).send({ code: "bad-kind" });
-    if (typeof title !== "string" || title.length === 0 || title.length > MAX_TITLE)
+    if (
+      typeof title !== "string" ||
+      title.length === 0 ||
+      title.length > MAX_TITLE
+    )
       return reply.code(400).send({ code: "bad-title" });
     if (typeof text !== "string" || text.length === 0 || text.length > MAX_BODY)
       return reply.code(400).send({ code: "bad-body" });
@@ -296,8 +297,7 @@ export function registerSupportRoutes(
       id: randomUUID(),
       requestId: id,
       authorId: userId,
-      parentId:
-        typeof body.parentId === "string" ? body.parentId : null,
+      parentId: typeof body.parentId === "string" ? body.parentId : null,
       body: body.body,
       createdAt: now().toISOString(),
     };

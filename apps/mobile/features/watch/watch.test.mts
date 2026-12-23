@@ -5,11 +5,7 @@ import type {
   SqliteBindValue,
 } from "@locallab/storage-sqlite-core";
 import { platformScreenHref } from "../connections/settings-root";
-import {
-  loadWatchSettings,
-  saveWatchSettings,
-  watchReach,
-} from "./settings";
+import { loadWatchSettings, saveWatchSettings, watchReach } from "./settings";
 
 function database(): { native: DatabaseSync; db: SQLiteDatabasePort } {
   const native = new DatabaseSync(":memory:");

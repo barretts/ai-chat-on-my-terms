@@ -786,7 +786,10 @@ export default function CompleteChatScreen() {
       },
       () => {
         if (active)
-          setPersonaRegistration({ connectionId: personaConnectionId, value: undefined });
+          setPersonaRegistration({
+            connectionId: personaConnectionId,
+            value: undefined,
+          });
       },
     );
     return () => {
@@ -805,8 +808,10 @@ export default function CompleteChatScreen() {
     (personaConnectionId
       ? undefined
       : mode === "local"
-        ? (selectedModel ? `blob:${selectedModel}` : undefined)
-        : runtime?.fallbackModelId ?? (configuredModel || undefined));
+        ? selectedModel
+          ? `blob:${selectedModel}`
+          : undefined
+        : (runtime?.fallbackModelId ?? (configuredModel || undefined)));
   const catalogModelId = models.find(
     (model) => model.id === managedBlobIdFromModelId(settingsModelId),
   )?.catalogId;
@@ -1425,7 +1430,11 @@ export default function CompleteChatScreen() {
     async (provider: "elevenlabs" | "xai", secret: string) => {
       const current = liveRuntime.current;
       if (!current) return;
-      const ref = await storeVoiceProviderKey(current.secrets, provider, secret);
+      const ref = await storeVoiceProviderKey(
+        current.secrets,
+        provider,
+        secret,
+      );
       saveVoicePrefs(
         provider === "elevenlabs"
           ? { elevenLabsKeyRef: ref }
@@ -2006,7 +2015,9 @@ export default function CompleteChatScreen() {
           !offlineRequested &&
           !creativeWritingRequested(text);
         const wantsTime =
-          /\b(?:what time is it|current time|local time|time right now)\b/i.test(text);
+          /\b(?:what time is it|current time|local time|time right now)\b/i.test(
+            text,
+          );
         const toolsEnabled =
           modelToolsSupported &&
           (wantsTime ||
@@ -2217,11 +2228,12 @@ export default function CompleteChatScreen() {
         const explicitResearch = webPlan.search || webPlan.fetchPages;
         const automaticResearch =
           !explicitResearch && webPolicy.automaticTools && toolPolicy.engaged;
-        const fileTools = toolsEnabled && wantsFiles
-          ? createWorkspaceTools(fileStore).filter(
-              (tool) => toolPolicy.tools[tool.name] !== false,
-            )
-          : [];
+        const fileTools =
+          toolsEnabled && wantsFiles
+            ? createWorkspaceTools(fileStore).filter(
+                (tool) => toolPolicy.tools[tool.name] !== false,
+              )
+            : [];
         // One autonomous turn owns its research client so search/read counts
         // and the configured provider stay per answer.
         const researchClient =
@@ -2243,11 +2255,12 @@ export default function CompleteChatScreen() {
               (tool) => toolPolicy.tools[tool.name] !== false,
             )
           : [];
-        const timeTools = toolsEnabled && wantsTime
-          ? [createCurrentTimeTool()].filter(
-              (tool) => toolPolicy.tools[tool.name] !== false,
-            )
-          : [];
+        const timeTools =
+          toolsEnabled && wantsTime
+            ? [createCurrentTimeTool()].filter(
+                (tool) => toolPolicy.tools[tool.name] !== false,
+              )
+            : [];
         const mcpCollected =
           toolPolicy.engaged && mcpCandidates.length
             ? await prepareMcpToolsForRun(
@@ -2598,12 +2611,15 @@ export default function CompleteChatScreen() {
                 showingGenerationStage = true;
                 setGenerationStage(event.detail);
               }
-              const budgetDetail = event.type === "LoadProgress"
-                ? formatNativeContextReduction(event.contextAllocation)
-                : formatNativePromptBudget(event.nativeBudget);
+              const budgetDetail =
+                event.type === "LoadProgress"
+                  ? formatNativeContextReduction(event.contextAllocation)
+                  : formatNativePromptBudget(event.nativeBudget);
               if (budgetDetail)
                 setContextProgress((usage) =>
-                  usage.includes(budgetDetail) ? usage : `${usage} ${budgetDetail}`,
+                  usage.includes(budgetDetail)
+                    ? usage
+                    : `${usage} ${budgetDetail}`,
                 );
               traceLog.event(
                 event.type === "PromptProgress"
@@ -2626,8 +2642,8 @@ export default function CompleteChatScreen() {
             if (event.type === "RunCompleted") {
               traceLog.event("Generate response", "complete");
               if (isOutputLimitFinish(event.finishReason))
-                setContextProgress((usage) =>
-                  `${usage} ${OUTPUT_LIMIT_NOTICE}`,
+                setContextProgress(
+                  (usage) => `${usage} ${OUTPUT_LIMIT_NOTICE}`,
                 );
             }
             if (event.type === "RunCanceled") {
@@ -3291,9 +3307,17 @@ export default function CompleteChatScreen() {
             source={{ uri: wallpaper.uri }}
             resizeMode="cover"
             accessibilityLabel={
-              wallpaper.source === "chat" ? "Chat wallpaper" : "Shared wallpaper"
+              wallpaper.source === "chat"
+                ? "Chat wallpaper"
+                : "Shared wallpaper"
             }
-            style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}
+            style={{
+              position: "absolute",
+              top: 0,
+              right: 0,
+              bottom: 0,
+              left: 0,
+            }}
           />
           <View
             pointerEvents="none"
@@ -3448,9 +3472,7 @@ export default function CompleteChatScreen() {
             )}
           </Appbar>
         ) : (
-          <View
-            style={[styles.titleRow, !panel ? { display: "none" } : null]}
-          >
+          <View style={[styles.titleRow, !panel ? { display: "none" } : null]}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={
@@ -3799,7 +3821,10 @@ export default function CompleteChatScreen() {
                     <Text variant="bodySmall">Persona: {persona.name}</Text>
                   ) : null}
                   {persona && personaOverrideLabel(persona.prompt) ? (
-                    <Text accessibilityLabel="Persona override" variant="bodySmall">
+                    <Text
+                      accessibilityLabel="Persona override"
+                      variant="bodySmall"
+                    >
                       {persona.prompt}
                     </Text>
                   ) : null}
@@ -4027,7 +4052,10 @@ export default function CompleteChatScreen() {
                 <Text variant="labelSmall">Persona: {persona.name}</Text>
               ) : null}
               {persona && personaOverrideLabel(persona.prompt) ? (
-                <Text accessibilityLabel="Persona override" variant="labelSmall">
+                <Text
+                  accessibilityLabel="Persona override"
+                  variant="labelSmall"
+                >
                   {persona.prompt}
                 </Text>
               ) : null}
@@ -4146,12 +4174,18 @@ export default function CompleteChatScreen() {
         </ChatControlsShell>
       </View>
       {generationStage ? (
-        <Text accessibilityLiveRegion="polite" style={{ paddingHorizontal: 12 }}>
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ paddingHorizontal: 12 }}
+        >
           {generationStage}
         </Text>
       ) : null}
       {answerReady ? (
-        <Text accessibilityLiveRegion="polite" style={{ paddingHorizontal: 12 }}>
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ paddingHorizontal: 12 }}
+        >
           {answerReady}
         </Text>
       ) : null}
@@ -4793,7 +4827,10 @@ export default function CompleteChatScreen() {
           autoSend={voicePrefs.autoSend}
           continuous={voicePrefs.continuous}
           rate={(() => {
-            const target = resolveReadAloudTarget(voicePrefs, persona ?? undefined);
+            const target = resolveReadAloudTarget(
+              voicePrefs,
+              persona ?? undefined,
+            );
             if (target.kind === "cloud") return target.speed;
             if (target.kind === "unbound") return voicePrefs.rate;
             return target.rate;
@@ -4811,7 +4848,9 @@ export default function CompleteChatScreen() {
               let handle: { stop(): void } | null = null;
               const pump = async () => {
                 while (!stopped && !controller.signal.aborted) {
-                  const capture = await whisperTranscription.listen(controller.signal);
+                  const capture = await whisperTranscription.listen(
+                    controller.signal,
+                  );
                   if (controller.signal.aborted) return;
                   handle = capture.handle;
                   const outcome = await capture.outcome;
@@ -4865,7 +4904,9 @@ export default function CompleteChatScreen() {
             if (target.kind === "unbound" || target.kind === "pc")
               throw new Error(target.message);
             await current.voiceStudio.readAloud(
-              target.kind === "cloud" ? { ...target, speed: rate } : { ...target, rate },
+              target.kind === "cloud"
+                ? { ...target, speed: rate }
+                : { ...target, rate },
               text,
               voicePrefsRef.current.locale,
             );
@@ -4900,7 +4941,9 @@ export default function CompleteChatScreen() {
             {...(threadFace
               ? {
                   personaFaceUri: threadFace.uri,
-                  ...(threadFace.crop ? { personaFaceCrop: threadFace.crop } : {}),
+                  ...(threadFace.crop
+                    ? { personaFaceCrop: threadFace.crop }
+                    : {}),
                 }
               : {})}
             frosted={appearanceBehavior.effects() === "glass"}
@@ -5319,10 +5362,10 @@ export default function CompleteChatScreen() {
         <ContextBar
           used={
             contextUsed ||
-            [...users.map((user) => user.text), ...assistants.map((message) => assistantPlainText(message))].reduce(
-              (sum, text) => sum + Math.ceil(text.length / 4),
-              0,
-            )
+            [
+              ...users.map((user) => user.text),
+              ...assistants.map((message) => assistantPlainText(message)),
+            ].reduce((sum, text) => sum + Math.ceil(text.length / 4), 0)
           }
           budget={activeServerContext?.tokens || contextBudget || 4096}
           onCompact={() => {

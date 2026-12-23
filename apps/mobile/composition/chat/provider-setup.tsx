@@ -98,7 +98,9 @@ export function ProviderSetupPanel(props: {
   const [loadingSaved, setLoadingSaved] = useState(true);
   const [kind, setKind] = useState<ChatProviderKind>("compatible");
   const [label, setLabel] = useState(phone && hasThisPc ? "This PC" : "");
-  const [endpoint, setEndpoint] = useState(phone && hasThisPc ? thisPcEndpoint : "");
+  const [endpoint, setEndpoint] = useState(
+    phone && hasThisPc ? thisPcEndpoint : "",
+  );
   const [model, setModel] = useState("");
   const [key, setKey] = useState("");
   const [cleartext, setCleartext] = useState(phone && hasThisPc);
@@ -899,11 +901,7 @@ export function ProviderSetupPanel(props: {
             />
           ) : null}
           <ConnectionDetails
-            folded={
-              phone &&
-              !editing &&
-              (isThisPc || kind === "openrouter")
-            }
+            folded={phone && !editing && (isThisPc || kind === "openrouter")}
             title="Connection settings"
           >
             <NativeDropdown

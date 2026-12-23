@@ -6,10 +6,7 @@
  * single source of truth both sides assert against.
  */
 import { z } from "zod";
-import {
-  SHORTCUT_ACTIONS,
-  type ShortcutAction,
-} from "@locallab/automation";
+import { SHORTCUT_ACTIONS, type ShortcutAction } from "@locallab/automation";
 
 /** AU-03 entry-point families. */
 export const ENTRY_POINTS = [
@@ -56,7 +53,10 @@ export const ShareSheetPayloadSchema = z
       .string()
       .min(1)
       .max(20000)
-      .refine((v) => !/[\u0000-\u0008\u000b-\u001f\u007f]/.test(v), "control chars refused"),
+      .refine(
+        (v) => !/[\u0000-\u0008\u000b-\u001f\u007f]/.test(v),
+        "control chars refused",
+      ),
     contentType: z.enum(["text/plain"]),
   })
   .strict();
@@ -66,11 +66,7 @@ export type ShareSheetPayload = z.infer<typeof ShareSheetPayloadSchema>;
  * review sheet before running). */
 export function requiresForegroundReview(name: AppIntentName): boolean {
   const action = intentToAction[name];
-  return (
-    action === "summarize" ||
-    action === "translate" ||
-    action === "voice"
-  );
+  return action === "summarize" || action === "translate" || action === "voice";
 }
 
 /** Every declared intent name maps onto a parsed shortcut action, and

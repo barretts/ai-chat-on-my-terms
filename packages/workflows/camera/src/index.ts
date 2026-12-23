@@ -29,7 +29,10 @@ export type ScreenshotChatRoute =
       ocrText: string;
     };
 
-export function buildScreenshotPrompt(ocrText: string, question: string): string {
+export function buildScreenshotPrompt(
+  ocrText: string,
+  question: string,
+): string {
   return `Answer the question about the screenshot's recognized text. Use only the text; say so if it is not there.\n\nRecognized text:\n"""\n${ocrText}\n"""\n\nQuestion: ${question}`;
 }
 

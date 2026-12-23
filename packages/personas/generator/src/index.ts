@@ -23,18 +23,20 @@ export const PERSONA_GENERATOR_LIMITS = {
  * The validated starting profile. `strict` keeps the model from smuggling
  * memory-sharing or credential-adjacent fields into the review draft.
  */
-export const GeneratedPersonaSchema = z.object({
-  name: z.string().trim().min(1).max(PERSONA_GENERATOR_LIMITS.nameCharacters),
-  description: z
-    .string()
-    .trim()
-    .max(PERSONA_GENERATOR_LIMITS.descriptionCharacters),
-  prompt: z
-    .string()
-    .trim()
-    .min(PERSONA_GENERATOR_LIMITS.promptMinCharacters)
-    .max(PERSONA_GENERATOR_LIMITS.promptCharacters),
-}).strict();
+export const GeneratedPersonaSchema = z
+  .object({
+    name: z.string().trim().min(1).max(PERSONA_GENERATOR_LIMITS.nameCharacters),
+    description: z
+      .string()
+      .trim()
+      .max(PERSONA_GENERATOR_LIMITS.descriptionCharacters),
+    prompt: z
+      .string()
+      .trim()
+      .min(PERSONA_GENERATOR_LIMITS.promptMinCharacters)
+      .max(PERSONA_GENERATOR_LIMITS.promptCharacters),
+  })
+  .strict();
 export type GeneratedPersona = z.infer<typeof GeneratedPersonaSchema>;
 
 export type PersonaGenerationResult =
@@ -70,7 +72,8 @@ export function bundledAppearance(seed: string): {
 } {
   let hash = 0;
   for (const unit of seed) hash = (hash * 31 + unit.charCodeAt(0)) >>> 0;
-  const palette = BUNDLED_PERSONA_PALETTES[hash % BUNDLED_PERSONA_PALETTES.length]!;
+  const palette =
+    BUNDLED_PERSONA_PALETTES[hash % BUNDLED_PERSONA_PALETTES.length]!;
   return {
     accentColor: palette.accentColor,
     backgroundColor: palette.backgroundColor,
@@ -78,9 +81,7 @@ export function bundledAppearance(seed: string): {
   };
 }
 
-type ParseOutcome =
-  | { ok: true; persona: GeneratedPersona }
-  | { ok: false };
+type ParseOutcome = { ok: true; persona: GeneratedPersona } | { ok: false };
 
 function recoveryParse(output: string): ParseOutcome {
   const trimmed = output.trim();
@@ -149,10 +150,11 @@ async function readRunOutput(
   let events = 0;
   let iterator: AsyncIterator<RunEvent> | undefined;
   try {
-    iterator = port.startRun(request, controller.signal)[Symbol.asyncIterator]();
+    iterator = port
+      .startRun(request, controller.signal)
+      [Symbol.asyncIterator]();
     while (true) {
-      if (controller.signal.aborted)
-        return { ok: false, kind: "canceled" };
+      if (controller.signal.aborted) return { ok: false, kind: "canceled" };
       const next = await waitWithAbort(
         Promise.resolve().then(() => iterator!.next()),
         controller.signal,
@@ -235,7 +237,11 @@ export class ProviderPersonaGenerator {
         message: "Describe the Persona in a few words first.",
       };
     let repairExcerpt: string | undefined;
-    for (let attempt = 1; attempt <= PERSONA_GENERATOR_LIMITS.attempts; attempt++) {
+    for (
+      let attempt = 1;
+      attempt <= PERSONA_GENERATOR_LIMITS.attempts;
+      attempt++
+    ) {
       input.signal.throwIfAborted();
       const request = RunRequestSchema.parse({
         runId: this.options.createId(),

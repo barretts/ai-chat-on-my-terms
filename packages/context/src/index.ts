@@ -337,8 +337,7 @@ function result(
 export const CONTINUATION_MARKER =
   "[[Previous conversation context — continue from here]]";
 
-export const OMISSION_NOTE =
-  "Earlier turns were dropped to fit this message.";
+export const OMISSION_NOTE = "Earlier turns were dropped to fit this message.";
 
 export const STOP_SEND_ERROR =
   "This message is larger than the model context. Compact, roll, or cut the middle, then send again.";
@@ -355,8 +354,7 @@ export function contextMeter(
   hot: boolean;
   compact: "quiet" | "available";
 } {
-  const percent =
-    budget > 0 ? Math.round((used / budget) * 100) : 0;
+  const percent = budget > 0 ? Math.round((used / budget) * 100) : 0;
   return {
     countLabel: Math.max(0, Math.round(used)).toLocaleString("en-US"),
     percent,
@@ -407,9 +405,7 @@ export function localCompactSummary(
   const text = messages
     .flatMap((message) =>
       message.parts
-        .filter(
-          (part) => part.type === "text" && typeof part.text === "string",
-        )
+        .filter((part) => part.type === "text" && typeof part.text === "string")
         .map((part) => part.text as string),
     )
     .join(" ")
@@ -452,7 +448,10 @@ export async function compactHistory(options: {
     packed.messages
       .flatMap((message) =>
         message.parts
-          .filter((part) => part.type === "text" && part.text?.includes(CONTINUATION_MARKER))
+          .filter(
+            (part) =>
+              part.type === "text" && part.text?.includes(CONTINUATION_MARKER),
+          )
           .map((part) => part.text as string),
       )
       .at(0) ?? `${summaryText}\n${CONTINUATION_MARKER}`;
@@ -490,18 +489,14 @@ export function requestAfterLostSession(
         id: "compact-summary",
         role: "system",
         compacted: true,
-        parts: [
-          { type: "text", text: `${saved.summary}\n${saved.marker}` },
-        ],
+        parts: [{ type: "text", text: `${saved.summary}\n${saved.marker}` }],
       },
     ],
     userText,
   );
 }
 
-export function replyCanContinue(
-  messages: readonly ContextMessage[],
-): boolean {
+export function replyCanContinue(messages: readonly ContextMessage[]): boolean {
   return messages.some(
     (message) =>
       message.role === "user" &&

@@ -37,7 +37,9 @@ export function rememberGenerationHost(next: GenerationHost): void {
 }
 
 /** Lock-screen activity on iOS only. Other hosts do not draw one. */
-export function showGenerationActivity(progress: NotificationSafeProgress): void {
+export function showGenerationActivity(
+  progress: NotificationSafeProgress,
+): void {
   if (host !== "ios") return;
   const finished =
     progress.state !== "running" && progress.state !== "remote_pending";
@@ -55,7 +57,10 @@ export function showGenerationActivity(progress: NotificationSafeProgress): void
 }
 
 export function generationActivityId(runId: string): string {
-  const slug = runId.toLowerCase().replace(/[^a-z0-9.-]/g, "").slice(0, 64);
+  const slug = runId
+    .toLowerCase()
+    .replace(/[^a-z0-9.-]/g, "")
+    .slice(0, 64);
   return /^[a-z0-9]/.test(slug) ? slug : "generation";
 }
 

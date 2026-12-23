@@ -37,7 +37,8 @@ export function factsOpenedByPersonaDoor<
   T extends { entry: { scope: string; scopeId: string | null } },
 >(personaId: string, facts: readonly T[]): T[] {
   return facts.filter(
-    (fact) => fact.entry.scope === "persona" && fact.entry.scopeId === personaId,
+    (fact) =>
+      fact.entry.scope === "persona" && fact.entry.scopeId === personaId,
   );
 }
 

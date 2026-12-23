@@ -103,9 +103,12 @@ describe("ElevenLabs voices", () => {
     );
   });
   it("streams synthesis chunks with persona settings", async () => {
-    const { calls, voices } = provider(() => Promise.resolve(audioStream(["AB", "CDE"])), {
-      settings: { stability: 0.4, similarityBoost: 0.8, speed: 1.1 },
-    });
+    const { calls, voices } = provider(
+      () => Promise.resolve(audioStream(["AB", "CDE"])),
+      {
+        settings: { stability: 0.4, similarityBoost: 0.8, speed: 1.1 },
+      },
+    );
     const chunks: string[] = [];
     const result = await voices.synthesize({
       text: "Hello",
@@ -159,11 +162,12 @@ describe("ElevenLabs voices", () => {
   ] as const)(
     "passes through HTTP %i provider failures without substituting a voice",
     async (status, code, bodyText) => {
-      const { voices } = provider(async () =>
-        new Response(JSON.stringify({ detail: { status: bodyText } }), {
-          status,
-          headers: { "content-type": "application/json" },
-        }),
+      const { voices } = provider(
+        async () =>
+          new Response(JSON.stringify({ detail: { status: bodyText } }), {
+            status,
+            headers: { "content-type": "application/json" },
+          }),
       );
       const result = await voices.synthesize({
         text: "Hello",
@@ -175,8 +179,8 @@ describe("ElevenLabs voices", () => {
     },
   );
   it("fails unknown voices as voice-not-found", async () => {
-    const { voices } = provider(async () =>
-      new Response('{"detail":"Voice not found"}', { status: 404 }),
+    const { voices } = provider(
+      async () => new Response('{"detail":"Voice not found"}', { status: 404 }),
     );
     const result = await voices.synthesize({
       text: "Hello",

@@ -56,7 +56,9 @@ function build(receipts: PurchaseReceipt[], family: string[] = []) {
     purchases: memoryPurchaseStore(),
     verifier: {
       async verify(receipt) {
-        if (!receipts.some((item) => item.transactionId === receipt.transactionId))
+        if (
+          !receipts.some((item) => item.transactionId === receipt.transactionId)
+        )
           throw new Error("store rejected receipt");
         return { ...receipt, verifiedAt: START };
       },
@@ -64,7 +66,15 @@ function build(receipts: PurchaseReceipt[], family: string[] = []) {
         return receipts.map((item) => ({ ...item, verifiedAt: START }));
       },
     },
-    ...(family.length > 0 ? { family: { async membersOf() { return family; } } } : {}),
+    ...(family.length > 0
+      ? {
+          family: {
+            async membersOf() {
+              return family;
+            },
+          },
+        }
+      : {}),
     products: catalog,
   });
   registerBillingRoutes(app, { engine, auth, webhookSecret: SECRET });

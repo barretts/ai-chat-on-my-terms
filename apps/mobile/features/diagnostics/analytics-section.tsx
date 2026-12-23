@@ -73,8 +73,8 @@ export function AnalyticsSection(options: {
     <View style={styles.row} testID="analytics-section">
       <Text style={styles.title}>Analytics</Text>
       <Text style={styles.muted}>
-        Anonymous product and benchmark metrics are off until you turn
-        them on. Chat text, prompts and keys are never collected.
+        Anonymous product and benchmark metrics are off until you turn them on.
+        Chat text, prompts and keys are never collected.
       </Text>
       <Pressable
         onPress={() => void toggle("product")}
@@ -126,7 +126,9 @@ export function AnalyticsSection(options: {
           ))}
         </View>
       )}
-      {message !== null ? <Text style={{ color: colors.error }}>{message}</Text> : null}
+      {message !== null ? (
+        <Text style={{ color: colors.error }}>{message}</Text>
+      ) : null}
     </View>
   );
 }

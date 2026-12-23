@@ -25,7 +25,9 @@ export interface AppIconController {
   select(icon: AppIconName): Promise<AppIconResult>;
 }
 
-export function createAppIconController(bridge: AppIconBridge): AppIconController {
+export function createAppIconController(
+  bridge: AppIconBridge,
+): AppIconController {
   return {
     isEligible() {
       return bridge.canSetAlternateIcons();

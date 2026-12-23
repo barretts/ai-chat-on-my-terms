@@ -43,9 +43,7 @@ export interface BackupClientOptions {
   kdfParams?: Partial<Omit<KdfParams, "saltHex">>;
 }
 
-export function createBackupClient(
-  options: BackupClientOptions,
-): BackupClient {
+export function createBackupClient(options: BackupClientOptions): BackupClient {
   const zip = options.zip ?? mobileArchiveZip;
   setBackupZipPort(zip);
   const now = options.now ?? (() => new Date());
@@ -98,20 +96,27 @@ export function fetchBackupObjectStore(
   };
   return {
     async put(id, bytes) {
-      const response = await fetch(`${trimmed}/backup/objects/${encodeURIComponent(id)}`, {
-        method: "PUT",
-        headers: { ...await authorization(), "content-type": "application/octet-stream" },
-        body: new Blob([new Uint8Array(bytes).buffer]),
-      });
+      const response = await fetch(
+        `${trimmed}/backup/objects/${encodeURIComponent(id)}`,
+        {
+          method: "PUT",
+          headers: {
+            ...(await authorization()),
+            "content-type": "application/octet-stream",
+          },
+          body: new Blob([new Uint8Array(bytes).buffer]),
+        },
+      );
       if (!response.ok)
-        throw new Error(
-          `backup upload failed with ${String(response.status)}`,
-        );
+        throw new Error(`backup upload failed with ${String(response.status)}`);
     },
     async get(id) {
-      const response = await fetch(`${trimmed}/backup/objects/${encodeURIComponent(id)}`, {
-        headers: await authorization(),
-      });
+      const response = await fetch(
+        `${trimmed}/backup/objects/${encodeURIComponent(id)}`,
+        {
+          headers: await authorization(),
+        },
+      );
       if (response.status === 404) return null;
       if (!response.ok)
         throw new Error(

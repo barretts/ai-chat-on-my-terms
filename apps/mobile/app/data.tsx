@@ -18,9 +18,16 @@ import {
   type StorageItem,
   type StoredModel,
 } from "../features/data";
-import { pickChatImport, removeTemporaryPath, shareZip } from "../features/data/device-files";
+import {
+  pickChatImport,
+  removeTemporaryPath,
+  shareZip,
+} from "../features/data/device-files";
 import { DataScreen } from "../features/data/screen";
-import { exportAllChatsZip, importChatsIntoDatabase } from "../features/data/transfer";
+import {
+  exportAllChatsZip,
+  importChatsIntoDatabase,
+} from "../features/data/transfer";
 import { createId } from "../platform/crypto";
 import { openMobileDatabase } from "../platform/database-open";
 import {
@@ -150,25 +157,17 @@ export default function DataRoute() {
           fail(cause, "Update storage", "Try that storage action again.")
         }
         onSaveAbout={() =>
-          void withDb(
-            "Save about you",
-            "Try Save again.",
-            async (db) => {
-              const saved = await saveAboutYou(db, about);
-              setAbout(saved);
-              setStatus("Saved on this device.");
-            },
-          )
+          void withDb("Save about you", "Try Save again.", async (db) => {
+            const saved = await saveAboutYou(db, about);
+            setAbout(saved);
+            setStatus("Saved on this device.");
+          })
         }
         onClearAbout={() =>
-          void withDb(
-            "Clear about you",
-            "Try Clear again.",
-            async (db) => {
-              setAbout(await clearAboutYou(db));
-              setStatus("Cleared. The next chat will not include it.");
-            },
-          )
+          void withDb("Clear about you", "Try Clear again.", async (db) => {
+            setAbout(await clearAboutYou(db));
+            setStatus("Cleared. The next chat will not include it.");
+          })
         }
         onChanged={async () => {
           await reload();
@@ -241,8 +240,14 @@ export default function DataRoute() {
                 setStatus("Import canceled.");
                 return;
               }
-              const report = await importChatsIntoDatabase(db, picked, createId);
-              setStatus(importStatus(report.createdIds.length, report.badFiles));
+              const report = await importChatsIntoDatabase(
+                db,
+                picked,
+                createId,
+              );
+              setStatus(
+                importStatus(report.createdIds.length, report.badFiles),
+              );
             },
           )
         }

@@ -1,16 +1,19 @@
 import type { PortResult } from "@locallab/contracts/ports";
-import type { RegisteredTool, ToolExecutionContext } from "@locallab/tools-engine";
+import type {
+  RegisteredTool,
+  ToolExecutionContext,
+} from "@locallab/tools-engine";
 
 /** Stable identity for the built-in tool server; never regenerated per install. */
-export const BUILTIN_TOOL_SERVER_ID =
-  "00000000-0000-7000-8000-000000000088";
+export const BUILTIN_TOOL_SERVER_ID = "00000000-0000-7000-8000-000000000088";
 export const CURRENT_TIME_TOOL = "current_time";
 
 /** Aliases are for settings/display matching only; the registry always uses
  * the canonical name, and friendly renames never change tool identity. */
-export const CURRENT_TIME_TOOL_ALIASES = Object.freeze(
-  ["get_current_time", "current_date"] as const,
-);
+export const CURRENT_TIME_TOOL_ALIASES = Object.freeze([
+  "get_current_time",
+  "current_date",
+] as const);
 
 export interface CurrentTimeToolOptions {
   clock?: () => number;
@@ -72,7 +75,8 @@ export function createCurrentTimeTool(
         };
       const clock = options.clock ?? Date.now;
       const timeZone =
-        options.timeZone ?? new Intl.DateTimeFormat().resolvedOptions().timeZone;
+        options.timeZone ??
+        new Intl.DateTimeFormat().resolvedOptions().timeZone;
       const locale =
         options.locale ?? new Intl.DateTimeFormat().resolvedOptions().locale;
       const date = new Date(clock());

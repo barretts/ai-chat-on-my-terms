@@ -26,7 +26,9 @@ test("opt-in and initial choice survive a simulated restart", async () => {
   const store = new Map<string, string>();
   const vault = {
     async load() {
-      return store.has("prefs") ? parseSyncPreferenceRecords(JSON.parse(store.get("prefs")!)) : [];
+      return store.has("prefs")
+        ? parseSyncPreferenceRecords(JSON.parse(store.get("prefs")!))
+        : [];
     },
     async save(records: readonly PairSyncPreference[]) {
       store.set("prefs", JSON.stringify(records));
@@ -40,7 +42,11 @@ test("opt-in and initial choice survive a simulated restart", async () => {
 
   // The pairing-time prompt asks for the initial choice.
   assert.ok(needsInitialSyncChoice(records, ROUTE));
-  assert.equal(syncDataAllowed(records, ROUTE), false, "no data before the choice");
+  assert.equal(
+    syncDataAllowed(records, ROUTE),
+    false,
+    "no data before the choice",
+  );
   records = setInitialSyncChoice(records, ROUTE, "merge", NOW);
   records = completeInitialSync(records, ROUTE, NOW);
   await vault.save(records);
@@ -57,7 +63,11 @@ test("disable and re-enable keep the pair, choice and history intact", () => {
   records = completeInitialSync(records, ROUTE, "2026-10-14T12:01:00.000Z");
 
   const disabled = optOutPairSync(records, ROUTE, "2026-10-14T13:00:00.000Z");
-  assert.equal(syncDataAllowed(disabled, ROUTE), false, "SY-07 gate closed while disabled");
+  assert.equal(
+    syncDataAllowed(disabled, ROUTE),
+    false,
+    "SY-07 gate closed while disabled",
+  );
   const off = findPairSyncPreference(disabled, ROUTE)!;
   assert.equal(off.enabled, false);
   assert.equal(off.choice, "copy-mac", "choice retained for re-enable");
@@ -71,7 +81,10 @@ test("disable and re-enable keep the pair, choice and history intact", () => {
 test("nothing is allowed before opt-in, and stray operations fail closed", () => {
   assert.equal(syncDataAllowed([], ROUTE), false);
   assert.throws(() => optOutPairSync([], ROUTE, NOW), SyncPreferenceError);
-  assert.throws(() => setInitialSyncChoice([], ROUTE, "merge", NOW), SyncPreferenceError);
+  assert.throws(
+    () => setInitialSyncChoice([], ROUTE, "merge", NOW),
+    SyncPreferenceError,
+  );
   assert.throws(() => completeInitialSync([], ROUTE, NOW), SyncPreferenceError);
 
   let records = optInPairSync([], ROUTE, NOW);
@@ -79,18 +92,23 @@ test("nothing is allowed before opt-in, and stray operations fail closed", () =>
   records = completeInitialSync(records, ROUTE, NOW);
   assert.throws(
     () => setInitialSyncChoice(records, ROUTE, "merge", NOW),
-    (error: unknown) => error instanceof SyncPreferenceError && /already recorded/.test((error as Error).message),
+    (error: unknown) =>
+      error instanceof SyncPreferenceError &&
+      /already recorded/.test((error as Error).message),
   );
 });
 
 test("corrupt stored rows are rejected instead of trusted", () => {
   assert.throws(
-    () => parseSyncPreferenceRecords([{ routeId: "not-a-uuid", enabled: true }]),
-    (error: unknown) => error instanceof SyncPreferenceError && error.kind === "malformed",
+    () =>
+      parseSyncPreferenceRecords([{ routeId: "not-a-uuid", enabled: true }]),
+    (error: unknown) =>
+      error instanceof SyncPreferenceError && error.kind === "malformed",
   );
   assert.throws(
     () => parseSyncPreferenceRecords("nope"),
-    (error: unknown) => error instanceof SyncPreferenceError && error.kind === "malformed",
+    (error: unknown) =>
+      error instanceof SyncPreferenceError && error.kind === "malformed",
   );
   assert.deepEqual(parseSyncPreferenceRecords([]), []);
 });
@@ -111,5 +129,9 @@ test("panel rows show switch state, choice and pending prompts per pairing", () 
     needsChoice: false,
   });
   assert.equal(rows[1]!.enabled, false);
-  assert.equal(rows[1]!.needsChoice, false, "never-enabled pairs need no prompt");
+  assert.equal(
+    rows[1]!.needsChoice,
+    false,
+    "never-enabled pairs need no prompt",
+  );
 });

@@ -135,10 +135,7 @@ test("a persona custom preset applies only while that persona is active", () => 
     "persona",
   );
   assert.equal(layerForKnob({ ...input, personaActive: true }).value, 0.2);
-  assert.equal(
-    layerForKnob({ ...input, personaActive: false }).layer,
-    "model",
-  );
+  assert.equal(layerForKnob({ ...input, personaActive: false }).layer, "model");
   assert.equal(layerForKnob({ ...input, personaActive: false }).value, 0.05);
 });
 
@@ -162,7 +159,10 @@ test("the how-params sheet lists chat, persona, model, then global", () => {
   assert.equal(sheet.layers, HOW_PARAMS_LAYERS);
   const guide = quickGuideLines().join("\n");
   assert.match(guide, /Keep thinking in context/);
-  assert.match(guide, new RegExp(KEEP_THINKING_HELP.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.match(
+    guide,
+    new RegExp(KEEP_THINKING_HELP.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+  );
   assert.ok(PARAMETER_KNOBS.some((knob) => knob.key === "keepThinking"));
   assert.equal(loadingConfig({}).flashAttention, true);
   assert.equal(loadingConfig({}).kvOffload, true);

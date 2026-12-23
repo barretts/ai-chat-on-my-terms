@@ -21,8 +21,7 @@ async function expectJob(
   outcome: Promise<MediaRequestOutcome>,
 ): Promise<JobRecord> {
   const value = await outcome;
-  if (value.kind !== "job")
-    throw new Error(`expected job, got ${value.kind}`);
+  if (value.kind !== "job") throw new Error(`expected job, got ${value.kind}`);
   return value.job;
 }
 
@@ -61,10 +60,7 @@ const noReviews = {
   },
 };
 
-async function until(
-  fn: () => Promise<boolean>,
-  what: string,
-): Promise<void> {
+async function until(fn: () => Promise<boolean>, what: string): Promise<void> {
   for (let i = 0; i < 400; i++) {
     if (await fn()) return;
     await new Promise((r) => setTimeout(r, 5));
@@ -101,12 +97,8 @@ test("remote submissions are bounded", async () => {
     backend,
     noReviews,
   );
-  const first = await expectJob(
-    service.requestGeneration(request("first")),
-  );
-  const second = await expectJob(
-    service.requestGeneration(request("second")),
-  );
+  const first = await expectJob(service.requestGeneration(request("first")));
+  const second = await expectJob(service.requestGeneration(request("second")));
   await until(async () => {
     const j2 = await scheduler.get(second.id);
     return j2?.state === "failed";
@@ -221,9 +213,7 @@ test("cancelling a running job surfaces canceled state with its server job id", 
     backend,
     noReviews,
   );
-  const job = await expectJob(
-    service.requestGeneration(request("cancel me")),
-  );
+  const job = await expectJob(service.requestGeneration(request("cancel me")));
   await until(
     async () => (await ledger.lookup(job.id)) === "p-5",
     "server job id to be recorded",

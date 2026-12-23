@@ -96,6 +96,9 @@ export class SQLiteLmStudioIntegrationStore {
   }
   async remove(id: string): Promise<void> {
     await this.ensureSchema();
-    await this.db.runAsync("DELETE FROM lmstudio_integrations WHERE id = ?", id);
+    await this.db.runAsync(
+      "DELETE FROM lmstudio_integrations WHERE id = ?",
+      id,
+    );
   }
 }

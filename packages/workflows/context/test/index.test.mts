@@ -35,7 +35,10 @@ test("context persists across runs until cleared (smoke 1)", async () => {
     seen.push(prompt);
     return { ok: true as const, text: "a: 42" };
   };
-  assert.equal(await setContext("Project codename: Atlas. Budget $2k.", storage), true);
+  assert.equal(
+    await setContext("Project codename: Atlas. Budget $2k.", storage),
+    true,
+  );
   const r1 = await runWithContext("what is the budget?", {
     storage,
     modelClass: "q4-small",

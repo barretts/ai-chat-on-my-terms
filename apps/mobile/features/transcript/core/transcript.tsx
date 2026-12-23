@@ -543,7 +543,9 @@ function TranscriptRowView({
         </Text>
       ) : null}
       {item.createdAt ? (
-        <Text style={styles.detail}>{formatMessageTimestamp(item.createdAt)}</Text>
+        <Text style={styles.detail}>
+          {formatMessageTimestamp(item.createdAt)}
+        </Text>
       ) : null}
       <View style={styles.phoneMessageActions}>
         {messageActionIds("assistant").includes("copy") &&
@@ -581,7 +583,8 @@ function TranscriptRowView({
             Speak
           </Button>
         ) : null}
-        {messageActionIds("assistant").includes("regenerate") && onRegenerate ? (
+        {messageActionIds("assistant").includes("regenerate") &&
+        onRegenerate ? (
           <Button
             icon="refresh"
             mode="text"
@@ -908,7 +911,9 @@ export function Transcript({
                         ? item.text
                         : item.parts
                             .filter((part) => part.type === "text")
-                            .map((part) => (part.type === "text" ? part.text : ""))
+                            .map((part) =>
+                              part.type === "text" ? part.text : "",
+                            )
                             .join("\n"),
                     ),
                 }

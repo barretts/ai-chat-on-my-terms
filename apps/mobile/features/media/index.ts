@@ -8,7 +8,6 @@ import {
 import { recognizeArtifact, type MediaArtifact } from "@locallab/media-video";
 import { TypedErrorSchema } from "@locallab/contracts/entities";
 
-
 function stringRefs(result: unknown): string[] {
   if (!result || typeof result !== "object" || !("outputRefs" in result))
     return [];
@@ -107,9 +106,7 @@ export interface ReviewRow {
   createdAt: string;
 }
 
-export function reviewRows(
-  drafts: readonly MediaReviewDraft[],
-): ReviewRow[] {
+export function reviewRows(drafts: readonly MediaReviewDraft[]): ReviewRow[] {
   return drafts.map((draft) => ({
     draftId: draft.id,
     conversationId: draft.snapshot.conversationId,

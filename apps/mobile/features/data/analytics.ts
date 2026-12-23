@@ -80,8 +80,7 @@ export async function recordModelTiming(
   const modelId = sample.modelId.trim();
   const modelName = sample.modelName.trim();
   const messages = sample.messages ?? 1;
-  if (!modelId || !modelName)
-    throw new Error("A timing sample needs a model.");
+  if (!modelId || !modelName) throw new Error("A timing sample needs a model.");
   if (!Number.isInteger(messages) || messages < 1)
     throw new Error("Message count must be a positive integer.");
   if (!Number.isFinite(sample.firstTokenMs) || sample.firstTokenMs < 0)

@@ -55,9 +55,7 @@ test("phone saves a room as a chat row that reopens into the room screen", async
   await page.getByRole("button", { name: "Validate and save group" }).click();
   await expect(page).toHaveURL(/\/group-chat\?roomId=/, { timeout: 150_000 });
   // The reopened room must announce itself, not just show a transcript.
-  await expect(
-    page.getByRole("heading", { name: "Fog Horns" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Fog Horns" })).toBeVisible();
   await page.screenshot({
     path: testInfo.outputPath("group-history-room.png"),
     fullPage: false,

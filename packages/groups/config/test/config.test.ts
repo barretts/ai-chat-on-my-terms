@@ -445,13 +445,7 @@ test("rounds and speaker runs persist trigger, frozen order and status", async (
     createId,
   );
   await config.finishSpeakerRun(finished, "completed");
-  await config.beginSpeakerRun(
-    round.id,
-    0,
-    firstSeat.id,
-    null,
-    createId,
-  );
+  await config.beginSpeakerRun(round.id, 0, firstSeat.id, null, createId);
   await config.setRoundStatus(round.id, "stopped", 2);
   const resumed = await config.latestRound(roomId);
   assert.ok(resumed);

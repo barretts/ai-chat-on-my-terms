@@ -129,7 +129,12 @@ test("inputs are bounded and strict; model loss surfaces", async () => {
       location: { label: "x", latitude: 91 },
       days: 1,
     },
-    { workflow: "recipe-maker", ingredients: ["eggs"], servings: 2, apiKey: "k" },
+    {
+      workflow: "recipe-maker",
+      ingredients: ["eggs"],
+      servings: 2,
+      apiKey: "k",
+    },
   ]) {
     const res = await runPlanningWorkflow(bad, options);
     assert.deepEqual(

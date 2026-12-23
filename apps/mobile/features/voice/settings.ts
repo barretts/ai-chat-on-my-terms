@@ -1,12 +1,7 @@
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 
 /** Engines that can produce read-aloud audio (VO-05, VO-06). */
-export type VoiceEngineId =
-  | "offline"
-  | "system"
-  | "pc"
-  | "elevenlabs"
-  | "xai";
+export type VoiceEngineId = "offline" | "system" | "pc" | "elevenlabs" | "xai";
 
 export const VOICE_ENGINE_IDS: readonly VoiceEngineId[] = [
   "offline",
@@ -162,10 +157,7 @@ export function resolveVoicePreferences(
   const engine = readEngine(value?.engine);
   const [rateMin, rateMax] = VOICE_ENGINE_CAPABILITIES[engine].rateRange;
   return {
-    autoRead: readBoolean(
-      value?.autoRead,
-      DEFAULT_VOICE_PREFERENCES.autoRead,
-    ),
+    autoRead: readBoolean(value?.autoRead, DEFAULT_VOICE_PREFERENCES.autoRead),
     engine,
     voiceId: readString(value?.voiceId, DEFAULT_VOICE_PREFERENCES.voiceId)
       .trim()
@@ -173,13 +165,13 @@ export function resolveVoicePreferences(
     locale: readString(value?.locale, DEFAULT_VOICE_PREFERENCES.locale)
       .trim()
       .slice(0, 35),
-    rate: readNumber(value?.rate, DEFAULT_VOICE_PREFERENCES.rate, rateMin, rateMax),
-    pitch: readNumber(
-      value?.pitch,
-      DEFAULT_VOICE_PREFERENCES.pitch,
-      0.5,
-      2,
+    rate: readNumber(
+      value?.rate,
+      DEFAULT_VOICE_PREFERENCES.rate,
+      rateMin,
+      rateMax,
     ),
+    pitch: readNumber(value?.pitch, DEFAULT_VOICE_PREFERENCES.pitch, 0.5, 2),
     silenceTimeoutMs: Math.round(
       readNumber(
         value?.silenceTimeoutMs,
@@ -224,9 +216,7 @@ export function parseVoicePreferences(raw: string): VoicePreferences {
 }
 
 /** Serializes preferences; round-trips through {@link parseVoicePreferences}. */
-export function serializeVoicePreferences(
-  value: VoicePreferences,
-): string {
+export function serializeVoicePreferences(value: VoicePreferences): string {
   const resolved = resolveVoicePreferences(value);
   const raw = JSON.stringify(resolved);
   if (new TextEncoder().encode(raw).byteLength > MAX_SERIALIZED_BYTES)

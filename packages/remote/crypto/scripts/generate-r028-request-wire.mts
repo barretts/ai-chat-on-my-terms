@@ -13,10 +13,14 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { deriveNonceKey, deriveSessionKey, sealPayload } from "../src/index.js";
 
-const b64ToBytes = (value: string): Uint8Array => new Uint8Array(Buffer.from(value, "base64url"));
+const b64ToBytes = (value: string): Uint8Array =>
+  new Uint8Array(Buffer.from(value, "base64url"));
 
 const vectors = JSON.parse(
-  readFileSync(new URL("../fixtures/pairing-vectors.json", import.meta.url), "utf8"),
+  readFileSync(
+    new URL("../fixtures/pairing-vectors.json", import.meta.url),
+    "utf8",
+  ),
 );
 const secret = b64ToBytes(vectors.pairingSecretBase64Url);
 const mobileSalt = b64ToBytes(vectors.mobileSaltBase64Url);
@@ -45,9 +49,28 @@ const payload = {
     tools: [],
   },
 };
-const key = deriveSessionKey(secret, mobileSalt, companionSalt, entropy, routeId, "mobile", "companion");
-const nonceKey = deriveNonceKey(secret, mobileSalt, companionSalt, entropy, routeId, "mobile", "companion");
-const outPath = new URL("../../../../apps/companion/composition/remote/fixtures/r028-request-wire.json", import.meta.url);
+const key = deriveSessionKey(
+  secret,
+  mobileSalt,
+  companionSalt,
+  entropy,
+  routeId,
+  "mobile",
+  "companion",
+);
+const nonceKey = deriveNonceKey(
+  secret,
+  mobileSalt,
+  companionSalt,
+  entropy,
+  routeId,
+  "mobile",
+  "companion",
+);
+const outPath = new URL(
+  "../../../../apps/companion/composition/remote/fixtures/r028-request-wire.json",
+  import.meta.url,
+);
 mkdirSync(new URL(".", outPath), { recursive: true });
 const frame = sealPayload(payload, key, nonceKey, routeId, requestId, 0);
 
@@ -55,4 +78,6 @@ writeFileSync(
   outPath,
   `${JSON.stringify({ protocol: "r028-request-wire-v1", routeId, runId, requestId, frame }, null, 2)}\n`,
 );
-console.log("wrote apps/companion/composition/remote/fixtures/r028-request-wire.json");
+console.log(
+  "wrote apps/companion/composition/remote/fixtures/r028-request-wire.json",
+);

@@ -190,10 +190,12 @@ export class AudioSessionCoordinator {
     await this.releaseOwned();
     const pending = [...this.pending];
     await Promise.all(
-      pending.map((promise) => promise.then(
-        () => undefined,
-        () => undefined,
-      )),
+      pending.map((promise) =>
+        promise.then(
+          () => undefined,
+          () => undefined,
+        ),
+      ),
     );
     this.draining = false;
     this.disposed = true;

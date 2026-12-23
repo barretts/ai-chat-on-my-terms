@@ -218,9 +218,7 @@ function requireRange(
 ): void {
   if (value === undefined) return;
   if (!Number.isFinite(value) || value < min || value > max)
-    throw new VoiceSettingsError(
-      `${label} must be between ${min} and ${max}.`,
-    );
+    throw new VoiceSettingsError(`${label} must be between ${min} and ${max}.`);
 }
 
 function isObj(value: unknown): value is Record<string, unknown> {

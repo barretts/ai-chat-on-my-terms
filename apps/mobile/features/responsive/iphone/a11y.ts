@@ -45,8 +45,14 @@ export interface StatusIndicator {
 
 /** UI-18: state is color AND text in every locale — never color
  * alone. */
-export function statusIndicator(status: AppStatus, locale: Locale): StatusIndicator {
-  return { colorToken: STATUS_COLORS[status], text: translate(locale, STATUS_KEYS[status]) };
+export function statusIndicator(
+  status: AppStatus,
+  locale: Locale,
+): StatusIndicator {
+  return {
+    colorToken: STATUS_COLORS[status],
+    text: translate(locale, STATUS_KEYS[status]),
+  };
 }
 
 export interface ThemePair {
@@ -61,7 +67,9 @@ export interface ThemePair {
 export function contrastFailures(pairs: readonly ThemePair[]): string[] {
   return pairs
     .filter(
-      (p) => contrastRatio(p.textHex, p.backgroundHex) < (p.large === true ? 3 : 4.5),
+      (p) =>
+        contrastRatio(p.textHex, p.backgroundHex) <
+        (p.large === true ? 3 : 4.5),
     )
     .map((p) => p.name);
 }

@@ -708,7 +708,8 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
       ) : null}
       <View style={styles.card}>
         <Text style={styles.hint}>
-          Active model: {props.modelLabel ?? props.modelId ?? "No model selected"}
+          Active model:{" "}
+          {props.modelLabel ?? props.modelId ?? "No model selected"}
           {props.modelSource ? ` · From ${props.modelSource}` : ""}
         </Text>
         {props.modelHistoryStatus ? (
@@ -1189,9 +1190,9 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
           </Text>
           <Text style={styles.hint}>
             If history was omitted, use Compact and retry. If the current
-            message and instructions are already too large, shorten them,
-            reduce Maximum output tokens, or increase Context window within
-            your model's active limit.
+            message and instructions are already too large, shorten them, reduce
+            Maximum output tokens, or increase Context window within your
+            model's active limit.
           </Text>
           <View style={styles.row}>
             {(["roll", "cut-middle", "summarize"] as const).map((policy) => (

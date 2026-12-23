@@ -42,9 +42,7 @@ export function readPersonaMemorySettings(
   profile: unknown,
 ): PersonaMemorySettings {
   if (typeof profile !== "object" || profile === null) return {};
-  const raw = (profile as Record<string, unknown>)[
-    PERSONA_MEMORY_SETTINGS_KEY
-  ];
+  const raw = (profile as Record<string, unknown>)[PERSONA_MEMORY_SETTINGS_KEY];
   if (typeof raw !== "object" || raw === null) return {};
   const entry = raw as Record<string, unknown>;
   const settings: {
@@ -147,7 +145,10 @@ export class SQLitePersonaMemoryScope {
       extract: number | null;
       inject: number | null;
       share: number;
-    }>("SELECT persona_id,extract,inject,share FROM persona_memory_policy WHERE persona_id=?", personaId);
+    }>(
+      "SELECT persona_id,extract,inject,share FROM persona_memory_policy WHERE persona_id=?",
+      personaId,
+    );
     if (!row) return null;
     return {
       personaId: row.persona_id,
@@ -199,7 +200,10 @@ export class SQLitePersonaMemoryScope {
   }
 
   /** Effective extraction switch: per-Persona override wins over global. */
-  async extractionAllowed(personaId: string, globalEnabled: boolean): Promise<boolean> {
+  async extractionAllowed(
+    personaId: string,
+    globalEnabled: boolean,
+  ): Promise<boolean> {
     const policy = await this.policy(personaId);
     return policy?.extract ?? globalEnabled;
   }
@@ -212,10 +216,7 @@ export class SQLitePersonaMemoryScope {
       memoryId,
     );
     if (!owned) throw new Error("Unknown memory entry");
-    if (
-      owned.persona_id !== null &&
-      owned.persona_id !== personaId
-    ) {
+    if (owned.persona_id !== null && owned.persona_id !== personaId) {
       // Private fact of another Persona: only an explicit sharing switch
       // may expose it, never a bare association.
       const policy = await this.policy(owned.persona_id);

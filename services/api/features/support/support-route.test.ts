@@ -7,7 +7,10 @@ import { memorySupportStore, registerSupportRoutes } from "./index.js";
 const now = () => new Date((clockMs += 1000));
 let clockMs = Date.parse("2026-05-01T00:00:00.000Z");
 
-function sessionToken(auth: ReturnType<typeof memoryAuthStore>, userId: string) {
+function sessionToken(
+  auth: ReturnType<typeof memoryAuthStore>,
+  userId: string,
+) {
   const token = `tok-${userId}`;
   return {
     token,
@@ -27,7 +30,11 @@ function build() {
   const store = memorySupportStore({
     changelog: [
       { version: "1.2.0", notes: "Added app lock.", releasedAt: "2026-04-02" },
-      { version: "1.3.0", notes: "Encrypted backups.", releasedAt: "2026-05-01" },
+      {
+        version: "1.3.0",
+        notes: "Encrypted backups.",
+        releasedAt: "2026-05-01",
+      },
     ],
   });
   registerSupportRoutes(app, { store, auth, now });
@@ -118,7 +125,10 @@ test("comments and replies validate parents", async () => {
     payload: { body: "x", parentId: "nope" },
   });
   assert.equal(badParent.statusCode, 400);
-  const detail = await app.inject({ method: "GET", url: `/support/requests/${id}` });
+  const detail = await app.inject({
+    method: "GET",
+    url: `/support/requests/${id}`,
+  });
   assert.equal(detail.json().comments.length, 2);
   assert.equal(
     detail.json().comments.find((c: { id: string }) => c.id === reply.json().id)
@@ -267,11 +277,12 @@ test("account deletion wipes support metadata and kills sessions", async () => {
   assert.deepEqual(gone.json(), { deleted: true });
   const board = await app.inject({ method: "GET", url: "/support/requests" });
   assert.equal(board.json().items.length, 0);
-  const detail = await app.inject({ method: "GET", url: `/support/requests/${id}` });
+  const detail = await app.inject({
+    method: "GET",
+    url: `/support/requests/${id}`,
+  });
   assert.equal(detail.statusCode, 404);
   assert.deepEqual(await store.commentsOf(id), []);
-  const sessionHash = createHash("sha256")
-    .update(alice.token)
-    .digest("hex");
+  const sessionHash = createHash("sha256").update(alice.token).digest("hex");
   assert.equal(await auth.findSession(sessionHash), null);
 });

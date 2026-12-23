@@ -60,9 +60,7 @@ export function ShortcutsScreen(props: {
       <Text>{BUILD_IN_SHORTCUTS}</Text>
       {SHORTCUT_SAMPLES.map((sample) => (
         <View key={`${sample.action}-url`} style={styles.card}>
-          <Text>
-            {sample.path}
-          </Text>
+          <Text>{sample.path}</Text>
           <Text selectable>{sample.url}</Text>
           <Text>{sample.blurb}</Text>
           <Pressable

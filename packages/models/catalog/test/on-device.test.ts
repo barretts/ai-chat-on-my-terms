@@ -20,9 +20,9 @@ import {
 describe("on-device engine, empty server, and catalog", () => {
   it("switches the engine subtitle between GGUF and MLX only where MLX is offered", () => {
     expect(engineSubtitle("gguf")).toBe("Engine: GGUF");
-    expect(engineChoices({ appleSilicon: false }).map((item) => item.title)).toEqual([
-      "GGUF",
-    ]);
+    expect(
+      engineChoices({ appleSilicon: false }).map((item) => item.title),
+    ).toEqual(["GGUF"]);
     expect(selectOnDeviceEngine("mlx", { appleSilicon: false })).toBe("gguf");
     const mlx = engineChoices({ appleSilicon: true });
     expect(mlx.map((item) => item.title)).toEqual(["GGUF", "MLX"]);
@@ -120,7 +120,9 @@ describe("on-device engine, empty server, and catalog", () => {
         capabilities: { ...four!.capabilities, vision: "yes" },
       }),
     ).toContain("Images");
-    expect(variantBadgeLabels(four!).join(" ")).not.toMatch(/\bPro\b|\$|price/i);
+    expect(variantBadgeLabels(four!).join(" ")).not.toMatch(
+      /\bPro\b|\$|price/i,
+    );
     expect(ramStatusLine({ ramBytes: 12_000_000_000, mlxReady: true })).toBe(
       "12 GB RAM · MLX ready",
     );

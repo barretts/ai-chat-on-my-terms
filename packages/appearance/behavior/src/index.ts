@@ -74,7 +74,9 @@ export function lowBatteryActive(
 ): boolean {
   if (behavior.lowBatteryMode === "on") return true;
   if (behavior.lowBatteryMode === "off") return false;
-  return battery !== null && !battery.charging && battery.level <= LOW_BATTERY_LEVEL;
+  return (
+    battery !== null && !battery.charging && battery.level <= LOW_BATTERY_LEVEL
+  );
 }
 
 export type EffectLevel = "glass" | "plain" | "reduced";
@@ -116,7 +118,9 @@ export interface DeferringSendPort {
 /** Sync deferral gate: while the low-battery profile is active, sync sends
  * are queued locally instead of hitting the radio; resuming flushes them in
  * FIFO order without loss. */
-export function createDeferringSendPort(inner: SendPortLike): DeferringSendPort {
+export function createDeferringSendPort(
+  inner: SendPortLike,
+): DeferringSendPort {
   let deferred = false;
   const queue: { payload: unknown; requestId: string }[] = [];
   let flushing = false;
@@ -152,7 +156,9 @@ export function createDeferringSendPort(inner: SendPortLike): DeferringSendPort 
   };
 }
 
-function formatIssues(issues: { path: (string | number | symbol)[]; message: string }[]) {
+function formatIssues(
+  issues: { path: (string | number | symbol)[]; message: string }[],
+) {
   return issues
     .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
     .join("; ");

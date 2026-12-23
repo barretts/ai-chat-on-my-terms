@@ -9,7 +9,11 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 import { createSupportClient } from "./client";
-import type { ChangelogInfo, SupportClient, SupportRequestInfo } from "./client";
+import type {
+  ChangelogInfo,
+  SupportClient,
+  SupportRequestInfo,
+} from "./client";
 import { buildRedactedDiagnostics } from "./redacted-diagnostics";
 import type { RedactedDiagnosticsInput } from "./redacted-diagnostics";
 import { secureStoreTokenPort } from "../account/adapters";

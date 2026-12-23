@@ -33,7 +33,11 @@ describe("advanced settings choices", () => {
 
   it("survive closing and reopening the screen", async () => {
     const { port } = database();
-    const chosen = { advanced: true, showRuntimeInfo: true, semanticSearch: false };
+    const chosen = {
+      advanced: true,
+      showRuntimeInfo: true,
+      semanticSearch: false,
+    };
     await saveAdvancedPrefs(port, chosen);
     expect(await loadAdvancedPrefs(port)).toEqual(chosen);
     await saveAdvancedPrefs(port, { ...chosen, showRuntimeInfo: false });
@@ -51,6 +55,10 @@ describe("advanced settings choices", () => {
       parseAdvancedPrefs(
         JSON.stringify({ advanced: "yes", showRuntimeInfo: true, extra: 1 }),
       ),
-    ).toEqual({ advanced: false, showRuntimeInfo: true, semanticSearch: false });
+    ).toEqual({
+      advanced: false,
+      showRuntimeInfo: true,
+      semanticSearch: false,
+    });
   });
 });

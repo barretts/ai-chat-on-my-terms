@@ -14,7 +14,10 @@
  *   the initial copy/merge is not repeated and state survives restarts
  *   (preferences persist through the vault port).
  */
-import { EntityIdSchema, IsoTimestampSchema } from "@locallab/contracts/identity";
+import {
+  EntityIdSchema,
+  IsoTimestampSchema,
+} from "@locallab/contracts/identity";
 import { SyncRecordSchema } from "@locallab/contracts/entities";
 import { z } from "zod";
 
@@ -27,17 +30,30 @@ export const SyncPreferenceRecordSchema = z
     enabled: z.boolean(),
     choice: z.enum(SYNC_CHOICES).nullable(),
     initialSyncDone: z.boolean(),
-    initialCopy: z.object({
-      snapshotId: EntityIdSchema,
-      chunks: z.number().int().min(1).max(500),
-      parts: z.array(z.object({
-        seq: z.number().int().min(1).max(500),
-        records: z.array(SyncRecordSchema).max(500),
-      }).strict()).max(500),
-    }).strict().refine((copy) =>
-      copy.parts.every((part) => part.seq <= copy.chunks) &&
-      new Set(copy.parts.map((part) => part.seq)).size === copy.parts.length,
-    "invalid copy snapshot chunk sequence").optional(),
+    initialCopy: z
+      .object({
+        snapshotId: EntityIdSchema,
+        chunks: z.number().int().min(1).max(500),
+        parts: z
+          .array(
+            z
+              .object({
+                seq: z.number().int().min(1).max(500),
+                records: z.array(SyncRecordSchema).max(500),
+              })
+              .strict(),
+          )
+          .max(500),
+      })
+      .strict()
+      .refine(
+        (copy) =>
+          copy.parts.every((part) => part.seq <= copy.chunks) &&
+          new Set(copy.parts.map((part) => part.seq)).size ===
+            copy.parts.length,
+        "invalid copy snapshot chunk sequence",
+      )
+      .optional(),
     updatedAt: IsoTimestampSchema,
   })
   .strict();
@@ -58,10 +74,15 @@ export class SyncPreferenceError extends Error {
 }
 
 /** Validated re-hydration of persisted rows; corrupt vaults fail closed. */
-export function parseSyncPreferenceRecords(rows: unknown): PairSyncPreference[] {
+export function parseSyncPreferenceRecords(
+  rows: unknown,
+): PairSyncPreference[] {
   const parsed = z.array(SyncPreferenceRecordSchema).safeParse(rows);
   if (!parsed.success)
-    throw new SyncPreferenceError("malformed", "stored sync preferences are corrupt");
+    throw new SyncPreferenceError(
+      "malformed",
+      "stored sync preferences are corrupt",
+    );
   return parsed.data;
 }
 
@@ -80,7 +101,13 @@ export function optInPairSync(
   const existing = findPairSyncPreference(records, routeId);
   const next: PairSyncPreference = existing
     ? { ...existing, enabled: true, updatedAt: now }
-    : { routeId, enabled: true, choice: null, initialSyncDone: false, updatedAt: now };
+    : {
+        routeId,
+        enabled: true,
+        choice: null,
+        initialSyncDone: false,
+        updatedAt: now,
+      };
   return [...records.filter((record) => record.routeId !== routeId), next];
 }
 
@@ -96,7 +123,10 @@ export function optOutPairSync(
 ): PairSyncPreference[] {
   const existing = findPairSyncPreference(records, routeId);
   if (existing === null)
-    throw new SyncPreferenceError("state", "cannot disable sync for a pair that was never enabled");
+    throw new SyncPreferenceError(
+      "state",
+      "cannot disable sync for a pair that was never enabled",
+    );
   const next: PairSyncPreference = {
     ...existing,
     enabled: false,
@@ -115,9 +145,15 @@ export function setInitialSyncChoice(
 ): PairSyncPreference[] {
   const existing = findPairSyncPreference(records, routeId);
   if (existing === null)
-    throw new SyncPreferenceError("state", "opt in to sync before choosing an initial mode");
+    throw new SyncPreferenceError(
+      "state",
+      "opt in to sync before choosing an initial mode",
+    );
   if (existing.initialSyncDone)
-    throw new SyncPreferenceError("state", "the initial sync choice is already recorded");
+    throw new SyncPreferenceError(
+      "state",
+      "the initial sync choice is already recorded",
+    );
   const next: PairSyncPreference = { ...existing, choice, updatedAt: now };
   if (existing.choice !== choice) delete next.initialCopy;
   return [...records.filter((record) => record.routeId !== routeId), next];
@@ -130,9 +166,16 @@ export function completeInitialSync(
 ): PairSyncPreference[] {
   const existing = findPairSyncPreference(records, routeId);
   if (existing === null || existing.choice === null)
-    throw new SyncPreferenceError("state", "choose an initial sync mode before completing it");
+    throw new SyncPreferenceError(
+      "state",
+      "choose an initial sync mode before completing it",
+    );
   const { initialCopy: _initialCopy, ...retained } = existing;
-  const next: PairSyncPreference = { ...retained, initialSyncDone: true, updatedAt: now };
+  const next: PairSyncPreference = {
+    ...retained,
+    initialSyncDone: true,
+    updatedAt: now,
+  };
   return [...records.filter((record) => record.routeId !== routeId), next];
 }
 

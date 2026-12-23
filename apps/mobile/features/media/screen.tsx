@@ -104,7 +104,9 @@ export function MediaPanel(props: MediaPanelProps) {
       })
       .catch((problem: unknown) => {
         if (mounted)
-          setError(problem instanceof Error ? problem.message : String(problem));
+          setError(
+            problem instanceof Error ? problem.message : String(problem),
+          );
       });
     return () => {
       mounted = false;

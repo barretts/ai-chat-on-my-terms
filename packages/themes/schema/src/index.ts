@@ -112,7 +112,11 @@ const FONT_CHOICES: Record<string, true> = {
   sora: true,
   manrope: true,
 };
-const AVATAR_SIZES: Record<string, true> = { small: true, medium: true, large: true };
+const AVATAR_SIZES: Record<string, true> = {
+  small: true,
+  medium: true,
+  large: true,
+};
 const AVATAR_PLACEMENTS: Record<string, true> = {
   leading: true,
   trailing: true,
@@ -341,7 +345,11 @@ const backgroundDimSchema = z
 const angleSchema = z.number().int().min(0).max(359);
 
 const gradientSchema = z
-  .object({ from: hexColorSchema, to: hexColorSchema, angleDegrees: angleSchema })
+  .object({
+    from: hexColorSchema,
+    to: hexColorSchema,
+    angleDegrees: angleSchema,
+  })
   .strict();
 
 const paletteSchema = z
@@ -356,7 +364,14 @@ const paletteSchema = z
 const importControlsSchema = z
   .object({
     fontScale: fontScaleSchema,
-    bubbleStyle: z.enum(["classic", "rounded", "sharp", "tail", "flat", "pill"]),
+    bubbleStyle: z.enum([
+      "classic",
+      "rounded",
+      "sharp",
+      "tail",
+      "flat",
+      "pill",
+    ]),
     gradient: gradientSchema.nullable(),
     backgroundDim: backgroundDimSchema,
     avatarSize: z.enum(["small", "medium", "large"]),
@@ -411,13 +426,19 @@ function formatIssues(error: z.ZodError): string {
   return error.issues
     .map((issue) => {
       const where = issue.path.join(".") || "(root)";
-      const expected = "expected" in issue ? ` (expected ${issue.expected})` : "";
+      const expected =
+        "expected" in issue ? ` (expected ${issue.expected})` : "";
       return `${where}: ${issue.message}${expected}`;
     })
     .join("; ");
 }
 
-function clampNumber(value: number, min: number, max: number, fallback: number): number {
+function clampNumber(
+  value: number,
+  min: number,
+  max: number,
+  fallback: number,
+): number {
   if (!Number.isFinite(value)) return fallback;
   return Math.min(max, Math.max(min, value));
 }
@@ -444,11 +465,13 @@ function normalizeControls(partial: Partial<ThemeControlsV1>): ThemeControlsV1 {
       partial.fontScale === undefined
         ? DEFAULT_CONTROLS.fontScale
         : clampNumber(partial.fontScale, FONT_SCALE_MIN, FONT_SCALE_MAX, 1),
-    bubbleStyle: pickEnum(partial.bubbleStyle, BUBBLE_STYLES, DEFAULT_CONTROLS.bubbleStyle),
+    bubbleStyle: pickEnum(
+      partial.bubbleStyle,
+      BUBBLE_STYLES,
+      DEFAULT_CONTROLS.bubbleStyle,
+    ),
     gradient:
-      partial.gradient === undefined
-        ? null
-        : clampGradient(partial.gradient),
+      partial.gradient === undefined ? null : clampGradient(partial.gradient),
     backgroundDim:
       partial.backgroundDim === undefined
         ? DEFAULT_CONTROLS.backgroundDim
@@ -458,17 +481,27 @@ function normalizeControls(partial: Partial<ThemeControlsV1>): ThemeControlsV1 {
             BACKGROUND_DIM_MAX,
             0,
           ),
-    avatarSize: pickEnum(partial.avatarSize, AVATAR_SIZES, DEFAULT_CONTROLS.avatarSize),
+    avatarSize: pickEnum(
+      partial.avatarSize,
+      AVATAR_SIZES,
+      DEFAULT_CONTROLS.avatarSize,
+    ),
     avatarPlacement: pickEnum(
       partial.avatarPlacement,
       AVATAR_PLACEMENTS,
       DEFAULT_CONTROLS.avatarPlacement,
     ),
-    fontChoice: pickEnum(partial.fontChoice, FONT_CHOICES, DEFAULT_CONTROLS.fontChoice),
+    fontChoice: pickEnum(
+      partial.fontChoice,
+      FONT_CHOICES,
+      DEFAULT_CONTROLS.fontChoice,
+    ),
   };
 }
 
-export function clampControls(partial: Partial<ThemeControlsV1>): ThemeControlsV1 {
+export function clampControls(
+  partial: Partial<ThemeControlsV1>,
+): ThemeControlsV1 {
   return normalizeControls(partial);
 }
 
@@ -479,7 +512,9 @@ export function resolveAppearance(
 ) {
   let resolvedTheme = theme;
   if (override?.themeId !== undefined) {
-    const found = allThemes.find((candidate) => candidate.id === override.themeId);
+    const found = allThemes.find(
+      (candidate) => candidate.id === override.themeId,
+    );
     if (found !== undefined) resolvedTheme = found;
   }
   const controls = normalizeControls(resolvedTheme.controls);
@@ -488,15 +523,27 @@ export function resolveAppearance(
     theme: resolvedTheme,
     controls: normalizeControls({
       ...controls,
-      ...(override.fontScale !== undefined ? { fontScale: override.fontScale } : {}),
-      ...(override.bubbleStyle !== undefined ? { bubbleStyle: override.bubbleStyle } : {}),
-      ...(override.gradient !== undefined ? { gradient: override.gradient } : {}),
-      ...(override.backgroundDim !== undefined ? { backgroundDim: override.backgroundDim } : {}),
-      ...(override.avatarSize !== undefined ? { avatarSize: override.avatarSize } : {}),
+      ...(override.fontScale !== undefined
+        ? { fontScale: override.fontScale }
+        : {}),
+      ...(override.bubbleStyle !== undefined
+        ? { bubbleStyle: override.bubbleStyle }
+        : {}),
+      ...(override.gradient !== undefined
+        ? { gradient: override.gradient }
+        : {}),
+      ...(override.backgroundDim !== undefined
+        ? { backgroundDim: override.backgroundDim }
+        : {}),
+      ...(override.avatarSize !== undefined
+        ? { avatarSize: override.avatarSize }
+        : {}),
       ...(override.avatarPlacement !== undefined
         ? { avatarPlacement: override.avatarPlacement }
         : {}),
-      ...(override.fontChoice !== undefined ? { fontChoice: override.fontChoice } : {}),
+      ...(override.fontChoice !== undefined
+        ? { fontChoice: override.fontChoice }
+        : {}),
     }),
   };
 }
@@ -505,7 +552,8 @@ export function parseThemeImport(
   raw: unknown,
 ): { ok: true; theme: ThemeV1 } | { ok: false; reason: string } {
   const parsed = themeImportSchema.safeParse(raw);
-  if (!parsed.success) return { ok: false as const, reason: formatIssues(parsed.error) };
+  if (!parsed.success)
+    return { ok: false as const, reason: formatIssues(parsed.error) };
   return {
     ok: true as const,
     theme: {
@@ -525,19 +573,28 @@ export function parseThemeImport(
 
 export function parseOverrideImport(
   raw: unknown,
-): { ok: true; override: AppearanceOverrideV1 } | { ok: false; reason: string } {
+):
+  | { ok: true; override: AppearanceOverrideV1 }
+  | { ok: false; reason: string } {
   const parsed = overrideImportSchema.safeParse(raw);
-  if (!parsed.success) return { ok: false as const, reason: formatIssues(parsed.error) };
+  if (!parsed.success)
+    return { ok: false as const, reason: formatIssues(parsed.error) };
   const override: AppearanceOverrideV1 = { version: THEMES_SCHEMA_VERSION };
   if (parsed.data.themeId !== undefined) override.themeId = parsed.data.themeId;
-  if (parsed.data.fontScale !== undefined) override.fontScale = parsed.data.fontScale;
-  if (parsed.data.bubbleStyle !== undefined) override.bubbleStyle = parsed.data.bubbleStyle;
-  if (parsed.data.gradient !== undefined) override.gradient = parsed.data.gradient;
-  if (parsed.data.backgroundDim !== undefined) override.backgroundDim = parsed.data.backgroundDim;
-  if (parsed.data.avatarSize !== undefined) override.avatarSize = parsed.data.avatarSize;
+  if (parsed.data.fontScale !== undefined)
+    override.fontScale = parsed.data.fontScale;
+  if (parsed.data.bubbleStyle !== undefined)
+    override.bubbleStyle = parsed.data.bubbleStyle;
+  if (parsed.data.gradient !== undefined)
+    override.gradient = parsed.data.gradient;
+  if (parsed.data.backgroundDim !== undefined)
+    override.backgroundDim = parsed.data.backgroundDim;
+  if (parsed.data.avatarSize !== undefined)
+    override.avatarSize = parsed.data.avatarSize;
   if (parsed.data.avatarPlacement !== undefined) {
     override.avatarPlacement = parsed.data.avatarPlacement;
   }
-  if (parsed.data.fontChoice !== undefined) override.fontChoice = parsed.data.fontChoice;
+  if (parsed.data.fontChoice !== undefined)
+    override.fontChoice = parsed.data.fontChoice;
   return { ok: true as const, override };
 }

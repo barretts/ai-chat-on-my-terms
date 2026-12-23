@@ -108,9 +108,7 @@ export async function ensureAppLockSchema(
   await db.execAsync(prefsSql);
 }
 
-export function createLockPrefsStore(
-  db: SQLiteDatabasePort,
-): LockPrefsStore {
+export function createLockPrefsStore(db: SQLiteDatabasePort): LockPrefsStore {
   return {
     async load() {
       const row = await db.getFirstAsync<{ doc: string }>(

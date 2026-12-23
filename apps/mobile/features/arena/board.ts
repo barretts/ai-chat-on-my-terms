@@ -22,8 +22,7 @@ export const ARENA_INFO_STEPS = [
 ] as const;
 
 export const WHO_RACING = "Who's racing?";
-export const WHO_MIX =
-  "Add any mix — phone, LM Studio, Ollama, cloud.";
+export const WHO_MIX = "Add any mix — phone, LM Studio, Ollama, cloud.";
 export const SUGGEST_LABEL = "Suggest phone + desktop";
 export const ADD_MODEL_LABEL = "+ Add model";
 export const ADD_STEP = "1 · Where does it run?";
@@ -81,7 +80,10 @@ export interface ArenaBackendSource {
   readonly title: string;
   readonly kind: string;
   readonly connected: boolean;
-  readonly models: readonly { readonly modelId: string; readonly label: string }[];
+  readonly models: readonly {
+    readonly modelId: string;
+    readonly label: string;
+  }[];
 }
 
 export interface LaneModel {

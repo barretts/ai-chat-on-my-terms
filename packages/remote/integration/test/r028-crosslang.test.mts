@@ -25,14 +25,26 @@ import {
   type EncryptedPayload,
   type EncryptedRelayFrameV1,
 } from "@locallab/service-contracts/relay";
-import { createSessionPairing, type SessionEntropy } from "@locallab/remote-crypto";
+import {
+  createSessionPairing,
+  type SessionEntropy,
+} from "@locallab/remote-crypto";
 
 const vectors = JSON.parse(
-  readFileSync(new URL("../../../remote/crypto/fixtures/pairing-vectors.json", import.meta.url), "utf8"),
+  readFileSync(
+    new URL(
+      "../../../remote/crypto/fixtures/pairing-vectors.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
 );
 const wire = JSON.parse(
   readFileSync(
-    new URL("../../../../apps/companion/composition/remote/fixtures/r028-request-wire.json", import.meta.url),
+    new URL(
+      "../../../../apps/companion/composition/remote/fixtures/r028-request-wire.json",
+      import.meta.url,
+    ),
     "utf8",
   ),
 );
@@ -54,12 +66,24 @@ test(
   },
   () => {
     const marker = JSON.parse(readFileSync(markerPath, "utf8"));
-    assert.equal(marker.routeId, wire.routeId, "the Rust run used the wire fixture's route");
-    assert.equal(marker.runId, wire.runId, "the Rust run used the wire fixture's run id");
+    assert.equal(
+      marker.routeId,
+      wire.routeId,
+      "the Rust run used the wire fixture's route",
+    );
+    assert.equal(
+      marker.runId,
+      wire.runId,
+      "the Rust run used the wire fixture's run id",
+    );
 
     const entropy: SessionEntropy = {
-      mobileEphemeral: new Uint8Array(Buffer.from(vectors.mobileEphemeralBase64Url, "base64url")),
-      companionEphemeral: new Uint8Array(Buffer.from(vectors.companionEphemeralBase64Url, "base64url")),
+      mobileEphemeral: new Uint8Array(
+        Buffer.from(vectors.mobileEphemeralBase64Url, "base64url"),
+      ),
+      companionEphemeral: new Uint8Array(
+        Buffer.from(vectors.companionEphemeralBase64Url, "base64url"),
+      ),
     };
     const pairing = createSessionPairing(
       new Uint8Array(Buffer.from(vectors.pairingSecretBase64Url, "base64url")),
@@ -77,7 +101,11 @@ test(
     assert.equal(request.tag, "request");
     const body = request.body as Record<string, unknown>;
     assert.equal(body.type, "chat-request");
-    assert.equal(body.version, 1, "the companion accepts the stamped payload version");
+    assert.equal(
+      body.version,
+      1,
+      "the companion accepts the stamped payload version",
+    );
     assert.equal(body.runId, wire.runId);
     assert.equal(body.routeId, wire.routeId);
     assert.deepEqual(body.messages, [{ role: "user", content: "hi" }]);
@@ -91,25 +119,42 @@ test(
     const seenRequestIds = new Set<string>();
     for (const raw of marker.frames) {
       const frame = frameOf(raw);
-      assert.equal(frame.routeId, wire.routeId, "every response frame rides the session route");
+      assert.equal(
+        frame.routeId,
+        wire.routeId,
+        "every response frame rides the session route",
+      );
       // Protocol minor 1.2 since cb44ec5 (R007/CR001 random handshake nonces):
       // PAIRING_PROTOCOL in service-contracts/pairing.ts is frozen at {1,2},
       // pairing-vectors.json and r028-request-wire.json KATs carry minor 2, and
       // the TS opener that consumes these frames below requires minor == 2.
-      assert.deepEqual(frame.protocol, { major: 1, minor: 2 }, "Rust negotiates the phone's protocol");
-      assert.equal(frame.sequence, expectedSequence, "response sequences are monotonic from 0");
+      assert.deepEqual(
+        frame.protocol,
+        { major: 1, minor: 2 },
+        "Rust negotiates the phone's protocol",
+      );
+      assert.equal(
+        frame.sequence,
+        expectedSequence,
+        "response sequences are monotonic from 0",
+      );
       expectedSequence += 1;
       seenRequestIds.add(frame.requestId);
       payloads.push(opener.open(frame));
     }
-    assert.equal(payloads.length, 6, "RunStarted + 3 TextDeltas + RunCompleted + chat-complete");
+    assert.equal(
+      payloads.length,
+      6,
+      "RunStarted + 3 TextDeltas + RunCompleted + chat-complete",
+    );
     assert.ok(
       [...seenRequestIds].every((id) => /^[0-9a-f-]{36}$/.test(id)),
       "response requestIds are UUIDv7",
     );
 
     const events = payloads.slice(0, 5).map((payload) => {
-      if (payload.tag !== "event") throw new Error("response payload is not an event frame");
+      if (payload.tag !== "event")
+        throw new Error("response payload is not an event frame");
       const event = payload.event as Record<string, unknown>;
       assert.equal(event.runId, wire.runId);
       return event;
@@ -124,7 +169,11 @@ test(
       const event = payload.event as Record<string, unknown>;
       return event.type === "TextDelta" ? [String(event.text)] : [];
     });
-    assert.equal(deltas.join(""), "Hello world", "the SSE deltas arrive intact and in order");
+    assert.equal(
+      deltas.join(""),
+      "Hello world",
+      "the SSE deltas arrive intact and in order",
+    );
 
     const tail = payloads[5]!;
     assert.equal(tail.tag, "request");
@@ -132,6 +181,10 @@ test(
 
     // Hostile branch: replaying an accepted response frame must throw.
     const first = frameOf(marker.frames[0]);
-    assert.throws(() => opener.open(first), /sequence/i, "the TS opener rejects Rust-emitted replays");
+    assert.throws(
+      () => opener.open(first),
+      /sequence/i,
+      "the TS opener rejects Rust-emitted replays",
+    );
   },
 );

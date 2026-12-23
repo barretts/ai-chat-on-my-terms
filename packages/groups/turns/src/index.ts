@@ -404,7 +404,8 @@ export async function runTalkWhenMentioned(
 ): Promise<GroupTurnEntry[]> {
   const seats = requireSeats(room);
   const pending = new Set<number>([0]);
-  for (const seatIndex of mentionedSeatIndices(userText, seats)) pending.add(seatIndex);
+  for (const seatIndex of mentionedSeatIndices(userText, seats))
+    pending.add(seatIndex);
   const spoken = new Set<number>();
   const entries: GroupTurnEntry[] = [];
   const scenarioNote = room.scenario.trim();

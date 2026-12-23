@@ -82,26 +82,20 @@ export async function playGroupSpeakQueue(
     try {
       result = await speech.speak(intent.text, intent.options);
     } catch (cause) {
-      onStatus(
-        intent.seatIndex,
-        {
-          kind: "failed",
-          message: `${intent.speakerName}: ${
-            cause instanceof Error ? cause.message : String(cause)
-          }. Other replies continue.`,
-        },
-      );
+      onStatus(intent.seatIndex, {
+        kind: "failed",
+        message: `${intent.speakerName}: ${
+          cause instanceof Error ? cause.message : String(cause)
+        }. Other replies continue.`,
+      });
       continue;
     }
     if (result.ok) onStatus(intent.seatIndex, { kind: "idle" });
     else
-      onStatus(
-        intent.seatIndex,
-        {
-          kind: "failed",
-          message: `${intent.speakerName}: ${result.error.message}. Other replies continue.`,
-        },
-      );
+      onStatus(intent.seatIndex, {
+        kind: "failed",
+        message: `${intent.speakerName}: ${result.error.message}. Other replies continue.`,
+      });
   }
 }
 

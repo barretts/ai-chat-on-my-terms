@@ -1,4 +1,10 @@
-import { Image, Pressable, StyleSheet, TextInput as RNTextInput, View } from "react-native";
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  TextInput as RNTextInput,
+  View,
+} from "react-native";
 import { RadioButton, Switch, Text, TextInput } from "react-native-paper";
 import { NativeButton, NativeDropdown } from "@locallab/ui-native-primitives";
 import { speechVoices } from "../../platform/speech";
@@ -39,7 +45,10 @@ export function PersonaStageCard(props: {
 }) {
   const { card } = props;
   return (
-    <View accessibilityLabel={`Persona stage ${card.name}`} style={styles.stage}>
+    <View
+      accessibilityLabel={`Persona stage ${card.name}`}
+      style={styles.stage}
+    >
       {card.photoUri ? (
         <Image
           accessible
@@ -49,7 +58,11 @@ export function PersonaStageCard(props: {
         />
       ) : null}
       <View style={styles.row}>
-        <NativeButton accessibilityLabel="Back" onPress={props.onBack} disabled={props.busy}>
+        <NativeButton
+          accessibilityLabel="Back"
+          onPress={props.onBack}
+          disabled={props.busy}
+        >
           Back
         </NativeButton>
         <NativeButton
@@ -93,7 +106,10 @@ export function PersonaStageCard(props: {
           <Text>{card.colorChip.label}</Text>
         </View>
         {card.voiceChip ? (
-          <View accessibilityLabel={`Voice ${card.voiceChip.name}`} style={styles.chip}>
+          <View
+            accessibilityLabel={`Voice ${card.voiceChip.name}`}
+            style={styles.chip}
+          >
             <Text>{card.voiceChip.name}</Text>
           </View>
         ) : null}
@@ -128,7 +144,10 @@ export function PersonaEditorExtras(props: {
   bindEnabled?: boolean;
   boundConnectionIds?: readonly string[];
   bindChoices?: readonly { id: string; label: string }[];
-  onBindChange?: (next: { bindEnabled: boolean; boundConnectionIds: string[] }) => void;
+  onBindChange?: (next: {
+    bindEnabled: boolean;
+    boundConnectionIds: string[];
+  }) => void;
   onChange: (fields: PersonaEditorFields) => void;
   onChooseAvatar: () => void;
   onCrop: () => void;
@@ -224,7 +243,9 @@ export function PersonaEditorExtras(props: {
           {props.bindEnabled ? (
             (props.bindChoices ?? []).length > 0 ? (
               (props.bindChoices ?? []).map((choice) => {
-                const checked = (props.boundConnectionIds ?? []).includes(choice.id);
+                const checked = (props.boundConnectionIds ?? []).includes(
+                  choice.id,
+                );
                 return (
                   <View key={choice.id} style={styles.row}>
                     <Text style={styles.flex}>{choice.label}</Text>
@@ -252,204 +273,212 @@ export function PersonaEditorExtras(props: {
         </>
       ) : null}
       {props.showStage !== false ? (
-      <>
-      <Text variant="titleSmall">Avatar</Text>
-      <View style={styles.row}>
-        <NativeButton
-          accessibilityLabel="Choose Persona avatar"
-          disabled={props.busy || !props.canPickPhoto}
-          onPress={props.onChooseAvatar}
-        >
-          Choose avatar
-        </NativeButton>
-        {fields.photoAttachmentId ? (
-          <NativeButton
-            accessibilityLabel="Remove Persona avatar"
+        <>
+          <Text variant="titleSmall">Avatar</Text>
+          <View style={styles.row}>
+            <NativeButton
+              accessibilityLabel="Choose Persona avatar"
+              disabled={props.busy || !props.canPickPhoto}
+              onPress={props.onChooseAvatar}
+            >
+              Choose avatar
+            </NativeButton>
+            {fields.photoAttachmentId ? (
+              <NativeButton
+                accessibilityLabel="Remove Persona avatar"
+                disabled={props.busy}
+                onPress={() => patch({ photoAttachmentId: null })}
+              >
+                Remove avatar
+              </NativeButton>
+            ) : null}
+            <NativeButton
+              accessibilityLabel={FACE_CROP_TITLE}
+              disabled={props.busy || !fields.photoAttachmentId}
+              onPress={props.onCrop}
+            >
+              Choose face for bubbles
+            </NativeButton>
+          </View>
+          <Text variant="titleSmall">Accent Color</Text>
+          <View style={styles.swatches}>
+            {ACCENT_SWATCHES.map((color) => (
+              <Pressable
+                key={color}
+                accessibilityRole="button"
+                accessibilityLabel={`Accent ${color}`}
+                accessibilityState={{
+                  selected:
+                    fields.accentColor.toLowerCase() === color.toLowerCase(),
+                }}
+                disabled={props.busy}
+                onPress={() => patch({ accentColor: color })}
+                style={[
+                  styles.swatch,
+                  { backgroundColor: color },
+                  fields.accentColor.toLowerCase() === color.toLowerCase()
+                    ? styles.swatchOn
+                    : null,
+                ]}
+              />
+            ))}
+          </View>
+          <TextInput
+            label="Custom color"
+            accessibilityLabel="Custom color"
+            value={fields.accentColor}
+            autoCapitalize="characters"
+            maxLength={7}
+            onChangeText={(accentColor) => patch({ accentColor })}
             disabled={props.busy}
-            onPress={() => patch({ photoAttachmentId: null })}
-          >
-            Remove avatar
-          </NativeButton>
-        ) : null}
-        <NativeButton
-          accessibilityLabel={FACE_CROP_TITLE}
-          disabled={props.busy || !fields.photoAttachmentId}
-          onPress={props.onCrop}
-        >
-          Choose face for bubbles
-        </NativeButton>
-      </View>
-      <Text variant="titleSmall">Accent Color</Text>
-      <View style={styles.swatches}>
-        {ACCENT_SWATCHES.map((color) => (
-          <Pressable
-            key={color}
-            accessibilityRole="button"
-            accessibilityLabel={`Accent ${color}`}
-            accessibilityState={{ selected: fields.accentColor.toLowerCase() === color.toLowerCase() }}
-            disabled={props.busy}
-            onPress={() => patch({ accentColor: color })}
-            style={[
-              styles.swatch,
-              { backgroundColor: color },
-              fields.accentColor.toLowerCase() === color.toLowerCase()
-                ? styles.swatchOn
-                : null,
-            ]}
           />
-        ))}
-      </View>
-      <TextInput
-        label="Custom color"
-        accessibilityLabel="Custom color"
-        value={fields.accentColor}
-        autoCapitalize="characters"
-        maxLength={7}
-        onChangeText={(accentColor) => patch({ accentColor })}
-        disabled={props.busy}
-      />
-      <NativeButton
-        accessibilityLabel="Clear accent color"
-        disabled={props.busy}
-        onPress={() => patch({ accentColor: clearAccentColor() })}
-      >
-        Clear
-      </NativeButton>
-      <TextInput
-        label="Profile background color"
-        accessibilityLabel="Profile background color"
-        value={fields.backgroundColor}
-        autoCapitalize="characters"
-        maxLength={7}
-        onChangeText={(backgroundColor) => patch({ backgroundColor })}
-        disabled={props.busy}
-      />
-      <RadioButton.Group
-        value={fields.avatarShape}
-        onValueChange={(shape) =>
-          patch({ avatarShape: shape === "square" ? "square" : "circle" })
-        }
-      >
-        <RadioButton.Item
-          label="Circle avatar"
-          accessibilityLabel={`Circle avatar${fields.avatarShape === "circle" ? ", selected" : ""}`}
-          value="circle"
-          disabled={props.busy}
-        />
-        <RadioButton.Item
-          label="Square avatar"
-          accessibilityLabel={`Square avatar${fields.avatarShape === "square" ? ", selected" : ""}`}
-          value="square"
-          disabled={props.busy}
-        />
-      </RadioButton.Group>
-      <NativeButton
-        accessibilityLabel="Expressions"
-        disabled={props.busy}
-        onPress={props.onExpressions}
-      >
-        {`Expressions, ${expressionRowLabel(fields.sprites)}`}
-      </NativeButton>
-      <NativeDropdown
-        label="Preferred Model"
-        value={fields.preferredModelConnectionId ?? "default"}
-        options={props.modelOptions.map((option) =>
-          option.value === "default" ? { ...option, label: ANY_MODEL_LABEL } : option,
-        )}
-        disabled={props.busy}
-        onChange={(value) =>
-          patch({
-            preferredModelConnectionId: value === "default" || value === "" ? null : value,
-          })
-        }
-      />
-      <TextInput
-        label="Voice provider"
-        accessibilityLabel="Voice provider"
-        value={fields.voice.providerName}
-        onChangeText={(providerName) =>
-          patch({ voice: { ...fields.voice, providerName } })
-        }
-        disabled={props.busy}
-      />
-      <NativeDropdown
-        label="Voice"
-        value={fields.voice.name}
-        options={voiceOptions}
-        disabled={props.busy}
-        onChange={(name) => patch({ voice: { ...fields.voice, name } })}
-      />
-      <TextInput
-        label="Voice name"
-        accessibilityLabel="Voice name"
-        value={fields.voice.name}
-        onChangeText={(name) => patch({ voice: { ...fields.voice, name } })}
-        disabled={props.busy}
-      />
-      {fields.voice.name ? (
-        <NativeButton
-          accessibilityLabel="Clear voice"
-          disabled={props.busy}
-          onPress={() => patch({ voice: { ...fields.voice, name: "" } })}
-        >
-          Clear voice
-        </NativeButton>
-      ) : null}
-      <NativeDropdown
-        label="Speech Speed"
-        value={speedValue}
-        options={[
-          { value: "global", label: USE_GLOBAL_SPEED_LABEL },
-          ...[0.75, 1, 1.15, 1.3, 1.5].map((rate) => ({
-            value: String(rate),
-            label: formatVoiceSpeed(rate),
-          })),
-        ]}
-        disabled={props.busy}
-        onChange={(value) =>
-          patch({
-            voice: {
-              ...fields.voice,
-              speed: value === "global" ? "global" : Number(value),
-            },
-          })
-        }
-      />
-      <Text>
-        {fields.voice.speed === "global"
-          ? `${USE_GLOBAL_SPEED_LABEL}, ${shownSpeed}`
-          : shownSpeed}
-      </Text>
-      <Text variant="titleSmall">ComfyUI workflow</Text>
-      <NativeDropdown
-        label="ComfyUI workflow"
-        value={fields.workflowSource}
-        options={[
-          { value: "global", label: "Use global setting" },
-          { value: "custom", label: "Custom workflow JSON (optional)" },
-        ]}
-        disabled={props.busy}
-        onChange={(value) =>
-          patch({ workflowSource: value === "custom" ? "custom" : "global" })
-        }
-      />
-      <NativeButton
-        accessibilityLabel="Refresh workflow"
-        disabled={props.busy}
-        onPress={() => patch({ workflowSource: "global" })}
-      >
-        Refresh
-      </NativeButton>
-      <TextInput
-        label="Custom workflow JSON (optional)"
-        accessibilityLabel="Custom workflow JSON"
-        value={fields.workflowJson}
-        multiline
-        onChangeText={(workflowJson) => patch({ workflowJson })}
-        disabled={props.busy}
-      />
-      <Text variant="bodySmall">{WORKFLOW_HELP}</Text>
-      </>
+          <NativeButton
+            accessibilityLabel="Clear accent color"
+            disabled={props.busy}
+            onPress={() => patch({ accentColor: clearAccentColor() })}
+          >
+            Clear
+          </NativeButton>
+          <TextInput
+            label="Profile background color"
+            accessibilityLabel="Profile background color"
+            value={fields.backgroundColor}
+            autoCapitalize="characters"
+            maxLength={7}
+            onChangeText={(backgroundColor) => patch({ backgroundColor })}
+            disabled={props.busy}
+          />
+          <RadioButton.Group
+            value={fields.avatarShape}
+            onValueChange={(shape) =>
+              patch({ avatarShape: shape === "square" ? "square" : "circle" })
+            }
+          >
+            <RadioButton.Item
+              label="Circle avatar"
+              accessibilityLabel={`Circle avatar${fields.avatarShape === "circle" ? ", selected" : ""}`}
+              value="circle"
+              disabled={props.busy}
+            />
+            <RadioButton.Item
+              label="Square avatar"
+              accessibilityLabel={`Square avatar${fields.avatarShape === "square" ? ", selected" : ""}`}
+              value="square"
+              disabled={props.busy}
+            />
+          </RadioButton.Group>
+          <NativeButton
+            accessibilityLabel="Expressions"
+            disabled={props.busy}
+            onPress={props.onExpressions}
+          >
+            {`Expressions, ${expressionRowLabel(fields.sprites)}`}
+          </NativeButton>
+          <NativeDropdown
+            label="Preferred Model"
+            value={fields.preferredModelConnectionId ?? "default"}
+            options={props.modelOptions.map((option) =>
+              option.value === "default"
+                ? { ...option, label: ANY_MODEL_LABEL }
+                : option,
+            )}
+            disabled={props.busy}
+            onChange={(value) =>
+              patch({
+                preferredModelConnectionId:
+                  value === "default" || value === "" ? null : value,
+              })
+            }
+          />
+          <TextInput
+            label="Voice provider"
+            accessibilityLabel="Voice provider"
+            value={fields.voice.providerName}
+            onChangeText={(providerName) =>
+              patch({ voice: { ...fields.voice, providerName } })
+            }
+            disabled={props.busy}
+          />
+          <NativeDropdown
+            label="Voice"
+            value={fields.voice.name}
+            options={voiceOptions}
+            disabled={props.busy}
+            onChange={(name) => patch({ voice: { ...fields.voice, name } })}
+          />
+          <TextInput
+            label="Voice name"
+            accessibilityLabel="Voice name"
+            value={fields.voice.name}
+            onChangeText={(name) => patch({ voice: { ...fields.voice, name } })}
+            disabled={props.busy}
+          />
+          {fields.voice.name ? (
+            <NativeButton
+              accessibilityLabel="Clear voice"
+              disabled={props.busy}
+              onPress={() => patch({ voice: { ...fields.voice, name: "" } })}
+            >
+              Clear voice
+            </NativeButton>
+          ) : null}
+          <NativeDropdown
+            label="Speech Speed"
+            value={speedValue}
+            options={[
+              { value: "global", label: USE_GLOBAL_SPEED_LABEL },
+              ...[0.75, 1, 1.15, 1.3, 1.5].map((rate) => ({
+                value: String(rate),
+                label: formatVoiceSpeed(rate),
+              })),
+            ]}
+            disabled={props.busy}
+            onChange={(value) =>
+              patch({
+                voice: {
+                  ...fields.voice,
+                  speed: value === "global" ? "global" : Number(value),
+                },
+              })
+            }
+          />
+          <Text>
+            {fields.voice.speed === "global"
+              ? `${USE_GLOBAL_SPEED_LABEL}, ${shownSpeed}`
+              : shownSpeed}
+          </Text>
+          <Text variant="titleSmall">ComfyUI workflow</Text>
+          <NativeDropdown
+            label="ComfyUI workflow"
+            value={fields.workflowSource}
+            options={[
+              { value: "global", label: "Use global setting" },
+              { value: "custom", label: "Custom workflow JSON (optional)" },
+            ]}
+            disabled={props.busy}
+            onChange={(value) =>
+              patch({
+                workflowSource: value === "custom" ? "custom" : "global",
+              })
+            }
+          />
+          <NativeButton
+            accessibilityLabel="Refresh workflow"
+            disabled={props.busy}
+            onPress={() => patch({ workflowSource: "global" })}
+          >
+            Refresh
+          </NativeButton>
+          <TextInput
+            label="Custom workflow JSON (optional)"
+            accessibilityLabel="Custom workflow JSON"
+            value={fields.workflowJson}
+            multiline
+            onChangeText={(workflowJson) => patch({ workflowJson })}
+            disabled={props.busy}
+          />
+          <Text variant="bodySmall">{WORKFLOW_HELP}</Text>
+        </>
       ) : null}
     </View>
   );
@@ -476,7 +505,11 @@ export function PersonaExpressionPanel(props: {
   return (
     <View accessibilityLabel="Expressions" style={styles.stack}>
       {props.onBack ? (
-        <NativeButton accessibilityLabel="Back" onPress={props.onBack} disabled={props.busy}>
+        <NativeButton
+          accessibilityLabel="Back"
+          onPress={props.onBack}
+          disabled={props.busy}
+        >
           Back
         </NativeButton>
       ) : null}
@@ -484,9 +517,16 @@ export function PersonaExpressionPanel(props: {
       <Text variant="titleSmall">Outfits</Text>
       <View style={styles.row}>
         {props.outfits.map((outfit) => (
-          <View key={outfit.id} accessibilityLabel={outfit.name} style={styles.thumb}>
+          <View
+            key={outfit.id}
+            accessibilityLabel={outfit.name}
+            style={styles.thumb}
+          >
             {outfit.pictureUri ? (
-              <Image source={{ uri: outfit.pictureUri }} style={styles.thumbImage} />
+              <Image
+                source={{ uri: outfit.pictureUri }}
+                style={styles.thumbImage}
+              />
             ) : (
               <Text>{outfit.name}</Text>
             )}
@@ -521,7 +561,9 @@ export function PersonaExpressionPanel(props: {
         accessibilityLabel="Import sprites"
         disabled={props.busy || !props.canPick}
         onPress={() => {
-          const name = grid.cells.find((cell) => cell.name && cell.missing)?.name;
+          const name = grid.cells.find(
+            (cell) => cell.name && cell.missing,
+          )?.name;
           if (name) props.onImport(name);
         }}
       >
@@ -549,7 +591,11 @@ export function PersonaExpressionPanel(props: {
             key={cell.name ?? `missing-${index}`}
             accessibilityRole="button"
             accessibilityLabel={
-              cell.name ? (cell.missing ? `${cell.name}, Missing` : cell.name) : "Missing"
+              cell.name
+                ? cell.missing
+                  ? `${cell.name}, Missing`
+                  : cell.name
+                : "Missing"
             }
             disabled={props.busy || !cell.name || !props.canPick}
             onPress={() => {
@@ -558,7 +604,10 @@ export function PersonaExpressionPanel(props: {
             style={styles.cell}
           >
             {cell.pictureUri ? (
-              <Image source={{ uri: cell.pictureUri }} style={styles.cellImage} />
+              <Image
+                source={{ uri: cell.pictureUri }}
+                style={styles.cellImage}
+              />
             ) : (
               <Text>Missing</Text>
             )}
@@ -651,7 +700,11 @@ export function PersonaFaceCropPanel(props: {
         <Image source={{ uri: props.photoUri }} style={styles.bubbleImage} />
       </View>
       <View style={styles.row}>
-        <NativeButton accessibilityLabel="Back" disabled={props.busy} onPress={props.onBack}>
+        <NativeButton
+          accessibilityLabel="Back"
+          disabled={props.busy}
+          onPress={props.onBack}
+        >
           Back
         </NativeButton>
         <NativeButton

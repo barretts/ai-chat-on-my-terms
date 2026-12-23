@@ -242,8 +242,7 @@ export class SQLiteGenerationLifecycle {
     if (!snapshot || snapshot.state !== "running") {
       const hadLock = this.lockScreenRuns.delete(runId);
       this.continued.delete(runId);
-      if (hadLock && snapshot)
-        hooks?.showLockScreen?.(progressOf(snapshot));
+      if (hadLock && snapshot) hooks?.showLockScreen?.(progressOf(snapshot));
       return snapshot;
     }
     if (surface.kind === "lock-screen")

@@ -67,19 +67,18 @@ export function attachSheetRows(): readonly {
   return ATTACH_SHEET_ROWS;
 }
 
-export const TRANSCRIBE_AUDIO_CAPTION =
-  "WAV, MP3, M4A, AAC, CAF, FLAC…";
+export const TRANSCRIBE_AUDIO_CAPTION = "WAV, MP3, M4A, AAC, CAF, FLAC…";
 
-export function transcribeCanStart(
-  file: { name: string } | null,
-): boolean {
+export function transcribeCanStart(file: { name: string } | null): boolean {
   return file !== null && file.name.trim().length > 0;
 }
 
 export function insertTranscriptIntoDraft(draft: string, text: string): string {
   const transcript = text.trim();
   if (!transcript) return draft;
-  return draft.trim() ? `${draft.replace(/\s+$/, "")}\n${transcript}` : transcript;
+  return draft.trim()
+    ? `${draft.replace(/\s+$/, "")}\n${transcript}`
+    : transcript;
 }
 
 export interface TranscriptTimingSegment {

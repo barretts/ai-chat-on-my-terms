@@ -127,7 +127,11 @@ export function verifyGrant(
   } catch {
     return { ok: false, code: "malformed" };
   }
-  const expected = hmac(sha256, fromHex(signingKeyHex), new TextEncoder().encode(body));
+  const expected = hmac(
+    sha256,
+    fromHex(signingKeyHex),
+    new TextEncoder().encode(body),
+  );
   const provided = base64UrlDecode(signature);
   if (
     provided.length !== expected.length ||

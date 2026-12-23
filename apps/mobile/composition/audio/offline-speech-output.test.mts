@@ -43,7 +43,10 @@ it("preserves voice, rate and Persona state through the adapter", async () => {
   expect(
     availability.ok && availability.value === "ready" ? "ready" : "other",
   ).toBe("ready");
-  expect(await output.speak("hello", {})).toEqual({ ok: true, value: undefined });
+  expect(await output.speak("hello", {})).toEqual({
+    ok: true,
+    value: undefined,
+  });
   expect(speakCalls).toEqual([["hello", undefined, undefined]]);
   // The service keeps its separately stored selections untouched.
   expect(state.selectedVoiceId).toBe("af_heart");

@@ -193,7 +193,8 @@ export function eligibleMcpServers(
 
 function isEnabledMcpTool(row: McpServerRow, name: string): boolean {
   return (
-    row.toolEnabled[name] === true && !Object.hasOwn(TOOL_SETTINGS_CATALOG, name)
+    row.toolEnabled[name] === true &&
+    !Object.hasOwn(TOOL_SETTINGS_CATALOG, name)
   );
 }
 

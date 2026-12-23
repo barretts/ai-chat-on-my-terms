@@ -51,7 +51,9 @@ function requireReason(raw: unknown): string {
 test("built-in themes match declared ids and have distinct palettes", () => {
   assert.deepEqual(
     BUILTIN_THEMES.map((theme) => theme.id),
-    [...BUILTIN_THEMES, BUILTIN_THEME_IDS].slice(0, 0).concat([...BUILTIN_THEME_IDS]),
+    [...BUILTIN_THEMES, BUILTIN_THEME_IDS]
+      .slice(0, 0)
+      .concat([...BUILTIN_THEME_IDS]),
   );
   const palettes = new Set(
     BUILTIN_THEMES.map((theme) => JSON.stringify(theme.palette)),
@@ -117,7 +119,10 @@ test("theme import preserves variants and rejects malformed variant palettes", (
 test("valid import round-trips and kind is forced custom", () => {
   const theme = requireTheme(VALID_IMPORT);
   assert.deepEqual(theme, VALID_IMPORT);
-  assert.equal(requireTheme(theme.id !== undefined ? VALID_IMPORT : VALID_IMPORT).id, "my-theme");
+  assert.equal(
+    requireTheme(theme.id !== undefined ? VALID_IMPORT : VALID_IMPORT).id,
+    "my-theme",
+  );
 
   const asBuiltin = { ...VALID_IMPORT, kind: "builtin" };
   assert.equal(requireTheme(asBuiltin).kind, "custom");
@@ -143,41 +148,80 @@ test("missing or non-1 version is rejected mentioning version", () => {
 test("unknown top-level and controls keys are rejected", () => {
   assert.match(requireReason({ ...VALID_IMPORT, extra: true }), /extra/);
   assert.match(
-    requireReason({ ...VALID_IMPORT, controls: { ...VALID_IMPORT.controls, hue: 1 } }),
+    requireReason({
+      ...VALID_IMPORT,
+      controls: { ...VALID_IMPORT.controls, hue: 1 },
+    }),
     /hue/,
   );
 });
 
 test("bad hex colors are rejected naming the field", () => {
-  assert.match(requireReason({ ...VALID_IMPORT, palette: { ...VALID_IMPORT.palette, surface: "#GGG" } }), /surface/);
   assert.match(
-    requireReason({ ...VALID_IMPORT, palette: { ...VALID_IMPORT.palette, primary: "#AABBCC" } }),
+    requireReason({
+      ...VALID_IMPORT,
+      palette: { ...VALID_IMPORT.palette, surface: "#GGG" },
+    }),
+    /surface/,
+  );
+  assert.match(
+    requireReason({
+      ...VALID_IMPORT,
+      palette: { ...VALID_IMPORT.palette, primary: "#AABBCC" },
+    }),
     /primary/,
   );
   assert.match(
     requireReason({
       ...VALID_IMPORT,
-      controls: { ...VALID_IMPORT.controls, gradient: { from: "#fff", to: "#00ff00", angleDegrees: 10 } },
+      controls: {
+        ...VALID_IMPORT.controls,
+        gradient: { from: "#fff", to: "#00ff00", angleDegrees: 10 },
+      },
     }),
     /gradient/,
   );
 });
 
 test("out-of-range numbers are rejected in imports, not clamped", () => {
-  assert.match(requireReason({ ...VALID_IMPORT, controls: { ...VALID_IMPORT.controls, fontScale: 99 } }), /fontScale/);
-  assert.match(requireReason({ ...VALID_IMPORT, controls: { ...VALID_IMPORT.controls, fontScale: 0.5 } }), /fontScale/);
-  assert.match(requireReason({ ...VALID_IMPORT, controls: { ...VALID_IMPORT.controls, backgroundDim: 5 } }), /backgroundDim/);
   assert.match(
     requireReason({
       ...VALID_IMPORT,
-      controls: { ...VALID_IMPORT.controls, gradient: { from: "#ff0000", to: "#00ff00", angleDegrees: 360 } },
+      controls: { ...VALID_IMPORT.controls, fontScale: 99 },
+    }),
+    /fontScale/,
+  );
+  assert.match(
+    requireReason({
+      ...VALID_IMPORT,
+      controls: { ...VALID_IMPORT.controls, fontScale: 0.5 },
+    }),
+    /fontScale/,
+  );
+  assert.match(
+    requireReason({
+      ...VALID_IMPORT,
+      controls: { ...VALID_IMPORT.controls, backgroundDim: 5 },
+    }),
+    /backgroundDim/,
+  );
+  assert.match(
+    requireReason({
+      ...VALID_IMPORT,
+      controls: {
+        ...VALID_IMPORT.controls,
+        gradient: { from: "#ff0000", to: "#00ff00", angleDegrees: 360 },
+      },
     }),
     /angleDegrees/,
   );
   assert.match(
     requireReason({
       ...VALID_IMPORT,
-      controls: { ...VALID_IMPORT.controls, gradient: { from: "#ff0000", to: "#00ff00", angleDegrees: 45.5 } },
+      controls: {
+        ...VALID_IMPORT.controls,
+        gradient: { from: "#ff0000", to: "#00ff00", angleDegrees: 45.5 },
+      },
     }),
     /angleDegrees/,
   );
@@ -187,7 +231,9 @@ test("id and name constraints are enforced", () => {
   assert.ok(requireReason({ ...VALID_IMPORT, id: "My_Theme" }).includes("id"));
   assert.ok(requireReason({ ...VALID_IMPORT, id: "-x" }).includes("id"));
   assert.ok(requireReason({ ...VALID_IMPORT, name: "" }).includes("name"));
-  assert.ok(requireReason({ ...VALID_IMPORT, name: "x".repeat(49) }).includes("name"));
+  assert.ok(
+    requireReason({ ...VALID_IMPORT, name: "x".repeat(49) }).includes("name"),
+  );
 });
 
 test("isHexColor only accepts lowercase #rrggbb", () => {
@@ -205,12 +251,21 @@ test("clampControls fills defaults and clamps numbers", () => {
   assert.equal(clampControls({}).backgroundDim, 0);
   assert.equal(clampControls({}).bubbleStyle, "classic");
   assert.equal(clampControls({}).gradient, null);
-  assert.equal(clampControls({ gradient: { from: "#000000", to: "#ffffff", angleDegrees: 400 } })!.gradient!.angleDegrees, 359);
+  assert.equal(
+    clampControls({
+      gradient: { from: "#000000", to: "#ffffff", angleDegrees: 400 },
+    })!.gradient!.angleDegrees,
+    359,
+  );
 });
 
 test("resolveAppearance with unknown themeId keeps the given theme", () => {
   const builtin = BUILTIN_THEMES[0]!;
-  const resolved = resolveAppearance(builtin, { version: 1, themeId: "nope" }, BUILTIN_THEMES);
+  const resolved = resolveAppearance(
+    builtin,
+    { version: 1, themeId: "nope" },
+    BUILTIN_THEMES,
+  );
   assert.equal(resolved.theme, builtin);
 });
 
@@ -224,10 +279,18 @@ test("resolveAppearance with null override returns identical controls", () => {
 test("resolveAppearance applies known themeId and clamped override fields", () => {
   const builtin = BUILTIN_THEMES[0]!;
   const custom: ThemeV1 = requireTheme(VALID_IMPORT);
-  const themed = resolveAppearance(builtin, { version: 1, themeId: "my-theme" }, [...BUILTIN_THEMES, custom]);
+  const themed = resolveAppearance(
+    builtin,
+    { version: 1, themeId: "my-theme" },
+    [...BUILTIN_THEMES, custom],
+  );
   assert.equal(themed.theme.id, "my-theme");
 
-  const overridden = resolveAppearance(builtin, { version: 1, fontScale: 99, fontChoice: "mono" }, BUILTIN_THEMES);
+  const overridden = resolveAppearance(
+    builtin,
+    { version: 1, fontScale: 99, fontChoice: "mono" },
+    BUILTIN_THEMES,
+  );
   assert.equal(overridden.theme, builtin);
   assert.equal(overridden.controls.fontScale, 2.0);
   assert.equal(overridden.controls.fontChoice, "mono");
@@ -246,7 +309,10 @@ test("parseOverrideImport never throws on garbage and validates real payloads", 
     { version: 1, bogus: 1 },
     { version: 1, fontScale: "big" },
     { version: 1, themeId: 123 },
-    { version: 1, gradient: { from: "white", to: "#00ff00", angleDegrees: 10 } },
+    {
+      version: 1,
+      gradient: { from: "white", to: "#00ff00", angleDegrees: 10 },
+    },
   ];
   for (const raw of garbage) {
     const parsed = parseOverrideImport(raw);
@@ -258,8 +324,14 @@ test("parseOverrideImport never throws on garbage and validates real payloads", 
     assert.equal(parsed.override.version, 1);
   }
 
-  const parsed = parseOverrideImport({ version: 1, themeId: "dark", fontScale: 1.5, gradient: null });
-  if (!parsed.ok) throw new Error(`expected override import to pass: ${parsed.reason}`);
+  const parsed = parseOverrideImport({
+    version: 1,
+    themeId: "dark",
+    fontScale: 1.5,
+    gradient: null,
+  });
+  if (!parsed.ok)
+    throw new Error(`expected override import to pass: ${parsed.reason}`);
   const override: AppearanceOverrideV1 = parsed.override;
   assert.equal(override.themeId, "dark");
   assert.equal(override.fontScale, 1.5);

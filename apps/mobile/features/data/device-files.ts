@@ -57,7 +57,8 @@ export async function shareZip(name: string, bytes: Uint8Array): Promise<void> {
 /** Deletes a partial model download. Installed model paths are refused. */
 export async function removeTemporaryPath(path: string): Promise<void> {
   const match = PARTIAL.exec(path);
-  if (!match?.[1]) throw new Error("Refusing to remove a path that is not temporary.");
+  if (!match?.[1])
+    throw new Error("Refusing to remove a path that is not temporary.");
   const fs = await import("expo-file-system");
   const directory = new fs.Directory(fs.Paths.document, "locallab", "blobs");
   directory.create({ intermediates: true, idempotent: true });

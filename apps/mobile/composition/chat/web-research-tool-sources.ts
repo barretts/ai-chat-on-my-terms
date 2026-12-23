@@ -34,8 +34,7 @@ function validSource(value: unknown): DerivedSource | undefined {
 }
 
 function sourcesFromOutput(output: unknown): DerivedSource[] {
-  if (!output || typeof output !== "object" || Array.isArray(output))
-    return [];
+  if (!output || typeof output !== "object" || Array.isArray(output)) return [];
   const record = output as Record<string, unknown>;
   const candidates = Array.isArray(record.results)
     ? record.results
@@ -56,8 +55,7 @@ function sourcesFromReplay(
     if (item.kind !== "tool" || !item.value || typeof item.value !== "object")
       continue;
     const call = item.value as Record<string, unknown>;
-    if (call.name !== WEB_SEARCH_TOOL && call.name !== WEB_FETCH_TOOL)
-      continue;
+    if (call.name !== WEB_SEARCH_TOOL && call.name !== WEB_FETCH_TOOL) continue;
     if (typeof call.content !== "string") continue;
     let output: unknown;
     try {
@@ -103,9 +101,7 @@ export function withWebResearchToolSources<C>(
         const event = dedupe(source);
         if (event) yield event;
       }
-      const inner = provider
-        .startRun(request, signal)
-        [Symbol.asyncIterator]();
+      const inner = provider.startRun(request, signal)[Symbol.asyncIterator]();
       try {
         while (true) {
           const next = await inner.next();

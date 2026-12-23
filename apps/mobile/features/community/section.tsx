@@ -54,7 +54,10 @@ export function CommunitySection() {
       setMessage("Create a custom theme first.");
       return;
     }
-    const slug = current.id.toLowerCase().replace(/[^a-z0-9-]+/g, "-").slice(0, 48);
+    const slug = current.id
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, "-")
+      .slice(0, 48);
     const ok = await community.publishTheme(slug, current);
     setMessage(ok ? `Published "${current.name}".` : "Publish failed.");
   }
@@ -95,7 +98,9 @@ export function CommunitySection() {
         </View>
       ) : null}
       {(message ?? community.error) !== null ? (
-        <Text style={{ color: colors.error }}>{message ?? community.error}</Text>
+        <Text style={{ color: colors.error }}>
+          {message ?? community.error}
+        </Text>
       ) : null}
     </View>
   );

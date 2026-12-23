@@ -52,7 +52,9 @@ export function ChatInheritanceView(props: {
   }, [savedKey]);
   const rows = inheritanceRows(props.sources, draft);
   const circles = personaCircles(props.personas);
-  const selected = circles.find((circle) => circle.id === draft.selectedPersonaId);
+  const selected = circles.find(
+    (circle) => circle.id === draft.selectedPersonaId,
+  );
 
   const commit = (next: InheritanceDraft) => {
     const result = saveInheritance(props.savedChat, next);
@@ -104,15 +106,18 @@ export function ChatInheritanceView(props: {
             accessibilityLabel={`${row.label} override`}
             value={row.on}
             onValueChange={(on) => {
-              const inherited = inheritanceRows(props.sources, blankInheritanceDraft()).find(
-                (item) => item.key === row.key,
-              );
+              const inherited = inheritanceRows(
+                props.sources,
+                blankInheritanceDraft(),
+              ).find((item) => item.key === row.key);
               setDraft((current) =>
                 setInheritanceToggle(
                   current,
                   row.key,
                   on,
-                  on ? (current.values[row.key] ?? inherited?.shown) : undefined,
+                  on
+                    ? (current.values[row.key] ?? inherited?.shown)
+                    : undefined,
                 ),
               );
             }}
@@ -136,7 +141,9 @@ export function ChatInheritanceView(props: {
                     key={mode}
                     accessibilityRole="button"
                     accessibilityLabel={mode === "saved" ? "Saved" : "Custom"}
-                    accessibilityState={{ selected: draft.personaMode === mode }}
+                    accessibilityState={{
+                      selected: draft.personaMode === mode,
+                    }}
                     onPress={() =>
                       setDraft((current) => ({ ...current, personaMode: mode }))
                     }
@@ -166,7 +173,8 @@ export function ChatInheritanceView(props: {
                       }}
                       style={[
                         styles.circle,
-                        draft.selectedPersonaId === circle.id && styles.selected,
+                        draft.selectedPersonaId === circle.id &&
+                          styles.selected,
                       ]}
                     >
                       <Text>{circle.initial}</Text>
@@ -186,7 +194,8 @@ export function ChatInheritanceView(props: {
               {selected && draft.personaMode === "saved" ? (
                 <Text>{selected.promptPreview}</Text>
               ) : null}
-              {draft.personaMode === "custom" && props.onSavePersonaToLibrary ? (
+              {draft.personaMode === "custom" &&
+              props.onSavePersonaToLibrary ? (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Save persona to library"
@@ -234,7 +243,9 @@ function ValueField(props: {
         value={props.value === undefined ? "" : String(props.value)}
         onChangeText={(text) => {
           if (props.label === "Tool Calling") {
-            props.onChange(text.trim().toLowerCase() !== "off" && text.trim() !== "false");
+            props.onChange(
+              text.trim().toLowerCase() !== "off" && text.trim() !== "false",
+            );
             return;
           }
           props.onChange(text);
@@ -246,7 +257,9 @@ function ValueField(props: {
   return (
     <TextInput
       accessibilityLabel={props.label}
-      keyboardType={numeric && props.label !== "Model" ? "decimal-pad" : "default"}
+      keyboardType={
+        numeric && props.label !== "Model" ? "decimal-pad" : "default"
+      }
       value={props.value === undefined ? "" : String(props.value)}
       onChangeText={(text) => {
         if (props.label === "Model") {

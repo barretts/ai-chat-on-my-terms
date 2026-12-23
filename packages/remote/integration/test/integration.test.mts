@@ -21,8 +21,14 @@ import {
   mobileRouteTicketHash,
 } from "@locallab/remote-crypto";
 import type { PairingQrV1 } from "@locallab/service-contracts/pairing";
-import type { EncryptedPayload, EncryptedRelayFrameV1 } from "@locallab/service-contracts/relay";
-import { createPairingClient, type WebSocketLike } from "@locallab/remote-client";
+import type {
+  EncryptedPayload,
+  EncryptedRelayFrameV1,
+} from "@locallab/service-contracts/relay";
+import {
+  createPairingClient,
+  type WebSocketLike,
+} from "@locallab/remote-client";
 import { MergeStore } from "@locallab/sync-merge";
 import { sha256Hex } from "@locallab/remote-binary";
 import type { RunEvent } from "@locallab/contracts/run-events";
@@ -47,12 +53,16 @@ async function startRelay() {
   relay.server.listen(0, "127.0.0.1", listening.resolve);
   await listening.promise;
   const address = relay.server.address();
-  if (address === null || typeof address === "string") throw new Error("expected tcp address");
+  if (address === null || typeof address === "string")
+    throw new Error("expected tcp address");
   return { relay, base: `http://127.0.0.1:${address.port}` };
 }
 
 function makeQr(relayBase: string): PairingQrV1 {
-  return createPairingQrV1({ relayUrl: relayBase, serverIdentityFingerprint: fingerprint });
+  return createPairingQrV1({
+    relayUrl: relayBase,
+    serverIdentityFingerprint: fingerprint,
+  });
 }
 
 function wsUrl(base: string, path: string, query: string): string {
@@ -83,26 +93,51 @@ async function openLiveSession(
   const salts = deriveSessionSalts(secret, qr.companionRouteId);
   // R007: the data phase rides ephemeral-mixed keys; both handles attach
   // to the SAME channels object so the pair matches either way.
-  const entropy = { mobileEphemeral: generateSessionSalt(), companionEphemeral: generateSessionSalt() };
-  const channels = createSessionPairing(secret, salts.mobileSalt, salts.companionSalt, entropy, qr.companionRouteId);
+  const entropy = {
+    mobileEphemeral: generateSessionSalt(),
+    companionEphemeral: generateSessionSalt(),
+  };
+  const channels = createSessionPairing(
+    secret,
+    salts.mobileSalt,
+    salts.companionSalt,
+    entropy,
+    qr.companionRouteId,
+  );
   const companionSocket = new WebSocket(
-    wsUrl(base, "/companion", `routeId=${qr.companionRouteId}&credential=companion-credential-0000` +
-      `&mobileTicketHash=${mobileRouteTicketHash(qr.mobileRouteTicket)}`),
+    wsUrl(
+      base,
+      "/companion",
+      `routeId=${qr.companionRouteId}&credential=companion-credential-0000` +
+        `&mobileTicketHash=${mobileRouteTicketHash(qr.mobileRouteTicket)}`,
+    ),
   );
   const companionOpened = Promise.withResolvers<void>();
   companionSocket.addEventListener("open", () => companionOpened.resolve());
   await companionOpened.promise;
   const mobileSocket = new WebSocket(
-    wsUrl(base, "/mobile", `routeId=${qr.companionRouteId}&ticket=${qr.mobileRouteTicket}`),
+    wsUrl(
+      base,
+      "/mobile",
+      `routeId=${qr.companionRouteId}&ticket=${qr.mobileRouteTicket}`,
+    ),
   );
   const mobileOpened = Promise.withResolvers<void>();
   mobileSocket.addEventListener("open", () => mobileOpened.resolve());
   await mobileOpened.promise;
   // The global WebSocket structurally satisfies the client socket shape; named aliases for the handle seams.
   const companionChannel = companionSocket as unknown as WebSocketLike;
-  const mobileRecorder = recordingSocket(mobileSocket as unknown as WebSocketLike);
-  const mobileHandle = attachRemoteSession({ channel: channels.mobile, socket: mobileRecorder.socket });
-  const companionHandle = attachRemoteSession({ channel: channels.companion, socket: companionChannel });
+  const mobileRecorder = recordingSocket(
+    mobileSocket as unknown as WebSocketLike,
+  );
+  const mobileHandle = attachRemoteSession({
+    channel: channels.mobile,
+    socket: mobileRecorder.socket,
+  });
+  const companionHandle = attachRemoteSession({
+    channel: channels.companion,
+    socket: companionChannel,
+  });
   const session: LiveSession = {
     relay,
     qr,
@@ -130,23 +165,37 @@ async function pairedRelaySession(
   const qr = makeQr(base);
   const secret = Buffer.from(qr.pairingSecret, "base64url");
   const salts = deriveSessionSalts(secret, qr.companionRouteId);
-  const handshake = createHandshakePairing(secret, salts.mobileSalt, salts.companionSalt, qr.companionRouteId).companion;
+  const handshake = createHandshakePairing(
+    secret,
+    salts.mobileSalt,
+    salts.companionSalt,
+    qr.companionRouteId,
+  ).companion;
   const pairingCompanion = new WebSocket(
-    wsUrl(base, "/companion", `routeId=${qr.companionRouteId}&credential=companion-credential-0000` +
-      `&mobileTicketHash=${mobileRouteTicketHash(qr.mobileRouteTicket)}`),
+    wsUrl(
+      base,
+      "/companion",
+      `routeId=${qr.companionRouteId}&credential=companion-credential-0000` +
+        `&mobileTicketHash=${mobileRouteTicketHash(qr.mobileRouteTicket)}`,
+    ),
   );
   const opened = Promise.withResolvers<void>();
   pairingCompanion.addEventListener("open", () => opened.resolve());
   await opened.promise;
   const readySent = Promise.withResolvers<void>();
   let mobileEphemeral: Uint8Array | undefined;
-  let dataOpen: ReturnType<typeof createSessionPairing>["companion"]["fromMobile"] | undefined;
+  let dataOpen:
+    | ReturnType<typeof createSessionPairing>["companion"]["fromMobile"]
+    | undefined;
   pairingCompanion.addEventListener("message", (event) => {
-    const payload = (dataOpen ?? handshake.fromMobile).open(JSON.parse(String(event.data)));
+    const payload = (dataOpen ?? handshake.fromMobile).open(
+      JSON.parse(String(event.data)),
+    );
     if (payload.tag !== "request") return;
     if (mobileEphemeral === undefined) {
       const salt = (payload.body as { sessionSalt?: unknown }).sessionSalt;
-      if (typeof salt === "string") mobileEphemeral = new Uint8Array(Buffer.from(salt, "base64url"));
+      if (typeof salt === "string")
+        mobileEphemeral = new Uint8Array(Buffer.from(salt, "base64url"));
     }
     const companionEphemeral = generateSessionSalt();
     pairingCompanion.send(
@@ -156,10 +205,22 @@ async function pairedRelaySession(
             tag: "request",
             body: {
               type: "pairing-ready",
-              proof: helloProof(secret, salts.mobileSalt, salts.companionSalt, qr.companionRouteId),
+              proof: helloProof(
+                secret,
+                salts.mobileSalt,
+                salts.companionSalt,
+                qr.companionRouteId,
+              ),
               protocol: { major: 1, minor: 2 },
-              routes: [{ routeId: qr.companionRouteId, backend: "lmstudio", label: "LM Studio" }],
-              sessionSalt: Buffer.from(companionEphemeral).toString("base64url"),
+              routes: [
+                {
+                  routeId: qr.companionRouteId,
+                  backend: "lmstudio",
+                  label: "LM Studio",
+                },
+              ],
+              sessionSalt:
+                Buffer.from(companionEphemeral).toString("base64url"),
             },
           },
           createUuidV7(),
@@ -177,7 +238,10 @@ async function pairedRelaySession(
     }
     readySent.resolve();
   });
-  const client = createPairingClient({ qrText: JSON.stringify(qr), webSocket: wsFactory });
+  const client = createPairingClient({
+    qrText: JSON.stringify(qr),
+    webSocket: wsFactory,
+  });
   const connecting = client.connect();
   await readySent.promise;
   await connecting;
@@ -201,7 +265,8 @@ function runEvent(
 ): RunEvent {
   const base = { runId, sequence, timestamp: new Date().toISOString() };
   if (spec.type === "RunStarted") return { ...base, type: "RunStarted" };
-  if (spec.type === "TextDelta") return { ...base, type: "TextDelta", text: spec.text };
+  if (spec.type === "TextDelta")
+    return { ...base, type: "TextDelta", text: spec.text };
   return { ...base, type: "RunCompleted", finishReason: spec.finishReason };
 }
 
@@ -264,7 +329,12 @@ test("chat round-trip resolves exactly the emitted events; the companion sees th
     if (payload.tag !== "request") return;
     seenRequests.push(payload.body);
     const body = payload.body;
-    if (typeof body === "object" && body !== null && "type" in body && body.type === "chat-request")
+    if (
+      typeof body === "object" &&
+      body !== null &&
+      "type" in body &&
+      body.type === "chat-request"
+    )
       respondToChat(live.companionHandle, {
         runId,
         events: [
@@ -288,9 +358,14 @@ test("chat round-trip resolves exactly the emitted events; the companion sees th
       messages: [{ role: "user", content: "chat-text-alpha" }],
       tools: [],
     });
-    assert.deepEqual(events.map((event) => event.type), ["RunStarted", "TextDelta", "TextDelta", "RunCompleted"]);
     assert.deepEqual(
-      events.filter((event) => event.type === "TextDelta").map((event) => event.text),
+      events.map((event) => event.type),
+      ["RunStarted", "TextDelta", "TextDelta", "RunCompleted"],
+    );
+    assert.deepEqual(
+      events
+        .filter((event) => event.type === "TextDelta")
+        .map((event) => event.text),
       ["chat-sentinel ", "chat-text-alpha"],
       "events arrive in send order",
     );
@@ -326,10 +401,19 @@ test("a sealed chat-refused settles streamChat with the refusal reason (R028)", 
   const session = await pairedRelaySession((live, payload) => {
     if (payload.tag !== "request") return;
     const body = payload.body;
-    if (typeof body === "object" && body !== null && "type" in body && body.type === "chat-request")
+    if (
+      typeof body === "object" &&
+      body !== null &&
+      "type" in body &&
+      body.type === "chat-request"
+    )
       live.companionHandle.send({
         tag: "request",
-        body: { type: "chat-refused", runId, reason: "unsupported chat-request version 2" },
+        body: {
+          type: "chat-refused",
+          runId,
+          reason: "unsupported chat-request version 2",
+        },
       });
   });
   try {
@@ -352,7 +436,13 @@ test("a sealed chat-refused settles streamChat with the refusal reason (R028)", 
 test("700 KB image streams mobile -> companion sealed; assembled sha256 matches", async () => {
   const { relay, base } = await startRelay();
   const qr = makeQr(base);
-  const session = await openLiveSession(relay, base, qr, () => {}, () => {});
+  const session = await openLiveSession(
+    relay,
+    base,
+    qr,
+    () => {},
+    () => {},
+  );
   try {
     const bytes = new Uint8Array(700_000);
     let x = 0x2f6e2b1;
@@ -362,17 +452,28 @@ test("700 KB image streams mobile -> companion sealed; assembled sha256 matches"
       x ^= x << 5;
       bytes[i] = x & 0xff;
     }
-    const transfer = sendBinary(session.mobileHandle, session.companionHandle, {
-      transferId: syncId(42),
-      mimeType: "image/jpeg",
-    }, bytes);
+    const transfer = sendBinary(
+      session.mobileHandle,
+      session.companionHandle,
+      {
+        transferId: syncId(42),
+        mimeType: "image/jpeg",
+      },
+      bytes,
+    );
     drainSockets(session);
     const result = await transfer;
     assert.equal(result.sha256, sha256Hex(bytes));
     assert.equal(result.bytes.length, 700_000);
-    assert.deepEqual(Array.from(result.bytes.subarray(0, 16)), Array.from(bytes.subarray(0, 16)));
+    assert.deepEqual(
+      Array.from(result.bytes.subarray(0, 16)),
+      Array.from(bytes.subarray(0, 16)),
+    );
     assert.equal(result.sha256, sha256Hex(result.bytes));
-    assert.ok(relay.metrics().framesForwarded >= 5, "the opaque relay ferried every chunk");
+    assert.ok(
+      relay.metrics().framesForwarded >= 5,
+      "the opaque relay ferried every chunk",
+    );
   } finally {
     await relay.close();
   }
@@ -385,7 +486,9 @@ test("one conversation syncs: transport drains to idle and the merge store appli
   const session = await pairedRelaySession((live, payload) => {
     if (payload.tag === "sync-batch") {
       syncedBatchId = payload.batchId;
-      ackedIds.push(...ackSyncBatch(live.companionHandle, payload, companionStore));
+      ackedIds.push(
+        ...ackSyncBatch(live.companionHandle, payload, companionStore),
+      );
     }
   });
   try {
@@ -395,14 +498,18 @@ test("one conversation syncs: transport drains to idle and the merge store appli
       syncRecord(3, "sync-sentinel-gamma"),
     ];
     const transport = await syncOneConversation(session.mobileHandle, records);
-    assert.deepEqual(ackedIds, records.map((record) => record.id));
+    assert.deepEqual(
+      ackedIds,
+      records.map((record) => record.id),
+    );
     assert.equal(companionStore.liveCount(), 3);
     assert.equal(transport.status().state, "idle");
     assert.equal(transport.status().pendingRecords, 0);
 
     // Ack-redelivery tolerance: the companion redelivers the same ack over the
     // relay; the mobile transport absorbs it idempotently.
-    const secondAckSeen = Promise.withResolvers<Extract<EncryptedPayload, { tag: "sync-ack" }>>();
+    const secondAckSeen =
+      Promise.withResolvers<Extract<EncryptedPayload, { tag: "sync-ack" }>>();
     session.mobileHandle.onPayload((payload) => {
       if (payload.tag === "sync-ack") secondAckSeen.resolve(payload);
     });
@@ -431,8 +538,13 @@ test("sync-batch to a refused gate: companion sends sync-refused, nothing is sto
   });
   const refused = Promise.withResolvers<unknown>();
   session.mobileHandle.onPayload((payload) => {
-    if (payload.tag === "request" && typeof payload.body === "object" && payload.body !== null
-      && "type" in payload.body && payload.body.type === "sync-refused")
+    if (
+      payload.tag === "request" &&
+      typeof payload.body === "object" &&
+      payload.body !== null &&
+      "type" in payload.body &&
+      payload.body.type === "sync-refused"
+    )
       refused.resolve(payload.body);
   });
   try {
@@ -447,7 +559,11 @@ test("sync-batch to a refused gate: companion sends sync-refused, nothing is sto
     assert.ok(typeof body === "object" && body !== null);
     assert.ok("type" in body && body.type === "sync-refused");
     assert.ok("reason" in body && body.reason === "sync opt-in missing");
-    assert.equal(companionStore.liveCount(), 0, "fail-closed: refused records never land");
+    assert.equal(
+      companionStore.liveCount(),
+      0,
+      "fail-closed: refused records never land",
+    );
   } finally {
     await session.relay.close();
   }
@@ -455,8 +571,14 @@ test("sync-batch to a refused gate: companion sends sync-refused, nothing is sto
 
 test("validateFrameOpaque rejects mismatched declaredSize (contract fixture)", () => {
   validateFrameOpaque(opaqueFrame);
-  assert.throws(() => validateFrameOpaque({ ...opaqueFrame, declaredSize: 999 }), /declared size/);
-  assert.throws(() => validateFrameOpaque({ ...opaqueFrame, declaredSize: 0 }), /declared size/);
+  assert.throws(
+    () => validateFrameOpaque({ ...opaqueFrame, declaredSize: 999 }),
+    /declared size/,
+  );
+  assert.throws(
+    () => validateFrameOpaque({ ...opaqueFrame, declaredSize: 0 }),
+    /declared size/,
+  );
 });
 
 test("replayed and tampered sealed frames surface as PairingCryptoErrors, never crashes", async () => {
@@ -464,7 +586,12 @@ test("replayed and tampered sealed frames surface as PairingCryptoErrors, never 
   const session = await pairedRelaySession((live, payload) => {
     if (payload.tag !== "request") return;
     const body = payload.body;
-    if (typeof body === "object" && body !== null && "type" in body && body.type === "chat-request")
+    if (
+      typeof body === "object" &&
+      body !== null &&
+      "type" in body &&
+      body.type === "chat-request"
+    )
       respondToChat(live.companionHandle, {
         runId,
         events: [
@@ -482,11 +609,17 @@ test("replayed and tampered sealed frames surface as PairingCryptoErrors, never 
       messages: [{ role: "user", content: "hostile-path-check" }],
       tools: [],
     });
-    assert.deepEqual(events.map((event) => event.type), ["RunStarted", "RunCompleted"]);
+    assert.deepEqual(
+      events.map((event) => event.type),
+      ["RunStarted", "RunCompleted"],
+    );
     // Replay: the identical recorded frame again (its sequence is spent).
     session.mobileSocket.send(session.mobileFrame());
     const first = await tamperRejected.promise;
-    assert.ok(first instanceof PairingCryptoError, `replay must reject, saw ${String(first)}`);
+    assert.ok(
+      first instanceof PairingCryptoError,
+      `replay must reject, saw ${String(first)}`,
+    );
     // Tamper: seal a FRESH payload on the shared channel, then flip trailing
     // ciphertext bytes after sealing — the envelope stays schema-valid and
     // authenticated decryption MUST fail closed.
@@ -502,7 +635,10 @@ test("replayed and tampered sealed frames surface as PairingCryptoErrors, never 
     session.companionHandle.onError((error) => rejected.resolve(error));
     session.mobileSocket.send(JSON.stringify(tampered));
     const second = await rejected.promise;
-    assert.ok(second instanceof PairingCryptoError, "tampering must fail closed");
+    assert.ok(
+      second instanceof PairingCryptoError,
+      "tampering must fail closed",
+    );
   } finally {
     await session.relay.close();
   }
@@ -513,12 +649,20 @@ test("the opaque relay never sees plaintext: audit ring and metrics carry no sen
   const session = await pairedRelaySession((live, payload) => {
     if (payload.tag === "request") {
       const body = payload.body;
-      if (typeof body === "object" && body !== null && "type" in body && body.type === "chat-request")
+      if (
+        typeof body === "object" &&
+        body !== null &&
+        "type" in body &&
+        body.type === "chat-request"
+      )
         respondToChat(live.companionHandle, {
           runId,
           events: [
             runEvent(runId, 0, { type: "RunStarted" }),
-            runEvent(runId, 1, { type: "TextDelta", text: "opaque-sentinel-chat" }),
+            runEvent(runId, 1, {
+              type: "TextDelta",
+              text: "opaque-sentinel-chat",
+            }),
             runEvent(runId, 2, { type: "RunCompleted" }),
           ],
         });
@@ -541,11 +685,24 @@ test("the opaque relay never sees plaintext: audit ring and metrics carry no sen
     assert.equal(transport.status().pendingRecords, 0);
     const auditDump = JSON.stringify(session.relay.auditEvents());
     const metricsDump = JSON.stringify(session.relay.metrics());
-    for (const sentinel of ["opaque-sentinel-chat", "opaque-sentinel-sync", runId]) {
-      assert.ok(!auditDump.includes(sentinel), `audit ring must not contain ${sentinel}`);
-      assert.ok(!metricsDump.includes(sentinel), `metrics must not contain ${sentinel}`);
+    for (const sentinel of [
+      "opaque-sentinel-chat",
+      "opaque-sentinel-sync",
+      runId,
+    ]) {
+      assert.ok(
+        !auditDump.includes(sentinel),
+        `audit ring must not contain ${sentinel}`,
+      );
+      assert.ok(
+        !metricsDump.includes(sentinel),
+        `metrics must not contain ${sentinel}`,
+      );
     }
-    assert.ok(session.relay.metrics().framesForwarded > 0, "traffic really crossed the relay");
+    assert.ok(
+      session.relay.metrics().framesForwarded > 0,
+      "traffic really crossed the relay",
+    );
   } finally {
     await session.relay.close();
   }

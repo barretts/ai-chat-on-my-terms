@@ -2,7 +2,13 @@ import type { BubbleStyle, FontChoice, ThemeV1 } from "@locallab/themes-schema";
 
 export const SEED_COLOR = "#673AB7";
 
-export const THEME_FONTS = ["System", "Inter", "Poppins", "Sora", "Manrope"] as const;
+export const THEME_FONTS = [
+  "System",
+  "Inter",
+  "Poppins",
+  "Sora",
+  "Manrope",
+] as const;
 export type ThemeFontName = (typeof THEME_FONTS)[number];
 
 export const CREATOR_BUBBLES = ["Rounded", "Tail", "Flat", "Pill"] as const;
@@ -212,7 +218,10 @@ export function replaceIcon(
   return { ...draft, icons: { ...draft.icons, [slot]: glyph } };
 }
 
-export function changedIconSlots(before: ThemeDraft, after: ThemeDraft): IconSlotId[] {
+export function changedIconSlots(
+  before: ThemeDraft,
+  after: ThemeDraft,
+): IconSlotId[] {
   return ICON_SLOTS.map((slot) => slot.id).filter(
     (id) => (before.icons[id] ?? "") !== (after.icons[id] ?? ""),
   );
@@ -253,7 +262,11 @@ export function themeFromDraft(draft: ThemeDraft): ThemeV1 {
     text: darkColors.userText.hex,
   };
   const avatarSize =
-    draft.avatarSize < 0.34 ? "small" : draft.avatarSize > 0.66 ? "large" : "medium";
+    draft.avatarSize < 0.34
+      ? "small"
+      : draft.avatarSize > 0.66
+        ? "large"
+        : "medium";
   return {
     version: 1,
     id: themeSlug(draft.name),
@@ -290,7 +303,10 @@ export function saveDraftToLibrary(
   return { themes: myThemeList(next), selectedId: theme.id, theme };
 }
 
-export function selectMyTheme(themes: readonly MyThemeRow[], id: string): {
+export function selectMyTheme(
+  themes: readonly MyThemeRow[],
+  id: string,
+): {
   selectedId: string;
   found: boolean;
 } {

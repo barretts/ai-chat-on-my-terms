@@ -54,8 +54,7 @@ function fakeSpeech(failOnTexts: readonly string[]): {
   return {
     spoken,
     port: {
-      getAvailability: async () =>
-        audioFailure("unavailable", "fake", true),
+      getAvailability: async () => audioFailure("unavailable", "fake", true),
       isSpeaking: () => false,
       speak: async (text, options) => {
         spoken.push({ text, options });

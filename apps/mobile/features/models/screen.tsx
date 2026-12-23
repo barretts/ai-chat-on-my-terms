@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { Dialog, Icon, List, Portal, Searchbar, SegmentedButtons, Text, TextInput, useTheme } from "react-native-paper";
+import {
+  Dialog,
+  Icon,
+  List,
+  Portal,
+  Searchbar,
+  SegmentedButtons,
+  Text,
+  TextInput,
+  useTheme,
+} from "react-native-paper";
 import {
   NativeButton,
   NativeSurface,
@@ -24,10 +34,7 @@ import {
   presentModelsLanguage,
   type LanguageChoice,
 } from "./language";
-import {
-  chooseModelSelection,
-  currentModelSelection,
-} from "./model-selection";
+import { chooseModelSelection, currentModelSelection } from "./model-selection";
 import { describeError } from "../diagnostics/errors";
 import { ErrorNotice } from "../diagnostics/error-notice";
 import { traceLog } from "../diagnostics/trace-log";
@@ -52,7 +59,8 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
   const [downloadId, setDownloadId] = useState("");
   const [inventoryBusy, setInventoryBusy] = useState(false);
   const [serverUnreachable, setServerUnreachable] = useState(false);
-  const [languageChoice, setLanguageChoice] = useState<LanguageChoice>("system");
+  const [languageChoice, setLanguageChoice] =
+    useState<LanguageChoice>("system");
   const [languageOpen, setLanguageOpen] = useState(false);
   const [selectionLabel, setSelectionLabel] = useState(() => {
     const remembered = currentModelSelection();
@@ -138,10 +146,13 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
             setInventoryError("");
           } else {
             setServerUnreachable(false);
-            setInventoryError(describeError(error, {
-              operation: "Load models from the selected connection",
-              recovery: "Check that this server is running and reachable, then tap Reload models. Open Connections to check its address and API key.",
-            }));
+            setInventoryError(
+              describeError(error, {
+                operation: "Load models from the selected connection",
+                recovery:
+                  "Check that this server is running and reachable, then tap Reload models. Open Connections to check its address and API key.",
+              }),
+            );
           }
         }
       } finally {
@@ -195,10 +206,14 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
       );
       setModelChosen(true);
     } catch (error) {
-      if (mounted.current) setActionError(describeError(error, {
-        operation: "Select a connected model for chat",
-        recovery: "Reload models to check the saved choice. Open Connections to check this provider, then try selecting the model again.",
-      }));
+      if (mounted.current)
+        setActionError(
+          describeError(error, {
+            operation: "Select a connected model for chat",
+            recovery:
+              "Reload models to check the saved choice. Open Connections to check this provider, then try selecting the model again.",
+          }),
+        );
     } finally {
       if (mounted.current) setBusy(false);
     }
@@ -207,10 +222,18 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
   const download = async (id: string) => {
     if (!props.remote?.pull || !props.connectionId) {
       setMessage("");
-      setActionError(describeError(new Error("This connection does not expose an Ollama model download API."), {
-        operation: "Download a model on the server",
-        recovery: "Open Connections and choose an Ollama server, or install this model using your provider's own app.",
-      }));
+      setActionError(
+        describeError(
+          new Error(
+            "This connection does not expose an Ollama model download API.",
+          ),
+          {
+            operation: "Download a model on the server",
+            recovery:
+              "Open Connections and choose an Ollama server, or install this model using your provider's own app.",
+          },
+        ),
+      );
       return;
     }
     let ticker: ReturnType<typeof setInterval> | undefined;
@@ -239,11 +262,16 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
           ? String(result.status)
           : "completed";
       if (status === "failed") {
-        const cause = typeof result === "object" && result !== null && "error" in result
-          ? result.error : "The server reported a failed download without details.";
+        const cause =
+          typeof result === "object" && result !== null && "error" in result
+            ? result.error
+            : "The server reported a failed download without details.";
         throw new Error(String(cause));
       }
-      traceLog.event("Server model download", status === "completed" ? "complete" : "cancelled");
+      traceLog.event(
+        "Server model download",
+        status === "completed" ? "complete" : "cancelled",
+      );
       setMessage(
         status === "completed" ? "Download complete." : `Download ${status}.`,
       );
@@ -255,10 +283,13 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
       if (!mounted.current) return;
       setPullProgress("");
       setPull(null);
-      setActionError(describeError(error, {
-        operation: "Download a model on the server",
-        recovery: "Check the server connection and available disk space. Refresh server models before trying the download again.",
-      }));
+      setActionError(
+        describeError(error, {
+          operation: "Download a model on the server",
+          recovery:
+            "Check the server connection and available disk space. Refresh server models before trying the download again.",
+        }),
+      );
     } finally {
       if (mounted.current) setBusy(false);
     }
@@ -280,10 +311,14 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
       setMessage("Model deleted.");
       await reload();
     } catch (error) {
-      if (mounted.current) setActionError(describeError(error, {
-        operation: "Delete a model from the server",
-        recovery: "Refresh server models to check whether it remains. Check the connection, then try Delete again if needed.",
-      }));
+      if (mounted.current)
+        setActionError(
+          describeError(error, {
+            operation: "Delete a model from the server",
+            recovery:
+              "Refresh server models to check whether it remains. Check the connection, then try Delete again if needed.",
+          }),
+        );
     } finally {
       if (mounted.current) setBusy(false);
     }
@@ -321,7 +356,9 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
           {selectionLabel || chrome.none}
         </Text>
         {props.personaPrompt ? (
-          <Text accessibilityLabel="Persona prompt">{presented.personaPrompt}</Text>
+          <Text accessibilityLabel="Persona prompt">
+            {presented.personaPrompt}
+          </Text>
         ) : null}
         <NativeButton
           accessibilityLabel={chrome.selectLanguage}
@@ -355,9 +392,22 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
           value={section}
           onValueChange={(value) => setSection(value as "phone" | "connected")}
           buttons={[
-            { value: "phone", label: chrome.onPhone, accessibilityLabel: chrome.onPhone, style: { minHeight: 44 } },
-            { value: "connected", label: chrome.connected, accessibilityLabel: chrome.connected, style: { minHeight: 44 } },
-          ].map((item) => ({ ...item, disabled: busy || !!confirmation || !!props.phoneDownloadBusy }))}
+            {
+              value: "phone",
+              label: chrome.onPhone,
+              accessibilityLabel: chrome.onPhone,
+              style: { minHeight: 44 },
+            },
+            {
+              value: "connected",
+              label: chrome.connected,
+              accessibilityLabel: chrome.connected,
+              style: { minHeight: 44 },
+            },
+          ].map((item) => ({
+            ...item,
+            disabled: busy || !!confirmation || !!props.phoneDownloadBusy,
+          }))}
         />
       ) : null}
       {actionError ? <ErrorNotice message={actionError} /> : null}
@@ -373,13 +423,21 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
             Reload models
           </NativeButton>
           {props.onOpenConnections ? (
-            <NativeButton accessibilityLabel="Check model connection" disabled={busy || inventoryBusy} onPress={props.onOpenConnections}>
+            <NativeButton
+              accessibilityLabel="Check model connection"
+              disabled={busy || inventoryBusy}
+              onPress={props.onOpenConnections}
+            >
               Open Connections
             </NativeButton>
           ) : null}
         </View>
       ) : null}
-      <View style={phone ? { display: section === "phone" ? "flex" : "none" } : undefined}>
+      <View
+        style={
+          phone ? { display: section === "phone" ? "flex" : "none" } : undefined
+        }
+      >
         <OnDeviceCatalogPanel
           models={props.catalog}
           lifecycle={props.lifecycle}
@@ -394,314 +452,323 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
         />
         {props.localModelsSection}
       </View>
-      <View style={{ display: !phone || section === "connected" ? "flex" : "none", gap: phone ? 20 : 12 }}>
-      {props.connectionSelector}
-      {message ? (
-        <Text
-          accessibilityLiveRegion="polite"
-          style={{ color: theme.colors.onSurface }}
-        >
-          {message}
-        </Text>
-      ) : null}
-      {modelChosen && props.onReturnToChat ? (
-        <NativeButton
-          accessibilityLabel="Return to chat with selected model"
-          mode="contained"
-          disabled={busy}
-          onPress={props.onReturnToChat}
-        >
-          Return to chat
-        </NativeButton>
-      ) : null}
-      <Text
-        variant="bodyMedium"
-        style={phone ? { color: theme.colors.onSurfaceVariant } : undefined}
+      <View
+        style={{
+          display: !phone || section === "connected" ? "flex" : "none",
+          gap: phone ? 20 : 12,
+        }}
       >
-        {props.connectionName
-          ? `Server: ${props.connectionName}`
-          : "Choose a server in Connections to manage remote models."}
-      </Text>
-      {!props.connectionId && props.onOpenConnections ? (
-        <NativeButton
-          accessibilityLabel="Connect a model provider"
-          mode="outlined"
-          icon="lan-connect"
-          onPress={props.onOpenConnections}
-        >
-          Add a connection
-        </NativeButton>
-      ) : null}
-      <Searchbar
-        role="searchbox"
-        accessibilityLabel="Search models"
-        placeholder={chrome.searchServer}
-        value={query}
-        onChangeText={setQuery}
-        style={phone ? styles.phoneSearch : undefined}
-      />
-      {props.remote ? (
-        <NativeButton
-          accessibilityLabel="Refresh server models"
-          {...(phone ? { mode: "outlined" as const, icon: "refresh" } : {})}
-          disabled={busy || inventoryBusy || !!confirmation}
-          onPress={() => {
-            setMessage("");
-            setActionError("");
-            void reload();
-          }}
-        >
-          Refresh server models
-        </NativeButton>
-      ) : null}
-      {inventoryBusy ? (
-        <Text accessibilityLiveRegion="polite">
-          Refreshing server inventory…
-        </Text>
-      ) : null}
-      {confirmation ? (
-        <ModelConfirmation
-          phone={phone}
-          onCancel={() => {
-            pendingConfirmation.current = null;
-            setConfirmation(null);
-            confirmation.resolve(false);
-          }}
-        >
-          <Text accessibilityRole="header" variant={phone ? "titleLarge" : "bodyMedium"}>
-            {confirmation.title}
+        {props.connectionSelector}
+        {message ? (
+          <Text
+            accessibilityLiveRegion="polite"
+            style={{ color: theme.colors.onSurface }}
+          >
+            {message}
           </Text>
-          <Text>{confirmation.message}</Text>
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            <NativeButton
-              accessibilityLabel="Confirm model action"
-              {...(phone ? { mode: "contained" as const } : {})}
-              onPress={() => {
-                pendingConfirmation.current = null;
-                setConfirmation(null);
-                confirmation.resolve(true);
-              }}
+        ) : null}
+        {modelChosen && props.onReturnToChat ? (
+          <NativeButton
+            accessibilityLabel="Return to chat with selected model"
+            mode="contained"
+            disabled={busy}
+            onPress={props.onReturnToChat}
+          >
+            Return to chat
+          </NativeButton>
+        ) : null}
+        <Text
+          variant="bodyMedium"
+          style={phone ? { color: theme.colors.onSurfaceVariant } : undefined}
+        >
+          {props.connectionName
+            ? `Server: ${props.connectionName}`
+            : "Choose a server in Connections to manage remote models."}
+        </Text>
+        {!props.connectionId && props.onOpenConnections ? (
+          <NativeButton
+            accessibilityLabel="Connect a model provider"
+            mode="outlined"
+            icon="lan-connect"
+            onPress={props.onOpenConnections}
+          >
+            Add a connection
+          </NativeButton>
+        ) : null}
+        <Searchbar
+          role="searchbox"
+          accessibilityLabel="Search models"
+          placeholder={chrome.searchServer}
+          value={query}
+          onChangeText={setQuery}
+          style={phone ? styles.phoneSearch : undefined}
+        />
+        {props.remote ? (
+          <NativeButton
+            accessibilityLabel="Refresh server models"
+            {...(phone ? { mode: "outlined" as const, icon: "refresh" } : {})}
+            disabled={busy || inventoryBusy || !!confirmation}
+            onPress={() => {
+              setMessage("");
+              setActionError("");
+              void reload();
+            }}
+          >
+            Refresh server models
+          </NativeButton>
+        ) : null}
+        {inventoryBusy ? (
+          <Text accessibilityLiveRegion="polite">
+            Refreshing server inventory…
+          </Text>
+        ) : null}
+        {confirmation ? (
+          <ModelConfirmation
+            phone={phone}
+            onCancel={() => {
+              pendingConfirmation.current = null;
+              setConfirmation(null);
+              confirmation.resolve(false);
+            }}
+          >
+            <Text
+              accessibilityRole="header"
+              variant={phone ? "titleLarge" : "bodyMedium"}
             >
-              Continue
-            </NativeButton>
+              {confirmation.title}
+            </Text>
+            <Text>{confirmation.message}</Text>
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <NativeButton
+                accessibilityLabel="Confirm model action"
+                {...(phone ? { mode: "contained" as const } : {})}
+                onPress={() => {
+                  pendingConfirmation.current = null;
+                  setConfirmation(null);
+                  confirmation.resolve(true);
+                }}
+              >
+                Continue
+              </NativeButton>
+              <NativeButton
+                accessibilityLabel="Cancel model action"
+                onPress={() => {
+                  pendingConfirmation.current = null;
+                  setConfirmation(null);
+                  confirmation.resolve(false);
+                }}
+              >
+                Cancel
+              </NativeButton>
+            </View>
+          </ModelConfirmation>
+        ) : null}
+        {pull ? (
+          <View
+            style={
+              phone
+                ? [
+                    styles.phoneDownload,
+                    { backgroundColor: theme.colors.secondaryContainer },
+                  ]
+                : undefined
+            }
+          >
+            <Text>
+              Downloading {pull.id}… {pullProgress}
+            </Text>
             <NativeButton
-              accessibilityLabel="Cancel model action"
-              onPress={() => {
-                pendingConfirmation.current = null;
-                setConfirmation(null);
-                confirmation.resolve(false);
-              }}
+              accessibilityLabel="Cancel download"
+              onPress={() => pull.cancel()}
             >
-              Cancel
+              Cancel download
             </NativeButton>
           </View>
-        </ModelConfirmation>
-      ) : null}
-      {pull ? (
-        <View
-          style={
-            phone
-              ? [
-                  styles.phoneDownload,
-                  { backgroundColor: theme.colors.secondaryContainer },
-                ]
-              : undefined
+        ) : null}
+        <PhoneModelSection
+          phone={phone}
+          title="Saved model choices"
+          reveal={!!query.trim()}
+          description={
+            local.length
+              ? `${local.length} saved on this device`
+              : "Imported models and saved selections"
           }
         >
-          <Text>
-            Downloading {pull.id}… {pullProgress}
-          </Text>
-          <NativeButton
-            accessibilityLabel="Cancel download"
-            onPress={() => pull.cancel()}
-          >
-            Cancel download
-          </NativeButton>
-        </View>
-      ) : null}
-      <PhoneModelSection
-        phone={phone}
-        title="Saved model choices"
-        reveal={!!query.trim()}
-        description={
-          local.length
-            ? `${local.length} saved on this device`
-            : "Imported models and saved selections"
-        }
-      >
-        {!phone ? (
-          <Text variant="titleMedium">Imported models and saved choices</Text>
-        ) : null}
-        {local.length === 0 ? (
-          <Text>No imported or downloaded models yet.</Text>
-        ) : (
-          local
-            .filter((model) => matchesQuery(model.modelId))
-            .map((model) => (
-              <NativeSurface
-                accessibilityLabel={`Model ${model.modelId}`}
-                key={model.modelId}
-                style={phone ? styles.phoneCard : styles.card}
-              >
-                <Text variant={phone ? "titleMedium" : "titleSmall"}>
-                  {model.modelId}
-                </Text>
-                <Text>{modelStatus(model).join(" · ")}</Text>
-                <NativeButton
-                  accessibilityLabel={
-                    model.selected ? "Selected" : `Select ${model.modelId}`
-                  }
-                  {...(phone ? { mode: "outlined" as const } : {})}
-                  disabled={
-                    busy || inventoryBusy || !!confirmation || model.selected
-                  }
-                  onPress={() => void select(model.modelId)}
+          {!phone ? (
+            <Text variant="titleMedium">Imported models and saved choices</Text>
+          ) : null}
+          {local.length === 0 ? (
+            <Text>No imported or downloaded models yet.</Text>
+          ) : (
+            local
+              .filter((model) => matchesQuery(model.modelId))
+              .map((model) => (
+                <NativeSurface
+                  accessibilityLabel={`Model ${model.modelId}`}
+                  key={model.modelId}
+                  style={phone ? styles.phoneCard : styles.card}
                 >
-                  {model.selected ? "Selected" : "Select"}
-                </NativeButton>
-              </NativeSurface>
-            ))
-        )}
-      </PhoneModelSection>
-      <PhoneModelSection
-        phone={phone}
-        title="Connected models"
-        description={props.connectionName ?? "Use a connected model server"}
-        initiallyExpanded={!!props.connectionId}
-        reveal={!!query.trim()}
-      >
-        {!phone ? <Text variant="titleMedium">Server models</Text> : null}
-        {serverUnreachable ? (
-          <NativeSurface
-            accessibilityLabel={chrome.noModels}
-            style={phone ? styles.phoneCard : styles.card}
-          >
-            <Icon source="cloud-off-outline" size={28} />
-            <Text accessibilityRole="header" variant="titleMedium">
-              {chrome.noModels}
-            </Text>
-            <Text>{chrome.unreachableDetail}</Text>
-            <NativeButton
-              accessibilityLabel={chrome.test}
-              disabled={busy || inventoryBusy}
-              onPress={() => {
-                void (async () => {
-                  await props.onTestServer?.();
-                  await reload();
-                })();
-              }}
-            >
-              {chrome.test}
-            </NativeButton>
-          </NativeSurface>
-        ) : props.remote && props.connectionId ? (
-          remoteModels
-            .filter((model) => matchesQuery(model.id))
-            .map((model) => (
-              <NativeSurface
-                accessibilityLabel={`Server model ${model.id}`}
-                key={model.id}
-                style={phone ? styles.phoneCard : styles.card}
-              >
-                <Text variant={phone ? "titleMedium" : "titleSmall"}>
-                  {model.id}
-                </Text>
-                <Text>
-                  {modelStatus({
-                    ...model,
-                    selected: model.id === selectedId,
-                  }).join(" · ")}
-                </Text>
-                {model.id !== selectedId ? (
+                  <Text variant={phone ? "titleMedium" : "titleSmall"}>
+                    {model.modelId}
+                  </Text>
+                  <Text>{modelStatus(model).join(" · ")}</Text>
                   <NativeButton
-                    accessibilityLabel={`Select ${model.id}`}
-                    {...(phone ? { mode: "contained" as const } : {})}
-                    disabled={busy || inventoryBusy || !!confirmation}
-                    onPress={() => void select(model.id)}
-                  >
-                    {phone && props.onReturnToChat ? "Use in chat" : "Select"}
-                  </NativeButton>
-                ) : (
-                  <NativeButton
-                    accessibilityLabel="Save selected model for chat"
-                    {...(phone ? { mode: "contained" as const } : {})}
-                    disabled={busy || inventoryBusy || !!confirmation}
-                    onPress={() => void select(model.id)}
-                  >
-                    Use selected model in chat
-                  </NativeButton>
-                )}
-                {!model.installed && props.remote?.pull ? (
-                  <NativeButton
-                    accessibilityLabel={`Download ${model.id}`}
+                    accessibilityLabel={
+                      model.selected ? "Selected" : `Select ${model.modelId}`
+                    }
                     {...(phone ? { mode: "outlined" as const } : {})}
-                    disabled={busy || !!confirmation || !!pull}
-                    onPress={() => void download(model.id)}
+                    disabled={
+                      busy || inventoryBusy || !!confirmation || model.selected
+                    }
+                    onPress={() => void select(model.modelId)}
                   >
-                    Download
+                    {model.selected ? "Selected" : "Select"}
                   </NativeButton>
-                ) : null}
-                {model.installed && props.remote?.delete ? (
-                  <NativeButton
-                    accessibilityLabel={`Delete ${model.id}`}
-                    {...(phone ? { textColor: theme.colors.error } : {})}
-                    disabled={busy || inventoryBusy || !!confirmation}
-                    onPress={() => void deleteRemote(model.id)}
-                  >
-                    Delete
-                  </NativeButton>
-                ) : null}
-              </NativeSurface>
-            ))
-        ) : (
-          <Text>
-            No supported server connected. Add an Ollama or OpenAI-compatible
-            connection in Connections.
-          </Text>
-        )}
-        {props.remote &&
-        !serverUnreachable &&
-        !inventoryBusy &&
-        !inventoryError &&
-        remoteModels.filter((model) => matchesQuery(model.id)).length === 0 ? (
-          <Text>
-            No server models match this search. Refresh inventory or check the
-            selected connection.
-          </Text>
-        ) : null}
-        {props.remote?.pull ? (
-          <View style={{ gap: 8 }}>
-            <TextInput
-              accessibilityLabel="Exact Ollama model ID to download"
-              label="Exact Ollama model ID"
-              value={downloadId}
-              onChangeText={setDownloadId}
-              editable={!busy}
-              autoCapitalize="none"
-              {...(phone ? { mode: "outlined" as const } : {})}
-            />
-            <NativeButton
-              accessibilityLabel="Download exact Ollama model"
-              {...(phone ? { mode: "contained" as const } : {})}
-              disabled={busy || !!confirmation || !downloadId.trim()}
-              onPress={() => void download(downloadId.trim())}
+                </NativeSurface>
+              ))
+          )}
+        </PhoneModelSection>
+        <PhoneModelSection
+          phone={phone}
+          title="Connected models"
+          description={props.connectionName ?? "Use a connected model server"}
+          initiallyExpanded={!!props.connectionId}
+          reveal={!!query.trim()}
+        >
+          {!phone ? <Text variant="titleMedium">Server models</Text> : null}
+          {serverUnreachable ? (
+            <NativeSurface
+              accessibilityLabel={chrome.noModels}
+              style={phone ? styles.phoneCard : styles.card}
             >
-              Download model on server
-            </NativeButton>
-          </View>
-        ) : props.remote ? (
-          <Text>
-            {phone
-              ? "Use these models through your saved connection. Downloads are managed by the provider."
-              : "This API lists available model IDs. Downloaded and loaded states, download, and delete are not exposed by this server API."}
-          </Text>
-        ) : null}
-      </PhoneModelSection>
-      <Text style={styles.note}>
-        Server model IDs can differ from catalog names. Ollama downloads
-        require an exact server model ID. Phone downloads use the on-device
-        catalog.
-      </Text>
+              <Icon source="cloud-off-outline" size={28} />
+              <Text accessibilityRole="header" variant="titleMedium">
+                {chrome.noModels}
+              </Text>
+              <Text>{chrome.unreachableDetail}</Text>
+              <NativeButton
+                accessibilityLabel={chrome.test}
+                disabled={busy || inventoryBusy}
+                onPress={() => {
+                  void (async () => {
+                    await props.onTestServer?.();
+                    await reload();
+                  })();
+                }}
+              >
+                {chrome.test}
+              </NativeButton>
+            </NativeSurface>
+          ) : props.remote && props.connectionId ? (
+            remoteModels
+              .filter((model) => matchesQuery(model.id))
+              .map((model) => (
+                <NativeSurface
+                  accessibilityLabel={`Server model ${model.id}`}
+                  key={model.id}
+                  style={phone ? styles.phoneCard : styles.card}
+                >
+                  <Text variant={phone ? "titleMedium" : "titleSmall"}>
+                    {model.id}
+                  </Text>
+                  <Text>
+                    {modelStatus({
+                      ...model,
+                      selected: model.id === selectedId,
+                    }).join(" · ")}
+                  </Text>
+                  {model.id !== selectedId ? (
+                    <NativeButton
+                      accessibilityLabel={`Select ${model.id}`}
+                      {...(phone ? { mode: "contained" as const } : {})}
+                      disabled={busy || inventoryBusy || !!confirmation}
+                      onPress={() => void select(model.id)}
+                    >
+                      {phone && props.onReturnToChat ? "Use in chat" : "Select"}
+                    </NativeButton>
+                  ) : (
+                    <NativeButton
+                      accessibilityLabel="Save selected model for chat"
+                      {...(phone ? { mode: "contained" as const } : {})}
+                      disabled={busy || inventoryBusy || !!confirmation}
+                      onPress={() => void select(model.id)}
+                    >
+                      Use selected model in chat
+                    </NativeButton>
+                  )}
+                  {!model.installed && props.remote?.pull ? (
+                    <NativeButton
+                      accessibilityLabel={`Download ${model.id}`}
+                      {...(phone ? { mode: "outlined" as const } : {})}
+                      disabled={busy || !!confirmation || !!pull}
+                      onPress={() => void download(model.id)}
+                    >
+                      Download
+                    </NativeButton>
+                  ) : null}
+                  {model.installed && props.remote?.delete ? (
+                    <NativeButton
+                      accessibilityLabel={`Delete ${model.id}`}
+                      {...(phone ? { textColor: theme.colors.error } : {})}
+                      disabled={busy || inventoryBusy || !!confirmation}
+                      onPress={() => void deleteRemote(model.id)}
+                    >
+                      Delete
+                    </NativeButton>
+                  ) : null}
+                </NativeSurface>
+              ))
+          ) : (
+            <Text>
+              No supported server connected. Add an Ollama or OpenAI-compatible
+              connection in Connections.
+            </Text>
+          )}
+          {props.remote &&
+          !serverUnreachable &&
+          !inventoryBusy &&
+          !inventoryError &&
+          remoteModels.filter((model) => matchesQuery(model.id)).length ===
+            0 ? (
+            <Text>
+              No server models match this search. Refresh inventory or check the
+              selected connection.
+            </Text>
+          ) : null}
+          {props.remote?.pull ? (
+            <View style={{ gap: 8 }}>
+              <TextInput
+                accessibilityLabel="Exact Ollama model ID to download"
+                label="Exact Ollama model ID"
+                value={downloadId}
+                onChangeText={setDownloadId}
+                editable={!busy}
+                autoCapitalize="none"
+                {...(phone ? { mode: "outlined" as const } : {})}
+              />
+              <NativeButton
+                accessibilityLabel="Download exact Ollama model"
+                {...(phone ? { mode: "contained" as const } : {})}
+                disabled={busy || !!confirmation || !downloadId.trim()}
+                onPress={() => void download(downloadId.trim())}
+              >
+                Download model on server
+              </NativeButton>
+            </View>
+          ) : props.remote ? (
+            <Text>
+              {phone
+                ? "Use these models through your saved connection. Downloads are managed by the provider."
+                : "This API lists available model IDs. Downloaded and loaded states, download, and delete are not exposed by this server API."}
+            </Text>
+          ) : null}
+        </PhoneModelSection>
+        <Text style={styles.note}>
+          Server model IDs can differ from catalog names. Ollama downloads
+          require an exact server model ID. Phone downloads use the on-device
+          catalog.
+        </Text>
       </View>
     </ScrollView>
   );
@@ -758,7 +825,10 @@ function ModelConfirmation({
 }) {
   if (!phone)
     return (
-      <NativeSurface accessibilityLabel="Confirm model action" style={styles.card}>
+      <NativeSurface
+        accessibilityLabel="Confirm model action"
+        style={styles.card}
+      >
         {children}
       </NativeSurface>
     );

@@ -20,7 +20,10 @@ export const OcrRequestSchema = z
     /** Opaque reference to the local image (no filesystem paths). */
     imageRef: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
     source: OcrSourceSchema,
-    languages: z.array(z.string().regex(/^[a-z]{2}(-[A-Z]{2})?$/)).max(4).optional(),
+    languages: z
+      .array(z.string().regex(/^[a-z]{2}(-[A-Z]{2})?$/))
+      .max(4)
+      .optional(),
   })
   .strict();
 export type OcrRequest = z.infer<typeof OcrRequestSchema>;
@@ -30,7 +33,10 @@ export type OcrRequest = z.infer<typeof OcrRequestSchema>;
 export const OcrResultSchema = z
   .object({
     text: z.string().max(40000),
-    languageCode: z.string().regex(/^[a-z]{2}(-[A-Z]{2})?$/).nullable(),
+    languageCode: z
+      .string()
+      .regex(/^[a-z]{2}(-[A-Z]{2})?$/)
+      .nullable(),
     onDevice: z.literal(true),
   })
   .strict();
@@ -42,7 +48,10 @@ export const CardFieldsSchema = z
   .object({
     name: z.string().min(1).max(100).optional(),
     organization: z.string().min(1).max(100).optional(),
-    phone: z.string().regex(/^[+][0-9 ()-]{6,19}$|^[0-9 ()-]{7,20}$/).optional(),
+    phone: z
+      .string()
+      .regex(/^[+][0-9 ()-]{6,19}$|^[0-9 ()-]{7,20}$/)
+      .optional(),
     email: z
       .string()
       .regex(/^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,64}(\.[A-Za-z]{2,})?$/)

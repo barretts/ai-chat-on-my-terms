@@ -113,9 +113,7 @@ describe("arena screen", () => {
       "OpenAI",
     ]);
     expect(catalog.map((place) => place.title)).not.toContain("LM Studio");
-    expect(
-      arenaPlaces({ phoneModels: [], backends: [] })[0],
-    ).toMatchObject({
+    expect(arenaPlaces({ phoneModels: [], backends: [] })[0]).toMatchObject({
       title: THIS_PHONE,
       enabled: false,
       detail: NO_DOWNLOADS,
@@ -378,10 +376,7 @@ describe("arena screen", () => {
 
     const saved = await loadArenaHistory(store);
     expect(saved[0]?.prompt).toBe(PROMPT_CHIPS[0]);
-    expect(saved[0]?.who).toEqual([
-      "This phone · Gemma",
-      "Ollama · Llama",
-    ]);
+    expect(saved[0]?.who).toEqual(["This phone · Gemma", "Ollama · Llama"]);
     expect(saved[0]?.results.map((row) => row.answer)).toEqual([
       answers[0],
       answers[1],

@@ -67,9 +67,9 @@ export function restoreImageForm(stored: unknown): ImageForm {
     const parameters: Record<string, unknown> = { ...form.parameters };
     for (const key of Object.keys(DEFAULT_PARAMETERS)) {
       const value = stored.parameters[key];
-      const fallback = (DEFAULT_PARAMETERS as unknown as Record<string, unknown>)[
-        key
-      ];
+      const fallback = (
+        DEFAULT_PARAMETERS as unknown as Record<string, unknown>
+      )[key];
       if (typeof value !== typeof fallback) continue;
       if (typeof value === "number" && !Number.isFinite(value)) continue;
       parameters[key] = value;

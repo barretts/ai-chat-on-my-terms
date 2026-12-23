@@ -22,7 +22,10 @@
  *   chats off and on to retry" copy lives in the mobile feature) and
  *   stays suspended until `wake()` — host wake / sleep resume.
  */
-import { SyncRecordSchema, TombstoneSchema } from "@locallab/contracts/entities";
+import {
+  SyncRecordSchema,
+  TombstoneSchema,
+} from "@locallab/contracts/entities";
 import { createUuidV7 } from "@locallab/remote-crypto";
 import {
   EncryptedPayloadSchema,
@@ -120,7 +123,9 @@ export class SyncTransport {
       delay: options.delay ?? defaultDelay,
       ...(options.onStatus !== undefined ? { onStatus: options.onStatus } : {}),
       ackTimeoutMs: options.ackTimeoutMs ?? 5_000,
-      ...(options.watchdogDelay !== undefined ? { watchdogDelay: options.watchdogDelay } : {}),
+      ...(options.watchdogDelay !== undefined
+        ? { watchdogDelay: options.watchdogDelay }
+        : {}),
     };
   }
 
@@ -133,7 +138,10 @@ export class SyncTransport {
    * members) instead of nothing — copying nothing must still complete the
    * copy, not stall the target waiting for chunks that never come.
    */
-  enqueue(records: readonly unknown[], snapshot?: { snapshotId: string }): number {
+  enqueue(
+    records: readonly unknown[],
+    snapshot?: { snapshotId: string },
+  ): number {
     if (!this.opts.allowed()) {
       this.mark("disabled", "Sync is off for this pair.");
       return 0;
@@ -142,12 +150,21 @@ export class SyncTransport {
     for (const raw of records) {
       const parsed = CHANGE_SCHEMA.safeParse(raw);
       if (!parsed.success)
-        throw new SyncTransportError("malformed", "record does not match the sync batch contract");
+        throw new SyncTransportError(
+          "malformed",
+          "record does not match the sync batch contract",
+        );
       changes.push(parsed.data);
     }
-    const chunks = Math.max(1, Math.ceil(changes.length / MAX_SYNC_RECORDS_PER_BATCH));
+    const chunks = Math.max(
+      1,
+      Math.ceil(changes.length / MAX_SYNC_RECORDS_PER_BATCH),
+    );
     if (snapshot !== undefined && chunks > MAX_SYNC_RECORDS_PER_BATCH)
-      throw new SyncTransportError("malformed", "copy snapshot has too many chunks to fit the wire contract");
+      throw new SyncTransportError(
+        "malformed",
+        "copy snapshot has too many chunks to fit the wire contract",
+      );
     for (let i = 0; i < changes.length; i += MAX_SYNC_RECORDS_PER_BATCH) {
       this.queue.push({
         tag: "sync-batch",
@@ -206,40 +223,46 @@ export class SyncTransport {
     if (this.pumping) return;
     this.pumping = true;
     try {
-    if (this.suspended) return;
-    while (this.queue.length > 0) {
-      if (!this.opts.allowed() || this.suspended) return;
-      const head = this.queue[0]!;
-      if (this.isFullyAcked(head)) {
-        this.drainAckedHead();
-        continue;
-      }
-      try {
-        // requestId must be UUIDv7 (the pairing wire contract rejects v4).
-        await this.opts.send(head, createUuidV7());
-        // Acks arrive asynchronously on the receive socket; stop this pass
-        // (window of one in flight) so we never spin — the composition
-        // re-invokes sendPending on ack timeout / reconnect / host wake.
-        // The head also counts as settled when its ack arrived DURING its
-        // own send: handleAck already retired it, so it is no longer the
-        // head and there is nothing left to wait for.
-        if (this.queue[0] === head && !this.isFullyAcked(head)) {
-          this.armAckWatchdog(head);
-          return;
+      if (this.suspended) return;
+      while (this.queue.length > 0) {
+        if (!this.opts.allowed() || this.suspended) return;
+        const head = this.queue[0]!;
+        if (this.isFullyAcked(head)) {
+          this.drainAckedHead();
+          continue;
         }
-        this.attempts = 0;
-      } catch {
-        this.attempts += 1;
-        if (this.attempts >= this.opts.maxAttempts) {
-          this.suspended = true;
-          this.mark("failed", `Sync failed: the paired device is unreachable (pair ${this.opts.routeId}).`);
-          return;
+        try {
+          // requestId must be UUIDv7 (the pairing wire contract rejects v4).
+          await this.opts.send(head, createUuidV7());
+          // Acks arrive asynchronously on the receive socket; stop this pass
+          // (window of one in flight) so we never spin — the composition
+          // re-invokes sendPending on ack timeout / reconnect / host wake.
+          // The head also counts as settled when its ack arrived DURING its
+          // own send: handleAck already retired it, so it is no longer the
+          // head and there is nothing left to wait for.
+          if (this.queue[0] === head && !this.isFullyAcked(head)) {
+            this.armAckWatchdog(head);
+            return;
+          }
+          this.attempts = 0;
+        } catch {
+          this.attempts += 1;
+          if (this.attempts >= this.opts.maxAttempts) {
+            this.suspended = true;
+            this.mark(
+              "failed",
+              `Sync failed: the paired device is unreachable (pair ${this.opts.routeId}).`,
+            );
+            return;
+          }
+          this.mark(
+            "retrying",
+            `Sync retrying (attempt ${this.attempts + 1}).`,
+          );
+          await this.opts.delay(this.opts.retryDelayMs);
         }
-        this.mark("retrying", `Sync retrying (attempt ${this.attempts + 1}).`);
-        await this.opts.delay(this.opts.retryDelayMs);
       }
-    }
-    this.publish();
+      this.publish();
     } finally {
       this.pumping = false;
     }
@@ -272,7 +295,10 @@ export class SyncTransport {
           );
           return;
         }
-        this.mark("retrying", `Sync retrying (no acknowledgement yet, attempt ${this.attempts + 1}).`);
+        this.mark(
+          "retrying",
+          `Sync retrying (no acknowledgement yet, attempt ${this.attempts + 1}).`,
+        );
         void this.sendPending();
       })
       .catch(() => {
@@ -295,7 +321,10 @@ export class SyncTransport {
     return {
       state: this.opts.allowed() ? this.state : "disabled",
       note: this.opts.allowed() ? this.noteText : "Sync is off for this pair.",
-      pendingRecords: this.queue.reduce((sum, batch) => sum + batch.records.length, 0),
+      pendingRecords: this.queue.reduce(
+        (sum, batch) => sum + batch.records.length,
+        0,
+      ),
       pendingBatches: this.queue.length,
       resumeCursor: this.cursor,
       attempts: this.attempts,
@@ -346,10 +375,19 @@ export function syncAckPayload(
   recordIds: readonly string[],
 ): SyncAckPayload {
   const parsed = z
-    .object({ tag: z.literal("sync-ack"), batchId: z.string().regex(/^[0-9a-f-]{36}$/i), recordIds: z.array(z.string().regex(/^[0-9a-f-]{36}$/i)).max(MAX_SYNC_RECORDS_PER_BATCH) })
+    .object({
+      tag: z.literal("sync-ack"),
+      batchId: z.string().regex(/^[0-9a-f-]{36}$/i),
+      recordIds: z
+        .array(z.string().regex(/^[0-9a-f-]{36}$/i))
+        .max(MAX_SYNC_RECORDS_PER_BATCH),
+    })
     .strict()
     .safeParse({ tag: "sync-ack", batchId, recordIds: [...recordIds] });
   if (!parsed.success)
-    throw new SyncTransportError("malformed", "ack does not match the batch contract");
+    throw new SyncTransportError(
+      "malformed",
+      "ack does not match the batch contract",
+    );
   return parsed.data as SyncAckPayload;
 }

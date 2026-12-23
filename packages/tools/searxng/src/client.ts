@@ -41,7 +41,12 @@ function sanitizeText(value: string, maxChars?: number): string {
   let text = "";
   for (const char of value) {
     const point = char.codePointAt(0) ?? 0xfffd;
-    if (point < 0x20 || (point >= 0x7f && point <= 0x9f) || point === 0x2028 || point === 0x2029)
+    if (
+      point < 0x20 ||
+      (point >= 0x7f && point <= 0x9f) ||
+      point === 0x2028 ||
+      point === 0x2029
+    )
       text += " ";
     else text += char;
   }
@@ -81,7 +86,10 @@ export class SearxngClient {
   private readonly base: URL;
   private readonly fetchImpl: typeof globalThis.fetch;
 
-  constructor(config: SearxngConfig, opts: { fetch?: typeof globalThis.fetch } = {}) {
+  constructor(
+    config: SearxngConfig,
+    opts: { fetch?: typeof globalThis.fetch } = {},
+  ) {
     this.config = config;
     this.base = new URL(normalizeSearxngBaseUrl(config.baseUrl));
     this.fetchImpl = opts.fetch ?? globalThis.fetch;
@@ -90,12 +98,17 @@ export class SearxngClient {
   /** Runs one search. An empty result list is a SUCCESS (valid "no hits"
    * answer), never an error. Every failure is a {@link SearxngError} with a
    * code from the honest classification rules. */
-  async search(query: string, signal: AbortSignal): Promise<SearxngSearchOutcome> {
+  async search(
+    query: string,
+    signal: AbortSignal,
+  ): Promise<SearxngSearchOutcome> {
     const params = new URLSearchParams();
     params.set("q", query);
     params.set("format", "json");
-    if (this.config.language !== undefined) params.set("language", this.config.language);
-    if (this.config.categories !== undefined) params.set("categories", this.config.categories);
+    if (this.config.language !== undefined)
+      params.set("language", this.config.language);
+    if (this.config.categories !== undefined)
+      params.set("categories", this.config.categories);
 
     const timeoutMs = this.config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     let timedOut = false;
@@ -158,15 +171,19 @@ export class SearxngClient {
     caller: AbortSignal,
   ): Promise<Response> {
     const searchPath =
-      this.base.pathname === "/"
-        ? "/search"
-        : `${this.base.pathname}/search`;
+      this.base.pathname === "/" ? "/search" : `${this.base.pathname}/search`;
     let target = new URL(`${searchPath}?${params}`, this.base);
     const controller = new AbortController();
     if (deadline.aborted) controller.abort(deadline.reason);
     if (caller.aborted) controller.abort(caller.reason);
-    deadline.addEventListener("abort", () => controller.abort(deadline.reason), { once: true });
-    caller.addEventListener("abort", () => controller.abort(caller.reason), { once: true });
+    deadline.addEventListener(
+      "abort",
+      () => controller.abort(deadline.reason),
+      { once: true },
+    );
+    caller.addEventListener("abort", () => controller.abort(caller.reason), {
+      once: true,
+    });
     for (let hop = 0; ; hop += 1) {
       const headers: Record<string, string> = { Accept: "application/json" };
       if (this.config.headers && target.origin === this.base.origin) {
@@ -209,8 +226,9 @@ export class SearxngClient {
   /** Maps the HTTP answer and JSON body onto results + dropped counts, or
    * throws the classified SearxngError. */
   private async readOutcome(response: Response): Promise<SearxngSearchOutcome> {
-    const contentType = ((response.headers.get("content-type") ?? "")
-      .split(";", 1)[0] ?? "")
+    const contentType = (
+      (response.headers.get("content-type") ?? "").split(";", 1)[0] ?? ""
+    )
       .trim()
       .toLowerCase();
     if (response.status === 401 || response.status === 403) {
@@ -261,7 +279,10 @@ export class SearxngClient {
         "malformed",
         `The SearXNG response from "${this.base.origin}" has no "results" array.`,
       );
-    const maxResults = Math.min(this.config.maxResults ?? DEFAULT_MAX_RESULTS, MAX_RESULTS_CAP);
+    const maxResults = Math.min(
+      this.config.maxResults ?? DEFAULT_MAX_RESULTS,
+      MAX_RESULTS_CAP,
+    );
     const maxTextBytes = Math.min(
       this.config.maxTextBytes ?? DEFAULT_MAX_TEXT_BYTES,
       MAX_TEXT_BYTES_CAP,
@@ -289,7 +310,10 @@ export class SearxngClient {
         dropped += 1;
         continue;
       }
-      const title = typeof raw.title === "string" ? sanitizeText(raw.title, MAX_TITLE_CHARS) : "";
+      const title =
+        typeof raw.title === "string"
+          ? sanitizeText(raw.title, MAX_TITLE_CHARS)
+          : "";
       if (title === "") {
         dropped += 1;
         continue;

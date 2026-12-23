@@ -383,7 +383,9 @@ export function groupRowMark(conversation: {
 }): "photo" | "group" | "initial" {
   const photo =
     conversation.avatarAttachmentId ??
-    (conversation.kind === "solo" ? conversation.personaPhotoAttachmentId : null);
+    (conversation.kind === "solo"
+      ? conversation.personaPhotoAttachmentId
+      : null);
   if (photo) return "photo";
   if (conversation.kind === "group") return "group";
   return "initial";

@@ -20,7 +20,7 @@ function memorySqlite(): SQLiteDatabasePort {
     getAllAsync: async <T,>(
       sql: string,
       ...values: (string | number | null | Uint8Array)[]
-    ) => (database.prepare(sql).all(...values) as T[]),
+    ) => database.prepare(sql).all(...values) as T[],
     withTransactionAsync: async (work) => {
       await work();
     },

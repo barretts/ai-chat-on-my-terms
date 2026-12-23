@@ -4,7 +4,13 @@
  * Session tokens, verification tokens, and reset tokens are stored only
  * as SHA-256 hashes; a leaked table cannot mint sessions. */
 
-import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
+import {
+  createHash,
+  randomBytes,
+  randomUUID,
+  scrypt,
+  timingSafeEqual,
+} from "node:crypto";
 import type { FastifyInstance } from "fastify";
 
 export type IdentityProvider = "anonymous" | "email" | "google" | "apple";
@@ -70,7 +76,10 @@ export interface MailPort {
 /** Verifies provider id tokens (Google/Apple). Production JWKS verification
  * needs client ids/keys and is external; tests inject a double. */
 export interface ProviderVerifier {
-  verify(provider: "google" | "apple", idToken: string): Promise<{
+  verify(
+    provider: "google" | "apple",
+    idToken: string,
+  ): Promise<{
     providerAccountId: string;
     email: string | null;
   }>;
@@ -230,9 +239,7 @@ function newToken(): string {
 
 export interface RegisterAuthRoutesOptions {
   mail: MailPort;
-  providers: Partial<
-    Record<"google" | "apple", ProviderVerifier | undefined>
-  >;
+  providers: Partial<Record<"google" | "apple", ProviderVerifier | undefined>>;
   hasher?: PasswordHasher;
   now?: () => Date;
 }
@@ -255,11 +262,9 @@ export function registerAuthRoutes(
     return token;
   }
 
-  async function sessionUser(
-    request: {
-      headers: { authorization?: string };
-    },
-  ): Promise<AuthUser | null> {
+  async function sessionUser(request: {
+    headers: { authorization?: string };
+  }): Promise<AuthUser | null> {
     const header = request.headers.authorization;
     if (header === undefined || !header.startsWith("Bearer ")) return null;
     const session = await store.findSession(hashToken(header.slice(7)));
@@ -348,9 +353,7 @@ export function registerAuthRoutes(
     )
       // Identical failure for unknown email and wrong password.
       return reply.code(401).send({ code: "invalid-credentials" });
-    return reply
-      .code(200)
-      .send({ token: await issueSession(identity.userId) });
+    return reply.code(200).send({ token: await issueSession(identity.userId) });
   });
 
   app.post("/auth/oauth", async (request, reply) => {
@@ -383,9 +386,7 @@ export function registerAuthRoutes(
       );
       return reply.code(200).send({ token: await issueSession(userId) });
     }
-    return reply
-      .code(200)
-      .send({ token: await issueSession(identity.userId) });
+    return reply.code(200).send({ token: await issueSession(identity.userId) });
   });
 
   /** Link another identity to the signed-in account. A provider account
@@ -437,9 +438,7 @@ export function registerAuthRoutes(
       provider: "email",
       providerAccountId: email,
       passwordCredential:
-        body.password === undefined
-          ? null
-          : await hasher.hash(body.password),
+        body.password === undefined ? null : await hasher.hash(body.password),
       emailVerified: false,
     });
     const token = newToken();
@@ -512,7 +511,11 @@ export function registerAuthRoutes(
     if (pending === null)
       return reply.code(400).send({ code: "invalid-token" });
     await store.deletePendingEmail(hashToken(body.token));
-    await store.setPasswordCredential("email", pending.email, await hasher.hash(password));
+    await store.setPasswordCredential(
+      "email",
+      pending.email,
+      await hasher.hash(password),
+    );
     // Recovery invalidates all sessions: a reset means a stolen session.
     await store.deleteSessionsOf(pending.userId);
     return reply.code(200).send({ reset: true });

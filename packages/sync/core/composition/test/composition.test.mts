@@ -6,9 +6,17 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SyncCompositionError, SyncEngine, type SyncSide } from "../src/index.js";
+import {
+  SyncCompositionError,
+  SyncEngine,
+  type SyncSide,
+} from "../src/index.js";
 import { MergeStore, type MergeStateRow } from "@locallab/sync-merge";
-import type { PairSyncPreference, SyncChoice, SyncPreferenceVault } from "@locallab/sync-preferences";
+import type {
+  PairSyncPreference,
+  SyncChoice,
+  SyncPreferenceVault,
+} from "@locallab/sync-preferences";
 import { PERSONA_TIER_TYPES, personaTierGate } from "@locallab/sync-personas";
 
 const ROUTE = "0198f2a3-0000-7000-8000-0000000000f0";
@@ -19,7 +27,11 @@ const id = (n: number) => `0198f2a3-0000-7000-8000-${hex(n)}`;
 const DEV_P = id(700_001);
 const DEV_M = id(700_002);
 
-const rev = (n: number, deviceId: string) => ({ wallMs: n, counter: 0, deviceId });
+const rev = (n: number, deviceId: string) => ({
+  wallMs: n,
+  counter: 0,
+  deviceId,
+});
 const stamp = (n: number) => new Date(T0_MS + n * 1000).toISOString();
 
 const base = (idValue: string, revision: ReturnType<typeof rev>) => ({
@@ -29,7 +41,12 @@ const base = (idValue: string, revision: ReturnType<typeof rev>) => ({
   revision,
 });
 
-const convPayload = (convId: string, deviceId: string, title: string, n: number) => ({
+const convPayload = (
+  convId: string,
+  deviceId: string,
+  title: string,
+  n: number,
+) => ({
   ...base(id(50_000 + parseInt(convId.slice(-2), 16)), rev(n, deviceId)),
   kind: "chat",
   title,
@@ -38,7 +55,13 @@ const convPayload = (convId: string, deviceId: string, title: string, n: number)
   overrides: {},
 });
 
-const msgPayload = (msgEntity: string, convEntity: string, deviceId: string, text: string, n: number) => ({
+const msgPayload = (
+  msgEntity: string,
+  convEntity: string,
+  deviceId: string,
+  text: string,
+  n: number,
+) => ({
   ...base(msgEntity, rev(n, deviceId)),
   conversationId: convEntity,
   role: "user",
@@ -61,7 +84,12 @@ const rec = (
   acknowledgedAt: null,
 });
 
-const tomb = (entityType: string, entityId: string, deviceId: string, n: number) => ({
+const tomb = (
+  entityType: string,
+  entityId: string,
+  deviceId: string,
+  n: number,
+) => ({
   ...base(id(n + 2_000), rev(n, deviceId)),
   entityType,
   entityId,
@@ -89,7 +117,12 @@ function makeDevice(
   clockFrom: number,
   persona?: {
     store: MergeStore;
-    gate(entityType: string, entityId: string, payload?: unknown, batchPersonas?: readonly unknown[]): boolean;
+    gate(
+      entityType: string,
+      entityId: string,
+      payload?: unknown,
+      batchPersonas?: readonly unknown[],
+    ): boolean;
   },
   engineOpts?: {
     deferAcks?: boolean;
@@ -133,10 +166,21 @@ function makeDevice(
       else await send();
     },
     personaGate: persona?.gate,
-    ...(engineOpts?.ackTimeoutMs !== undefined ? { ackTimeoutMs: engineOpts.ackTimeoutMs } : {}),
-    ...(engineOpts?.watchdogDelay !== undefined ? { watchdogDelay: engineOpts.watchdogDelay } : {}),
+    ...(engineOpts?.ackTimeoutMs !== undefined
+      ? { ackTimeoutMs: engineOpts.ackTimeoutMs }
+      : {}),
+    ...(engineOpts?.watchdogDelay !== undefined
+      ? { watchdogDelay: engineOpts.watchdogDelay }
+      : {}),
   });
-  return { engine, store, link, rows: () => rows, pendingAcks: deferredAcks, drainAcks };
+  return {
+    engine,
+    store,
+    link,
+    rows: () => rows,
+    pendingAcks: deferredAcks,
+    drainAcks,
+  };
 }
 
 function wire(a: Device, b: Device): void {
@@ -145,20 +189,39 @@ function wire(a: Device, b: Device): void {
 }
 
 const liveRows = (store: MergeStore): MergeStateRow[] =>
-  store.snapshot().filter((entry) => entry.row.payload !== null).map((entry) => entry.row);
+  store
+    .snapshot()
+    .filter((entry) => entry.row.payload !== null)
+    .map((entry) => entry.row);
 
 // R006: after a snapshot replacement the cover re-bases member revisions,
 // so copy convergence compares identity + content, not the stamps.
 const rowsOf = (store: MergeStore) =>
-  liveRows(store).map((row) => ({ entityType: row.entityType, entityId: row.entityId, payload: row.payload }));
+  liveRows(store).map((row) => ({
+    entityType: row.entityType,
+    entityId: row.entityId,
+    payload: row.payload,
+  }));
 
 function bulkMessages(deviceId: string, n: number): unknown[] {
   const out: unknown[] = [
-    rec("conversation", id(9), convPayload(id(9), deviceId, "Bulk", 9_000), deviceId, 9_000),
+    rec(
+      "conversation",
+      id(9),
+      convPayload(id(9), deviceId, "Bulk", 9_000),
+      deviceId,
+      9_000,
+    ),
   ];
   for (let i = 1; i < n; i += 1)
     out.push(
-      rec("message", id(5_000 + i), msgPayload(id(5_000 + i), id(9), deviceId, `m${i}`, 9_000 + i), deviceId, 9_000 + i),
+      rec(
+        "message",
+        id(5_000 + i),
+        msgPayload(id(5_000 + i), id(9), deviceId, `m${i}`, 9_000 + i),
+        deviceId,
+        9_000 + i,
+      ),
     );
   return out;
 }
@@ -170,14 +233,38 @@ async function optIn(dev: Device, choice: SyncChoice | null): Promise<void> {
 
 function phoneSeed() {
   return [
-    rec("conversation", id(1), convPayload(id(1), DEV_P, "Groceries", 10), DEV_P, 10),
-    rec("message", id(101), msgPayload(id(101), id(1), DEV_P, "Add oats", 20), DEV_P, 20),
+    rec(
+      "conversation",
+      id(1),
+      convPayload(id(1), DEV_P, "Groceries", 10),
+      DEV_P,
+      10,
+    ),
+    rec(
+      "message",
+      id(101),
+      msgPayload(id(101), id(1), DEV_P, "Add oats", 20),
+      DEV_P,
+      20,
+    ),
   ];
 }
 function macSeed() {
   return [
-    rec("conversation", id(2), convPayload(id(2), DEV_M, "Groceries", 15), DEV_M, 15),
-    rec("message", id(102), msgPayload(id(102), id(2), DEV_M, "Also beans", 25), DEV_M, 25),
+    rec(
+      "conversation",
+      id(2),
+      convPayload(id(2), DEV_M, "Groceries", 15),
+      DEV_M,
+      15,
+    ),
+    rec(
+      "message",
+      id(102),
+      msgPayload(id(102), id(2), DEV_M, "Also beans", 25),
+      DEV_M,
+      25,
+    ),
   ];
 }
 
@@ -191,11 +278,21 @@ test("merge choice: both sets converge; identical titles stay separate; edits an
   await mac.engine.runInitialSync();
 
   assert.deepEqual(liveRows(phone.store), liveRows(mac.store));
-  assert.equal(phone.store.liveCount(), 4, "identical-title conversations with different ids coexist");
+  assert.equal(
+    phone.store.liveCount(),
+    4,
+    "identical-title conversations with different ids coexist",
+  );
   assert.deepEqual(phone.engine.conflicts(), []);
 
   // Live edit on the phone (SY-01/04).
-  const edited = rec("conversation", id(1), convPayload(id(1), DEV_P, "Groceries & more", 300), DEV_P, 300);
+  const edited = rec(
+    "conversation",
+    id(1),
+    convPayload(id(1), DEV_P, "Groceries & more", 300),
+    DEV_P,
+    300,
+  );
   phone.store.apply(edited);
   assert.equal(phone.engine.noteLocalChange([edited]), 1);
   await phone.engine.flush();
@@ -231,8 +328,16 @@ test("copy-phone: snapshot replacement keeps source set; delete still propagates
   // still survive — the replacement only happens at the boundary.
   await phone.engine.runInitialSync(); // source ships its set as one membership snapshot
   const pending = mac.rows().find((r) => r.routeId === ROUTE)!;
-  assert.equal(pending.initialSyncDone, false, "completion is not premature before the boundary");
-  assert.equal(mac.store.liveCount(), 4, "source rows landed; target rows survive until the boundary");
+  assert.equal(
+    pending.initialSyncDone,
+    false,
+    "completion is not premature before the boundary",
+  );
+  assert.equal(
+    mac.store.liveCount(),
+    4,
+    "source rows landed; target rows survive until the boundary",
+  );
 
   await mac.engine.runInitialSync(); // target replaces atomically with the delivered members
   assert.deepEqual(rowsOf(phone.store), rowsOf(mac.store));
@@ -273,10 +378,20 @@ test("copy-mac mirrors: interrupted copy is retryable and converges after delive
   await assert.rejects(
     phone.engine.runInitialSync(),
     (error: unknown) =>
-      error instanceof SyncCompositionError && error.kind === "state" && /not been delivered/.test(error.message),
+      error instanceof SyncCompositionError &&
+      error.kind === "state" &&
+      /not been delivered/.test(error.message),
   );
-  assert.equal(phone.store.liveCount(), 2, "nothing is deleted before the snapshot lands");
-  assert.equal(phone.rows().find((r) => r.routeId === ROUTE)!.initialSyncDone, false, "completion is not premature");
+  assert.equal(
+    phone.store.liveCount(),
+    2,
+    "nothing is deleted before the snapshot lands",
+  );
+  assert.equal(
+    phone.rows().find((r) => r.routeId === ROUTE)!.initialSyncDone,
+    false,
+    "completion is not premature",
+  );
 
   await mac.engine.runInitialSync(); // source ships its set as one membership snapshot
   await phone.engine.runInitialSync(); // retry: the boundary applies the delivered members
@@ -301,12 +416,30 @@ test("disable never moves data or deletes local copies; re-enable keeps the init
   await mac.engine.disableSync();
 
   const framesBefore = phone.link.frames;
-  const fresh = rec("conversation", id(3), convPayload(id(3), DEV_P, "Brand new chat", 600), DEV_P, 600);
+  const fresh = rec(
+    "conversation",
+    id(3),
+    convPayload(id(3), DEV_P, "Brand new chat", 600),
+    DEV_P,
+    600,
+  );
   phone.store.apply(fresh);
-  assert.equal(phone.engine.noteLocalChange([fresh]), 0, "disabled pair never queues");
+  assert.equal(
+    phone.engine.noteLocalChange([fresh]),
+    0,
+    "disabled pair never queues",
+  );
   await phone.engine.flush();
-  assert.equal(phone.link.frames, framesBefore, "no frames crossed while disabled");
-  assert.equal(mac.store.rowFor("conversation", id(3)), null, "peer never saw it");
+  assert.equal(
+    phone.link.frames,
+    framesBefore,
+    "no frames crossed while disabled",
+  );
+  assert.equal(
+    mac.store.rowFor("conversation", id(3)),
+    null,
+    "peer never saw it",
+  );
 
   // Local copies intact on both sides (SY-07).
   assert.equal(phone.store.liveCount(), 5);
@@ -315,7 +448,11 @@ test("disable never moves data or deletes local copies; re-enable keeps the init
   await phone.engine.enableSync();
   await mac.engine.enableSync();
   const pref = phone.rows().find((r) => r.routeId === ROUTE)!;
-  assert.equal(pref.choice, "merge", "re-enable keeps choice + initialSyncDone (no re-prompt, no re-copy)");
+  assert.equal(
+    pref.choice,
+    "merge",
+    "re-enable keeps choice + initialSyncDone (no re-prompt, no re-copy)",
+  );
   assert.equal(pref.initialSyncDone, true);
 });
 
@@ -331,14 +468,24 @@ test("offline edits reconnect and converge; failure surfaces then retryAfterWake
   // Offline: queue on BOTH sides without connectivity (SY-08).
   phone.link.up = false;
   mac.link.up = false;
-  const pEdit = rec("conversation", id(1), convPayload(id(1), DEV_P, "Phone edit offline", 700), DEV_P, 700);
+  const pEdit = rec(
+    "conversation",
+    id(1),
+    convPayload(id(1), DEV_P, "Phone edit offline", 700),
+    DEV_P,
+    700,
+  );
   phone.store.apply(pEdit);
   phone.engine.noteLocalChange([pEdit]);
   const mDel = tomb("message", id(102), DEV_M, 800);
   mac.store.apply(mDel);
   mac.engine.noteLocalChange([mDel]);
   await phone.engine.flush();
-  assert.equal(phone.engine.status().state, "failed", "SY-08: failure surfaced with bounded retries");
+  assert.equal(
+    phone.engine.status().state,
+    "failed",
+    "SY-08: failure surfaced with bounded retries",
+  );
   assert.ok(phone.engine.status().note.length > 0);
   assert.equal(phone.engine.status().pendingRecords, 1);
 
@@ -349,7 +496,11 @@ test("offline edits reconnect and converge; failure surfaces then retryAfterWake
   await mac.engine.retryAfterWake();
   assert.deepEqual(liveRows(phone.store), liveRows(mac.store));
   assert.notEqual(mac.store.rowFor("conversation", id(1))!.payload, null);
-  assert.equal(phone.store.rowFor("message", id(102))!.payload, null, "tombstone retained");
+  assert.equal(
+    phone.store.rowFor("message", id(102))!.payload,
+    null,
+    "tombstone retained",
+  );
 });
 
 test("excluded records throw fail-closed and never reach a queue or envelope", async () => {
@@ -365,15 +516,35 @@ test("excluded records throw fail-closed and never reach a queue or envelope", a
   // Model record, preference, provider connection and persona tombstone — excluded (SY-03).
   assert.throws(
     () =>
-      phone.engine.noteLocalChange([rec("model", id(9), { name: "llama", sizeBytes: 40_000_000_000 }, DEV_P, 900)]),
+      phone.engine.noteLocalChange([
+        rec(
+          "model",
+          id(9),
+          { name: "llama", sizeBytes: 40_000_000_000 },
+          DEV_P,
+          900,
+        ),
+      ]),
     (error: unknown) => (error as { kind?: string }).kind === "unsupported",
   );
   assert.throws(
-    () => phone.engine.noteLocalChange([rec("preference", id(9), { key: "theme", value: "matrix" }, DEV_P, 901)]),
+    () =>
+      phone.engine.noteLocalChange([
+        rec("preference", id(9), { key: "theme", value: "matrix" }, DEV_P, 901),
+      ]),
     (error: unknown) => (error as { kind?: string }).kind === "unsupported",
   );
   assert.throws(
-    () => phone.engine.noteLocalChange([rec("provider-connection", id(9), { apiKey: "sk-secret-999" }, DEV_P, 902)]),
+    () =>
+      phone.engine.noteLocalChange([
+        rec(
+          "provider-connection",
+          id(9),
+          { apiKey: "sk-secret-999" },
+          DEV_P,
+          902,
+        ),
+      ]),
     (error: unknown) => (error as { kind?: string }).kind === "unsupported",
   );
   assert.throws(
@@ -384,13 +555,26 @@ test("excluded records throw fail-closed and never reach a queue or envelope", a
   assert.throws(
     () =>
       phone.engine.noteLocalChange([
-        rec("conversation", id(4), { ...convPayload(id(4), DEV_P, "innocent", 910), apiKey: "sk-stolen" }, DEV_P, 910),
+        rec(
+          "conversation",
+          id(4),
+          {
+            ...convPayload(id(4), DEV_P, "innocent", 910),
+            apiKey: "sk-stolen",
+          },
+          DEV_P,
+          910,
+        ),
       ]),
     (error: unknown) => (error as { kind?: string }).kind === "malformed",
   );
 
   // And at the RECEIVE seam: a raw forged batch is refused without state change.
-  const forged = { tag: "sync-batch", batchId: id(777), records: [rec("model", id(9), { name: "giant.gguf" }, DEV_P, 920)] };
+  const forged = {
+    tag: "sync-batch",
+    batchId: id(777),
+    records: [rec("model", id(9), { name: "giant.gguf" }, DEV_P, 920)],
+  };
   await assert.rejects(
     () => mac.engine.onFrame(forged),
     (error: unknown) => (error as { kind?: string }).kind === "unsupported",
@@ -398,14 +582,20 @@ test("excluded records throw fail-closed and never reach a queue or envelope", a
   assert.equal(mac.store.rowFor("model", id(9)), null);
 
   assert.equal(phone.engine.status().pendingRecords, 0, "nothing was queued");
-  assert.equal(phone.link.frames + mac.link.frames, framesBefore, "no new frames");
+  assert.equal(
+    phone.link.frames + mac.link.frames,
+    framesBefore,
+    "no new frames",
+  );
 });
 
 test("choosing before opting in and running before choosing fail closed", async () => {
   const phone = makeDevice("phone", DEV_P, phoneSeed(), 100);
   await assert.rejects(
     () => phone.engine.chooseInitial("merge"),
-    (error: unknown) => error instanceof SyncCompositionError || (error as { kind?: string }).kind === "state",
+    (error: unknown) =>
+      error instanceof SyncCompositionError ||
+      (error as { kind?: string }).kind === "state",
   );
   await optIn(phone, null);
   await assert.rejects(
@@ -433,7 +623,13 @@ interface MemoryView {
 
 function gateOver(store: MergeStore) {
   return personaTierGate(
-    { routeId: ROUTE, personaIds: [PERS], photos: true, memories: true, updatedAt: stamp(1) },
+    {
+      routeId: ROUTE,
+      personaIds: [PERS],
+      photos: true,
+      memories: true,
+      updatedAt: stamp(1),
+    },
     {
       personaLive: (personaId: string) => {
         const row = store.rowFor("persona", personaId);
@@ -458,7 +654,8 @@ function gateOver(store: MergeStore) {
         const row = store.rowFor("conversation", conversationId);
         return row !== null && row.payload !== null;
       },
-      localRowExists: (entityType: string, entityId: string) => store.rowFor(entityType, entityId) !== null,
+      localRowExists: (entityType: string, entityId: string) =>
+        store.rowFor(entityType, entityId) !== null,
     },
   );
 }
@@ -479,7 +676,12 @@ const attachmentPayload = (n: number) => ({
   extractedText: null,
   byteLength: 12_345,
 });
-const memoryPayload = (entity: string, scope: string, scopeId: string | null, n: number) => ({
+const memoryPayload = (
+  entity: string,
+  scope: string,
+  scopeId: string | null,
+  n: number,
+) => ({
   ...base(entity, rev(n, DEV_P)),
   content: "prefers dark roast",
   provenance: { sourceMessageId: null, method: "manual" },
@@ -489,9 +691,15 @@ const memoryPayload = (entity: string, scope: string, scopeId: string | null, n:
 
 test("persona tier crosses ONLY under selection; unselected private memory cannot", async () => {
   const pStore = new MergeStore(PERSONA_TIER_TYPES);
-  const phone = makeDevice("phone", DEV_P, phoneSeed(), 100, { store: pStore, gate: gateOver(pStore) });
+  const phone = makeDevice("phone", DEV_P, phoneSeed(), 100, {
+    store: pStore,
+    gate: gateOver(pStore),
+  });
   const mStore = new MergeStore(PERSONA_TIER_TYPES);
-  const mac = makeDevice("mac", DEV_M, macSeed(), 200, { store: mStore, gate: gateOver(mStore) });
+  const mac = makeDevice("mac", DEV_M, macSeed(), 200, {
+    store: mStore,
+    gate: gateOver(mStore),
+  });
   wire(phone, mac);
   await optIn(phone, "merge");
   await optIn(mac, "merge");
@@ -500,18 +708,54 @@ test("persona tier crosses ONLY under selection; unselected private memory canno
 
   // Selected character + its photo + its fact cross the pair.
   const personaRec = rec("persona", PERS, personaPayload(1_000), DEV_P, 1_000);
-  const photoRec = rec("attachment", PHOTO, attachmentPayload(1_010), DEV_P, 1_010);
-  const memRec = rec("memory", MEM_A, memoryPayload(MEM_A, "persona", PERS, 1_020), DEV_P, 1_020);
+  const photoRec = rec(
+    "attachment",
+    PHOTO,
+    attachmentPayload(1_010),
+    DEV_P,
+    1_010,
+  );
+  const memRec = rec(
+    "memory",
+    MEM_A,
+    memoryPayload(MEM_A, "persona", PERS, 1_020),
+    DEV_P,
+    1_020,
+  );
   pStore.applyBatch([personaRec, photoRec, memRec]);
   assert.equal(phone.engine.noteLocalChange([personaRec, photoRec, memRec]), 3);
   await phone.engine.flush();
-  assert.notEqual(mStore.rowFor("persona", PERS), null, "selected persona synced");
-  assert.notEqual(mStore.rowFor("attachment", PHOTO), null, "selected persona photo synced");
-  assert.notEqual(mStore.rowFor("memory", MEM_A), null, "selected persona fact synced");
+  assert.notEqual(
+    mStore.rowFor("persona", PERS),
+    null,
+    "selected persona synced",
+  );
+  assert.notEqual(
+    mStore.rowFor("attachment", PHOTO),
+    null,
+    "selected persona photo synced",
+  );
+  assert.notEqual(
+    mStore.rowFor("memory", MEM_A),
+    null,
+    "selected persona fact synced",
+  );
 
   // Unselected private memory and global memory NEVER cross (SY-10 wall).
-  const memB = rec("memory", MEM_B, memoryPayload(MEM_B, "persona", OTHER, 1_030), DEV_P, 1_030);
-  const memGlobal = rec("memory", MEM_GLOBAL, memoryPayload(MEM_GLOBAL, "global", null, 1_040), DEV_P, 1_040);
+  const memB = rec(
+    "memory",
+    MEM_B,
+    memoryPayload(MEM_B, "persona", OTHER, 1_030),
+    DEV_P,
+    1_030,
+  );
+  const memGlobal = rec(
+    "memory",
+    MEM_GLOBAL,
+    memoryPayload(MEM_GLOBAL, "global", null, 1_040),
+    DEV_P,
+    1_040,
+  );
   pStore.applyBatch([memB, memGlobal]);
   assert.throws(
     () => phone.engine.noteLocalChange([memB]),
@@ -525,7 +769,12 @@ test("persona tier crosses ONLY under selection; unselected private memory canno
   );
   // A peer FORCING it in is refused fail-closed at the receive seam too.
   await assert.rejects(
-    () => mac.engine.onFrame({ tag: "sync-batch", batchId: id(778), records: [memB] }),
+    () =>
+      mac.engine.onFrame({
+        tag: "sync-batch",
+        batchId: id(778),
+        records: [memB],
+      }),
     (error: unknown) => (error as { kind?: string }).kind === "unsupported",
   );
   assert.equal(mStore.rowFor("memory", MEM_B), null);
@@ -545,7 +794,10 @@ test("R008: a delayed ack pumps the next batch; initial sync completes only when
   wire(phone, mac);
   await optIn(phone, "merge");
   await optIn(mac, "merge");
-  const outcome: { done: boolean; error: unknown } = { done: false, error: null };
+  const outcome: { done: boolean; error: unknown } = {
+    done: false,
+    error: null,
+  };
   const run = phone.engine.runInitialSync().then(
     () => {
       outcome.done = true;
@@ -555,24 +807,50 @@ test("R008: a delayed ack pumps the next batch; initial sync completes only when
     },
   );
   await new Promise((r) => setTimeout(r, 0));
-  assert.equal(phone.link.frames, 1, "only the first 500-record batch is on the wire");
-  assert.equal(phone.engine.status().pendingRecords, 600, "nothing is delivered until its ack");
+  assert.equal(
+    phone.link.frames,
+    1,
+    "only the first 500-record batch is on the wire",
+  );
+  assert.equal(
+    phone.engine.status().pendingRecords,
+    600,
+    "nothing is delivered until its ack",
+  );
   assert.equal(mac.store.liveCount(), 500);
   assert.equal(outcome.done, false, "delivery, not queueing, gates completion");
-  assert.equal(phone.rows().find((r) => r.routeId === ROUTE)!.initialSyncDone, false);
+  assert.equal(
+    phone.rows().find((r) => r.routeId === ROUTE)!.initialSyncDone,
+    false,
+  );
   // The peer's held acknowledgement arrives asynchronously; the ack path
   // ALONE must carry batch 2 onto the wire — no host flush, wake, or
   // reconnect in between (the exact R008 failure).
   await mac.pendingAcks.shift()!();
   await new Promise((r) => setTimeout(r, 0));
-  assert.equal(phone.link.frames, 2, "the acknowledgement itself pumped the remaining 100 records");
-  assert.equal(outcome.done, false, "batch 2 still awaits its own acknowledgement");
+  assert.equal(
+    phone.link.frames,
+    2,
+    "the acknowledgement itself pumped the remaining 100 records",
+  );
+  assert.equal(
+    outcome.done,
+    false,
+    "batch 2 still awaits its own acknowledgement",
+  );
   assert.equal(phone.engine.status().pendingRecords, 100);
   await mac.drainAcks();
   await run;
   assert.equal(outcome.error, null);
-  assert.equal(phone.rows().find((r) => r.routeId === ROUTE)!.initialSyncDone, true);
-  assert.equal(mac.store.liveCount(), 600, "both devices converge after the chain");
+  assert.equal(
+    phone.rows().find((r) => r.routeId === ROUTE)!.initialSyncDone,
+    true,
+  );
+  assert.equal(
+    mac.store.liveCount(),
+    600,
+    "both devices converge after the chain",
+  );
   assert.equal(phone.engine.status().pendingRecords, 0);
 });
 
@@ -590,7 +868,10 @@ test("R008: a lost ack retries within bounds and a failed delivery never records
   wire(phone, mac);
   await optIn(phone, "merge");
   await optIn(mac, "merge");
-  const outcome: { done: boolean; error: unknown } = { done: false, error: null };
+  const outcome: { done: boolean; error: unknown } = {
+    done: false,
+    error: null,
+  };
   const run = phone.engine.runInitialSync().then(
     () => {
       outcome.done = true;
@@ -610,18 +891,45 @@ test("R008: a lost ack retries within bounds and a failed delivery never records
   const status = phone.engine.status();
   assert.equal(status.state, "failed", "lost acks are bounded, not eternal");
   assert.match(status.note, /no acknowledgement/i);
-  assert.equal(phone.link.frames, 5, "exactly maxAttempts sends (1 + 4 bounded retries)");
+  assert.equal(
+    phone.link.frames,
+    5,
+    "exactly maxAttempts sends (1 + 4 bounded retries)",
+  );
   await run;
   assert.equal(outcome.done, false);
-  assert.ok(outcome.error instanceof SyncCompositionError, "the caller learns delivery failed");
-  assert.equal(phone.rows().find((r) => r.routeId === ROUTE)!.initialSyncDone, false, "failed copy may be retried after wake");
+  assert.ok(
+    outcome.error instanceof SyncCompositionError,
+    "the caller learns delivery failed",
+  );
+  assert.equal(
+    phone.rows().find((r) => r.routeId === ROUTE)!.initialSyncDone,
+    false,
+    "failed copy may be retried after wake",
+  );
 });
 
 test("R006: copy preserves SHARED entity ids and the source wins outright", async () => {
   const sharedConv = (deviceId: string, title: string, n: number) =>
-    rec("conversation", id(9), convPayload(id(9), deviceId, title, n), deviceId, n);
-  const phone = makeDevice("phone", DEV_P, [...phoneSeed(), sharedConv(DEV_P, "Shared on phone", 30)], 100);
-  const mac = makeDevice("mac", DEV_M, [...macSeed(), sharedConv(DEV_M, "Shared on Mac NEWER", 700)], 200);
+    rec(
+      "conversation",
+      id(9),
+      convPayload(id(9), deviceId, title, n),
+      deviceId,
+      n,
+    );
+  const phone = makeDevice(
+    "phone",
+    DEV_P,
+    [...phoneSeed(), sharedConv(DEV_P, "Shared on phone", 30)],
+    100,
+  );
+  const mac = makeDevice(
+    "mac",
+    DEV_M,
+    [...macSeed(), sharedConv(DEV_M, "Shared on Mac NEWER", 700)],
+    200,
+  );
   wire(phone, mac);
   await optIn(phone, "copy-phone");
   await optIn(mac, "copy-phone");
@@ -630,17 +938,37 @@ test("R006: copy preserves SHARED entity ids and the source wins outright", asyn
   await mac.engine.runInitialSync(); // boundary
 
   const shared = mac.store.rowFor("conversation", id(9))!;
-  assert.notEqual(shared.payload, null, "the shared conversation SURVIVED the replacement");
-  assert.equal((shared.payload as { title: string }).title, "Shared on phone", "source member wins outright");
-  assert.equal(mac.store.rowFor("conversation", id(2))!.payload, null, "target-only row is tombstoned once");
+  assert.notEqual(
+    shared.payload,
+    null,
+    "the shared conversation SURVIVED the replacement",
+  );
+  assert.equal(
+    (shared.payload as { title: string }).title,
+    "Shared on phone",
+    "source member wins outright",
+  );
+  assert.equal(
+    mac.store.rowFor("conversation", id(2))!.payload,
+    null,
+    "target-only row is tombstoned once",
+  );
   assert.deepEqual(rowsOf(phone.store), rowsOf(mac.store));
 
   // Live sync after the boundary: the target's tombstone of its own row
   // must never delete the source's member copy of the shared id.
   const macRowsBefore = mac.store.liveCount();
   await mac.engine.flush();
-  assert.equal(mac.store.liveCount(), macRowsBefore, "the boundary itself syncs nothing new");
-  assert.equal(phone.store.rowFor("conversation", id(9))!.payload !== null, true, "source keeps the shared id");
+  assert.equal(
+    mac.store.liveCount(),
+    macRowsBefore,
+    "the boundary itself syncs nothing new",
+  );
+  assert.equal(
+    phone.store.rowFor("conversation", id(9))!.payload !== null,
+    true,
+    "source keeps the shared id",
+  );
 });
 
 test("R006: partial chunks never apply the boundary; replay converges once complete", async () => {
@@ -649,20 +977,43 @@ test("R006: partial chunks never apply the boundary; replay converges once compl
   const chunk1 = {
     tag: "sync-batch",
     batchId: id(6001),
-    records: [rec("conversation", id(9), convPayload(id(9), DEV_P, "From snapshot", 30), DEV_P, 30)],
+    records: [
+      rec(
+        "conversation",
+        id(9),
+        convPayload(id(9), DEV_P, "From snapshot", 30),
+        DEV_P,
+        30,
+      ),
+    ],
     snapshot: { snapshotId: id(6000), seq: 1, chunks: 2 },
   };
   await mac.engine.onFrame(chunk1);
   await assert.rejects(
     () => mac.engine.runInitialSync(),
-    (error: unknown) => error instanceof SyncCompositionError && error.kind === "state" && /not been delivered/.test(error.message),
+    (error: unknown) =>
+      error instanceof SyncCompositionError &&
+      error.kind === "state" &&
+      /not been delivered/.test(error.message),
   );
-  assert.equal(mac.store.liveCount(), 3, "the applied chunk landed, but NO target row was deleted");
+  assert.equal(
+    mac.store.liveCount(),
+    3,
+    "the applied chunk landed, but NO target row was deleted",
+  );
 
   const chunk2 = {
     tag: "sync-batch",
     batchId: id(6002),
-    records: [rec("message", id(5001), msgPayload(id(5001), id(9), DEV_P, "only msg", 31), DEV_P, 31)],
+    records: [
+      rec(
+        "message",
+        id(5001),
+        msgPayload(id(5001), id(9), DEV_P, "only msg", 31),
+        DEV_P,
+        31,
+      ),
+    ],
     snapshot: { snapshotId: id(6000), seq: 2, chunks: 2 },
   };
   await mac.engine.onFrame(chunk2);
@@ -672,7 +1023,10 @@ test("R006: partial chunks never apply the boundary; replay converges once compl
     new Set([id(9), id(5001)]),
     "only members live; target-only rows are gone",
   );
-  assert.equal(mac.rows().find((r) => r.routeId === ROUTE)!.initialSyncDone, true);
+  assert.equal(
+    mac.rows().find((r) => r.routeId === ROUTE)!.initialSyncDone,
+    true,
+  );
 
   await mac.engine.onFrame(chunk1); // replay of a drained chunk stays inert
   await mac.engine.runInitialSync(); // done: must not re-open the boundary
@@ -700,13 +1054,22 @@ test("R006: a multi-chunk copy interrupted mid-delivery converges on retry", asy
   phone.link.up = true;
   await phone.engine.retryAfterWake(); // bounded retry replays the SAME snapshot
   await mac.engine.runInitialSync(); // boundary after both chunks land
-  assert.equal(mac.store.liveCount(), 600, "only the source set survives the replacement");
+  assert.equal(
+    mac.store.liveCount(),
+    600,
+    "only the source set survives the replacement",
+  );
   assert.deepEqual(
     new Set(rowsOf(mac.store).map((r) => JSON.stringify(r.payload))),
-    new Set(bulk.map((r) => JSON.stringify((r as { payload: unknown }).payload))),
+    new Set(
+      bulk.map((r) => JSON.stringify((r as { payload: unknown }).payload)),
+    ),
     "every member's content survived the boundary",
   );
-  assert.equal(mac.rows().find((r) => r.routeId === ROUTE)!.initialSyncDone, true);
+  assert.equal(
+    mac.rows().find((r) => r.routeId === ROUTE)!.initialSyncDone,
+    true,
+  );
 });
 
 test("R006: copying an EMPTY source set still completes the target", async () => {
@@ -718,8 +1081,15 @@ test("R006: copying an EMPTY source set still completes the target", async () =>
 
   await phone.engine.runInitialSync(); // zero members ride a single empty marker chunk
   await mac.engine.runInitialSync();
-  assert.equal(mac.store.liveCount(), 0, "an empty source set still replaces the target set");
-  assert.equal(mac.rows().find((r) => r.routeId === ROUTE)!.initialSyncDone, true);
+  assert.equal(
+    mac.store.liveCount(),
+    0,
+    "an empty source set still replaces the target set",
+  );
+  assert.equal(
+    mac.rows().find((r) => r.routeId === ROUTE)!.initialSyncDone,
+    true,
+  );
 });
 
 // R016 — the photo sorts before its persona (snapshot key order) and may
@@ -727,25 +1097,49 @@ test("R006: copying an EMPTY source set still completes the target", async () =>
 
 test("R016: a photo arriving BEFORE its persona in the same batch is accepted", async () => {
   const mStore = new MergeStore(PERSONA_TIER_TYPES);
-  const mac = makeDevice("mac", DEV_M, [], 200, { store: mStore, gate: gateOver(mStore) });
+  const mac = makeDevice("mac", DEV_M, [], 200, {
+    store: mStore,
+    gate: gateOver(mStore),
+  });
   await optIn(mac, "merge");
   await mac.engine.onFrame({
     tag: "sync-batch",
     batchId: id(6_100),
     records: [
       rec("attachment", PHOTO, attachmentPayload(1_010), DEV_P, 1_010), // photo FIRST
-      rec("conversation", id(4), convPayload(id(4), DEV_P, "behind it", 1_020), DEV_P, 1_020),
+      rec(
+        "conversation",
+        id(4),
+        convPayload(id(4), DEV_P, "behind it", 1_020),
+        DEV_P,
+        1_020,
+      ),
       rec("persona", PERS, personaPayload(1_000), DEV_P, 1_000),
     ],
   });
-  assert.notEqual(mStore.rowFor("persona", PERS)?.payload, null, "selected persona applied");
-  assert.notEqual(mStore.rowFor("attachment", PHOTO)?.payload, null, "its photo applied — owner rode the batch");
-  assert.notEqual(mStore.rowFor("conversation", id(4))?.payload, null, "later chat records were NOT stranded");
+  assert.notEqual(
+    mStore.rowFor("persona", PERS)?.payload,
+    null,
+    "selected persona applied",
+  );
+  assert.notEqual(
+    mStore.rowFor("attachment", PHOTO)?.payload,
+    null,
+    "its photo applied — owner rode the batch",
+  );
+  assert.notEqual(
+    mStore.rowFor("conversation", id(4))?.payload,
+    null,
+    "later chat records were NOT stranded",
+  );
 });
 
 test("R016: an UNSELECTED persona's photo is still refused fail-closed", async () => {
   const mStore = new MergeStore(PERSONA_TIER_TYPES);
-  const mac = makeDevice("mac", DEV_M, [], 200, { store: mStore, gate: gateOver(mStore) });
+  const mac = makeDevice("mac", DEV_M, [], 200, {
+    store: mStore,
+    gate: gateOver(mStore),
+  });
   await optIn(mac, "merge");
   const other = personaPayload(1_000, OTHER);
   await assert.rejects(
@@ -761,7 +1155,11 @@ test("R016: an UNSELECTED persona's photo is still refused fail-closed", async (
     (error: unknown) => (error as { kind?: string }).kind === "unsupported",
     "a persona outside the selection authorizes NOTHING",
   );
-  assert.equal(mStore.rowFor("attachment", PHOTO), null, "photo refused: owner never selected");
+  assert.equal(
+    mStore.rowFor("attachment", PHOTO),
+    null,
+    "photo refused: owner never selected",
+  );
   assert.equal(mStore.rowFor("persona", OTHER), null);
 
   // An unreferenced photo arriving with NO persona in the batch and no
@@ -771,7 +1169,9 @@ test("R016: an UNSELECTED persona's photo is still refused fail-closed", async (
       mac.engine.onFrame({
         tag: "sync-batch",
         batchId: id(6_102),
-        records: [rec("attachment", id(7_102), attachmentPayload(1_030), DEV_P, 1_030)],
+        records: [
+          rec("attachment", id(7_102), attachmentPayload(1_030), DEV_P, 1_030),
+        ],
       }),
     (error: unknown) => (error as { kind?: string }).kind === "unsupported",
   );
@@ -781,10 +1181,25 @@ test("R016: an UNSELECTED persona's photo is still refused fail-closed", async (
 test("R016: initial copy sends the persona chunk before the photo chunk; receiver converges", async () => {
   const pStore = new MergeStore(PERSONA_TIER_TYPES);
   const mStore = new MergeStore(PERSONA_TIER_TYPES);
-  const seed = [...bulkMessages(DEV_P, 598), rec("persona", PERS, personaPayload(1_000), DEV_P, 1_000)];
-  const photo = rec("attachment", PHOTO, attachmentPayload(1_010), DEV_P, 1_010);
-  const phone = makeDevice("phone", DEV_P, [...seed, photo], 100, { store: pStore, gate: gateOver(pStore) });
-  const mac = makeDevice("mac", DEV_M, [], 200, { store: mStore, gate: gateOver(mStore) });
+  const seed = [
+    ...bulkMessages(DEV_P, 598),
+    rec("persona", PERS, personaPayload(1_000), DEV_P, 1_000),
+  ];
+  const photo = rec(
+    "attachment",
+    PHOTO,
+    attachmentPayload(1_010),
+    DEV_P,
+    1_010,
+  );
+  const phone = makeDevice("phone", DEV_P, [...seed, photo], 100, {
+    store: pStore,
+    gate: gateOver(pStore),
+  });
+  const mac = makeDevice("mac", DEV_M, [], 200, {
+    store: mStore,
+    gate: gateOver(mStore),
+  });
   wire(phone, mac);
   await optIn(phone, "copy-phone");
   await optIn(mac, "copy-phone");
@@ -795,9 +1210,21 @@ test("R016: initial copy sends the persona chunk before the photo chunk; receive
   await phone.engine.runInitialSync();
   await mac.engine.runInitialSync();
 
-  assert.equal(mStore.liveCount(), 600, "the full membership replaced the target set");
-  assert.notEqual(mStore.rowFor("persona", PERS)?.payload, null, "persona crossed");
-  assert.notEqual(mStore.rowFor("attachment", PHOTO)?.payload, null, "its photo crossed, chunk order aside");
+  assert.equal(
+    mStore.liveCount(),
+    600,
+    "the full membership replaced the target set",
+  );
+  assert.notEqual(
+    mStore.rowFor("persona", PERS)?.payload,
+    null,
+    "persona crossed",
+  );
+  assert.notEqual(
+    mStore.rowFor("attachment", PHOTO)?.payload,
+    null,
+    "its photo crossed, chunk order aside",
+  );
   assert.deepEqual(
     new Set(liveRows(mStore).map((r) => r.entityId)),
     new Set(liveRows(pStore).map((r) => r.entityId)),

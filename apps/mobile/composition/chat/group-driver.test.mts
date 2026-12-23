@@ -157,10 +157,7 @@ function fake(options: FakeOptions = {}): Fake {
     statuses: [],
     guards: { begin: 0, end: 0 },
   };
-  const gates = new Map<
-    number,
-    PromiseWithResolvers<"reply" | "canceled">
-  >();
+  const gates = new Map<number, PromiseWithResolvers<"reply" | "canceled">>();
   let open = 0;
   let guardActive = false;
   let turnNumber = 0;
@@ -946,7 +943,10 @@ test("independent conversation mode hides other seats' replies from earlier roun
 
   const independent = await run("independent");
   assert.ok(independent.includes("first question"), "earlier user rows stay");
-  assert.ok(independent.includes("second question"), "this round's user row stays");
+  assert.ok(
+    independent.includes("second question"),
+    "this round's user row stays",
+  );
   assert.ok(
     independent.includes("Seat 1: earlier answer 1"),
     "the seat keeps its own earlier reply",
@@ -977,7 +977,11 @@ test("Stop with nothing in flight reports that it stopped nothing", async () => 
     binding,
     presenter: collect().presenter,
   });
-  assert.equal(result.status, "completed", "an idle Stop does not poison the next round");
+  assert.equal(
+    result.status,
+    "completed",
+    "an idle Stop does not poison the next round",
+  );
   assert.equal(await driver.stopCurrent("Stopped by user"), false);
 });
 
@@ -1118,7 +1122,11 @@ test("Stop while every seat is replying interrupts all of them", async () => {
   assert.equal(await driver.stopCurrent("Stopped by user"), true);
   const result = await running;
   assert.equal(result.status, "stopped");
-  assert.deepEqual([...state.stopped].sort(), [0, 1, 2], "every run is stopped");
+  assert.deepEqual(
+    [...state.stopped].sort(),
+    [0, 1, 2],
+    "every run is stopped",
+  );
   assert.deepEqual(
     state.finishes.map((finish) => finish.status),
     ["interrupted", "interrupted", "interrupted"],

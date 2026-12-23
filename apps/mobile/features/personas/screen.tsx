@@ -110,9 +110,9 @@ export function PersonaScreen(props: PersonaFeatureProps) {
   const [stageId, setStageId] = useState<string | null>(null);
   const [promptExpanded, setPromptExpanded] = useState(false);
   const [composerText, setComposerText] = useState("");
-  const [overlay, setOverlay] = useState<null | "expressions" | "crop" | "memory">(
-    null,
-  );
+  const [overlay, setOverlay] = useState<
+    null | "expressions" | "crop" | "memory"
+  >(null);
   const [crop, setCrop] = useState<FaceCrop>({
     centerX: 0.5,
     centerY: 0.4,
@@ -258,7 +258,9 @@ export function PersonaScreen(props: PersonaFeatureProps) {
     if (!loaded || !request) return;
     if ("create" in request) openEditor();
     else {
-      const record = personas.find((persona) => persona.id === request.personaId);
+      const record = personas.find(
+        (persona) => persona.id === request.personaId,
+      );
       if (record) openEditor(record);
     }
     props.onOpenRequestHandled?.();
@@ -353,7 +355,10 @@ export function PersonaScreen(props: PersonaFeatureProps) {
     });
   };
 
-  const catalog = speechVoices.map((voice) => ({ name: voice.name, id: voice.id }));
+  const catalog = speechVoices.map((voice) => ({
+    name: voice.name,
+    id: voice.id,
+  }));
   const fields = draft ? editorFieldsFromDraft(draft) : null;
   const updateFields = (next: NonNullable<typeof fields>) => {
     if (!draft) return;
@@ -395,7 +400,9 @@ export function PersonaScreen(props: PersonaFeatureProps) {
     });
   };
   const stageRecord =
-    stageId === null ? null : (personas.find((persona) => persona.id === stageId) ?? null);
+    stageId === null
+      ? null
+      : (personas.find((persona) => persona.id === stageId) ?? null);
   const stagePhoto: string | null = stageRecord?.photoAttachmentId
     ? (avatarUris[stageRecord.photoAttachmentId] ?? null)
     : null;
@@ -478,9 +485,12 @@ export function PersonaScreen(props: PersonaFeatureProps) {
       for (const write of plan) {
         const current = personas.find((persona) => persona.id === write.id);
         if (!current) continue;
-        if (readPromptLibrary(current.profile).active === write.active) continue;
+        if (readPromptLibrary(current.profile).active === write.active)
+          continue;
         await props.library.update(current.id, {
-          profile: profileWithPromptLibrary(current.profile, { active: write.active }),
+          profile: profileWithPromptLibrary(current.profile, {
+            active: write.active,
+          }),
           expectedRevision: current.revision,
         });
       }
@@ -489,7 +499,8 @@ export function PersonaScreen(props: PersonaFeatureProps) {
     });
   const previewPrompt = (record: PersonaRecord) => {
     const action = applyPromptRowAction("preview", record.id, activeId);
-    if (action.previewId === record.id && action.activeId === activeId) setPreview(record);
+    if (action.previewId === record.id && action.activeId === activeId)
+      setPreview(record);
   };
   const editPrompt = (record: PersonaRecord) => {
     const action = applyPromptRowAction("edit", record.id, activeId);
@@ -692,7 +703,8 @@ export function PersonaScreen(props: PersonaFeatureProps) {
             {overlay === "crop" && fields ? (
               <PersonaFaceCropPanel
                 photoUri={
-                  (fields.photoAttachmentId && avatarUris[fields.photoAttachmentId]) ||
+                  (fields.photoAttachmentId &&
+                    avatarUris[fields.photoAttachmentId]) ||
                   ""
                 }
                 crop={crop}
@@ -720,7 +732,11 @@ export function PersonaScreen(props: PersonaFeatureProps) {
                       rememberPicture(
                         {
                           ...fields,
-                          sprites: applyImportedSprite(fields.sprites, name, image.uri),
+                          sprites: applyImportedSprite(
+                            fields.sprites,
+                            name,
+                            image.uri,
+                          ),
                         },
                         image.attachmentId,
                       ),
@@ -733,7 +749,10 @@ export function PersonaScreen(props: PersonaFeatureProps) {
                     if (!image || !fields) return;
                     updateFields(
                       rememberPicture(
-                        { ...fields, outfits: applyNewOutfit(fields.outfits, image.uri) },
+                        {
+                          ...fields,
+                          outfits: applyNewOutfit(fields.outfits, image.uri),
+                        },
                         image.attachmentId,
                       ),
                     );
@@ -765,92 +784,101 @@ export function PersonaScreen(props: PersonaFeatureProps) {
               />
             ) : (
               <>
-            {fields ? (
-              <PersonaEditorExtras
-                fields={fields}
-                busy={busy}
-                showStage={fields.personaMode}
-                bindEnabled={librarySettings?.bindEnabled === true}
-                boundConnectionIds={librarySettings?.boundConnectionIds ?? []}
-                bindChoices={(props.modelConnections ?? []).map((connection) => ({
-                  id: connection.id,
-                  label: connection.label,
-                }))}
-                onBindChange={(next) =>
-                  setDraft((current) =>
-                    current
-                      ? {
-                          ...current,
-                          profile: profileWithPromptLibrary(current.profile, next),
-                        }
-                      : current,
-                  )
-                }
-                modelOptions={personaModelChoices(
-                  props.modelConnections ?? [],
-                  fields.preferredModelConnectionId ?? undefined,
-                )}
-                globalVoiceSpeed={props.globalVoiceSpeed ?? 1}
-                canPickPhoto={!!props.avatarPort}
-                onChange={updateFields}
-                onChooseAvatar={chooseAvatar}
-                onCrop={() => openCrop(fields.faceCrop)}
-                onExpressions={() => setOverlay("expressions")}
-              />
-            ) : null}
-            {!props.avatarPort ? (
-              <Text>Photo selection is unavailable in this app build.</Text>
-            ) : null}
-            <PersonaEditorOptions phone={phone} title="Memory">
-              <View style={styles.row}>
-                <Text>Save new facts from this Persona's chats</Text>
-                <Switch
-                  accessibilityLabel="Persona fact saving switch"
-                  value={
-                    memory.extract ??
-                    props.globalMemorySettings?.extract ??
-                    true
-                  }
-                  disabled={busy}
-                  onValueChange={(value) => memorySwitch("extract", value)}
-                />
-              </View>
-              <View style={styles.row}>
-                <Text>Use saved facts when this Persona replies</Text>
-                <Switch
-                  accessibilityLabel="Persona fact usage switch"
-                  value={
-                    memory.inject ?? props.globalMemorySettings?.inject ?? true
-                  }
-                  disabled={busy}
-                  onValueChange={(value) => memorySwitch("inject", value)}
-                />
-              </View>
-              <View style={styles.row}>
-                <Text>Share this Persona's facts</Text>
-                <Switch
-                  accessibilityLabel="Persona fact sharing switch"
-                  value={memory.share === true}
-                  disabled={busy}
-                  onValueChange={(value) => memorySwitch("share", value)}
-                />
-              </View>
-              <Text variant="bodySmall">
-                Unshared Persona facts never enter the global memory pool or
-                another chat's prompt. Editing these switches never resets the
-                conversation.
-              </Text>
-            </PersonaEditorOptions>
-            <Text variant="bodySmall">
-              A bound model belongs to this Persona: switching the chat
-              provider never replaces it. None (use any) leaves the chat&apos;s
-              current model. A pasted ComfyUI workflow applies only while
-              ComfyUI is the image provider.
-            </Text>
-            <Text>
-              Profile changes apply to the next response. Current responses keep
-              the profile they started with.
-            </Text>
+                {fields ? (
+                  <PersonaEditorExtras
+                    fields={fields}
+                    busy={busy}
+                    showStage={fields.personaMode}
+                    bindEnabled={librarySettings?.bindEnabled === true}
+                    boundConnectionIds={
+                      librarySettings?.boundConnectionIds ?? []
+                    }
+                    bindChoices={(props.modelConnections ?? []).map(
+                      (connection) => ({
+                        id: connection.id,
+                        label: connection.label,
+                      }),
+                    )}
+                    onBindChange={(next) =>
+                      setDraft((current) =>
+                        current
+                          ? {
+                              ...current,
+                              profile: profileWithPromptLibrary(
+                                current.profile,
+                                next,
+                              ),
+                            }
+                          : current,
+                      )
+                    }
+                    modelOptions={personaModelChoices(
+                      props.modelConnections ?? [],
+                      fields.preferredModelConnectionId ?? undefined,
+                    )}
+                    globalVoiceSpeed={props.globalVoiceSpeed ?? 1}
+                    canPickPhoto={!!props.avatarPort}
+                    onChange={updateFields}
+                    onChooseAvatar={chooseAvatar}
+                    onCrop={() => openCrop(fields.faceCrop)}
+                    onExpressions={() => setOverlay("expressions")}
+                  />
+                ) : null}
+                {!props.avatarPort ? (
+                  <Text>Photo selection is unavailable in this app build.</Text>
+                ) : null}
+                <PersonaEditorOptions phone={phone} title="Memory">
+                  <View style={styles.row}>
+                    <Text>Save new facts from this Persona's chats</Text>
+                    <Switch
+                      accessibilityLabel="Persona fact saving switch"
+                      value={
+                        memory.extract ??
+                        props.globalMemorySettings?.extract ??
+                        true
+                      }
+                      disabled={busy}
+                      onValueChange={(value) => memorySwitch("extract", value)}
+                    />
+                  </View>
+                  <View style={styles.row}>
+                    <Text>Use saved facts when this Persona replies</Text>
+                    <Switch
+                      accessibilityLabel="Persona fact usage switch"
+                      value={
+                        memory.inject ??
+                        props.globalMemorySettings?.inject ??
+                        true
+                      }
+                      disabled={busy}
+                      onValueChange={(value) => memorySwitch("inject", value)}
+                    />
+                  </View>
+                  <View style={styles.row}>
+                    <Text>Share this Persona's facts</Text>
+                    <Switch
+                      accessibilityLabel="Persona fact sharing switch"
+                      value={memory.share === true}
+                      disabled={busy}
+                      onValueChange={(value) => memorySwitch("share", value)}
+                    />
+                  </View>
+                  <Text variant="bodySmall">
+                    Unshared Persona facts never enter the global memory pool or
+                    another chat's prompt. Editing these switches never resets
+                    the conversation.
+                  </Text>
+                </PersonaEditorOptions>
+                <Text variant="bodySmall">
+                  A bound model belongs to this Persona: switching the chat
+                  provider never replaces it. None (use any) leaves the
+                  chat&apos;s current model. A pasted ComfyUI workflow applies
+                  only while ComfyUI is the image provider.
+                </Text>
+                <Text>
+                  Profile changes apply to the next response. Current responses
+                  keep the profile they started with.
+                </Text>
               </>
             )}
             <View style={styles.row}>
@@ -875,8 +903,14 @@ export function PersonaScreen(props: PersonaFeatureProps) {
           </NativeSurface>
         </ThemeProvider>
       ) : stageRecord &&
-        showsPersonaStage(stageRecord.profile, stageRecord.photoAttachmentId) ? (
-        <NativeSurface accessibilityLabel={`Persona stage ${stageRecord.name}`} style={styles.card}>
+        showsPersonaStage(
+          stageRecord.profile,
+          stageRecord.photoAttachmentId,
+        ) ? (
+        <NativeSurface
+          accessibilityLabel={`Persona stage ${stageRecord.name}`}
+          style={styles.card}
+        >
           {overlay === "crop" && stagePhoto ? (
             <PersonaFaceCropPanel
               photoUri={stagePhoto}
@@ -888,10 +922,14 @@ export function PersonaScreen(props: PersonaFeatureProps) {
                 void perform("Save the face crop", async () => {
                   const stage = readPersonaStage(stageRecord.profile);
                   await props.library.update(stageRecord.id, {
-                    profile: profileWithStage(stageRecord.profile, {
-                      ...stage,
-                      faceCrop: moveFaceCrop(crop),
-                    }, catalog),
+                    profile: profileWithStage(
+                      stageRecord.profile,
+                      {
+                        ...stage,
+                        faceCrop: moveFaceCrop(crop),
+                      },
+                      catalog,
+                    ),
                     expectedRevision: stageRecord.revision,
                   });
                   setOverlay(null);
@@ -903,7 +941,9 @@ export function PersonaScreen(props: PersonaFeatureProps) {
             <PersonaExpressionPanel
               sprites={readPersonaStage(stageRecord.profile).sprites}
               outfits={readPersonaStage(stageRecord.profile).outfits}
-              scenePictureUri={readPersonaStage(stageRecord.profile).scenePictureUri}
+              scenePictureUri={
+                readPersonaStage(stageRecord.profile).scenePictureUri
+              }
               busy={busy}
               canPick={!!props.avatarPort}
               onBack={() => setOverlay(null)}
@@ -913,11 +953,22 @@ export function PersonaScreen(props: PersonaFeatureProps) {
                   if (!image) return;
                   const stage = readPersonaStage(stageRecord.profile);
                   await props.library.update(stageRecord.id, {
-                    profile: profileWithStage(stageRecord.profile, {
-                      ...stage,
-                      sprites: applyImportedSprite(stage.sprites, name, image.uri),
-                      pictureAttachmentIds: [...stage.pictureAttachmentIds, image.attachmentId],
-                    }, catalog),
+                    profile: profileWithStage(
+                      stageRecord.profile,
+                      {
+                        ...stage,
+                        sprites: applyImportedSprite(
+                          stage.sprites,
+                          name,
+                          image.uri,
+                        ),
+                        pictureAttachmentIds: [
+                          ...stage.pictureAttachmentIds,
+                          image.attachmentId,
+                        ],
+                      },
+                      catalog,
+                    ),
                     expectedRevision: stageRecord.revision,
                   });
                   pendingAvatars.current.delete(image.attachmentId);
@@ -930,11 +981,18 @@ export function PersonaScreen(props: PersonaFeatureProps) {
                   if (!image) return;
                   const stage = readPersonaStage(stageRecord.profile);
                   await props.library.update(stageRecord.id, {
-                    profile: profileWithStage(stageRecord.profile, {
-                      ...stage,
-                      outfits: applyNewOutfit(stage.outfits, image.uri),
-                      pictureAttachmentIds: [...stage.pictureAttachmentIds, image.attachmentId],
-                    }, catalog),
+                    profile: profileWithStage(
+                      stageRecord.profile,
+                      {
+                        ...stage,
+                        outfits: applyNewOutfit(stage.outfits, image.uri),
+                        pictureAttachmentIds: [
+                          ...stage.pictureAttachmentIds,
+                          image.attachmentId,
+                        ],
+                      },
+                      catalog,
+                    ),
                     expectedRevision: stageRecord.revision,
                   });
                   pendingAvatars.current.delete(image.attachmentId);
@@ -947,11 +1005,18 @@ export function PersonaScreen(props: PersonaFeatureProps) {
                   if (!image) return;
                   const stage = readPersonaStage(stageRecord.profile);
                   await props.library.update(stageRecord.id, {
-                    profile: profileWithStage(stageRecord.profile, {
-                      ...stage,
-                      scenePictureUri: image.uri,
-                      pictureAttachmentIds: [...stage.pictureAttachmentIds, image.attachmentId],
-                    }, catalog),
+                    profile: profileWithStage(
+                      stageRecord.profile,
+                      {
+                        ...stage,
+                        scenePictureUri: image.uri,
+                        pictureAttachmentIds: [
+                          ...stage.pictureAttachmentIds,
+                          image.attachmentId,
+                        ],
+                      },
+                      catalog,
+                    ),
                     expectedRevision: stageRecord.revision,
                   });
                   pendingAvatars.current.delete(image.attachmentId);
@@ -993,7 +1058,9 @@ export function PersonaScreen(props: PersonaFeatureProps) {
                   store={props.memoryStore}
                   scope={personaMemoryScope(stageRecord.id)}
                   keepOutOfSharedPool={keepOutOfSharedPool(stageRecord.profile)}
-                  onKeepOutOfSharedPool={(keepOut) => keepMemory(stageRecord, keepOut)}
+                  onKeepOutOfSharedPool={(keepOut) =>
+                    keepMemory(stageRecord, keepOut)
+                  }
                   onClose={() => setOverlay(null)}
                 />
               ) : (
@@ -1005,7 +1072,9 @@ export function PersonaScreen(props: PersonaFeatureProps) {
                     accessibilityLabel="Keep this persona's memories out of the shared pool"
                     value={keepOutOfSharedPool(stageRecord.profile)}
                     disabled={busy}
-                    onValueChange={(keepOut) => keepMemory(stageRecord, keepOut)}
+                    onValueChange={(keepOut) =>
+                      keepMemory(stageRecord, keepOut)
+                    }
                   />
                 </View>
               )}
@@ -1035,7 +1104,9 @@ export function PersonaScreen(props: PersonaFeatureProps) {
                 props.onOpenPersonaMemory?.(stageRecord.id);
                 setOverlay("memory");
               }}
-              onTogglePrompt={() => setPromptExpanded(togglePrompt(promptExpanded).expanded)}
+              onTogglePrompt={() =>
+                setPromptExpanded(togglePrompt(promptExpanded).expanded)
+              }
             />
           )}
         </NativeSurface>
@@ -1074,10 +1145,12 @@ export function PersonaScreen(props: PersonaFeatureProps) {
                   mode="contained"
                   disabled={busy}
                   onPress={() =>
-                    void perform("Start a chat with the default prompt", async () =>
-                      props.onLaunchChat(
-                        await props.library.chatIntent(defaultPrompt.id),
-                      ),
+                    void perform(
+                      "Start a chat with the default prompt",
+                      async () =>
+                        props.onLaunchChat(
+                          await props.library.chatIntent(defaultPrompt.id),
+                        ),
                     )
                   }
                 >
@@ -1088,14 +1161,17 @@ export function PersonaScreen(props: PersonaFeatureProps) {
                     accessibilityLabel={`Use ${DEFAULT_PROMPT_LABEL} in current chat`}
                     disabled={busy || selectedId === defaultPrompt.id}
                     onPress={() =>
-                      void perform("Use the default prompt in the current chat", async () => {
-                        const intent = await props.library.select(
-                          props.currentConversationId!,
-                          defaultPrompt.id,
-                        );
-                        await props.onSwitch?.(intent);
-                        await reload();
-                      })
+                      void perform(
+                        "Use the default prompt in the current chat",
+                        async () => {
+                          const intent = await props.library.select(
+                            props.currentConversationId!,
+                            defaultPrompt.id,
+                          );
+                          await props.onSwitch?.(intent);
+                          await reload();
+                        },
+                      )
                     }
                   >
                     Use in current chat
@@ -1118,7 +1194,10 @@ export function PersonaScreen(props: PersonaFeatureProps) {
               return (
                 <ThemeProvider
                   key={record.id}
-                  theme={profileTheme(appTheme, record.appearance.backgroundColor)}
+                  theme={profileTheme(
+                    appTheme,
+                    record.appearance.backgroundColor,
+                  )}
                 >
                   <NativeSurface
                     style={[
@@ -1138,7 +1217,9 @@ export function PersonaScreen(props: PersonaFeatureProps) {
                         : null}
                       <View style={styles.identity}>
                         <Text variant="titleLarge">{record.name}</Text>
-                        {record.isStarter ? <Text>Starter assistant</Text> : null}
+                        {record.isStarter ? (
+                          <Text>Starter assistant</Text>
+                        ) : null}
                         {active ? <Text>Active</Text> : null}
                         {selectedId === record.id ? (
                           <Text>Selected for the current chat</Text>
@@ -1161,7 +1242,9 @@ export function PersonaScreen(props: PersonaFeatureProps) {
                         value={record.id}
                         disabled={busy}
                         accessibilityLabel={
-                          active ? `Active ${record.name}` : `Activate ${record.name}`
+                          active
+                            ? `Active ${record.name}`
+                            : `Activate ${record.name}`
                         }
                         position="leading"
                         style={{ backgroundColor: "transparent" }}
@@ -1183,12 +1266,17 @@ export function PersonaScreen(props: PersonaFeatureProps) {
                     !avatarUris[record.photoAttachmentId] ? (
                       <Text>Saved avatar is unavailable on this device.</Text>
                     ) : null}
-                    {record.description ? <Text>{record.description}</Text> : null}
+                    {record.description ? (
+                      <Text>{record.description}</Text>
+                    ) : null}
                     {record.prompt ? (
                       <Text numberOfLines={3}>{record.prompt}</Text>
                     ) : null}
                     <View style={styles.row}>
-                      {showsPersonaStage(record.profile, record.photoAttachmentId) ? (
+                      {showsPersonaStage(
+                        record.profile,
+                        record.photoAttachmentId,
+                      ) ? (
                         <NativeButton
                           accessibilityLabel={`Open ${record.name}`}
                           mode="contained"
@@ -1208,10 +1296,12 @@ export function PersonaScreen(props: PersonaFeatureProps) {
                         mode="contained"
                         disabled={busy}
                         onPress={() =>
-                          void perform("Start a chat with this persona", async () =>
-                            props.onLaunchChat(
-                              await props.library.chatIntent(record.id),
-                            ),
+                          void perform(
+                            "Start a chat with this persona",
+                            async () =>
+                              props.onLaunchChat(
+                                await props.library.chatIntent(record.id),
+                              ),
                           )
                         }
                       >
@@ -1321,7 +1411,9 @@ export function PersonaScreen(props: PersonaFeatureProps) {
         >
           <Dialog.Title>{preview?.name ?? "Preview"}</Dialog.Title>
           <Dialog.ScrollArea style={{ flexShrink: 1 }}>
-            <ScrollView contentContainerStyle={{ gap: 12, paddingVertical: 12 }}>
+            <ScrollView
+              contentContainerStyle={{ gap: 12, paddingVertical: 12 }}
+            >
               <Text>{preview?.prompt ?? ""}</Text>
             </ScrollView>
           </Dialog.ScrollArea>

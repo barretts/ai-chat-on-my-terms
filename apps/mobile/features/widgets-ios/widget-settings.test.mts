@@ -138,16 +138,21 @@ describe("widget prompts", () => {
       expect(untouched.result).toBe(newsResult);
       expect(untouched.prompt).toBe(newsPrompt);
       const empty = await loadWidgetPrompts(db);
-      expect(latestWidgetValue({ ...empty.background, result: null, prompt: "", refreshedAt: null })).toBe(
-        "never",
-      );
+      expect(
+        latestWidgetValue({
+          ...empty.background,
+          result: null,
+          prompt: "",
+          refreshedAt: null,
+        }),
+      ).toBe("never");
 
       const copy = widgetPageCopy(widgetBackgroundAvailable());
       expect(widgetBackgroundAvailable()).toBe(false);
       expect(copy.intro).toMatch(/the widget updates when the app is opened/i);
-      expect(`${copy.intro}\n${copy.backgroundHelp}\n${copy.newsHelp}`).not.toMatch(
-        /every few hours|Upgrade|Pro\b|LM Mini|lmmini/,
-      );
+      expect(
+        `${copy.intro}\n${copy.backgroundHelp}\n${copy.newsHelp}`,
+      ).not.toMatch(/every few hours|Upgrade|Pro\b|LM Mini|lmmini/);
       expect(platformScreenHref("widgets")).toBe("/widgets");
       expect(platformScreenHref("siri")).toBeNull();
     } finally {

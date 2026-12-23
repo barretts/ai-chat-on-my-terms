@@ -71,7 +71,10 @@ export interface ChatPanelsProps {
   modelConnectionId?: string;
   onOpenConnections?: () => void;
   onOpenWebSearch?: () => void;
-  webSettings?: Pick<WebResearchSettingsStore, "read" | "readConversationOverride">;
+  webSettings?: Pick<
+    WebResearchSettingsStore,
+    "read" | "readConversationOverride"
+  >;
   /** Catalog id of the bound on-device model, for publisher sampling defaults. */
   catalogModelId?: string;
   personaId?: string;
@@ -158,16 +161,23 @@ export function ChatPanels(props: ChatPanelsProps) {
     void Promise.all([
       settings.read(),
       settings.readConversationOverride(props.conversationId),
-    ]).then(([saved, override]) => {
-      if (active)
-        setWebResearchStatus(describeWebResearchMode(
-          saved.mode ?? DEFAULT_WEB_RESEARCH_MODE,
-          override,
-        ));
-    }).catch(() => {
-      if (active) setWebResearchStatus("Web research settings could not be read.");
-    });
-    return () => { active = false; };
+    ])
+      .then(([saved, override]) => {
+        if (active)
+          setWebResearchStatus(
+            describeWebResearchMode(
+              saved.mode ?? DEFAULT_WEB_RESEARCH_MODE,
+              override,
+            ),
+          );
+      })
+      .catch(() => {
+        if (active)
+          setWebResearchStatus("Web research settings could not be read.");
+      });
+    return () => {
+      active = false;
+    };
   }, [props.conversationId, props.panel, props.webSettings]);
   const [modelHistory, setModelHistory] = useState<{
     conversationId: string;
@@ -248,8 +258,12 @@ export function ChatPanels(props: ChatPanelsProps) {
           row?.native_budget
             ? formatNativePromptBudget(JSON.parse(row.native_budget))
             : undefined,
-          isOutputLimitFinish(row?.finish_reason ?? undefined) ? OUTPUT_LIMIT_NOTICE : undefined,
-        ].filter(Boolean).join(" ");
+          isOutputLimitFinish(row?.finish_reason ?? undefined)
+            ? OUTPUT_LIMIT_NOTICE
+            : undefined,
+        ]
+          .filter(Boolean)
+          .join(" ");
         const sampling = row?.sampling
           ? describeRecordedSampling(JSON.parse(row.sampling))
           : undefined;
@@ -274,7 +288,9 @@ export function ChatPanels(props: ChatPanelsProps) {
     };
   }, [props.db, props.panel, props.conversationId, props.refreshKey]);
   const history =
-    modelHistory?.conversationId === props.conversationId ? modelHistory : undefined;
+    modelHistory?.conversationId === props.conversationId
+      ? modelHistory
+      : undefined;
   const contextProgress = props.contextProgress || history?.context;
   const modelHistoryStatus = history
     ? describeChatModelHistory({
@@ -384,8 +400,12 @@ export function ChatPanels(props: ChatPanelsProps) {
           {...(props.modelSource ? { modelSource: props.modelSource } : {})}
           {...(modelHistoryStatus ? { modelHistoryStatus } : {})}
           {...(history?.sampling ? { recordedSampling: history.sampling } : {})}
-          {...(props.onOpenConnections ? { onOpenConnections: props.onOpenConnections } : {})}
-          {...(props.onOpenWebSearch ? { onOpenWebSearch: props.onOpenWebSearch } : {})}
+          {...(props.onOpenConnections
+            ? { onOpenConnections: props.onOpenConnections }
+            : {})}
+          {...(props.onOpenWebSearch
+            ? { onOpenWebSearch: props.onOpenWebSearch }
+            : {})}
           {...(webResearchStatus ? { webResearchStatus } : {})}
           {...(props.catalogModelId
             ? { catalogModelId: props.catalogModelId }

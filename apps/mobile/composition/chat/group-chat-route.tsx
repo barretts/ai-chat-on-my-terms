@@ -4,9 +4,7 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Text } from "react-native-paper";
 import { AdvancedChatEngine } from "@locallab/chat-engine-advanced";
 import { SQLiteGroupConfigStore } from "@locallab/groups-config";
-import type {
-  GroupRoomDraft,
-} from "@locallab/groups-config";
+import type { GroupRoomDraft } from "@locallab/groups-config";
 import { SQLitePersonaLibrary } from "@locallab/personas-library";
 import type { AudioResult, SpeechOutputPort } from "@locallab/audio-session";
 import { ModelLeaseRegistry } from "@locallab/groups-parallel";
@@ -54,10 +52,7 @@ import {
   roomReplyCapacity,
   type RoomModelBinding,
 } from "./group-runtime";
-import {
-  roomTranscriptEntries,
-  type RoomMessageRow,
-} from "./group-transcript";
+import { roomTranscriptEntries, type RoomMessageRow } from "./group-transcript";
 import {
   DEV_GROUP_LAB_MODEL_ID,
   DEV_GROUP_LAB_PROVIDER_ID,

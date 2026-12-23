@@ -11,10 +11,7 @@ import {
   type ExportChat,
   type ExportFormatId,
 } from "./core/export";
-import {
-  headerFaceFrame,
-  type FaceCrop,
-} from "../personas/avatar";
+import { headerFaceFrame, type FaceCrop } from "../personas/avatar";
 import {
   connectionCopyText,
   connectionFailureFromEndpoint,
@@ -70,8 +67,7 @@ export function ThreadChrome(props: ThreadChromeProps) {
     shouldShowConnectionBanner(props.errorText, props.endpoint)
       ? connectionFailureFromEndpoint(props.endpoint, props.errorText)
       : null;
-  const banner =
-    failure && bannerHidden !== failure.detail ? failure : null;
+  const banner = failure && bannerHidden !== failure.detail ? failure : null;
   const cardLines = titleCardContent({
     title: props.title,
     personaName: props.personaName || "No persona",
@@ -134,7 +130,10 @@ export function ThreadChrome(props: ThreadChromeProps) {
                 />
               </View>
             ) : (
-              <Image source={{ uri: props.personaFaceUri }} style={styles.face} />
+              <Image
+                source={{ uri: props.personaFaceUri }}
+                style={styles.face}
+              />
             )
           ) : (
             <View style={styles.face}>
@@ -174,7 +173,10 @@ export function ThreadChrome(props: ThreadChromeProps) {
         >
           <Text>…</Text>
           {threadOverflowShowsDot(!!props.hasOverride) ? (
-            <View style={styles.dot} accessibilityLabel="This chat overrides a global setting" />
+            <View
+              style={styles.dot}
+              accessibilityLabel="This chat overrides a global setting"
+            />
           ) : null}
         </Pressable>
       </View>
@@ -299,7 +301,9 @@ export function ThreadChrome(props: ThreadChromeProps) {
         </Dialog>
         <Dialog visible={card} onDismiss={() => setCard(false)}>
           <View style={styles.card} testID="thread-title-card">
-            <Text numberOfLines={previewing ? undefined : 1}>{cardLines.title}</Text>
+            <Text numberOfLines={previewing ? undefined : 1}>
+              {cardLines.title}
+            </Text>
             <View style={styles.cardActions}>
               <Pressable
                 accessibilityRole="button"
@@ -339,12 +343,12 @@ export function ThreadChrome(props: ThreadChromeProps) {
             <Button onPress={() => setRenaming(false)}>Cancel</Button>
             <Button
               onPress={() => {
-                void Promise.resolve(props.onRenameTitle(renameText.trim())).then(
-                  () => {
-                    setRenaming(false);
-                    setCard(false);
-                  },
-                );
+                void Promise.resolve(
+                  props.onRenameTitle(renameText.trim()),
+                ).then(() => {
+                  setRenaming(false);
+                  setCard(false);
+                });
               }}
             >
               Save

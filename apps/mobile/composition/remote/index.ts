@@ -77,8 +77,12 @@ const MAX_CHUNK_CHARS = 4 * Math.ceil(MAX_MEDIA_CHUNK_BYTES / 3);
 
 function bytesToBase64Url(bytes: Uint8Array): string {
   let binary = "";
-  for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]!);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  for (let i = 0; i < bytes.length; i += 1)
+    binary += String.fromCharCode(bytes[i]!);
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 }
 
 /** One in-flight chat run: accumulated deltas + the completion latch. */
@@ -88,13 +92,24 @@ interface RunWaiter {
   settled: PromiseWithResolvers<{ runId: string; text: string }>;
 }
 
-function requestSettlement(body: unknown): { type: string; runId: string | null; reason?: string | undefined } | null {
+function requestSettlement(
+  body: unknown,
+): { type: string; runId: string | null; reason?: string | undefined } | null {
   if (typeof body !== "object" || body === null) return null;
-  const candidate = body as { type?: unknown; runId?: unknown; reason?: unknown };
+  const candidate = body as {
+    type?: unknown;
+    runId?: unknown;
+    reason?: unknown;
+  };
   if (typeof candidate.type !== "string") return null;
-  if (candidate.type !== "chat-complete" && candidate.type !== "chat-refused") return null;
+  if (candidate.type !== "chat-complete" && candidate.type !== "chat-refused")
+    return null;
   const runId = typeof candidate.runId === "string" ? candidate.runId : null;
-  return { type: candidate.type, runId, reason: typeof candidate.reason === "string" ? candidate.reason : undefined };
+  return {
+    type: candidate.type,
+    runId,
+    reason: typeof candidate.reason === "string" ? candidate.reason : undefined,
+  };
 }
 
 /**
@@ -134,7 +149,9 @@ export function createRemoteChatConnection(
       // phone's chat never hangs forever on a companion that will not
       // serve the request (unknown chat-request version, policy refusal).
       if (settlement.type === "chat-refused") {
-        waiter.settled.reject(new Error(settlement.reason ?? "chat request refused"));
+        waiter.settled.reject(
+          new Error(settlement.reason ?? "chat request refused"),
+        );
       } else {
         waiter.settled.resolve({ runId: settlement.runId, text: waiter.text });
       }
@@ -156,7 +173,14 @@ export function createRemoteChatConnection(
       waiters.set(runId, waiter);
       session.send({
         tag: "request",
-        body: { type: "chat-request", version: 1, runId, routeId, messages: [...messages], tools: [] },
+        body: {
+          type: "chat-request",
+          version: 1,
+          runId,
+          routeId,
+          messages: [...messages],
+          tools: [],
+        },
       });
       return waiter.settled.promise;
     },
@@ -177,18 +201,38 @@ export function photoUploadPort(
 ): (bytes: Uint8Array, mimeType: string, sha256: string) => Promise<void> {
   return async (bytes, mimeType, sha256) => {
     if (!SHA256_HEX.test(sha256)) {
-      throw new Error("photo upload needs the sha256 hex digest from the camera pipeline");
+      throw new Error(
+        "photo upload needs the sha256 hex digest from the camera pipeline",
+      );
     }
     const transferId = createUuidV7();
-    session.send({ tag: "binary-start", transferId, mimeType, length: bytes.length, sha256 });
+    session.send({
+      tag: "binary-start",
+      transferId,
+      mimeType,
+      length: bytes.length,
+      sha256,
+    });
     let index = 0;
     // Each chunk is encoded independently: base64 groups span 3 source
     // bytes and MAX_MEDIA_CHUNK_BYTES boundaries do not land on group
     // multiples, so per-slice encoding is what keeps every chunk
     // decodable on its own for the companion's BinaryReceiver.
-    for (let offset = 0; offset < bytes.length; offset += MAX_MEDIA_CHUNK_BYTES) {
-      const chunk = bytes.subarray(offset, Math.min(offset + MAX_MEDIA_CHUNK_BYTES, bytes.length));
-      session.send({ tag: "binary-chunk", transferId, index, bytesBase64Url: bytesToBase64Url(chunk) });
+    for (
+      let offset = 0;
+      offset < bytes.length;
+      offset += MAX_MEDIA_CHUNK_BYTES
+    ) {
+      const chunk = bytes.subarray(
+        offset,
+        Math.min(offset + MAX_MEDIA_CHUNK_BYTES, bytes.length),
+      );
+      session.send({
+        tag: "binary-chunk",
+        transferId,
+        index,
+        bytesBase64Url: bytesToBase64Url(chunk),
+      });
       index += 1;
     }
     session.send({ tag: "binary-end", transferId });
@@ -213,8 +257,10 @@ export function remoteSyncPorts(
   });
   return {
     send: async (payload) => {
-      if (refused) throw new Error(`sync refused by the paired device (route ${routeId})`);
-      if (!allowed()) throw new Error(`sync is not allowed for this pair (route ${routeId})`);
+      if (refused)
+        throw new Error(`sync refused by the paired device (route ${routeId})`);
+      if (!allowed())
+        throw new Error(`sync is not allowed for this pair (route ${routeId})`);
       session.send(payload);
     },
     handleAck(frame) {
@@ -227,7 +273,10 @@ export function remoteSyncPorts(
       return refused;
     },
     refuse(reason) {
-      refused = { type: "sync-refused", reason: reason ?? "the paired device refused sync" };
+      refused = {
+        type: "sync-refused",
+        reason: reason ?? "the paired device refused sync",
+      };
       session.close("sync-refused");
     },
   };
@@ -241,8 +290,18 @@ export function remoteConnectionGuarded(
   pairings: readonly StoredPairing[],
   routeId: string,
 ): { ok: true } | { ok: false; note: string } {
-  const pairing = pairings.find((record) => record.qr.companionRouteId === routeId);
-  if (!pairing) return { ok: false, note: "This device is not paired. Scan a fresh QR from the desktop app." };
-  if (pairing.revokedAt !== null) return { ok: false, note: `Pairing “${pairing.label}” was revoked. Re-pair from the desktop app to use it again.` };
+  const pairing = pairings.find(
+    (record) => record.qr.companionRouteId === routeId,
+  );
+  if (!pairing)
+    return {
+      ok: false,
+      note: "This device is not paired. Scan a fresh QR from the desktop app.",
+    };
+  if (pairing.revokedAt !== null)
+    return {
+      ok: false,
+      note: `Pairing “${pairing.label}” was revoked. Re-pair from the desktop app to use it again.`,
+    };
   return { ok: true };
 }

@@ -30,12 +30,16 @@ describe("sync opt-in flow (pairing prompt → choice → gate)", () => {
 
   it("prompts only opted-in pairs without a choice", () => {
     let records = optInPairSync([], ROUTE, NOW);
-    const [promptRow] = syncPreferenceViews(records, [{ routeId: ROUTE, label: "Home Mac" }]);
+    const [promptRow] = syncPreferenceViews(records, [
+      { routeId: ROUTE, label: "Home Mac" },
+    ]);
     expect(initialSyncPromptVisible(promptRow!)).toBe(true);
 
     records = setInitialSyncChoice(records, ROUTE, "merge", NOW);
     records = completeInitialSync(records, ROUTE, NOW);
-    const [readyRow] = syncPreferenceViews(records, [{ routeId: ROUTE, label: "Home Mac" }]);
+    const [readyRow] = syncPreferenceViews(records, [
+      { routeId: ROUTE, label: "Home Mac" },
+    ]);
     expect(initialSyncPromptVisible(readyRow!)).toBe(false);
     expect(readyRow!.choiceLabel).toBe("Both chat sets merged");
   });
@@ -44,7 +48,9 @@ describe("sync opt-in flow (pairing prompt → choice → gate)", () => {
     let records = optInPairSync([], ROUTE, NOW);
     records = setInitialSyncChoice(records, ROUTE, "copy-mac", NOW);
     records = completeInitialSync(records, ROUTE, NOW);
-    const revived = parseSyncPreferenceRecords(JSON.parse(JSON.stringify(records)));
+    const revived = parseSyncPreferenceRecords(
+      JSON.parse(JSON.stringify(records)),
+    );
     expect(syncDataAllowed(revived, ROUTE)).toBe(true);
     expect(needsInitialSyncChoice(revived, ROUTE)).toBe(false);
   });

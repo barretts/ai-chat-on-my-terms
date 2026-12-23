@@ -92,8 +92,7 @@ const LIMIT = {
 } as const;
 
 const VOICE_OPEN_TEXT = "Voice chat is open.";
-const LOCAL_MISSING =
-  "Download a model on this phone before an on-device ask.";
+const LOCAL_MISSING = "Download a model on this phone before an on-device ask.";
 const REMOTE_MISSING =
   "Connect a server on your network or a cloud API before this shortcut can answer.";
 
@@ -132,7 +131,10 @@ export function parseShortcutLink(url: string): ParsedShortcut | null {
     if (prompt === null || params.prompt === undefined) return null;
     parsed.prompt = prompt;
     const persona = optional(params.persona, LIMIT.persona);
-    const conversationId = optional(params.conversationId, LIMIT.conversationId);
+    const conversationId = optional(
+      params.conversationId,
+      LIMIT.conversationId,
+    );
     if (persona === null || conversationId === null) return null;
     if (persona !== undefined) parsed.persona = persona;
     if (conversationId !== undefined) parsed.conversationId = conversationId;
@@ -280,9 +282,7 @@ async function runVoice(
     onDevice: parsed.onDevice,
     prompt: parsed.prompt ?? "",
     ...(parsed.persona ? { persona: parsed.persona } : {}),
-    ...(parsed.conversationId
-      ? { conversationId: parsed.conversationId }
-      : {}),
+    ...(parsed.conversationId ? { conversationId: parsed.conversationId } : {}),
   });
   await ports.copy(VOICE_OPEN_TEXT);
   return {
@@ -356,8 +356,7 @@ async function finishModel(
     })
   ).trim();
   if (!raw) throw new Error("The model returned an empty answer.");
-  const text =
-    maxChars !== undefined ? clampLength(raw, maxChars) : raw;
+  const text = maxChars !== undefined ? clampLength(raw, maxChars) : raw;
   if (!text) throw new Error("The model returned an empty answer.");
   await deliver(ports, text, parsed.speak);
   return {
@@ -421,9 +420,7 @@ function readQuery(raw: string): Record<string, string> | null {
     const key = pair.slice(0, eq);
     if (!/^[A-Za-z][A-Za-z0-9]*$/.test(key) || key in params) return null;
     try {
-      params[key] = decodeURIComponent(
-        pair.slice(eq + 1).replace(/\+/g, " "),
-      );
+      params[key] = decodeURIComponent(pair.slice(eq + 1).replace(/\+/g, " "));
     } catch {
       return null;
     }

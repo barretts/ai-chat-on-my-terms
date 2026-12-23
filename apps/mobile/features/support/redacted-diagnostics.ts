@@ -15,7 +15,9 @@ export interface RedactedDiagnosticsInput {
 const SAFE_CODE = /^[A-Za-z0-9_.-]{1,48}$/;
 
 function safe(value: string, max: number, fallback: string): string {
-  return value.length > 0 && value.length <= max && /^[A-Za-z0-9._-]+$/.test(value)
+  return value.length > 0 &&
+    value.length <= max &&
+    /^[A-Za-z0-9._-]+$/.test(value)
     ? value
     : fallback;
 }

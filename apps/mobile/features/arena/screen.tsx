@@ -37,10 +37,7 @@ import {
   type LaneModel,
 } from "./board";
 import { historyLines, type ArenaHistoryEntry } from "./race";
-import {
-  publishArenaShares,
-  type ArenaSpeedShare,
-} from "./share";
+import { publishArenaShares, type ArenaSpeedShare } from "./share";
 
 export function ArenaScreen(props: {
   places: readonly ArenaPlace[];
@@ -73,7 +70,10 @@ export function ArenaScreen(props: {
     setBoard((current) => openAdder(current, letter));
   };
 
-  const chooseModel = (place: ArenaPlace, model: ArenaPlace["models"][number]) => {
+  const chooseModel = (
+    place: ArenaPlace,
+    model: ArenaPlace["models"][number],
+  ) => {
     const letter = board.addingLetter;
     if (!letter) return;
     const lane: LaneModel = {
@@ -119,7 +119,8 @@ export function ArenaScreen(props: {
       setError(
         describeError(cause, {
           operation: "Start the arena",
-          recovery: "Check that both models are still available, then start again.",
+          recovery:
+            "Check that both models are still available, then start again.",
         }),
       );
     } finally {
@@ -197,10 +198,12 @@ export function ArenaScreen(props: {
       ) : null}
 
       <View style={styles.row}>
-        {([
-          ["speed", SPEED_RACE],
-          ["prompt", YOUR_PROMPT],
-        ] as const).map(([mode, label]) => (
+        {(
+          [
+            ["speed", SPEED_RACE],
+            ["prompt", YOUR_PROMPT],
+          ] as const
+        ).map(([mode, label]) => (
           <Pressable
             key={mode}
             accessibilityRole="radio"

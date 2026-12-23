@@ -122,8 +122,7 @@ export class MediaJobService {
             ? error.failure
             : TypedErrorSchema.parse({
                 code: "host-stopped",
-                message:
-                  error instanceof Error ? error.message : String(error),
+                message: error instanceof Error ? error.message : String(error),
                 recoverable: true,
                 backend: "media",
               });
@@ -211,12 +210,14 @@ export function mediaIdempotencyKey(snapshot: MediaSnapshot): string {
 
 /** Durable SQLite adapter for the review queue (owned by this package). */
 export class SqliteMediaReviewStore implements MediaReviewStore {
-  constructor(private readonly db: {
-    execAsync(sql: string): Promise<void>;
-    runAsync(sql: string, ...params: unknown[]): Promise<unknown>;
-    getFirstAsync<T>(sql: string, ...params: unknown[]): Promise<T | null>;
-    getAllAsync<T>(sql: string, ...params: unknown[]): Promise<T[]>;
-  }) {}
+  constructor(
+    private readonly db: {
+      execAsync(sql: string): Promise<void>;
+      runAsync(sql: string, ...params: unknown[]): Promise<unknown>;
+      getFirstAsync<T>(sql: string, ...params: unknown[]): Promise<T | null>;
+      getAllAsync<T>(sql: string, ...params: unknown[]): Promise<T[]>;
+    },
+  ) {}
 
   initialize(): Promise<void> {
     return this.db.execAsync(`

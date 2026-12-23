@@ -28,10 +28,12 @@ function memoryTokens(initial: string | null = null) {
   };
 }
 
-function fakeService(responder: (req: Recorded & { body?: string }) => {
-  status: number;
-  body: Record<string, unknown>;
-}) {
+function fakeService(
+  responder: (req: Recorded & { body?: string }) => {
+    status: number;
+    body: Record<string, unknown>;
+  },
+) {
   const recorded: Recorded[] = [];
   return {
     recorded,
@@ -70,7 +72,9 @@ describe("account client", () => {
     await client.signIn("a@b.co", "longenough1");
     expect(tokens.peek()).toBe("tok-123");
     expect(await client.currentSession()).toBe("tok-123");
-    expect(service.recorded[0].url).toBe("https://account.example/auth/sign-in");
+    expect(service.recorded[0].url).toBe(
+      "https://account.example/auth/sign-in",
+    );
   });
 
   it("sign-out removes only the session token; only auth routes are called", async () => {

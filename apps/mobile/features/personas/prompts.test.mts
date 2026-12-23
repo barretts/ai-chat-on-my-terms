@@ -10,7 +10,11 @@ import {
   inactiveGeneratedDraft,
   surpriseDescription,
 } from "../persona-generator";
-import { applyEditorFields, editorFieldsFromDraft, readPersonaStage } from "./stage";
+import {
+  applyEditorFields,
+  editorFieldsFromDraft,
+  readPersonaStage,
+} from "./stage";
 import {
   ALL_MODELS_BADGE,
   BIND_MODELS_SUBTITLE,
@@ -62,7 +66,10 @@ function entry(overrides: Partial<PromptRecord> = {}): PromptRecord {
   };
 }
 
-function library(activeId: string | null, bound: string[] = []): PromptRecord[] {
+function library(
+  activeId: string | null,
+  bound: string[] = [],
+): PromptRecord[] {
   return [
     entry({
       id: DEFAULT_ID,
@@ -117,7 +124,9 @@ describe("prompt library", () => {
   it("saves a faceless prompt, marks it active, and shows that text on a new chat", async () => {
     const records = library(SAVED);
     expect(activePromptId(records)).toBe(SAVED);
-    expect(PROMPT_TEMPLATES.some((template) => template.prompt === FIXTURE)).toBe(false);
+    expect(
+      PROMPT_TEMPLATES.some((template) => template.prompt === FIXTURE),
+    ).toBe(false);
     const chat = newSoloChat(records, MODEL_A);
     expect(chat.personaId).toBe(SAVED);
     expect(chat.personaOverride).toBe(FIXTURE);
@@ -200,7 +209,9 @@ describe("prompt library", () => {
     expect(list.filter((record) => record.id === original.id)).toHaveLength(1);
     expect(saved.prompt).toBe(FIXTURE);
     expect(readPersonaStage(saved.profile).personaMode).toBe(true);
-    expect(showsPersonaStage(saved.profile, saved.photoAttachmentId)).toBe(true);
+    expect(showsPersonaStage(saved.profile, saved.photoAttachmentId)).toBe(
+      true,
+    );
     expect(showsPersonaStage(undefined, PHOTO)).toBe(true);
   });
 });
@@ -229,9 +240,15 @@ describe("prompt templates", () => {
       firstMessage: "Hello there",
     };
     expect(applyPromptChip(typed, "Tutor")).toEqual(typed);
-    expect(applyPromptChip(typed, "Researcher").prompt).toBe("Keep this exact sentence.");
+    expect(applyPromptChip(typed, "Researcher").prompt).toBe(
+      "Keep this exact sentence.",
+    );
 
-    const nameOnly = { name: "", prompt: "Keep this exact sentence.", firstMessage: "" };
+    const nameOnly = {
+      name: "",
+      prompt: "Keep this exact sentence.",
+      firstMessage: "",
+    };
     const named = applyPromptChip(nameOnly, "Tutor");
     expect(named.prompt).toBe("Keep this exact sentence.");
     expect(named.name).toBe("Tutor");
@@ -250,11 +267,15 @@ describe("prompt row actions", () => {
     const edit = applyPromptRowAction("edit", SAVED, null);
     expect(edit).toEqual({ activeId: null, previewId: null, editId: SAVED });
     const activated = applyPromptRowAction("activate", SAVED, null);
-    expect(activated).toEqual({ activeId: SAVED, previewId: null, editId: null });
+    expect(activated).toEqual({
+      activeId: SAVED,
+      previewId: null,
+      editId: null,
+    });
     expect(applyPromptRowAction("activate", OTHER, SAVED).activeId).toBe(OTHER);
-    expect(activationPlan(library(null), SAVED).filter((row) => row.active)).toEqual([
-      { id: SAVED, active: true },
-    ]);
+    expect(
+      activationPlan(library(null), SAVED).filter((row) => row.active),
+    ).toEqual([{ id: SAVED, active: true }]);
     expect(activationPlan(library(null), SAVED).map((row) => row.id)).toEqual([
       SAVED,
       OTHER,
@@ -267,10 +288,16 @@ describe("persona generator draft", () => {
     const rows = [SAVED];
     expect(cancelledGenerator(rows)).toEqual({ created: false, rowIds: rows });
     const draft = inactiveGeneratedDraft({ activeId: null, prompt: FIXTURE });
-    expect(draft).toEqual({ saved: false, activeId: null, editorPrompt: FIXTURE });
+    expect(draft).toEqual({
+      saved: false,
+      activeId: null,
+      editorPrompt: FIXTURE,
+    });
     const idea = surpriseDescription();
     expect(idea).not.toBe(GENERATOR_PLACEHOLDER);
-    expect(editGeneratedDescription(idea, "A map librarian")).toBe("A map librarian");
+    expect(editGeneratedDescription(idea, "A map librarian")).toBe(
+      "A map librarian",
+    );
     expect(generationRequest(idea, true)).toEqual({ idea, thinking: true });
     expect(CRAFTING_STATUS).toBe("Crafting persona…");
     expect(GENERATOR_COPY).toMatch(/matching avatar/);

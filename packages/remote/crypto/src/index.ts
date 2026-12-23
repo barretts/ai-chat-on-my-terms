@@ -91,7 +91,12 @@ function fromBase64Url(value: string): Uint8Array {
   return bytes;
 }
 
-function hkdf(secret: Uint8Array, salt: Uint8Array, info: string, length: number): Uint8Array {
+function hkdf(
+  secret: Uint8Array,
+  salt: Uint8Array,
+  info: string,
+  length: number,
+): Uint8Array {
   return new Uint8Array(
     hkdfSync("sha256", secret, salt, Buffer.from(info, "utf8"), length),
   );
@@ -101,17 +106,27 @@ export type PairingRole = "mobile" | "companion";
 
 function flowLabel(from: PairingRole, to: PairingRole): string {
   if (from === to)
-    throw new PairingCryptoError("malformed", "Direction needs two distinct roles");
+    throw new PairingCryptoError(
+      "malformed",
+      "Direction needs two distinct roles",
+    );
   return `${from}->${to}`;
 }
 
-function sessionSalt(mobileSalt: SessionSalt, companionSalt: SessionSalt): Uint8Array {
+function sessionSalt(
+  mobileSalt: SessionSalt,
+  companionSalt: SessionSalt,
+): Uint8Array {
   requireBytes(mobileSalt, 16, "mobileSalt");
   requireBytes(companionSalt, 16, "companionSalt");
   return new Uint8Array([...mobileSalt, ...companionSalt]);
 }
 
-function keyInfo(kind: "hello" | "key" | "nonce" | "handshake" | "handshake-nonce", routeId: string, flow?: string): string {
+function keyInfo(
+  kind: "hello" | "key" | "nonce" | "handshake" | "handshake-nonce",
+  routeId: string,
+  flow?: string,
+): string {
   return flow === undefined
     ? `locallab-pairing-${kind}-v1|${PROTOCOL_LABEL}|${routeId}`
     : `locallab-pairing-${kind}-v1|${PROTOCOL_LABEL}|${routeId}|${flow}`;
@@ -128,44 +143,120 @@ export interface SessionEntropy {
   companionEphemeral: SessionSalt;
 }
 
-function entropyBytes(mobileSalt: SessionSalt, companionSalt: SessionSalt, entropy: SessionEntropy): Uint8Array {
+function entropyBytes(
+  mobileSalt: SessionSalt,
+  companionSalt: SessionSalt,
+  entropy: SessionEntropy,
+): Uint8Array {
   if (entropy.mobileEphemeral.length !== 16)
-    throw new PairingCryptoError("malformed", "mobileEphemeral must be a 16-byte ephemeral");
+    throw new PairingCryptoError(
+      "malformed",
+      "mobileEphemeral must be a 16-byte ephemeral",
+    );
   if (entropy.companionEphemeral.length !== 16)
-    throw new PairingCryptoError("malformed", "companionEphemeral must be a 16-byte ephemeral");
-  return Buffer.concat([sessionSalt(mobileSalt, companionSalt), entropy.mobileEphemeral, entropy.companionEphemeral]);
+    throw new PairingCryptoError(
+      "malformed",
+      "companionEphemeral must be a 16-byte ephemeral",
+    );
+  return Buffer.concat([
+    sessionSalt(mobileSalt, companionSalt),
+    entropy.mobileEphemeral,
+    entropy.companionEphemeral,
+  ]);
 }
 
-export function deriveHelloKey(pairingSecret: Uint8Array, mobileSalt: SessionSalt, companionSalt: SessionSalt, routeId: string): Uint8Array {
+export function deriveHelloKey(
+  pairingSecret: Uint8Array,
+  mobileSalt: SessionSalt,
+  companionSalt: SessionSalt,
+  routeId: string,
+): Uint8Array {
   requireBytes(pairingSecret, 32, "pairingSecret");
-  return hkdf(pairingSecret, sessionSalt(mobileSalt, companionSalt), keyInfo("hello", routeId), 32);
+  return hkdf(
+    pairingSecret,
+    sessionSalt(mobileSalt, companionSalt),
+    keyInfo("hello", routeId),
+    32,
+  );
 }
 
-export function deriveSessionKey(pairingSecret: Uint8Array, mobileSalt: SessionSalt, companionSalt: SessionSalt, entropy: SessionEntropy, routeId: string, from: PairingRole, to: PairingRole): Uint8Array {
+export function deriveSessionKey(
+  pairingSecret: Uint8Array,
+  mobileSalt: SessionSalt,
+  companionSalt: SessionSalt,
+  entropy: SessionEntropy,
+  routeId: string,
+  from: PairingRole,
+  to: PairingRole,
+): Uint8Array {
   requireBytes(pairingSecret, 32, "pairingSecret");
-  return hkdf(pairingSecret, entropyBytes(mobileSalt, companionSalt, entropy), keyInfo("key", routeId, flowLabel(from, to)), 32);
+  return hkdf(
+    pairingSecret,
+    entropyBytes(mobileSalt, companionSalt, entropy),
+    keyInfo("key", routeId, flowLabel(from, to)),
+    32,
+  );
 }
 
-export function deriveHandshakeKey(pairingSecret: Uint8Array, mobileSalt: SessionSalt, companionSalt: SessionSalt, routeId: string, from: PairingRole, to: PairingRole): Uint8Array {
+export function deriveHandshakeKey(
+  pairingSecret: Uint8Array,
+  mobileSalt: SessionSalt,
+  companionSalt: SessionSalt,
+  routeId: string,
+  from: PairingRole,
+  to: PairingRole,
+): Uint8Array {
   requireBytes(pairingSecret, 32, "pairingSecret");
-  return hkdf(pairingSecret, sessionSalt(mobileSalt, companionSalt), keyInfo("handshake", routeId, flowLabel(from, to)), 32);
+  return hkdf(
+    pairingSecret,
+    sessionSalt(mobileSalt, companionSalt),
+    keyInfo("handshake", routeId, flowLabel(from, to)),
+    32,
+  );
 }
 
-export function deriveHandshakeNonceKey(pairingSecret: Uint8Array, mobileSalt: SessionSalt, companionSalt: SessionSalt, routeId: string, from: PairingRole, to: PairingRole): Uint8Array {
+export function deriveHandshakeNonceKey(
+  pairingSecret: Uint8Array,
+  mobileSalt: SessionSalt,
+  companionSalt: SessionSalt,
+  routeId: string,
+  from: PairingRole,
+  to: PairingRole,
+): Uint8Array {
   requireBytes(pairingSecret, 32, "pairingSecret");
-  return hkdf(pairingSecret, sessionSalt(mobileSalt, companionSalt), keyInfo("handshake-nonce", routeId, flowLabel(from, to)), 32);
+  return hkdf(
+    pairingSecret,
+    sessionSalt(mobileSalt, companionSalt),
+    keyInfo("handshake-nonce", routeId, flowLabel(from, to)),
+    32,
+  );
 }
 
-export function helloProof(pairingSecret: Uint8Array, mobileSalt: SessionSalt, companionSalt: SessionSalt, routeId: string): string {
+export function helloProof(
+  pairingSecret: Uint8Array,
+  mobileSalt: SessionSalt,
+  companionSalt: SessionSalt,
+  routeId: string,
+): string {
   const key = deriveHelloKey(pairingSecret, mobileSalt, companionSalt, routeId);
   const transcript = `v1|${routeId}|${toBase64Url(mobileSalt)}|${toBase64Url(companionSalt)}`;
-  return toBase64Url(createHmac("sha256", key).update(transcript, "utf8").digest());
+  return toBase64Url(
+    createHmac("sha256", key).update(transcript, "utf8").digest(),
+  );
 }
 
-export function verifyHelloProof(proof: string, pairingSecret: Uint8Array, mobileSalt: SessionSalt, companionSalt: SessionSalt, routeId: string): boolean {
+export function verifyHelloProof(
+  proof: string,
+  pairingSecret: Uint8Array,
+  mobileSalt: SessionSalt,
+  companionSalt: SessionSalt,
+  routeId: string,
+): boolean {
   let expected: Uint8Array;
   try {
-    expected = fromBase64Url(helloProof(pairingSecret, mobileSalt, companionSalt, routeId));
+    expected = fromBase64Url(
+      helloProof(pairingSecret, mobileSalt, companionSalt, routeId),
+    );
   } catch {
     return false;
   }
@@ -175,37 +266,93 @@ export function verifyHelloProof(proof: string, pairingSecret: Uint8Array, mobil
   } catch {
     return false;
   }
-  return expected.length === 32 && presented.length === 32 && timingSafeEqual(expected, presented);
+  return (
+    expected.length === 32 &&
+    presented.length === 32 &&
+    timingSafeEqual(expected, presented)
+  );
 }
 
-export function deriveNonceKey(pairingSecret: Uint8Array, mobileSalt: SessionSalt, companionSalt: SessionSalt, entropy: SessionEntropy, routeId: string, from: PairingRole, to: PairingRole): Uint8Array {
-  return hkdf(pairingSecret, entropyBytes(mobileSalt, companionSalt, entropy), keyInfo("nonce", routeId, flowLabel(from, to)), 32);
+export function deriveNonceKey(
+  pairingSecret: Uint8Array,
+  mobileSalt: SessionSalt,
+  companionSalt: SessionSalt,
+  entropy: SessionEntropy,
+  routeId: string,
+  from: PairingRole,
+  to: PairingRole,
+): Uint8Array {
+  return hkdf(
+    pairingSecret,
+    entropyBytes(mobileSalt, companionSalt, entropy),
+    keyInfo("nonce", routeId, flowLabel(from, to)),
+    32,
+  );
 }
 
-export function deriveNonce(nonceKey: Uint8Array, sequence: number): Uint8Array {
+export function deriveNonce(
+  nonceKey: Uint8Array,
+  sequence: number,
+): Uint8Array {
   if (!Number.isSafeInteger(sequence) || sequence < 0)
-    throw new PairingCryptoError("malformed", "sequence must be a nonnegative safe integer");
+    throw new PairingCryptoError(
+      "malformed",
+      "sequence must be a nonnegative safe integer",
+    );
   const counter = Buffer.alloc(8);
   counter.writeBigUInt64BE(BigInt(sequence));
-  return createHmac("sha256", nonceKey).update(Buffer.concat([Buffer.from("c:", "utf8"), counter])).digest().subarray(0, 12);
+  return createHmac("sha256", nonceKey)
+    .update(Buffer.concat([Buffer.from("c:", "utf8"), counter]))
+    .digest()
+    .subarray(0, 12);
 }
 
-function frameAad(frame: Pick<EncryptedRelayFrameV1, "routeId" | "requestId" | "sequence" | "contentTag" | "declaredSize" | "nonceBase64Url">): Buffer {
+function frameAad(
+  frame: Pick<
+    EncryptedRelayFrameV1,
+    | "routeId"
+    | "requestId"
+    | "sequence"
+    | "contentTag"
+    | "declaredSize"
+    | "nonceBase64Url"
+  >,
+): Buffer {
   return Buffer.from(
     `v1|${frame.routeId}|${frame.requestId}|${frame.sequence}|${frame.contentTag}|${frame.declaredSize}|${frame.nonceBase64Url}`,
     "utf8",
   );
 }
 
-function sealBytes(directionKey: Uint8Array, nonceKey: Uint8Array, plaintext: Uint8Array, routeId: string, requestId: string, sequence: number, contentTag: EncryptedPayload["tag"], nonce = deriveNonce(nonceKey, sequence)): EncryptedRelayFrameV1 {
+function sealBytes(
+  directionKey: Uint8Array,
+  nonceKey: Uint8Array,
+  plaintext: Uint8Array,
+  routeId: string,
+  requestId: string,
+  sequence: number,
+  contentTag: EncryptedPayload["tag"],
+  nonce = deriveNonce(nonceKey, sequence),
+): EncryptedRelayFrameV1 {
   requireBytes(nonce, 12, "nonce");
   const nonceBase64Url = toBase64Url(nonce);
   const cipher = createCipheriv("aes-256-gcm", directionKey, nonce);
   cipher.setAAD(
-    frameAad({ routeId, requestId, sequence, contentTag, declaredSize: plaintext.length + 16, nonceBase64Url }),
+    frameAad({
+      routeId,
+      requestId,
+      sequence,
+      contentTag,
+      declaredSize: plaintext.length + 16,
+      nonceBase64Url,
+    }),
     { plaintextLength: plaintext.length },
   );
-  const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final(), cipher.getAuthTag()]);
+  const ciphertext = Buffer.concat([
+    cipher.update(plaintext),
+    cipher.final(),
+    cipher.getAuthTag(),
+  ]);
   const frame: EncryptedRelayFrameV1 = {
     protocol: { major: PAIRING_PROTOCOL.major, minor: PAIRING_PROTOCOL.minor },
     routeId,
@@ -221,18 +368,46 @@ function sealBytes(directionKey: Uint8Array, nonceKey: Uint8Array, plaintext: Ui
   return frame;
 }
 
-export function sealPayload(payload: EncryptedPayload, directionKey: Uint8Array, nonceKey: Uint8Array, routeId: string, requestId: string, sequence: number): EncryptedRelayFrameV1 {
+export function sealPayload(
+  payload: EncryptedPayload,
+  directionKey: Uint8Array,
+  nonceKey: Uint8Array,
+  routeId: string,
+  requestId: string,
+  sequence: number,
+): EncryptedRelayFrameV1 {
   const checked = EncryptedPayloadSchema.parse(payload);
-  return sealBytes(directionKey, nonceKey, Buffer.from(JSON.stringify(checked), "utf8"), routeId, requestId, sequence, checked.tag);
+  return sealBytes(
+    directionKey,
+    nonceKey,
+    Buffer.from(JSON.stringify(checked), "utf8"),
+    routeId,
+    requestId,
+    sequence,
+    checked.tag,
+  );
 }
 
 export function sealHandshakePayload(
-  payload: EncryptedPayload, directionKey: Uint8Array, nonceKey: Uint8Array,
-  routeId: string, requestId: string, sequence: number,
+  payload: EncryptedPayload,
+  directionKey: Uint8Array,
+  nonceKey: Uint8Array,
+  routeId: string,
+  requestId: string,
+  sequence: number,
   nonce: Uint8Array = randomBytes(12),
 ): EncryptedRelayFrameV1 {
   const checked = EncryptedPayloadSchema.parse(payload);
-  return sealBytes(directionKey, nonceKey, Buffer.from(JSON.stringify(checked), "utf8"), routeId, requestId, sequence, checked.tag, nonce);
+  return sealBytes(
+    directionKey,
+    nonceKey,
+    Buffer.from(JSON.stringify(checked), "utf8"),
+    routeId,
+    requestId,
+    sequence,
+    checked.tag,
+    nonce,
+  );
 }
 
 /** Sender side: hands out frames with strictly increasing per-direction sequences. */
@@ -251,7 +426,14 @@ export class SealingChannel {
 
   seal(payload: EncryptedPayload, requestId: string): EncryptedRelayFrameV1 {
     const seal = this.randomNonce ? sealHandshakePayload : sealPayload;
-    const frame = seal(payload, this.directionKey, this.nonceKey, this.routeId, requestId, this.nextSequence);
+    const frame = seal(
+      payload,
+      this.directionKey,
+      this.nonceKey,
+      this.routeId,
+      requestId,
+      this.nextSequence,
+    );
     this.nextSequence += 1;
     return frame;
   }
@@ -281,20 +463,31 @@ export class OpeningChannel {
   // like a new high-water sequence.
   private checkSequence(sequence: number): void {
     if (sequence > this.highSequence + REPLAY_WINDOW)
-      throw new PairingCryptoError("unauthorized", "frame sequence is beyond the replay window");
+      throw new PairingCryptoError(
+        "unauthorized",
+        "frame sequence is beyond the replay window",
+      );
     if (sequence <= this.highSequence) {
       const back = this.highSequence - sequence;
       if (back >= REPLAY_TRACK)
-        throw new PairingCryptoError("unauthorized", "frame sequence is below the replay window");
+        throw new PairingCryptoError(
+          "unauthorized",
+          "frame sequence is below the replay window",
+        );
       if ((this.seenMask >> BigInt(back)) & 1n)
-        throw new PairingCryptoError("unauthorized", "frame sequence was already used");
+        throw new PairingCryptoError(
+          "unauthorized",
+          "frame sequence was already used",
+        );
     }
   }
 
   private commitSequence(sequence: number): void {
     if (sequence > this.highSequence) {
       const forward = sequence - this.highSequence;
-      this.seenMask = ((this.seenMask << BigInt(forward)) | 1n) & (1n << BigInt(REPLAY_TRACK)) - 1n;
+      this.seenMask =
+        ((this.seenMask << BigInt(forward)) | 1n) &
+        ((1n << BigInt(REPLAY_TRACK)) - 1n);
       this.highSequence = sequence;
       return;
     }
@@ -305,26 +498,56 @@ export class OpeningChannel {
   open(frame: EncryptedRelayFrameV1): EncryptedPayload {
     const checked = EncryptedRelayFrameV1Schema.parse(frame);
     if (checked.routeId !== this.routeId)
-      throw new PairingCryptoError("unauthorized", "frame route does not match this session");
-    if (checked.protocol.major !== PAIRING_PROTOCOL.major || checked.protocol.minor !== PAIRING_PROTOCOL.minor)
-      throw new PairingCryptoError("unauthorized", "frame protocol does not match this session");
+      throw new PairingCryptoError(
+        "unauthorized",
+        "frame route does not match this session",
+      );
+    if (
+      checked.protocol.major !== PAIRING_PROTOCOL.major ||
+      checked.protocol.minor !== PAIRING_PROTOCOL.minor
+    )
+      throw new PairingCryptoError(
+        "unauthorized",
+        "frame protocol does not match this session",
+      );
     validateRelayFrameSize(checked);
     const expectedNonce = deriveNonce(this.nonceKey, checked.sequence);
     const advertised = fromBase64Url(checked.nonceBase64Url);
-    if (advertised.length !== 12 || (!this.randomNonce && !timingSafeEqual(advertised, expectedNonce)))
-      throw new PairingCryptoError("unauthorized", "frame nonce does not match its sequence");
+    if (
+      advertised.length !== 12 ||
+      (!this.randomNonce && !timingSafeEqual(advertised, expectedNonce))
+    )
+      throw new PairingCryptoError(
+        "unauthorized",
+        "frame nonce does not match its sequence",
+      );
     const ciphertext = fromBase64Url(checked.ciphertextBase64Url);
     if (ciphertext.length < 16)
-      throw new PairingCryptoError("unauthorized", "frame ciphertext is too short");
+      throw new PairingCryptoError(
+        "unauthorized",
+        "frame ciphertext is too short",
+      );
     this.checkSequence(checked.sequence);
-    const decipher = createDecipheriv("aes-256-gcm", this.directionKey, advertised);
-    decipher.setAAD(frameAad(checked), { plaintextLength: ciphertext.length - 16 });
+    const decipher = createDecipheriv(
+      "aes-256-gcm",
+      this.directionKey,
+      advertised,
+    );
+    decipher.setAAD(frameAad(checked), {
+      plaintextLength: ciphertext.length - 16,
+    });
     let plaintext: Buffer;
     try {
       decipher.setAuthTag(ciphertext.subarray(ciphertext.length - 16));
-      plaintext = Buffer.concat([decipher.update(ciphertext.subarray(0, ciphertext.length - 16)), decipher.final()]);
+      plaintext = Buffer.concat([
+        decipher.update(ciphertext.subarray(0, ciphertext.length - 16)),
+        decipher.final(),
+      ]);
     } catch {
-      throw new PairingCryptoError("unauthorized", "frame authentication failed");
+      throw new PairingCryptoError(
+        "unauthorized",
+        "frame authentication failed",
+      );
     }
     // Authenticated = spent, even if the payload envelope is malformed.
     this.commitSequence(checked.sequence);
@@ -332,19 +555,57 @@ export class OpeningChannel {
   }
 }
 
-export function createSessionPairing(pairingSecret: Uint8Array, mobileSalt: SessionSalt, companionSalt: SessionSalt, entropy: SessionEntropy, routeId: string): {
+export function createSessionPairing(
+  pairingSecret: Uint8Array,
+  mobileSalt: SessionSalt,
+  companionSalt: SessionSalt,
+  entropy: SessionEntropy,
+  routeId: string,
+): {
   mobile: { toCompanion: SealingChannel; fromCompanion: OpeningChannel };
   companion: { toMobile: SealingChannel; fromMobile: OpeningChannel };
 } {
   const channel = (from: PairingRole, to: PairingRole) => ({
     seal: new SealingChannel(
-      deriveSessionKey(pairingSecret, mobileSalt, companionSalt, entropy, routeId, from, to),
-      deriveNonceKey(pairingSecret, mobileSalt, companionSalt, entropy, routeId, from, to),
+      deriveSessionKey(
+        pairingSecret,
+        mobileSalt,
+        companionSalt,
+        entropy,
+        routeId,
+        from,
+        to,
+      ),
+      deriveNonceKey(
+        pairingSecret,
+        mobileSalt,
+        companionSalt,
+        entropy,
+        routeId,
+        from,
+        to,
+      ),
       routeId,
     ),
     open: new OpeningChannel(
-      deriveSessionKey(pairingSecret, mobileSalt, companionSalt, entropy, routeId, to, from),
-      deriveNonceKey(pairingSecret, mobileSalt, companionSalt, entropy, routeId, to, from),
+      deriveSessionKey(
+        pairingSecret,
+        mobileSalt,
+        companionSalt,
+        entropy,
+        routeId,
+        to,
+        from,
+      ),
+      deriveNonceKey(
+        pairingSecret,
+        mobileSalt,
+        companionSalt,
+        entropy,
+        routeId,
+        to,
+        from,
+      ),
       routeId,
     ),
   });
@@ -361,20 +622,53 @@ export function createSessionPairing(pairingSecret: Uint8Array, mobileSalt: Sess
  * random nonce, carried in the authenticated frame. Data traffic must
  * ride createSessionPairing built from the ephemerals these frames carry.
  */
-export function createHandshakePairing(pairingSecret: Uint8Array, mobileSalt: SessionSalt, companionSalt: SessionSalt, routeId: string): {
+export function createHandshakePairing(
+  pairingSecret: Uint8Array,
+  mobileSalt: SessionSalt,
+  companionSalt: SessionSalt,
+  routeId: string,
+): {
   mobile: { toCompanion: SealingChannel; fromCompanion: OpeningChannel };
   companion: { toMobile: SealingChannel; fromMobile: OpeningChannel };
 } {
   const channel = (from: PairingRole, to: PairingRole) => ({
     seal: new SealingChannel(
-      deriveHandshakeKey(pairingSecret, mobileSalt, companionSalt, routeId, from, to),
-      deriveHandshakeNonceKey(pairingSecret, mobileSalt, companionSalt, routeId, from, to),
+      deriveHandshakeKey(
+        pairingSecret,
+        mobileSalt,
+        companionSalt,
+        routeId,
+        from,
+        to,
+      ),
+      deriveHandshakeNonceKey(
+        pairingSecret,
+        mobileSalt,
+        companionSalt,
+        routeId,
+        from,
+        to,
+      ),
       routeId,
       true,
     ),
     open: new OpeningChannel(
-      deriveHandshakeKey(pairingSecret, mobileSalt, companionSalt, routeId, to, from),
-      deriveHandshakeNonceKey(pairingSecret, mobileSalt, companionSalt, routeId, to, from),
+      deriveHandshakeKey(
+        pairingSecret,
+        mobileSalt,
+        companionSalt,
+        routeId,
+        to,
+        from,
+      ),
+      deriveHandshakeNonceKey(
+        pairingSecret,
+        mobileSalt,
+        companionSalt,
+        routeId,
+        to,
+        from,
+      ),
       routeId,
       true,
     ),
@@ -443,18 +737,26 @@ export function parsePairingQrPayload(text: string): PairingQrV1 {
   try {
     decoded = JSON.parse(text);
   } catch {
-    throw new PairingCryptoError("malformed", "Pairing QR payload is not valid JSON");
+    throw new PairingCryptoError(
+      "malformed",
+      "Pairing QR payload is not valid JSON",
+    );
   }
   const payload = PairingQrV1Schema.safeParse(decoded);
   if (!payload.success)
-    throw new PairingCryptoError("malformed", "Pairing QR payload is not an AI Chat pairing v1");
+    throw new PairingCryptoError(
+      "malformed",
+      "Pairing QR payload is not an AI Chat pairing v1",
+    );
   return payload.data;
 }
 
 export function mobileRouteTicketHash(mobileRouteTicket: string): string {
   const bytes = fromBase64Url(mobileRouteTicket);
   requireBytes(bytes, 32, "mobileRouteTicket");
-  return createHmac("sha256", "locallab-pairing-route-ticket-v1").update(bytes).digest("hex");
+  return createHmac("sha256", "locallab-pairing-route-ticket-v1")
+    .update(bytes)
+    .digest("hex");
 }
 
 export type PairingRecord = {
@@ -478,12 +780,18 @@ export function createPairingRecord(input: {
   };
 }
 
-export function editPairingLabel(record: PairingRecord, label: string): PairingRecord {
+export function editPairingLabel(
+  record: PairingRecord,
+  label: string,
+): PairingRecord {
   return { ...record, label };
 }
 
 /** Regenerate rotates the secret AND the route (key rotation revokes the old route). */
-export function regeneratePairing(record: PairingRecord, now: string): { old: PairingRecord; next: PairingRecord } {
+export function regeneratePairing(
+  record: PairingRecord,
+  now: string,
+): { old: PairingRecord; next: PairingRecord } {
   const old: PairingRecord = { ...record, revokedAt: now };
   const next = createPairingRecord({
     relayUrl: record.qr.relayUrl,
@@ -496,5 +804,8 @@ export function regeneratePairing(record: PairingRecord, now: string): { old: Pa
 
 export function assertPairingUsable(record: PairingRecord): void {
   if (record.revokedAt !== null)
-    throw new PairingCryptoError("unauthorized", "This pairing was invalidated; show a new QR code.");
+    throw new PairingCryptoError(
+      "unauthorized",
+      "This pairing was invalidated; show a new QR code.",
+    );
 }

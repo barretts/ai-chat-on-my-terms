@@ -55,15 +55,11 @@ function textOfParts(partsJson: string): string {
   }
 }
 
-export async function readChats(
-  db: SQLiteDatabasePort,
-): Promise<ExportChat[]> {
+export async function readChats(db: SQLiteDatabasePort): Promise<ExportChat[]> {
   const conversations = await db.getAllAsync<{
     id: string;
     title: string | null;
-  }>(
-    "SELECT id, title FROM conversations ORDER BY created_at, id",
-  );
+  }>("SELECT id, title FROM conversations ORDER BY created_at, id");
   const chats: ExportChat[] = [];
   for (const conversation of conversations) {
     const messages = await db.getAllAsync<{
@@ -95,7 +91,8 @@ function markdownOf(chat: ExportChat): string {
 }
 
 function exportPath(id: string): string {
-  if (!ID_PATH.test(id)) throw new Error("Chat id cannot be written into a ZIP.");
+  if (!ID_PATH.test(id))
+    throw new Error("Chat id cannot be written into a ZIP.");
   return `chats/${id}`;
 }
 
@@ -204,7 +201,10 @@ export function parseLmStudioMarkdown(
   };
 }
 
-function chatsFromArchive(conversation: ArchiveConversation, source: string): ImportedChat {
+function chatsFromArchive(
+  conversation: ArchiveConversation,
+  source: string,
+): ImportedChat {
   const messages: ImportedMessage[] = [];
   for (const message of conversation.messages) {
     const role = normalizeRole(message.role);
@@ -227,7 +227,11 @@ function chatsFromArchive(conversation: ArchiveConversation, source: string): Im
 
 function chatsFromJson(value: unknown, source: string): ImportedChat[] | null {
   if (!isRecord(value)) return null;
-  if (Array.isArray(value.conversations) || "version" in value || "schemaVersion" in value) {
+  if (
+    Array.isArray(value.conversations) ||
+    "version" in value ||
+    "schemaVersion" in value
+  ) {
     try {
       const chats = importLMStudioExport(value)
         .map((conversation) => chatsFromArchive(conversation, source))
@@ -305,7 +309,11 @@ function chatsFromExportManifest(
     return null;
   const chats: ImportedChat[] = [];
   for (const chat of value.chats) {
-    if (!isRecord(chat) || typeof chat.title !== "string" || !Array.isArray(chat.messages))
+    if (
+      !isRecord(chat) ||
+      typeof chat.title !== "string" ||
+      !Array.isArray(chat.messages)
+    )
       return null;
     const messages: ImportedMessage[] = [];
     for (const message of chat.messages) {
@@ -348,10 +356,10 @@ function skippedZipEntry(path: string): boolean {
 }
 
 /** Reads one markdown file or a zip. One bad entry is named; the other chats still import. */
-export function readChatImport(file: {
-  name: string;
-  bytes: Uint8Array;
-}): { chats: ImportedChat[]; badFiles: string[] } {
+export function readChatImport(file: { name: string; bytes: Uint8Array }): {
+  chats: ImportedChat[];
+  badFiles: string[];
+} {
   if (isZip(file.name, file.bytes)) {
     let entries: Record<string, Uint8Array>;
     try {

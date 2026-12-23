@@ -44,17 +44,21 @@ export function BillingSection() {
           ) : null}
         </View>
       ))}
-      <Pressable testID="billing-restore" disabled={billing.busy} onPress={() => void billing.restore()}>
+      <Pressable
+        testID="billing-restore"
+        disabled={billing.busy}
+        onPress={() => void billing.restore()}
+      >
         <Text>Restore purchases</Text>
       </Pressable>
-      {billing.error !== null ? <Text style={{ color: colors.error }}>{billing.error}</Text> : null}
-      {billing.available && billing.canPurchase
-        ? null
-        : (
-          <Text style={styles.muted}>
-            Store purchases require the native store adapter (release builds).
-          </Text>
-        )}
+      {billing.error !== null ? (
+        <Text style={{ color: colors.error }}>{billing.error}</Text>
+      ) : null}
+      {billing.available && billing.canPurchase ? null : (
+        <Text style={styles.muted}>
+          Store purchases require the native store adapter (release builds).
+        </Text>
+      )}
     </View>
   );
 }

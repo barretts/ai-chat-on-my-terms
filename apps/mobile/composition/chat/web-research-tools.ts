@@ -112,12 +112,10 @@ function isDuplicateResearchResult(output: unknown): boolean {
 }
 
 /** One client per turn so search/read counters are per answer, not per app. */
-export function createWebResearchTools(
-  client: {
-    search(query: string, signal: AbortSignal): Promise<WebSource[]>;
-    fetchPage(url: string, signal: AbortSignal): Promise<WebSource>;
-  },
-): readonly RegisteredTool[] {
+export function createWebResearchTools(client: {
+  search(query: string, signal: AbortSignal): Promise<WebSource[]>;
+  fetchPage(url: string, signal: AbortSignal): Promise<WebSource>;
+}): readonly RegisteredTool[] {
   const searches = new Set<string>();
   const fetches = new Set<string>();
   let sharingStopped: WebResearchError | undefined;
@@ -144,10 +142,7 @@ export function createWebResearchTools(
       },
       enabled: true,
       parseInput: (input) => searchInput(input),
-      execute: async (
-        input,
-        context,
-      ): Promise<PortResult<unknown>> => {
+      execute: async (input, context): Promise<PortResult<unknown>> => {
         if (sharingStopped) return researchSkipped(sharingStopped);
         const { query } = input as { query: string };
         const normalizedQuery = query.trim().replace(/\s+/g, " ").toLowerCase();
@@ -156,7 +151,8 @@ export function createWebResearchTools(
             ok: true,
             value: {
               duplicateResearch: true,
-              message: "This query was already attempted for this answer. Use the previous result or answer with the evidence you have.",
+              message:
+                "This query was already attempted for this answer. Use the previous result or answer with the evidence you have.",
             },
           };
         if (searches.size >= WEB_TOOL_LIMITS.searchesPerTurn)
@@ -221,10 +217,7 @@ export function createWebResearchTools(
       },
       enabled: true,
       parseInput: (input) => fetchInput(input),
-      execute: async (
-        input,
-        context,
-      ): Promise<PortResult<unknown>> => {
+      execute: async (input, context): Promise<PortResult<unknown>> => {
         if (sharingStopped) return researchSkipped(sharingStopped);
         const { url } = input as { url: string };
         let validatedUrl: string;
@@ -247,7 +240,8 @@ export function createWebResearchTools(
             ok: true,
             value: {
               duplicateResearch: true,
-              message: "This page was already requested for this answer. Use the previous result or answer with the evidence you have.",
+              message:
+                "This page was already requested for this answer. Use the previous result or answer with the evidence you have.",
             },
           };
         if (fetches.size >= WEB_TOOL_LIMITS.fetchesPerTurn)

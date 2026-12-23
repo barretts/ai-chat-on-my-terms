@@ -111,7 +111,9 @@ describe("image settings form", () => {
     const store = new SqliteImageFormStore(port);
     await store.initialize();
     native
-      .prepare("INSERT INTO media_image_form (id, value_json) VALUES ('form', ?)")
+      .prepare(
+        "INSERT INTO media_image_form (id, value_json) VALUES ('form', ?)",
+      )
       .run("[1,2,3]");
     expect(await store.load()).toEqual(defaultImageForm());
   });

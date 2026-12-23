@@ -6,11 +6,13 @@ import {
   type AppIconBridge,
 } from "../src/index.ts";
 
-function fakeBridge(options: {
-  eligible?: boolean;
-  current?: string | null;
-  failSet?: boolean;
-} = {}) {
+function fakeBridge(
+  options: {
+    eligible?: boolean;
+    current?: string | null;
+    failSet?: boolean;
+  } = {},
+) {
   const calls: (string | null)[] = [];
   let current = options.current ?? null;
   const bridge: AppIconBridge = {

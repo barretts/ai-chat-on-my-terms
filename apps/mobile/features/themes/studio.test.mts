@@ -38,8 +38,16 @@ describe("theme creator", () => {
     expect(preview.exchange.map((line) => line.text)).toEqual(
       SAMPLE_EXCHANGE.map((line) => line.text),
     );
-    expect(preview.exchange.map((line) => line.text).join(" ")).toMatch(/pasta/i);
-    expect(THEME_FONTS).toEqual(["System", "Inter", "Poppins", "Sora", "Manrope"]);
+    expect(preview.exchange.map((line) => line.text).join(" ")).toMatch(
+      /pasta/i,
+    );
+    expect(THEME_FONTS).toEqual([
+      "System",
+      "Inter",
+      "Poppins",
+      "Sora",
+      "Manrope",
+    ]);
     expect(COMMUNITY_LATER_NOTE).not.toMatch(/\bBrowse\b/);
   });
 

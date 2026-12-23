@@ -379,7 +379,10 @@ test("compact writes a reusable summary and the continuation marker", async () =
     summarize: async () => "brief summary",
   });
   assert.match(compacted.visible, /brief summary/);
-  assert.match(compacted.visible, /\[\[Previous conversation context — continue from here\]\]/);
+  assert.match(
+    compacted.visible,
+    /\[\[Previous conversation context — continue from here\]\]/,
+  );
   assert.equal(compacted.marker, CONTINUATION_MARKER);
   assert.ok(
     compacted.messages.some((item) =>

@@ -153,17 +153,19 @@ export const catalogViewDefaults = {
   format: "all" as const,
 };
 
-const FAMILY_RULES: readonly { readonly pattern: RegExp; readonly name: string }[] =
-  [
-    { pattern: /qwen\s*3\.5/i, name: "Qwen 3.5" },
-    { pattern: /qwen/i, name: "Qwen" },
-    { pattern: /gemma/i, name: "Gemma" },
-    { pattern: /lfm\s*2\.5/i, name: "LFM 2.5" },
-    { pattern: /lfm\s*3/i, name: "LFM 3" },
-    { pattern: /llama/i, name: "Llama" },
-    { pattern: /granite/i, name: "Granite" },
-    { pattern: /ministral|mistral/i, name: "Ministral" },
-  ];
+const FAMILY_RULES: readonly {
+  readonly pattern: RegExp;
+  readonly name: string;
+}[] = [
+  { pattern: /qwen\s*3\.5/i, name: "Qwen 3.5" },
+  { pattern: /qwen/i, name: "Qwen" },
+  { pattern: /gemma/i, name: "Gemma" },
+  { pattern: /lfm\s*2\.5/i, name: "LFM 2.5" },
+  { pattern: /lfm\s*3/i, name: "LFM 3" },
+  { pattern: /llama/i, name: "Llama" },
+  { pattern: /granite/i, name: "Granite" },
+  { pattern: /ministral|mistral/i, name: "Ministral" },
+];
 
 export function modelFamily(model: CatalogModel): {
   id: string;

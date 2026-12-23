@@ -211,7 +211,10 @@ export function DataScreen(props: {
         </NativeSurface>
       ) : null}
       {show("export") ? (
-        <NativeSurface accessibilityLabel="Export all chats" style={styles.card}>
+        <NativeSurface
+          accessibilityLabel="Export all chats"
+          style={styles.card}
+        >
           <Text accessibilityRole="header" variant="titleLarge">
             Export all chats
           </Text>

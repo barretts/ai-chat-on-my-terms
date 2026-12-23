@@ -65,7 +65,12 @@ function noFallbackClient() {
   };
 }
 
-function client(endpoint: string | null, secrets = keyStore(), credentialRef: SecretRef | null = null, extra: { timeoutMs?: number } = {}) {
+function client(
+  endpoint: string | null,
+  secrets = keyStore(),
+  credentialRef: SecretRef | null = null,
+  extra: { timeoutMs?: number } = {},
+) {
   return createSearxngResearchClient({
     publicClient: noFallbackClient(),
     secrets,
@@ -137,7 +142,10 @@ it("maps SearXNG results into research sources from the configured server only",
     );
   });
   try {
-    const sources = await client(fixture.url).search("local lab", new AbortController().signal);
+    const sources = await client(fixture.url).search(
+      "local lab",
+      new AbortController().signal,
+    );
     expect(requests.length).toBe(1);
     expect(requests[0]).toContain("/search?");
     expect(requests[0]).toContain("format=json");
@@ -167,7 +175,10 @@ it("returns an empty list for an honest empty result without calling public sear
   });
   try {
     expect(
-      await client(fixture.url).search("nothing matches", new AbortController().signal),
+      await client(fixture.url).search(
+        "nothing matches",
+        new AbortController().signal,
+      ),
     ).toEqual([]);
   } finally {
     await fixture.stop();
@@ -184,7 +195,10 @@ it("reports every configured-server failure honestly and never falls back", asyn
   for (const [status, body, reason] of cases) {
     const fixture = await listen((_request, response) => {
       response.writeHead(status, {
-        "content-type": status === 200 && body.startsWith("<html>") ? "text/html" : "application/json",
+        "content-type":
+          status === 200 && body.startsWith("<html>")
+            ? "text/html"
+            : "application/json",
       });
       response.end(body);
     });
@@ -202,7 +216,10 @@ it("reports every configured-server failure honestly and never falls back", asyn
     }
   }
   await expect(
-    client("http://127.0.0.1:39112").search("query", new AbortController().signal),
+    client("http://127.0.0.1:39112").search(
+      "query",
+      new AbortController().signal,
+    ),
   ).rejects.toSatisfy(
     (error: unknown) =>
       error instanceof WebResearchError && error.reason === "network",
@@ -246,7 +263,11 @@ it("sends a saved SearXNG key only to the endpoint origin and none to a foreign 
   });
   try {
     const secrets = keyStore();
-    const own = await secrets.put(fixture.url, "authorization", "Bearer searxng-fixture-key");
+    const own = await secrets.put(
+      fixture.url,
+      "authorization",
+      "Bearer searxng-fixture-key",
+    );
     const results = await client(fixture.url, secrets, own.ref).search(
       "query",
       new AbortController().signal,

@@ -174,7 +174,10 @@ export class McpHttpClient {
       return legacy.serverInfo;
     }
     this.finalizeInitialization(signal);
-    return this.serverInfoFrom(envelope.result, `MCP server "${this.config.label}"`);
+    return this.serverInfoFrom(
+      envelope.result,
+      `MCP server "${this.config.label}"`,
+    );
   }
 
   /** Lists and validates every advertised tool. Tools whose remote name
@@ -332,7 +335,9 @@ export class McpHttpClient {
 
   private serverInfoFrom(result: unknown, who: string): McpServerInfo {
     if (!isRecord(result))
-      throw new McpProtocolError(`${who} returned no result object for initialize.`);
+      throw new McpProtocolError(
+        `${who} returned no result object for initialize.`,
+      );
     if (typeof result.protocolVersion !== "string")
       throw new McpProtocolError(
         `${who} omitted protocolVersion in its initialize result.`,
@@ -343,9 +348,7 @@ export class McpHttpClient {
       serverName:
         typeof serverInfo.name === "string" ? serverInfo.name : "unknown",
       serverVersion:
-        typeof serverInfo.version === "string"
-          ? serverInfo.version
-          : "unknown",
+        typeof serverInfo.version === "string" ? serverInfo.version : "unknown",
       capabilities: isRecord(result.capabilities) ? result.capabilities : {},
     };
   }
@@ -375,16 +378,12 @@ export class McpHttpClient {
     if (this.config.timeoutMs !== undefined) {
       const controller = new AbortController();
       const timer = AbortSignal.timeout(this.config.timeoutMs);
-      signal.addEventListener(
-        "abort",
-        () => controller.abort(signal.reason),
-        { once: true },
-      );
-      timer.addEventListener(
-        "abort",
-        () => controller.abort(timer.reason),
-        { once: true },
-      );
+      signal.addEventListener("abort", () => controller.abort(signal.reason), {
+        once: true,
+      });
+      timer.addEventListener("abort", () => controller.abort(timer.reason), {
+        once: true,
+      });
       effective = controller.signal;
     }
     const onAbort = () =>
@@ -540,9 +539,7 @@ export class McpHttpClient {
       const error = envelope.error;
       throw new McpProtocolError(
         `MCP server "${this.config.label}" reported a JSON-RPC error: ${
-          typeof error.message === "string"
-            ? error.message
-            : "no message given"
+          typeof error.message === "string" ? error.message : "no message given"
         }.`,
       );
     }
@@ -585,7 +582,9 @@ export class McpHttpClient {
         }
         for (;;) {
           const boundary = buffer.indexOf("\n\n");
-          if ((boundary === -1 ? buffer.length : boundary) > MAX_SSE_FRAME_CHARS)
+          if (
+            (boundary === -1 ? buffer.length : boundary) > MAX_SSE_FRAME_CHARS
+          )
             throw new McpProtocolError(
               `MCP server "${this.config.label}" sent an SSE frame exceeding ` +
                 `${MAX_SSE_FRAME_CHARS} characters before its blank-line terminator.`,
@@ -872,9 +871,7 @@ export class McpHttpClient {
    * resolving pending JSON-RPC replies by id. When the stream closes or
    * dies, every pending request settles with an honest error instead of
    * hanging. */
-  private consumeLegacyFrames(
-    frames: AsyncGenerator<string>,
-  ): void {
+  private consumeLegacyFrames(frames: AsyncGenerator<string>): void {
     void (async () => {
       try {
         for (;;) {
@@ -915,7 +912,8 @@ export class McpHttpClient {
         `The legacy SSE reply stream of MCP server "${this.config.label}" ` +
           "closed before answering the pending request(s).",
       );
-      for (const pending of this.legacyPending.values()) pending.reject(failure);
+      for (const pending of this.legacyPending.values())
+        pending.reject(failure);
       this.legacyPending.clear();
     })();
   }

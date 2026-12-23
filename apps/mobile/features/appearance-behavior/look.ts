@@ -186,7 +186,10 @@ export function visibleSuggestions(
   return enabled && chatEmpty ? SUGGESTION_PHRASES : [];
 }
 
-export function lookAndFeelCopy(themeId: string, customName?: string): {
+export function lookAndFeelCopy(
+  themeId: string,
+  customName?: string,
+): {
   value: string;
   subtitle: string;
 } {
@@ -208,13 +211,23 @@ export function lookAndFeelCopy(themeId: string, customName?: string): {
   };
 }
 
-function clamp(value: number, min: number, max: number, fallback: number): number {
+function clamp(
+  value: number,
+  min: number,
+  max: number,
+  fallback: number,
+): number {
   if (!Number.isFinite(value)) return fallback;
   return Math.min(max, Math.max(min, value));
 }
 
-function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
-  return typeof value === "string" && (allowed as readonly string[]).includes(value)
+function oneOf<T extends string>(
+  value: unknown,
+  allowed: readonly T[],
+  fallback: T,
+): T {
+  return typeof value === "string" &&
+    (allowed as readonly string[]).includes(value)
     ? (value as T)
     : fallback;
 }
@@ -224,7 +237,12 @@ export function normalizeLook(raw: unknown): GlobalLook {
     typeof raw === "object" && raw !== null
       ? (raw as Record<string, unknown>)
       : {};
-  const dim = clamp(Number(row.wallpaperDim), 0, 0.8, DEFAULT_LOOK.wallpaperDim);
+  const dim = clamp(
+    Number(row.wallpaperDim),
+    0,
+    0.8,
+    DEFAULT_LOOK.wallpaperDim,
+  );
   return {
     lowBattery: row.lowBattery === true,
     glass: row.glass !== false,
@@ -240,7 +258,12 @@ export function normalizeLook(raw: unknown): GlobalLook {
     hidePictures: row.hidePictures === true,
     faceAtTop: row.faceAtTop !== false,
     pictureAboveMessages: row.pictureAboveMessages === true,
-    pictureSize: clamp(Number(row.pictureSize), 16, 72, DEFAULT_LOOK.pictureSize),
+    pictureSize: clamp(
+      Number(row.pictureSize),
+      16,
+      72,
+      DEFAULT_LOOK.pictureSize,
+    ),
     userAvatarUri:
       typeof row.userAvatarUri === "string" && row.userAvatarUri.trim()
         ? row.userAvatarUri
@@ -254,8 +277,16 @@ export function normalizeLook(raw: unknown): GlobalLook {
       ["both", "large-sprite", "message-avatar", "off"] as const,
       "both",
     ),
-    spriteSize: oneOf(row.spriteSize, ["small", "medium", "large"] as const, "medium"),
-    spritePosition: oneOf(row.spritePosition, ["left", "right"] as const, "right"),
+    spriteSize: oneOf(
+      row.spriteSize,
+      ["small", "medium", "large"] as const,
+      "medium",
+    ),
+    spritePosition: oneOf(
+      row.spritePosition,
+      ["left", "right"] as const,
+      "right",
+    ),
     outfitChanges: oneOf(
       row.outfitChanges,
       ["ask-first", "always", "never"] as const,

@@ -547,7 +547,9 @@ export class ChatEngine {
           JSON.stringify({
             parameters: safeParameters(input.parameters ?? {}),
             binding: storedBinding(input.binding),
-            ...(input.contextSummary ? { contextSummary: input.contextSummary } : {}),
+            ...(input.contextSummary
+              ? { contextSummary: input.contextSummary }
+              : {}),
             userMessageId: ids.userMessageId,
             assistantMessageId: ids.assistantMessageId,
             ...(this.options.generationOwner

@@ -215,7 +215,10 @@ describe("home list", () => {
   });
 
   it("shows a day/month/year date and a group mark without a shared picture", () => {
-    assert.equal(formatHistoryDayMonthYear(iso(2026, 8, 28, 9, 5)), "28/09/2026");
+    assert.equal(
+      formatHistoryDayMonthYear(iso(2026, 8, 28, 9, 5)),
+      "28/09/2026",
+    );
     assert.equal(formatHistoryDayMonthYear(iso(2025, 0, 5)), "05/01/2025");
     assert.equal(formatHistoryDayMonthYear("not a date"), "");
     assert.equal(
@@ -255,8 +258,16 @@ describe("home list", () => {
 
   it("matches a preview line and restores the full list when cleared", () => {
     const rows = [
-      conversation({ id: "lisbon", title: "Trip", preview: "Beach days in Lisbon" }),
-      conversation({ id: "other", title: "Owl survey", preview: "Who cooks for you" }),
+      conversation({
+        id: "lisbon",
+        title: "Trip",
+        preview: "Beach days in Lisbon",
+      }),
+      conversation({
+        id: "other",
+        title: "Owl survey",
+        preview: "Who cooks for you",
+      }),
     ];
     assert.deepEqual(
       filterHomeQuery(rows, "lisbon").map((row) => row.id),

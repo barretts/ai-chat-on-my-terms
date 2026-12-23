@@ -58,10 +58,7 @@ export function historyFromResult(result: ArenaResult): ArenaHistoryEntry {
 }
 
 export function historyLines(entry: ArenaHistoryEntry): readonly string[] {
-  const lines = [
-    `Who ran: ${entry.who.join(", ")}`,
-    `Prompt: ${entry.prompt}`,
-  ];
+  const lines = [`Who ran: ${entry.who.join(", ")}`, `Prompt: ${entry.prompt}`];
   for (const result of entry.results) {
     lines.push(result.label);
     lines.push(`${formatSpeed(result.tokensPerSecond)} tokens per second`);

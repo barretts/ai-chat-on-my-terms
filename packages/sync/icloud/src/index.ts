@@ -18,7 +18,11 @@ import type {
   ICloudBridge,
   ICloudRecord,
 } from "@locallab/icloud";
-import { ICloudError, parseICloudPage, parseICloudRecords } from "@locallab/icloud";
+import {
+  ICloudError,
+  parseICloudPage,
+  parseICloudRecords,
+} from "@locallab/icloud";
 import type { MergeStateRow, MergeStore } from "@locallab/sync-merge";
 
 /** Cross-transport identity of one change (SY-09 echo prevention). */
@@ -33,7 +37,11 @@ interface QueuedRow {
   payload: unknown | null;
 }
 
-export function toIcloudRecord(row: QueuedRow, assetSha256: string | null, updatedAt: string): ICloudRecord {
+export function toIcloudRecord(
+  row: QueuedRow,
+  assetSha256: string | null,
+  updatedAt: string,
+): ICloudRecord {
   return {
     recordName: `${row.entityType}:${row.entityId}`,
     entityType: row.entityType,
@@ -56,7 +64,9 @@ export function toSyncChange(record: ICloudRecord): Record<string, unknown> {
     updatedAt: record.updatedAt,
     revision: record.revision,
   };
-  return record.payload === null ? envelope : { ...envelope, payload: record.payload, acknowledgedAt: null };
+  return record.payload === null
+    ? envelope
+    : { ...envelope, payload: record.payload, acknowledgedAt: null };
 }
 
 export interface IcloudSyncAdapterConfig {
@@ -67,7 +77,11 @@ export interface IcloudSyncAdapterConfig {
   maxBatch?: number;
   /** Host blob store: bytes for a photo row this device uploaded/pulled. */
   assetSource?: (sha256: string) => Promise<Uint8Array | null>;
-  assetSink?: (entityId: string, sha256: string, bytes: Uint8Array) => Promise<void>;
+  assetSink?: (
+    entityId: string,
+    sha256: string,
+    bytes: Uint8Array,
+  ) => Promise<void>;
 }
 
 export type IcloudSyncStatus =
@@ -141,7 +155,11 @@ export class IcloudSyncAdapter {
         const sha256 = this.assetSha256Of(row);
         if (sha256 !== null && this.cfg.assetSource !== undefined) {
           const bytes = await this.cfg.assetSource(sha256);
-          if (bytes === null) throw new ICloudError("transport", `missing asset bytes for ${sha256}`);
+          if (bytes === null)
+            throw new ICloudError(
+              "transport",
+              `missing asset bytes for ${sha256}`,
+            );
           await this.cfg.bridge.saveAsset(sha256, bytes);
         }
         records.push(toIcloudRecord(row, sha256, this.cfg.now()));
@@ -156,7 +174,10 @@ export class IcloudSyncAdapter {
         // re-stages every live row, so nothing is lost either way.)
         const key = `${row.entityType}:${row.entityId}`;
         const current = this.pending.get(key);
-        if (current !== undefined && revisionKey(current.revision) === revisionKey(row.revision))
+        if (
+          current !== undefined &&
+          revisionKey(current.revision) === revisionKey(row.revision)
+        )
           this.pending.delete(key);
       }
       saved += chunk.length;
@@ -173,17 +194,26 @@ export class IcloudSyncAdapter {
     let applied = 0;
     let more = true;
     while (more) {
-      const page = parseICloudPage(await this.cfg.bridge.fetchChanges(this.cursor, batch));
+      const page = parseICloudPage(
+        await this.cfg.bridge.fetchChanges(this.cursor, batch),
+      );
       const effects = this.cfg.store.applyBatch(page.records.map(toSyncChange));
       page.records.forEach((record, i) => {
         const effect = effects[i];
-        const crossed = effect === "applied" || effect === "conflict" || effect === "superseded";
+        const crossed =
+          effect === "applied" ||
+          effect === "conflict" ||
+          effect === "superseded";
         const current = this.pending.get(record.recordName);
         // R022: a crossed cloud record settles a pending entry ONLY when
         // it subsumes it (same or newer revision). A newer unsent local
         // edit that merely superseded this stale cloud copy must stay
         // queued, or the newest edit would never reach the cloud.
-        if (crossed && current !== undefined && compareRevision(current.revision, record.revision) <= 0)
+        if (
+          crossed &&
+          current !== undefined &&
+          compareRevision(current.revision, record.revision) <= 0
+        )
           this.pending.delete(record.recordName);
         this.seen.add(revisionKey(record.revision));
         applied += crossed ? 1 : 0;
@@ -191,7 +221,12 @@ export class IcloudSyncAdapter {
       for (const record of page.records) {
         if (record.assetSha256 !== null && this.cfg.assetSink !== undefined) {
           const bytes = await this.cfg.bridge.fetchAsset(record.assetSha256);
-          if (bytes !== null) await this.cfg.assetSink(record.entityId, record.assetSha256, bytes);
+          if (bytes !== null)
+            await this.cfg.assetSink(
+              record.entityId,
+              record.assetSha256,
+              bytes,
+            );
         }
       }
       this.cursor = page.cursor;
@@ -208,14 +243,17 @@ export class IcloudSyncAdapter {
       this.lastError = null;
       return { pushed, pulled };
     } catch (error) {
-      this.lastError = error instanceof Error ? error.message : "iCloud sync failed";
+      this.lastError =
+        error instanceof Error ? error.message : "iCloud sync failed";
       throw error;
     }
   }
 
   /** Initial-copy semantics: stage all live rows (gated by opt-in only). */
   stageAllLocalRows(): number {
-    return this.noteLocalChange(this.cfg.store.snapshot().map((entry) => entry.row));
+    return this.noteLocalChange(
+      this.cfg.store.snapshot().map((entry) => entry.row),
+    );
   }
 
   private async requireAccount(): Promise<void> {
@@ -257,14 +295,17 @@ export class IcloudSyncAdapter {
     };
     // Same row edited twice before a publish: only the HLC winner rides.
     const pending = this.pending.get(`${fields.entityType}:${fields.entityId}`);
-    if (pending !== undefined && compareRevision(pending.revision, typed) >= 0) {
+    if (
+      pending !== undefined &&
+      compareRevision(pending.revision, typed) >= 0
+    ) {
       return null;
     }
     return {
       entityType: fields.entityType,
       entityId: fields.entityId,
       revision: typed,
-      payload: "payload" in fields ? fields.payload ?? null : null,
+      payload: "payload" in fields ? (fields.payload ?? null) : null,
     };
   }
 }

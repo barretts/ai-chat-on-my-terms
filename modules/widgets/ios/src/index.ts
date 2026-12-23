@@ -51,9 +51,7 @@ export const DownloadActivityStateSchema = z
     finished: z.boolean(),
   })
   .strict();
-export type DownloadActivityState = z.infer<
-  typeof DownloadActivityStateSchema
->;
+export type DownloadActivityState = z.infer<typeof DownloadActivityStateSchema>;
 
 /** Live Activity for an in-app generation. `preview` deliberately does
  * not exist: a generation activity shows only that a generation of some
@@ -113,9 +111,7 @@ export function parseWidgetSnapshot(raw: unknown): WidgetSnapshot {
   return WidgetSnapshotSchema.parse(raw);
 }
 
-export function parseActivityStates(
-  raw: readonly unknown[],
-): ActivityState[] {
+export function parseActivityStates(raw: readonly unknown[]): ActivityState[] {
   return raw.map((item) => ActivityStateSchema.parse(item));
 }
 

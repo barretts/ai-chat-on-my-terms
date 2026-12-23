@@ -62,7 +62,11 @@ export function buildPrompt(input: CreativeInput): string {
 /* ---------------- isolated-by-default context (steps 2–3) ---------------- */
 
 export interface ContextPort {
-  append(entry: { workflow: CreativeWorkflow; prompt: string; reply: string }): Promise<void>;
+  append(entry: {
+    workflow: CreativeWorkflow;
+    prompt: string;
+    reply: string;
+  }): Promise<void>;
 }
 
 export type CreativeResult =
@@ -73,7 +77,12 @@ export async function runCreativeWorkflow(
   input: unknown,
   options: {
     modelClass: string;
-    generate(prompt: string, modelClass: string): Promise<{ ok: true; text: string } | { ok: false; reason: "model-unavailable" }>;
+    generate(
+      prompt: string,
+      modelClass: string,
+    ): Promise<
+      { ok: true; text: string } | { ok: false; reason: "model-unavailable" }
+    >;
     /** Step 3: context is saved ONLY when the user opted in. */
     saveContext?: boolean;
     context?: ContextPort;

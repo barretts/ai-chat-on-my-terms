@@ -18,7 +18,12 @@ import {
 import { openMobileDatabase } from "../platform/database-open";
 
 const EMPTY: WidgetSlots = {
-  background: { kind: "background", prompt: "", result: null, refreshedAt: null },
+  background: {
+    kind: "background",
+    prompt: "",
+    result: null,
+    refreshedAt: null,
+  },
   news: { kind: "news", prompt: "", result: null, refreshedAt: null },
 };
 

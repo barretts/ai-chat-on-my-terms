@@ -50,7 +50,10 @@ export class NewsBriefingService {
       );
     const key = q.toLocaleLowerCase();
     const hit = this.cache.get(key);
-    if (hit !== undefined && this.options.now() - hit.generatedAt <= this.options.maxAgeMs)
+    if (
+      hit !== undefined &&
+      this.options.now() - hit.generatedAt <= this.options.maxAgeMs
+    )
       return { cached: true, briefing: hit };
     const outcome = await this.search.search(q);
     const briefing: NewsBriefing = {

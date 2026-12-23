@@ -31,10 +31,10 @@ test("each App Intent action parses and serializes canonically", () => {
   assert.deepEqual(parseShortcutUrl("locallab://shortcut/summarize"), {
     action: "summarize",
   });
-  assert.deepEqual(
-    parseShortcutUrl("locallab://shortcut/translate?lang=de"),
-    { action: "translate", lang: "de" },
-  );
+  assert.deepEqual(parseShortcutUrl("locallab://shortcut/translate?lang=de"), {
+    action: "translate",
+    lang: "de",
+  });
   assert.deepEqual(parseShortcutUrl("locallab://shortcut/news?read=true"), {
     action: "news",
     read: true,
@@ -97,12 +97,18 @@ test("each action invokes the same service the UI uses (smoke 1)", async () => {
   const runner = createShortcutRunner({ services });
   const results = [];
   results.push(
-    await runner.runUrl("locallab://shortcut/ask?q=hello", { foreground: true }),
+    await runner.runUrl("locallab://shortcut/ask?q=hello", {
+      foreground: true,
+    }),
   );
   results.push(
-    await runner.runUrl("locallab://shortcut/search?q=hi", { foreground: false }),
+    await runner.runUrl("locallab://shortcut/search?q=hi", {
+      foreground: false,
+    }),
   );
-  results.push(await runner.runUrl("locallab://shortcut/voice", { foreground: false }));
+  results.push(
+    await runner.runUrl("locallab://shortcut/voice", { foreground: false }),
+  );
   results.push(
     await runner.runUrl("locallab://shortcut/news?read=true", {
       foreground: false,

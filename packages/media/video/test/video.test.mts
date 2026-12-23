@@ -30,9 +30,29 @@ test("animated GIF keeps gif mime and frame-delay duration", () => {
   const bytes = new Uint8Array([
     ...asciiBytes("GIF89a"),
     // two graphic-control extensions: 10 and 20 tenths of a second
-    0x21, 0xf9, 0x04, 0xff, 0x0a, 0x00, 0x00,
-    0x2c, 0, 0, 0, 0, 1, 1, 0, 0,
-    0x21, 0xf9, 0x04, 0xff, 0x14, 0x00, 0x00,
+    0x21,
+    0xf9,
+    0x04,
+    0xff,
+    0x0a,
+    0x00,
+    0x00,
+    0x2c,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    0,
+    0,
+    0x21,
+    0xf9,
+    0x04,
+    0xff,
+    0x14,
+    0x00,
+    0x00,
     0x3b,
   ]);
   assert.deepEqual(recognizeArtifact("anim.gif", bytes), {
@@ -49,48 +69,79 @@ test("mp4 duration comes from mvhd (v0 and v1)", () => {
     ...asciiBytes("isommp41"),
   ]);
   const mvhdV0 = box("mvhd", [
-    0, 0, 0, 0, // version 0 + flags
+    0,
+    0,
+    0,
+    0, // version 0 + flags
     ...u32beArr(0), // creation
     ...u32beArr(0), // modification
     ...u32beArr(1000), // timescale
     ...u32beArr(4500), // duration
   ]);
   const moovV0 = box("moov", mvhdV0);
-  assert.deepEqual(recognizeArtifact("clip.mp4", new Uint8Array([...ftyp, ...moovV0])), {
-    kind: "video",
-    mimeType: "video/mp4",
-    durationMs: 4500,
-  });
+  assert.deepEqual(
+    recognizeArtifact("clip.mp4", new Uint8Array([...ftyp, ...moovV0])),
+    {
+      kind: "video",
+      mimeType: "video/mp4",
+      durationMs: 4500,
+    },
+  );
 
   const mvhdV1 = box("mvhd", [
-    1, 0, 0, 0, // version 1 + flags
-    ...u32beArr(0), ...u32beArr(0), // creation 64
-    ...u32beArr(0), ...u32beArr(0), // modification 64
+    1,
+    0,
+    0,
+    0, // version 1 + flags
+    ...u32beArr(0),
+    ...u32beArr(0), // creation 64
+    ...u32beArr(0),
+    ...u32beArr(0), // modification 64
     ...u32beArr(25), // timescale
-    ...u32beArr(0), ...u32beArr(50), // duration 64
+    ...u32beArr(0),
+    ...u32beArr(50), // duration 64
   ]);
   const moovV1 = box("moov", mvhdV1);
-  assert.deepEqual(recognizeArtifact("clip.mp4", new Uint8Array([...ftyp, ...moovV1])), {
-    kind: "video",
-    mimeType: "video/mp4",
-    durationMs: 2000,
-  });
+  assert.deepEqual(
+    recognizeArtifact("clip.mp4", new Uint8Array([...ftyp, ...moovV1])),
+    {
+      kind: "video",
+      mimeType: "video/mp4",
+      durationMs: 2000,
+    },
+  );
 });
 
 test("animated webp is recognized as playable with summed ANMF duration", () => {
   const vp8x = riffChunk("VP8X", [
     0x02, // flags: animation present
-    0, 0, 0, // reserved
-    0xff, 0xff, 0x00, // canvas width minus one
-    0xff, 0xff, 0x00, // canvas height minus one
-    0x00, 0x00, 0x00, // infinite loop
+    0,
+    0,
+    0, // reserved
+    0xff,
+    0xff,
+    0x00, // canvas width minus one
+    0xff,
+    0xff,
+    0x00, // canvas height minus one
+    0x00,
+    0x00,
+    0x00, // infinite loop
   ]);
   const anmf = (durationMs: number) =>
     riffChunk("ANMF", [
-      0, 0, 0, // x
-      0, 0, 0, // y
-      0xff, 0xff, 0x00, // width
-      0xff, 0xff, 0x00, // height
+      0,
+      0,
+      0, // x
+      0,
+      0,
+      0, // y
+      0xff,
+      0xff,
+      0x00, // width
+      0xff,
+      0xff,
+      0x00, // height
       0, // reserved
       ...u32leArr(durationMs).slice(0, 3), // duration (24-bit LE)
       0, // reserved
@@ -135,14 +186,26 @@ test("animated PNG reports apng video with fcTL delays", () => {
   const fctl = () =>
     pngChunk("fcTL", [
       ...u32beArr(0), // sequence
-      ...u32beArr(1), ...u32beArr(1), // width, height
-      ...u32beArr(0), ...u32beArr(0), // x, y
-      0, 1, // delay_num = 1
-      0, 40, // delay_den = 40  -> 25 ms
-      0, 0, // dispose, blend
+      ...u32beArr(1),
+      ...u32beArr(1), // width, height
+      ...u32beArr(0),
+      ...u32beArr(0), // x, y
+      0,
+      1, // delay_num = 1
+      0,
+      40, // delay_den = 40  -> 25 ms
+      0,
+      0, // dispose, blend
     ]);
   const bytes = new Uint8Array([
-    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    0x89,
+    0x50,
+    0x4e,
+    0x47,
+    0x0d,
+    0x0a,
+    0x1a,
+    0x0a,
     ...pngChunk("IHDR", new Array(13).fill(0)),
     ...pngChunk("acTL", [...u32beArr(2), ...u32beArr(0)]),
     ...fctl(),
@@ -158,7 +221,14 @@ test("animated PNG reports apng video with fcTL delays", () => {
 
 test("still png stays an image", () => {
   const bytes = new Uint8Array([
-    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    0x89,
+    0x50,
+    0x4e,
+    0x47,
+    0x0d,
+    0x0a,
+    0x1a,
+    0x0a,
     ...box("IHDR", new Array(13).fill(0)),
     ...box("IDAT", [1, 2, 3, 4]),
     ...box("IEND", []),
@@ -170,12 +240,18 @@ test("still png stays an image", () => {
 });
 
 test("extension fallback covers container-only outputs like webm", () => {
-  assert.deepEqual(recognizeArtifact("clip.webm", new Uint8Array([0x1a, 0x45])), {
-    kind: "video",
-    mimeType: "video/webm",
-  });
-  assert.deepEqual(recognizeArtifact("note.txt", new Uint8Array([0x68, 0x69])), {
-    kind: "unknown",
-    mimeType: "application/octet-stream",
-  });
+  assert.deepEqual(
+    recognizeArtifact("clip.webm", new Uint8Array([0x1a, 0x45])),
+    {
+      kind: "video",
+      mimeType: "video/webm",
+    },
+  );
+  assert.deepEqual(
+    recognizeArtifact("note.txt", new Uint8Array([0x68, 0x69])),
+    {
+      kind: "unknown",
+      mimeType: "application/octet-stream",
+    },
+  );
 });

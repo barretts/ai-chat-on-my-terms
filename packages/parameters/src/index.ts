@@ -125,8 +125,7 @@ export interface ParameterKnob {
 export const CONTEXT_POLICY_HELP = {
   stop: "Show an error when the prompt is larger than the model context.",
   roll: "Drops the oldest turns until the prompt fits, keeping the system prompt and the latest exchange.",
-  "cut-middle":
-    "Keeps the start and the recent turns, and drops the middle.",
+  "cut-middle": "Keeps the start and the recent turns, and drops the middle.",
 } as const;
 
 export const KEEP_THINKING_HELP =
@@ -354,7 +353,9 @@ export function knobSource(
   return { value: knobDefault(key), layer: "global" };
 }
 
-export function clearModelPreset(stack: ParameterPresetStack): ParameterPresetStack {
+export function clearModelPreset(
+  stack: ParameterPresetStack,
+): ParameterPresetStack {
   return { ...stack, model: { explicitlySet: {} } };
 }
 
@@ -380,7 +381,10 @@ export function layerForKnob(input: {
   model?: ParameterValues | undefined;
   global: ParameterValues;
 }): { value: unknown; layer: ParameterLayer } {
-  if (input.chat && Object.prototype.hasOwnProperty.call(input.chat, input.key)) {
+  if (
+    input.chat &&
+    Object.prototype.hasOwnProperty.call(input.chat, input.key)
+  ) {
     return { value: input.chat[input.key], layer: "chat" };
   }
   if (
@@ -390,7 +394,10 @@ export function layerForKnob(input: {
   ) {
     return { value: input.persona[input.key], layer: "persona" };
   }
-  if (input.model && Object.prototype.hasOwnProperty.call(input.model, input.key)) {
+  if (
+    input.model &&
+    Object.prototype.hasOwnProperty.call(input.model, input.key)
+  ) {
     return { value: input.model[input.key], layer: "model" };
   }
   if (Object.prototype.hasOwnProperty.call(input.global, input.key)) {
