@@ -1,5 +1,6 @@
 import { ModelLeaseRegistry, type ModelLease } from "@locallab/groups-parallel";
 import type { GroupRoundRecord } from "@locallab/groups-config";
+import { roomModelRepliesTogether } from "../../features/group-setup/talk";
 
 /**
  * GR-13 shared-model room runtime (T174).
@@ -36,10 +37,28 @@ export function groupModelKey(binding: RoomModelBinding): string {
   return `room:${binding.providerConnectionId}:${binding.modelId}`;
 }
 
+/** Most replies a room runs at once, however many seats it has. */
+export const MAX_REPLIES_AT_ONCE = 4;
+
+/**
+ * How many replies the room's shared model can write at the same time. An
+ * on-device model has one context, so its room stays at one; a model served
+ * elsewhere can take one request per seat, up to MAX_REPLIES_AT_ONCE.
+ */
+export function roomReplyCapacity(
+  sharedModelId: string | null,
+  seatCount: number,
+): number {
+  if (!roomModelRepliesTogether(sharedModelId)) return 1;
+  return Math.max(1, Math.min(Math.trunc(seatCount) || 1, MAX_REPLIES_AT_ONCE));
+}
+
 export interface GroupRuntimeOptions {
   registry: ModelLeaseRegistry;
   hostKey: string;
   modelKey: string;
+  /** Replies allowed in flight at once; one when omitted. */
+  capacity?: number;
   /**
    * Native unload hook (gguf `ManagedModelFiles` reference drop). Called
    * exactly once per release, only after in-flight requests settle.
@@ -49,8 +68,9 @@ export interface GroupRuntimeOptions {
 
 /**
  * Single shared model context for one room. `schedule` funnels every
- * generation through the room's capacity-1 slot (the registry's FIFO and
- * abortable waiters; no second scheduler). `release` implements the release
+ * generation through the room's slots — one unless the room's model can
+ * write several replies at once (the registry's FIFO and abortable
+ * waiters; no second scheduler). `release` implements the release
  * triggers — app backgrounding (ShortBackgroundExecution grace first),
  * leaving the room screen, the model-change picker, and a native
  * memory-pressure signal when the bridge exposes one: in-flight requests
@@ -62,8 +82,12 @@ export class GroupModelRuntime {
   private idle = Promise.withResolvers<void>();
   private releasePromise: Promise<void> | undefined;
 
+  /** How many scheduled runs may be in flight together. */
+  readonly capacity: number;
+
   constructor(private readonly options: GroupRuntimeOptions) {
-    options.registry.setHostCapacity(options.hostKey, 1);
+    this.capacity = Math.max(1, Math.trunc(options.capacity ?? 1) || 1);
+    options.registry.setHostCapacity(options.hostKey, this.capacity);
   }
 
   async schedule<T>(run: () => Promise<T>, signal?: AbortSignal): Promise<T> {

@@ -45,6 +45,7 @@ import {
   closeStaleRound,
   groupModelKey,
   resolveSharedRoomBinding,
+  roomReplyCapacity,
   type RoomModelBinding,
 } from "./group-runtime";
 import {
@@ -312,6 +313,10 @@ export default function GroupChatRoute() {
               registry: new ModelLeaseRegistry(),
               hostKey: "phone-local",
               modelKey: groupModelKey(shared),
+              capacity: roomReplyCapacity(
+                shared.modelId,
+                saved.participants.length,
+              ),
             });
             modelRuntimeRef.current = modelRuntime;
             driverRef.current = new GroupTurnDriver({

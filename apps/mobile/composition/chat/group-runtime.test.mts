@@ -18,6 +18,7 @@ import {
   groupModelKey,
   GroupModelRuntime,
   resolveSharedRoomBinding,
+  roomReplyCapacity,
   type RoomModelBinding,
 } from "./group-runtime";
 
@@ -238,4 +239,53 @@ test("reopen leaves completed or stopped rounds untouched", async () => {
   } finally {
     database.close();
   }
+});
+
+test("an on-device room model gets one reply slot; a served model gets one per seat, capped", () => {
+  assert.equal(roomReplyCapacity("blob:cafe", 5), 1);
+  assert.equal(roomReplyCapacity(null, 5), 1);
+  assert.equal(roomReplyCapacity("dev:group-lab", 1), 1);
+  assert.equal(roomReplyCapacity("dev:group-lab", 3), 3);
+  assert.equal(roomReplyCapacity("dev:group-lab", 9), 4);
+  assert.equal(roomReplyCapacity("dev:group-lab", 0), 1);
+});
+
+test("a runtime with capacity runs that many requests together and release waits for all", async () => {
+  const registry = new ModelLeaseRegistry();
+  let unloads = 0;
+  const runtime = new GroupModelRuntime({
+    registry,
+    hostKey: "served",
+    modelKey: groupModelKey(installed[0]!),
+    capacity: 3,
+    unload: () => {
+      unloads += 1;
+    },
+  });
+  assert.equal(runtime.capacity, 3);
+  let inFlight = 0;
+  let peak = 0;
+  const gate = Promise.withResolvers<void>();
+  const seat = async () => {
+    inFlight += 1;
+    peak = Math.max(peak, inFlight);
+    await gate.promise;
+    inFlight -= 1;
+  };
+  const runs = [0, 1, 2, 3].map(() => runtime.schedule(seat));
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal(peak, 3, "three run together; the fourth waits for a slot");
+  const released = runtime.release();
+  let settled = false;
+  void released.then(() => {
+    settled = true;
+  });
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal(settled, false, "release waits for every in-flight request");
+  gate.resolve();
+  await Promise.all(runs);
+  await released;
+  assert.equal(peak, 3);
+  assert.equal(unloads, 1);
+  assert.equal(new GroupModelRuntime({ registry, hostKey: "h", modelKey: "k" }).capacity, 1);
 });
