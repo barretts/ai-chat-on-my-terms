@@ -4496,6 +4496,7 @@ export default function CompleteChatScreen() {
             service={runtime.media.service}
             scheduler={runtime.media.scheduler}
             settings={runtime.media.settings}
+            imageForm={runtime.media.imageForm}
             reviews={runtime.media.reviews}
             workflows={[DEFAULT_MEDIA_WORKFLOW]}
             conversationId={runtime.conversationId}

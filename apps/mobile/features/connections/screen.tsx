@@ -1,3 +1,9 @@
+import {
+  DEFAULT_ADVANCED_PREFS,
+  loadAdvancedPrefs,
+  saveAdvancedPrefs,
+  type AdvancedPrefs,
+} from "./advanced-prefs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
@@ -125,6 +131,8 @@ export function ConnectionsScreen({
   const scroll = useRef<ScrollView>(null);
   const pendingCleanup = useRef(new Map<SecretRef, string>());
   const shareLoaded = useRef(false);
+  const prefsLoaded = useRef(false);
+  const prefsRef = useRef<AdvancedPrefs>(DEFAULT_ADVANCED_PREFS);
   const reportFailure = (
     cause: unknown,
     operation: string,
@@ -158,8 +166,38 @@ export function ConnectionsScreen({
   }, [error]);
   useEffect(() => {
     if (embeddingModelId === undefined) return;
-    setKnobs((current) => setEmbeddingModel(current, embeddingModelId));
+    // The remembered Semantic search choice applies once a model is chosen.
+    setKnobs((current) =>
+      setSemanticSearch(
+        setEmbeddingModel(current, embeddingModelId),
+        prefsRef.current.semanticSearch,
+      ),
+    );
   }, [embeddingModelId]);
+  useEffect(() => {
+    let mounted = true;
+    void openMobileDatabase()
+      .then((db) => loadAdvancedPrefs(db))
+      .then((saved) => {
+        // A choice made before the load finished wins over the stored one.
+        if (!mounted || prefsLoaded.current) return;
+        prefsLoaded.current = true;
+        prefsRef.current = saved;
+        setAdvanced(saved.advanced);
+        setKnobs((current) =>
+          setSemanticSearch(
+            setShowRuntimeInfo(current, saved.showRuntimeInfo),
+            saved.semanticSearch,
+          ),
+        );
+      })
+      .catch(() => {
+        prefsLoaded.current = true;
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
   useEffect(() => {
     let mounted = true;
     void openMobileDatabase()
@@ -565,9 +603,28 @@ export function ConnectionsScreen({
     setMode("edit");
   };
 
+  // Advanced, Show runtime info and Semantic search are remembered together.
+  const rememberPrefs = (patch: Partial<AdvancedPrefs>) => {
+    prefsLoaded.current = true;
+    prefsRef.current = { ...prefsRef.current, ...patch };
+    const next = prefsRef.current;
+    void openMobileDatabase()
+      .then((db) => saveAdvancedPrefs(db, next))
+      .catch((cause: unknown) =>
+        reportFailure(cause, "Save settings choice", "Turn the switch again."),
+      );
+  };
+  const changeAdvanced = (on: boolean) => {
+    setAdvanced(on);
+    rememberPrefs({ advanced: on });
+  };
+
   const changeSwitch = (id: string, on: boolean) => {
     setKnobs((current) => {
-      if (id === "runtime-info") return setShowRuntimeInfo(current, on);
+      if (id === "runtime-info") {
+        rememberPrefs({ showRuntimeInfo: on });
+        return setShowRuntimeInfo(current, on);
+      }
       if (id === "live-activity") {
         void setLiveActivityEnabled(on).catch((cause: unknown) =>
           reportFailure(
@@ -578,7 +635,11 @@ export function ConnectionsScreen({
         );
         return setLiveActivity(current, on);
       }
-      if (id === "semantic-search") return setSemanticSearch(current, on);
+      if (id === "semantic-search") {
+        const next = setSemanticSearch(current, on);
+        rememberPrefs({ semanticSearch: next.semanticSearch });
+        return next;
+      }
       if (id === "arena-share") {
         shareLoaded.current = true;
         const next = setArenaSharing(current, on);
@@ -807,7 +868,7 @@ export function ConnectionsScreen({
         <Switch
           accessibilityLabel="Advanced"
           value={advanced}
-          onValueChange={setAdvanced}
+          onValueChange={changeAdvanced}
           disabled={busy}
         />
       </View>
