@@ -444,7 +444,7 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
                 onValueChange={(autoRead) => onPrefsChange({ autoRead })}
                 accessibilityLabel="Auto-read responses"
               />
-              <View style={styles.choice}>
+              <View style={styles.switchText}>
                 <Text variant="bodyMedium">Auto-read responses</Text>
                 <Text variant="bodySmall">{home.autoReadDetail}</Text>
               </View>
@@ -531,7 +531,7 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
                 onValueChange={(autoSend) => onPrefsChange({ autoSend })}
                 accessibilityLabel="Auto-send after speech"
               />
-              <View style={styles.choice}>
+              <View style={styles.switchText}>
                 <Text>Auto-send after speech</Text>
                 <Text variant="bodySmall">
                   Automatically send message when speech recognition ends.
@@ -544,7 +544,7 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
                 onValueChange={(continuous) => onPrefsChange({ continuous })}
                 accessibilityLabel="Continuous conversation"
               />
-              <View style={styles.choice}>
+              <View style={styles.switchText}>
                 <Text>Continuous conversation</Text>
                 <Text variant="bodySmall">
                   Automatically start listening after response is read aloud.
@@ -893,6 +893,8 @@ const styles = StyleSheet.create({
   readyCard: { flex: 1, gap: 6, padding: 12 },
   switchRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   choice: { gap: 4 },
+  // Fills the row beside the switch so a long description wraps, not clips.
+  switchText: { flex: 1, gap: 4 },
   rowActions: { flexDirection: "row", alignItems: "center", gap: 4 },
   personaBlock: { gap: 8 },
   slider: { height: 36, justifyContent: "center" },
