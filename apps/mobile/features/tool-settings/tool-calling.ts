@@ -24,11 +24,17 @@ export const TOOL_CALLING_TEXT = {
   enableBody: "Allow AI to search web and call MCPs.",
   builtin: "Built-in tools",
   webSearch: "Web Search",
-  webSearchOff: "Web search disabled for all chats",
-  webSearchOn: "Web search uses only a SearXNG server you have configured.",
+  // This switch only decides whether the model may call the web_search tool
+  // itself. The Search button in a chat is governed by the Web research mode.
+  webSearchOff:
+    "The model cannot run web searches on its own. The Search button in a chat follows the Web research setting.",
+  webSearchOn:
+    "With Web research set to Automatic, the model can run web searches on its own.",
   searxng: "SearXNG",
   searxngOff: "Add a SearXNG URL to enable",
-  searxngOn: "Search uses this SearXNG URL and no other.",
+  // Read by Shortcuts searches only; chat search uses the Web research provider.
+  searxngOn:
+    "Shortcuts searches use this SearXNG URL and no other. Chat search uses the provider chosen in Web research.",
   integrated: "Integrated MCPs",
   integratedEmpty: "No integrated MCPs configured.",
   addManual: "+ Add Manually",

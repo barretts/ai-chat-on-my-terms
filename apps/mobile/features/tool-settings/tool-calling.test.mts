@@ -67,7 +67,15 @@ describe("tool calling page", () => {
     expect(
       toolCallingSections().find((section) => section.id === "web-search")
         ?.detail,
-    ).toBe("Web search disabled for all chats");
+    ).toBe(
+      "The model cannot run web searches on its own. The Search button in a chat follows the Web research setting.",
+    );
+    // Neither state may claim to switch chat search off or to pick its provider.
+    expect(TOOL_CALLING_TEXT.webSearchOff).not.toMatch(
+      /disabled for all chats/i,
+    );
+    expect(TOOL_CALLING_TEXT.webSearchOn).toMatch(/Automatic/);
+    expect(TOOL_CALLING_TEXT.searxngOn).toMatch(/^Shortcuts searches/);
     expect(
       toolCallingSections().find((section) => section.id === "searxng")?.detail,
     ).toBe("Add a SearXNG URL to enable");
