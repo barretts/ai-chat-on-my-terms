@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { expectChatOpen } from "./first-run";
 import { writeFile } from "node:fs/promises";
 import { deflateSync } from "node:zlib";
 import { expect, test, type Page } from "@playwright/test";
@@ -34,11 +35,7 @@ async function openChat(page: Page) {
   await page
     .getByRole("button", { name: "Continue without a model", exact: true })
     .click();
-  await expect(
-    page
-      .getByRole("heading", { name: /^(AI Chat|Offline chat)$/, exact: true })
-      .first(),
-  ).toBeVisible();
+  await expectChatOpen(page);
 }
 
 const hash = (bytes: Buffer) =>

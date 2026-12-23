@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expectChatOpen } from "./first-run";
 import { readFile } from "node:fs/promises";
 import { mobileArchiveZip } from "../../apps/mobile/composition/chat/archives/zip";
 
@@ -29,11 +30,7 @@ async function startChat(page: Page) {
   await page
     .getByRole("button", { name: "Continue without a model", exact: true })
     .click();
-  await expect(
-    page
-      .getByRole("heading", { name: /^(AI Chat|Offline chat)$/, exact: true })
-      .first(),
-  ).toBeVisible();
+  await expectChatOpen(page);
 }
 
 async function openSearch(page: Page) {

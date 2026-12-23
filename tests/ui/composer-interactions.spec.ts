@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { expectChatOpen } from "./first-run";
 
 const ownedMarkdown =
   "# Owned clipboard fixture\n\n```python\ndef add(a, b):\n    return a + b\n```\n\nUnicode: café, 日本語, 🌻.\n";
@@ -64,11 +65,7 @@ async function openPowerChat(page: Page) {
   await page
     .getByRole("button", { name: "Continue without a model", exact: true })
     .click();
-  await expect(
-    page
-      .getByRole("heading", { name: /^(AI Chat|Offline chat)$/, exact: true })
-      .first(),
-  ).toBeVisible();
+  await expectChatOpen(page);
 }
 
 async function openConnectionsPanel(page: Page) {

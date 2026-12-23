@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { expectChatOpen } from "./first-run";
 
 async function expandSetupPreferences(page: Page) {
   const controls = page.getByRole("button", {
@@ -18,14 +19,6 @@ async function expandSetupPreferences(page: Page) {
     }
   }
   await controls.waitFor({ state: "visible" });
-}
-
-async function expectChatOpen(page: Page) {
-  await expect(
-    page
-      .getByRole("heading", { name: /^(AI Chat|Offline chat)$/, exact: true })
-      .first(),
-  ).toBeVisible();
 }
 
 async function openSettings(page: Page, phone: boolean) {

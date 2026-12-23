@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { expectChatOpen } from "./first-run";
 
 // Retargeted to the redesigned Connections editor and Messenger chrome
 // (apps/mobile/composition/chat/provider-setup.tsx, features/library,
@@ -35,14 +36,7 @@ async function openChat(page: Page) {
     await welcome.first().waitFor({ state: "visible", timeout: 5000 });
   } catch {
     // Onboarding is already complete, so the app opens the chat directly.
-    await expect(
-      page
-        .getByRole("heading", {
-          name: /^(AI Chat|Offline chat)$/,
-          exact: true,
-        })
-        .first(),
-    ).toBeVisible();
+    await expectChatOpen(page);
     return;
   }
   await expandSetupPreferences(page);
@@ -50,11 +44,7 @@ async function openChat(page: Page) {
   await page
     .getByRole("button", { name: "Continue without a model", exact: true })
     .click();
-  await expect(
-    page
-      .getByRole("heading", { name: /^(AI Chat|Offline chat)$/, exact: true })
-      .first(),
-  ).toBeVisible();
+  await expectChatOpen(page);
 }
 async function openConnectionsPanel(page: Page, phone: boolean) {
   const heading = page.getByRole("heading", {
@@ -693,11 +683,7 @@ test("library folders, saved message search, reopening and delete confirmation p
     model: "library-fixture",
   });
   await page.getByRole("button", { name: "Save and use provider" }).click();
-  await expect(
-    page
-      .getByRole("heading", { name: /^(AI Chat|Offline chat)$/, exact: true })
-      .first(),
-  ).toBeVisible();
+  await expectChatOpen(page);
   await page.getByRole("textbox", { name: "Message", exact: true }).fill(title);
   await page.getByTestId("advanced-composer-send").click();
   await expect(

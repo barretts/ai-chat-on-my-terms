@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expectChatOpen } from "./first-run";
 
 test.use({ actionTimeout: 10_000 });
 
@@ -33,11 +34,7 @@ async function openChat(page: Page) {
   await page
     .getByRole("button", { name: "Continue without a model", exact: true })
     .click();
-  await expect(
-    page
-      .getByRole("heading", { name: /^(AI Chat|Offline chat)$/, exact: true })
-      .first(),
-  ).toBeVisible();
+  await expectChatOpen(page);
 }
 
 /** Rail buttons toggle, and reload restores the open panel via the URL;

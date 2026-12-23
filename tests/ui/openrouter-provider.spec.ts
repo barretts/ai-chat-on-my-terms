@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { expectChatOpen } from "./first-run";
 
 // All OpenRouter requests use labeled fixtures. No real keys, cloud requests,
 // account access, or paid generation are used by these rendered UI checks.
@@ -68,14 +69,7 @@ async function openProviders(page: Page) {
     await welcome.first().waitFor({ state: "visible", timeout: 5000 });
   } catch {
     // Onboarding is already complete, so the app opens the chat directly.
-    await expect(
-      page
-        .getByRole("heading", {
-          name: /^(AI Chat|Offline chat)$/,
-          exact: true,
-        })
-        .first(),
-    ).toBeVisible();
+    await expectChatOpen(page);
     await openConnectionsFromChat(page);
     await page.getByRole("button", { name: "Add provider" }).click();
     const other = page.getByRole("button", { name: "Other", exact: true });
@@ -94,11 +88,7 @@ async function openProviders(page: Page) {
   await page
     .getByRole("button", { name: "Continue without a model", exact: true })
     .click();
-  await expect(
-    page
-      .getByRole("heading", { name: /^(AI Chat|Offline chat)$/, exact: true })
-      .first(),
-  ).toBeVisible();
+  await expectChatOpen(page);
   await openConnectionsFromChat(page);
   await page.getByRole("button", { name: "Add provider" }).click();
   const other = page.getByRole("button", { name: "Other", exact: true });
