@@ -85,6 +85,8 @@ import {
 } from "../../platform/speech";
 import { listInstalledModels } from "../../platform/model-download";
 import { aboutYouPrompt, loadAboutYou } from "../../features/data/about";
+import { recordModelTiming } from "../../features/data/analytics";
+import { createReplyTimer } from "../../features/data/reply-timing";
 import {
   dataScreenTarget,
   platformScreenHref,
@@ -2584,7 +2586,9 @@ export default function CompleteChatScreen() {
           let runCanceled = false;
           let finalAssistant = "";
           let showingGenerationStage = false;
+          const replyTimer = createReplyTimer();
           for await (const event of handle.events) {
+            replyTimer.observe(event);
             if (event.type === "RunFailed") runFailed = true;
             if (
               nativeGguf &&
@@ -2650,6 +2654,20 @@ export default function CompleteChatScreen() {
               finalAssistant = assistantPlainText(lastAssistant);
           }
           if (runFailed) return false;
+          // The Analytics chart is built from these on-device samples. Nothing
+          // is recorded for a stopped reply or one that reported no tokens.
+          const replyTiming =
+            nativeGguf && !runCanceled ? replyTimer.sample() : null;
+          if (replyTiming)
+            void recordModelTiming(runtime.db, {
+              modelId,
+              modelName: selected?.label?.trim() || modelId,
+              ...replyTiming,
+            }).catch((cause: unknown) =>
+              traceLog.event("Record reply timing", "failed", {
+                errorName: cause instanceof Error ? cause.name : "unknown",
+              }),
+            );
           if (
             runtime.media.service &&
             !runCanceled &&
