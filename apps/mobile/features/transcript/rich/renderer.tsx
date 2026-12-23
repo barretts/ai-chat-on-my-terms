@@ -1,3 +1,4 @@
+import { tokenizeCode, type CodeTokenKind } from "./highlight";
 import { memo, useMemo } from "react";
 import {
   Platform,
@@ -90,29 +91,18 @@ function highlightedCode(
   language?: string,
 ) {
   // Token coloring is deliberately a lightweight presentation aid, never execution.
-  const pattern =
-    /\/\/[^\n]*|#[^\n]*|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`|\b(?:const|let|var|function|return|if|else|for|while|class|import|from|export|async|await|def|print|true|false|null|None|type|interface|as|of)\b|\b\d+(?:\.\d+)?\b|(\b[A-Z]\w*\b)|(\b[a-z_]\w*(?=[ \t]*:))/g;
-  const result: Array<{ value: string; color?: string }> = [];
-  let offset = 0;
-  for (const match of value.matchAll(pattern)) {
-    const at = match.index ?? 0;
-    if (at > offset) result.push({ value: value.slice(offset, at) });
-    const token = match[0];
-    const color = /^(\/\/|#)/.test(token)
-      ? (syntax?.comment ?? colors.onSurfaceVariant)
-      : /^["'`]/.test(token)
-        ? (syntax?.string ?? colors.secondary)
-        : /^\d/.test(token)
-          ? (syntax?.number ?? colors.tertiary)
-          : match[1]
-            ? (syntax?.type ?? colors.onSurface)
-            : match[2]
-              ? (syntax?.property ?? colors.onSurface)
-              : (syntax?.keyword ?? colors.primary);
-    result.push({ value: token, color });
-    offset = at + token.length;
-  }
-  if (offset < value.length) result.push({ value: value.slice(offset) });
+  const colorFor: Record<CodeTokenKind, string> = {
+    comment: syntax?.comment ?? colors.onSurfaceVariant,
+    string: syntax?.string ?? colors.secondary,
+    number: syntax?.number ?? colors.tertiary,
+    type: syntax?.type ?? colors.onSurface,
+    property: syntax?.property ?? colors.onSurface,
+    keyword: syntax?.keyword ?? colors.primary,
+  };
+  const result = tokenizeCode(value, language).map((token) => ({
+    value: token.value,
+    ...(token.kind ? { color: colorFor[token.kind] } : {}),
+  }));
   return (
     <Text
       accessibilityLabel={`${language ? `${language} ` : ""}code: ${value}`}
