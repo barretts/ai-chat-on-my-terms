@@ -479,12 +479,21 @@ export class GroupTurnDriver {
     for (const entry of options.history) byId.set(entry.id, entry);
     for (const entry of roundEntries) byId.set(entry.id, entry);
     const roundUser = roundEntries.filter((entry) => entry.speakerSeat === -1);
-    const roundReplies =
-      room.settings.conversationMode === "independent"
-        ? []
-        : roundEntries.filter((entry) => entry.speakerSeat !== -1);
+    // "Reply to you only": a seat sees what the user said and its own earlier
+    // replies, and no other seat's reply from any round.
+    const independent = room.settings.conversationMode === "independent";
+    const seatIndex = room.participants.indexOf(seat);
+    const history = independent
+      ? options.history.filter(
+          (entry) =>
+            entry.speakerSeat === -1 || entry.speakerSeat === seatIndex,
+        )
+      : options.history;
+    const roundReplies = independent
+      ? []
+      : roundEntries.filter((entry) => entry.speakerSeat !== -1);
     const items: GroupContextItem[] = [
-      ...options.history,
+      ...history,
       ...roundUser,
       ...roundReplies,
     ].map((entry) => ({
