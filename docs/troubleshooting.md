@@ -14,7 +14,7 @@ An explicit Global, Model, Persona, or This chat setting takes priority over the
 
 Detection uses the server's configured `max_model_len` or a matching llama.cpp model's active `n_ctx`, rather than its nominal training window. If the server does not expose a supported limit, cannot be reached, or takes more than 3.5 seconds to respond, the automatic fallback is 4,096 tokens; set **Context window** manually to the supported server window. The input budget also reserves space for the response and, when enabled, web research.
 
-The local NInfer change is recorded in [the server patch](../patches/ninfer-context-metadata.patch); it adds active context metadata to both model-list and model-detail responses, with schema tests and serving documentation.
+The local NInfer change is recorded in [the server patch](external-patches/ninfer/context-metadata.patch); it adds active context metadata to both model-list and model-detail responses, with schema tests and serving documentation.
 
 If the Persona/instructions and current message cannot fit, the app shows the estimated token requirement and available input budget before contacting the server. It preserves your draft and instructions. Shorten the Persona or message, increase the context window to match your model, or lower **Maximum output tokens**, then retry. Compacting history cannot shrink the current Persona or message.
 
