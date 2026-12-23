@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { GROUP_CHAT_MIGRATION } from "../../extensions/group-chat-register.js";
+import { GROUP_REPLY_TIMING_MIGRATION } from "../../extensions/group-reply-timing-register.js";
 import { applySQLiteMigrations } from "../embedded.js";
 import { EMBEDDED_MIGRATIONS } from "../embedded-data.generated.js";
 import { migrateSQLite, type SQLiteMigrationAdapter } from "../runner.js";
@@ -49,7 +50,7 @@ test("0009 is version 9 and registers after the archive migration", () => {
 test("fresh databases create the group room, settings, round and run tables", async () => {
   const database = new DatabaseSync(":memory:");
   try {
-    assert.equal(await migrateSQLite(adapter(database)), 9);
+    assert.equal(await migrateSQLite(adapter(database)), 10);
     const created = tables(database);
     for (const name of [
       "group_rooms",
@@ -100,7 +101,7 @@ test("upgraded databases gain group tables without touching core rows", async ()
     `);
     assert.equal(
       await applySQLiteMigrations(adapter(database), EMBEDDED_MIGRATIONS),
-      9,
+      10,
     );
     assert.equal(
       database.prepare("SELECT name FROM group_rooms WHERE id='r'").get()!.name,
@@ -205,6 +206,52 @@ test("room settings and rounds enforce the plan's enumerated values", async () =
     assert.equal(
       database.prepare("SELECT COUNT(*) AS n FROM group_rounds").get()!.n,
       0,
+    );
+  } finally {
+    database.close();
+  }
+});
+
+test("0010 is version 10 and adds reply timing as a side table", async () => {
+  assert.equal(GROUP_REPLY_TIMING_MIGRATION.version, 10);
+  const database = new DatabaseSync(":memory:");
+  try {
+    database.exec("PRAGMA foreign_keys = ON");
+    assert.equal(await migrateSQLite(adapter(database)), 10);
+    const created = tables(database);
+    assert.ok(created.group_room_prefs, "missing table group_room_prefs");
+    assert.doesNotMatch(
+      created.group_room_settings!,
+      /reply_timing/,
+      "group_room_settings is not altered",
+    );
+    database.exec(
+      "INSERT INTO group_rooms(id, name, conversation_id) VALUES ('room-1', 'Room', 'conversation-1')",
+    );
+    database.exec("INSERT INTO group_room_prefs(room_id) VALUES ('room-1')");
+    assert.deepEqual(
+      database
+        .prepare("SELECT reply_timing FROM group_room_prefs")
+        .all()
+        .map((row) => row.reply_timing),
+      ["sequential"],
+      "the default is one reply after another",
+    );
+    database.exec(
+      "UPDATE group_room_prefs SET reply_timing = 'together' WHERE room_id = 'room-1'",
+    );
+    assert.throws(
+      () =>
+        database.exec(
+          "UPDATE group_room_prefs SET reply_timing = 'sometimes' WHERE room_id = 'room-1'",
+        ),
+      /CHECK constraint failed/,
+    );
+    database.exec("DELETE FROM group_rooms WHERE id = 'room-1'");
+    assert.deepEqual(
+      database.prepare("SELECT room_id FROM group_room_prefs").all(),
+      [],
+      "prefs go with the room",
     );
   } finally {
     database.close();

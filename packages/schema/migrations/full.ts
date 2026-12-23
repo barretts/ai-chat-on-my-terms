@@ -3,6 +3,7 @@ import "../extensions/jobs-register.js";
 import "../extensions/persona-memory-arena-tools-register.js";
 import "../extensions/conversation-archive-register.js";
 import "../extensions/group-chat-register.js";
+import "../extensions/group-reply-timing-register.js";
 
 export { migrateSQLite } from "./runner.js";
 export type { SQLiteMigrationAdapter } from "./runner.js";
