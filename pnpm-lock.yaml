@@ -433,6 +433,9 @@ importers:
 
   modules/billing:
     devDependencies:
+      '@locallab/entitlements':
+        specifier: workspace:*
+        version: link:../../packages/entitlements
       '@types/node':
         specifier: 24.0.10
         version: 24.0.10
@@ -2012,6 +2015,9 @@ importers:
         specifier: 4.1.12
         version: 4.1.12
     devDependencies:
+      '@locallab/sync-personas':
+        specifier: workspace:*
+        version: link:../../personas
       '@types/node':
         specifier: 24.0.10
         version: 24.0.10
@@ -2056,6 +2062,9 @@ importers:
         specifier: 4.1.12
         version: 4.1.12
     devDependencies:
+      '@locallab/sync-merge':
+        specifier: workspace:*
+        version: link:../merge
       '@types/node':
         specifier: 24.0.10
         version: 24.0.10
@@ -2326,6 +2335,9 @@ importers:
 
   packages/workflows/camera:
     dependencies:
+      '@locallab/ocr-ios':
+        specifier: workspace:*
+        version: link:../../../modules/ocr/ios
       zod:
         specifier: 4.1.12
         version: 4.1.12
