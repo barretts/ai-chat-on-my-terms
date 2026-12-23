@@ -18,6 +18,14 @@ import type {
   GroupSeatLive,
   GroupChatController,
 } from "../../features/group-chat/screen";
+import {
+  interruptedEntries,
+  liveSeatDelta,
+  liveSeatEnded,
+  liveSeatFor,
+  liveSeatStarted,
+  seatFailureMessage,
+} from "../../features/group-chat/live";
 import type { ChatBinding } from "@locallab/chat-engine-core";
 import type { GroupTranscriptEntry } from "../../features/group-chat";
 import { openMobileDatabase } from "../../platform/database-open";
@@ -205,7 +213,7 @@ export default function GroupChatRoute() {
 
   const [room, setRoom] = useState<GroupRoomDraft | null>(null);
   const [entries, setEntries] = useState<GroupTranscriptEntry[]>([]);
-  const [live, setLive] = useState<GroupSeatLive | null>(null);
+  const [live, setLive] = useState<readonly GroupSeatLive[]>([]);
   const [running, setRunning] = useState(false);
   const [queuedSeats, setQueuedSeats] = useState<readonly number[]>([]);
   const [staleRoundId, setStaleRoundId] = useState<string | null>(null);
@@ -221,7 +229,7 @@ export default function GroupChatRoute() {
   const modelRuntimeRef = useRef<GroupModelRuntime | null>(null);
   const personaPromptRef = useRef<Map<string, string>>(new Map());
   const entriesRef = useRef<GroupTranscriptEntry[]>([]);
-  const liveRef = useRef<GroupSeatLive | null>(null);
+  const liveRef = useRef<readonly GroupSeatLive[]>([]);
 
   useEffect(() => {
     if (!roomId) {
@@ -411,10 +419,11 @@ export default function GroupChatRoute() {
     return () => subscription.remove();
   }, []);
 
-  const clearLive = () => {
-    liveRef.current = null;
-    setLive(null);
+  const showLive = (next: readonly GroupSeatLive[]) => {
+    liveRef.current = next;
+    setLive(next);
   };
+  const clearLive = () => showLive([]);
   const startRound = async (input: {
     trigger: "send" | "pass" | "ask";
     userText?: string;
@@ -459,57 +468,40 @@ export default function GroupChatRoute() {
               setQueuedSeats((seats) =>
                 seats.filter((seat) => seat !== seatIndex),
               );
-              const seat = room.participants[seatIndex];
-              const next: GroupSeatLive = {
-                seatIndex,
-                displayName:
-                  seat && seat.displayName.trim() !== ""
-                    ? seat.displayName
-                    : `Participant ${seatIndex + 1}`,
-                accentColor: seat?.accentColor ?? "",
-                text: "",
-              };
-              liveRef.current = next;
-              setLive(next);
+              showLive(
+                liveSeatStarted(
+                  liveRef.current,
+                  liveSeatFor(room.participants, seatIndex),
+                ),
+              );
               return;
             }
-            if (status === "failed") {
-              const name = room.participants[seatIndex]?.displayName.trim();
-              setError(`${name || "Participant"} could not finish a reply.`);
-            }
-            liveRef.current = null;
-            setLive(null);
+            if (status === "failed")
+              setError(seatFailureMessage(room.participants, seatIndex));
+            showLive(liveSeatEnded(liveRef.current, seatIndex));
           },
           onEntry: (entry) => {
             entriesRef.current = [...entriesRef.current, entry];
             setEntries(entriesRef.current);
           },
-          onDelta: (seatIndex, fullText) => {
-            const current = liveRef.current;
-            if (!current || current.seatIndex !== seatIndex) return;
-            const next = { ...current, text: fullText };
-            liveRef.current = next;
-            setLive(next);
-          },
+          onDelta: (seatIndex, fullText) =>
+            showLive(liveSeatDelta(liveRef.current, seatIndex, fullText)),
         },
       });
-      // Live mode marks the stopped seat's streamed text as interrupted.
-      const interrupted: GroupSeatLive | null = liveRef.current;
+      // Live mode keeps what each stopped seat had streamed, marked interrupted.
       if (
         result.status === "stopped" &&
-        room.settings.replyDisplay === "live" &&
-        interrupted !== null &&
-        interrupted.text !== ""
+        room.settings.replyDisplay === "live"
       ) {
-        const entry: GroupTranscriptEntry = {
-          id: `stopped-${result.round.id}-${interrupted.seatIndex}`,
-          speakerSeat: interrupted.seatIndex,
-          speakerName: interrupted.displayName,
-          accentColor: interrupted.accentColor,
-          text: `${interrupted.text} (interrupted)`,
-        };
-        entriesRef.current = [...entriesRef.current, entry];
-        setEntries(entriesRef.current);
+        const interrupted = interruptedEntries(
+          liveRef.current,
+          result.round.id,
+          result.round.frozenOrder,
+        );
+        if (interrupted.length > 0) {
+          entriesRef.current = [...entriesRef.current, ...interrupted];
+          setEntries(entriesRef.current);
+        }
       }
       if (result.status === "failed") {
         setError(
@@ -530,6 +522,8 @@ export default function GroupChatRoute() {
     hasConversation: entries.length > 0,
     staleRound: staleRoundId !== null,
     replyDisplay: room?.settings.replyDisplay ?? "complete",
+    replyTiming: room?.settings.replyTiming ?? "sequential",
+    canReplyTogether: (modelRuntimeRef.current?.capacity ?? 1) > 1,
     onSend: (text) => void startRound({ trigger: "send", userText: text }),
     onPass: () => void startRound({ trigger: "pass" }),
     onStop: () => {
