@@ -130,7 +130,7 @@ One entry per item, oldest first. "Gap" is what the item leaves open.
 - **Files:** `apps/mobile/composition/chat/group-transcript.ts` (new) + test, `group-chat-route.tsx`, `tests/ui/group-chat-stream.spec.ts`
 - **Checks run:** `vitest run apps/mobile`: 107 files, 800 pass, 1 todo. `tsc --noEmit` in `apps/mobile`: exit 0. **Playwright, phone project, run twice against `expo start --web` with `EXPO_PUBLIC_DEV_GROUP_HTTP` and `tools/fake-model-server.mjs`: 1 passed** — both rooms stream both seats; the second shows "Everyone replies at the same time."
 - **Commit:** `5b44762`
-- **Gap:** Desktop project not run. Other UI specs are stale since the home rewrite in `7bf78fa`: `onboarding.spec.ts` fails 2/2 on the phone project, and `group-history.spec.ts` / `group-setup-spacing.spec.ts` still use labels that no longer exist ("Add participant", "Validate and save group"). A second test in the same worker lost its page while the app was opening; cause not found, so the two rooms share one test.
+- **Gap:** Corrected on the final tree: see "UI suite" under "Needs an owner decision". The earlier note here blamed a lost page on an unknown cause; the cause is this Mac's managed Google Chrome, which turns remote debugging off about five seconds after launch.
 
 #### 4
 
@@ -217,7 +217,7 @@ One entry per item, oldest first. "Gap" is what the item leaves open.
 - **What:** The two NInfer patches moved from `patches/` to `docs/external-patches/ninfer/` with a README saying what they are; `patches/` now holds only the two pnpm patches wired in `package.json`.
 - **Files:** `docs/external-patches/ninfer/{context-metadata.patch,workspace-tool-parser.patch,README.md}` (moved and new), `docs/troubleshooting.md`, `docs/chat-workspace-files.md`
 - **Checks run:** `git mv` (history kept); both doc links updated; `pnpm.patchedDependencies` still points at the two remaining files; no other non-archived file references the old paths.
-- **Commit:** this commit
+- **Commit:** `eb9b260`
 - **Gap:** `@siteed/sherpa-onnx.rn` stays pinned to a beta (`1.3.2-beta.0`) with a patch. `archived/` still mentions the old patch paths.
 
 ### Next item
@@ -225,6 +225,21 @@ One entry per item, oldest first. "Gap" is what the item leaves open.
 None in code. The remaining items are owner items 16–20 and the decisions listed under "Needs an owner decision".
 
 ### Remaining, in order
+
+Nothing in code. Items 0–15 are done, except 4 (no change, by decision) and 7 (blocked).
+
+### Needs an owner decision
+
+1. **Push and merge.** `review-followups` is local only. CI has not run on it; the widened workflow's first run on Linux is unverified.
+2. **Image resampling (item 7).** Build it for the next build and test on a device, or make the note honest until then. Details below.
+3. **Which control governs chat web search (item 4).** Web research mode (today) or the Tools page "Web search" switch, which currently affects only Shortcuts.
+4. **Controls found along the way that still do nothing.** Each is recorded under its item above; none was changed because it was not in the plan:
+   - the Advanced "Live Activity" switch (no ActivityKit bridge);
+   - "Show runtime info" and "Semantic search" (remembered now, read by nothing);
+   - the per-seat model picker in group setup, and the shared-model dropdown's "each seat uses its own" option (every seat uses the room's one model).
+5. **UI suite (Playwright).** Two separate facts:
+   - On this Mac the suite cannot run on Google Chrome as configured (`channel: "chrome"`): the managed browser logs "DevTools remote debugging is disallowed by the system admin" about five seconds after launch and the session ends. Runs here used Playwright's own Chromium through a config kept outside the repo, against `expo start --web` in dev mode with the group dev harness.
+   - On the final tree, `group-chat-stream.spec.ts` passes on both desktop and phone (twice). The whole suite on the phone project: **4 passed, 60 failed, 8 skipped** (31 minutes). 36 of the failures wait for the old first screen (the "AI Chat" / "Offline chat" heading, the chat transcript or the Message box), which the phone home rewrite in `7bf78fa` replaced with a chat list; the rest fail reaching panels from there. This was not compared against `main`, so it is not proven that none of the 60 comes from this branch; `openrouter-provider.spec.ts` and `library-connections.spec.ts` touch the connection editor changed in item 1 and should be looked at first. The desktop project was run only for the group spec.
 
 ### Blocked: image resampling (item 7)
 
@@ -240,7 +255,7 @@ None of the last three can be verified here, and this is a release candidate. Ow
 ### Owner items (cannot be done from this machine)
 
 16. Read back App Store Connect / TestFlight for 0.1.1 (builds 39, 40). Record in this file and `docs/builds/ios-production-40.md`.
-17. Cut a new build after items 1–13, then run the 12-row acceptance sheet in `submission/APPLE-HANDOFF.md` on a physical iPhone, including airplane-mode chat and a resampled photo.
+17. Cut a new build from this branch once it is merged, then run the 12-row acceptance sheet in `submission/APPLE-HANDOFF.md` on a physical iPhone, including airplane-mode chat and a resampled photo.
 18. Retake the 18 store screenshots on that build (the uploaded set is build 34, before the home, thread, persona and Charcoal changes). Finalise reviewer notes. Reassess the encryption answer for the new artifact.
 19. Publish `site/public/` and point DNS for `aichat.sosuke.com`; check the in-app privacy and support links against it.
 20. T179 device proof (below).
