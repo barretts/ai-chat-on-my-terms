@@ -295,6 +295,40 @@ Still to build, in one piece and with a device check:
 19. Publish `site/public/` and point DNS for `aichat.sosuke.com`; check the in-app privacy and support links against it.
 20. T179 device proof (below).
 
+## UI refinement pass (2026-12-23, branch `ui-refinement`)
+
+The review follow-ups above were fast-forwarded into `main` and pushed (`2a202bf`). This pass is on `ui-refinement`, local, not pushed and not merged.
+
+Method: web preview at 390x844 on Playwright's Chromium, screenshots before and after, styles, layout, copy and accessibility props only. Nothing here has been seen on a phone.
+
+| Commit    | Screen                                            | Change                                                                                                                                          |
+| --------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `30459af` | Chat header, thread menu, title card, context bar | Colours follow the theme in dark mode (header, menu and empty context track were white); 44pt targets for Back, "…", Preview, Rename            |
+| `fc07dff` | Chat list                                         | "Groups" no longer cut off; selected Recent/Archived filter is visible; Personas handle has a chevron; 44pt targets; centred empty state        |
+| `996cb74` | Message tools sheet                               | Pills wrap inside the sheet; pills with no action are `disabled` (the one prop change in the pass)                                              |
+| `ca7874a` | Settings root                                     | Rows are single left-aligned 44pt targets with a chevron or external-link mark; quieter section labels                                          |
+| `578a221` | Add Server, connection editor                     | Providers are single rows; "Custom header value" label no longer cut off                                                                        |
+| `e361661` | Group setup                                       | Model picker on its own line; invited people marked and listed under "In this chat (n)"; heading above the order buttons; closing note reworded |
+| `90e88cd` | Group chat composer                               | Send is the filled button                                                                                                                       |
+| `ec54eb5` | Transcript                                        | Time under your own message is right-aligned (not re-screenshotted)                                                                             |
+| `afb2def` | Voice settings                                    | Switch descriptions wrap instead of being cut off                                                                                               |
+| `6153da0` | Image generation panel                            | Padding and gaps on its four surfaces                                                                                                           |
+| `3383704` | Data screen                                       | "Back to settings" looks like a link                                                                                                            |
+
+Checks, run through `npx -y pnpm@8.15.9`: `lint` exit 0; `apps/mobile` typecheck exit 0; `test:mobile` exit 0 (111 files, 825 pass, 1 todo). `group-chat-stream.spec.ts`, phone, Chromium: 1 passed. No other UI spec was run.
+
+Found, not fixed (behaviour or navigation, outside the pass):
+
+1. **A server saved in Settings did not make the chat usable.** Web preview, seen once, cause not traced: Add Server → LM Studio → save → select showed "Ready · New messages use LM Studio", but the chat still said "Connect a model to send this message" with Send disabled. Check on the phone first.
+2. "Connect a model" (onboarding and empty chat) lands on the Settings root with nothing pointing at "+ Add Server".
+3. `composition/chat/provider-setup.tsx` (`ProviderSetupPanel`) is not imported anywhere, so the connection form changed in item 1 is unreachable; `openrouter-provider`, `library-connections` and `live-chat` specs still drive its labels. Remount or retire.
+4. The cloud provider editor asks for "Custom header name / value" while its note says "Add your API key below"; there is no field of that name.
+5. Settings says "Ready · New messages use this device" on a fresh install with no model.
+6. App bar says "Connections" over a page headed "Settings", with a second in-page Back.
+7. Smaller: thread menu pushes the chat down instead of overlaying; chat title gets about 80pt; message dates fixed at DD/MM/YYYY and model label cut at about 18 characters; assistant actions wrap to several rows; Personas starter card is white in dark mode; Data → Storage lists 14 rows named "image/png · image" on a fresh install; Chat Settings panel layout; unexplained "Tools" and "Drunk" switches in group seats; possibly stale copy ("LM Studio from anywhere.", "locallab://", "Import LM Studio chat exports").
+
+Not seen: safe areas, keyboard, native switches and pickers, VoiceOver, Dynamic Type, on-device models, voice, App Lock; rich replies (the fake model returns one line); Arena, model download, Remote Access pairing, desktop layout.
+
 ## T179 device proof (P12, persona group chat)
 
 Card `plans/tasks/P12/T179.md`. Evidence `docs/implementation/evidence/parity/t179/README.md`. No evidence commits since 2026-10-22.
