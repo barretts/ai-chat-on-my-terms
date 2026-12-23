@@ -21,6 +21,8 @@ import {
   GROUP_INFO_DISMISS,
   GROUP_INFO_PARAGRAPHS,
   GROUP_INFO_TITLE,
+  GROUP_NO_SHARED_MODEL,
+  GROUP_SEAT_MODEL_NOTE,
   GROUP_MORE_ORDERS,
   groupMoreSwitches,
   moreSwitchValue,
@@ -226,6 +228,11 @@ describe("group room in the reference's words", () => {
     ]);
     expect(GROUP_TALK_CARDS.map((card) => card.id)).not.toContain("dice");
     expect(GROUP_INFO_TITLE).toBe("How Group Chat works");
+    // Every seat runs on the room's shared model, and the copy must say so.
+    expect(GROUP_NO_SHARED_MODEL).toBe("No shared model");
+    expect(GROUP_NO_SHARED_MODEL).not.toMatch(/each seat/i);
+    expect(GROUP_SEAT_MODEL_NOTE).toMatch(/shared model answers for everyone/);
+    expect(GROUP_SEAT_MODEL_NOTE).toMatch(/not used yet/);
     expect(GROUP_INFO_DISMISS).toBe("Got it");
     expect(GROUP_INFO_PARAGRAPHS.join("\n\n")).toContain(
       "Take turns: every AI answers your message in order.",

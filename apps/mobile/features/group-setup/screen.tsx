@@ -34,6 +34,8 @@ import {
   GROUP_INFO_DISMISS,
   GROUP_INFO_PARAGRAPHS,
   GROUP_INFO_TITLE,
+  GROUP_NO_SHARED_MODEL,
+  GROUP_SEAT_MODEL_NOTE,
   GROUP_MORE_ORDERS,
   groupMoreSwitches,
   moreSwitchValue,
@@ -528,7 +530,7 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
           label="Shared model"
           value={draft.settings.sharedModelId ?? ""}
           options={[
-            { value: "", label: "No shared model (each seat uses its own)" },
+            { value: "", label: GROUP_NO_SHARED_MODEL },
             ...modelChoices,
           ]}
           emptyText="Install a GGUF model to run this room on one model."
@@ -599,6 +601,7 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
               >
                 {editingSeat !== null && draft.participants[editingSeat] ? (
                   <>
+                    <Text variant="bodySmall">{GROUP_SEAT_MODEL_NOTE}</Text>
                     <NativeDropdown
                       label="Provider"
                       value={

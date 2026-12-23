@@ -129,6 +129,13 @@ export const GROUP_INFO_PARAGRAPHS = [
 
 export const GROUP_INFO_DISMISS = "Got it";
 
+/** A room without a shared model cannot run; seats do not fall back to their own. */
+export const GROUP_NO_SHARED_MODEL = "No shared model";
+
+/** Shown in the seat editor above the per-seat provider and model pickers. */
+export const GROUP_SEAT_MODEL_NOTE =
+  "The room's shared model answers for everyone. This person's own provider and model are saved, but are not used yet.";
+
 export const GROUP_START_HINT = "Add at least 2 to start";
 
 /** No purchase badge. Start wakes up only because two people are in the room. */

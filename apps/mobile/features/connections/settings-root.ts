@@ -1,7 +1,6 @@
 import {
   IDLE_TTL_VALUE,
   defaultAdvancedKnobs,
-  embeddingModelLabel,
   type AdvancedKnobs,
 } from "./remote-knobs";
 import {
@@ -319,17 +318,9 @@ export function settingsRows(input: SettingsModelInput): SettingsRow[] {
   );
 
   header("advanced", "ADVANCED FEATURES", true);
-  push(
-    {
-      id: "runtime-info",
-      section: "advanced",
-      role: "switch",
-      title: "Show Runtime Info",
-      subtitle: "Display model architecture and runtime.",
-      switchOn: input.knobs.showRuntimeInfo,
-    },
-    true,
-  );
+  // Not listed until something uses them: "Show Runtime Info" is read by no
+  // screen, and "Embedding Model" / "Enable Semantic Search" have no way to
+  // choose a model, so the switch could never be turned on.
   push(
     {
       id: "arena-share",
@@ -351,29 +342,6 @@ export function settingsRows(input: SettingsModelInput): SettingsRow[] {
       subtitle:
         "Process your A.I. request even when you exit the app or lock it.",
       switchOn: input.knobs.liveActivity,
-    },
-    true,
-  );
-  push(
-    {
-      id: "embedding-model",
-      section: "advanced",
-      role: "value",
-      title: "Embedding Model",
-      value: embeddingModelLabel(input.knobs),
-    },
-    true,
-  );
-  push(
-    {
-      id: "semantic-search",
-      section: "advanced",
-      role: "switch",
-      title: "Enable Semantic Search",
-      subtitle: "Find relevant messages using embeddings.",
-      switchOn:
-        Boolean(input.knobs.embeddingModelId) && input.knobs.semanticSearch,
-      switchDisabled: !input.knobs.embeddingModelId,
     },
     true,
   );
