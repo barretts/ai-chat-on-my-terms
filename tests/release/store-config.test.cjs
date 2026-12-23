@@ -17,8 +17,13 @@ test("store config rejects injected developer credentials and endpoints", () => 
   const before = { ...process.env };
   try {
     process.env.APP_STORE_BUILD = "1";
-    for (const suffix of ["API_KEY", "BASE_URL", "MODEL_ID"]) {
-      const key = `EXPO_PUBLIC_STRATA_${suffix}`;
+    for (const key of [
+      "EXPO_PUBLIC_STRATA_API_KEY",
+      "EXPO_PUBLIC_STRATA_BASE_URL",
+      "EXPO_PUBLIC_STRATA_MODEL_ID",
+      "EXPO_PUBLIC_STRATA_THIS_PC_URL",
+      "EXPO_PUBLIC_DEV_GROUP_HTTP",
+    ]) {
       process.env[key] = "fixture-value";
       assert.throws(
         () => configure({ config: {} }),

@@ -4,12 +4,64 @@ import { HostScopedSecretStore } from "@locallab/security-secrets";
 import { HttpTransportError } from "@locallab/network-http";
 import type { ProviderPort } from "@locallab/contracts/ports";
 import {
+  EXAMPLE_LOCAL_ENDPOINT,
+  isThisPcEndpoint,
   OPENAI_RESPONSES_ENDPOINT,
   putProviderCredential,
   requireListedProviderModel,
+  thisPcPresetEndpoint,
   validateProviderEndpoint,
   verifyOpenRouterCredential,
 } from "./provider-setup-helpers";
+
+describe("This PC preset", () => {
+  it("is off unless a dev build supplies an HTTP(S) address", () => {
+    for (const value of [
+      undefined,
+      "",
+      "   ",
+      "not a url",
+      "ftp://192.168.1.2:21",
+      "http://user:pass@192.168.1.2:8080/v1",
+    ]) {
+      assert.equal(thisPcPresetEndpoint(value), "", String(value));
+    }
+  });
+
+  it("normalizes the supplied address", () => {
+    assert.equal(
+      thisPcPresetEndpoint(" http://192.168.1.2:8080/v1/ "),
+      "http://192.168.1.2:8080/v1",
+    );
+  });
+
+  it("never matches a form when no preset is configured", () => {
+    assert.equal(isThisPcEndpoint("compatible", "", ""), false);
+    assert.equal(
+      isThisPcEndpoint("compatible", "http://192.168.1.2:8080/v1", ""),
+      false,
+    );
+  });
+
+  it("matches only a compatible connection at the preset address", () => {
+    const preset = "http://192.168.1.2:8080/v1";
+    assert.equal(isThisPcEndpoint("compatible", `${preset}/`, preset), true);
+    assert.equal(isThisPcEndpoint("compatible", ` ${preset} `, preset), true);
+    assert.equal(isThisPcEndpoint("ollama", preset, preset), false);
+    assert.equal(
+      isThisPcEndpoint("compatible", "http://192.168.1.3:8080/v1", preset),
+      false,
+    );
+  });
+
+  it("uses a made-up example address in guidance", () => {
+    assert.equal(EXAMPLE_LOCAL_ENDPOINT, "http://192.168.1.20:1234/v1");
+    assert.throws(
+      () => validateProviderEndpoint("compatible", "nope", false),
+      new RegExp(EXAMPLE_LOCAL_ENDPOINT.replaceAll(".", "\\.")),
+    );
+  });
+});
 
 describe("provider setup endpoints", () => {
   it("defaults OpenAI to the Responses API and accepts compatible Responses URLs", () => {

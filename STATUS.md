@@ -28,15 +28,15 @@ Tooling on this Mac: `pnpm` and `corepack` are not on PATH (Node v26.13.0). Chec
 
 | # | Item | Files | Checks run | Commit | Remaining gap |
 | --- | --- | --- | --- | --- | --- |
-| 0 | One current status record; stale records retired | `STATUS.md`, `handoff.md`, `STATUS-2026-11-03.md`, `README.md`, `plans/status/README.md`, `CLAUDE.md` | `git diff --stat` (docs only) | this commit | — |
+| 0 | One current status record; stale records retired | `STATUS.md`, `handoff.md`, `STATUS-2026-11-03.md`, `README.md`, `plans/status/README.md`, `CLAUDE.md` | `git diff --stat` (docs only) | `7d2d5c9` | — |
+| 1 | No private LAN address by default. "This PC" preset exists only when `EXPO_PUBLIC_STRATA_THIS_PC_URL` is set (preview profile sets it; store builds reject it). Store guard now also rejects `EXPO_PUBLIC_DEV_*`. | `apps/mobile/composition/chat/provider-setup.tsx`, `provider-setup-helpers.ts`, `provider-setup-helpers.test.mts`, `apps/mobile/app.config.js`, `apps/mobile/eas.json`, `apps/mobile/.env.example`, `tests/release/store-config.test.cjs`, `tests/ui/openrouter-provider.spec.ts`, `docs/phone-models-and-voices.md`, `docs/iphone-local-debugging.md` | `vitest run apps/mobile/composition`: 43 files, 348 pass. `node --test tests/release/*.test.cjs`: 6 pass. `tsc --noEmit` in `apps/mobile`: exit 0. `git grep 192.168.1.213`: only test fixtures and the `eas.json` preview profile. | this commit | `tests/ui/openrouter-provider.spec.ts` was edited but not run (Playwright needs Chrome and Expo). |
 
 ### Next item
 
-1 — Remove the private LAN default from `apps/mobile/composition/chat/provider-setup.tsx`.
+2 — Hide the Apple Watch and Widget Settings entries.
 
 ### Remaining, in order
 
-1. Remove the private LAN default (`provider-setup.tsx:55`); supply it from `EXPO_PUBLIC_STRATA_THIS_PC_URL` in dev builds only.
 2. Hide the Apple Watch and Widget Settings entries (no native code behind them).
 3. Group switches: remove "Save memory"; hide the two talk cards that do not survive a save; make "Reply to you only" hide all peer replies; add `replyTiming` and a concurrent reply path, shown only when the room's model can reply concurrently (steps 3a–3j).
 4. Search pill follows the Tools page switch.

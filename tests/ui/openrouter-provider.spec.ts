@@ -123,7 +123,8 @@ async function revealIfNeeded(page: Page, name: string) {
 
 async function chooseKind(page: Page, label: string, phoneLabel?: string) {
   // Desktop switches kinds through the "Provider type" dropdown; the phone
-  // editor exposes the preset buttons ("This PC", "OpenRouter", "Other").
+  // editor exposes the preset buttons ("OpenRouter", "Other", and "This PC"
+  // only when EXPO_PUBLIC_STRATA_THIS_PC_URL is set).
   const type = page.getByRole("button", { name: "Provider type", exact: true });
   if (await type.count()) {
     await type.click();
@@ -493,7 +494,7 @@ test("leaving the OpenRouter preset clears its key and preserves compatible loca
   await openProviders(page);
   await chooseKind(page, "OpenRouter");
   await page.getByLabel("Provider API key", { exact: true }).fill(fixtureKey);
-  await chooseKind(page, "Local server · llama.cpp", "This PC");
+  await chooseKind(page, "Local server · llama.cpp", "Other");
   await expect(
     page.getByLabel("Provider API key", { exact: true }),
   ).toHaveValue("");
@@ -502,13 +503,8 @@ test("leaving the OpenRouter preset clears its key and preserves compatible loca
     exact: true,
   });
   await expect(endpoint).toBeEditable();
-  if (testInfo.project.name !== "phone") {
-    await expect(endpoint).toHaveValue("");
-  } else {
-    // Phone's "This PC" preset pre-fills the discovered local llama.cpp
-    // endpoint; what matters is that the fixed OpenRouter endpoint is gone.
-    await expect(endpoint).not.toHaveValue(apiBase);
-  }
+  // No preset address ships by default, so both layouts start empty.
+  await expect(endpoint).toHaveValue("");
   await page
     .getByRole("textbox", { name: "Provider name", exact: true })
     .fill("Compatible UI fixture");
