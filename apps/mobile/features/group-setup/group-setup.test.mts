@@ -27,7 +27,9 @@ import {
   GROUP_TALK_CARDS,
   changeSeatModel,
   choicesFromSettings,
+  defaultGroupTalkChoices,
   groupCanStart,
+  selectPrimaryTalk,
   settingsForChoices,
 } from "./talk";
 
@@ -188,9 +190,15 @@ describe("group room in the reference's words", () => {
     expect(GROUP_SETUP_CHROME.proFeature).toBeNull();
     expect(GROUP_TALK_CARDS.map((card) => [card.title, card.sentence])).toEqual([
       ["Take turns", "Everyone answers in order, one after another."],
-      ["Talk when mentioned", "If one AI names another, that person can jump in."],
-      ["I choose who speaks", "Only the person you @mention replies."],
     ]);
+    // Every offered card must survive a save and reload.
+    for (const card of GROUP_TALK_CARDS) {
+      const saved = settingsForChoices(
+        selectPrimaryTalk(defaultGroupTalkChoices(), card.id),
+        defaultGroupRoomSettings(),
+      );
+      expect(choicesFromSettings(saved).primary).toBe(card.id);
+    }
     expect(GROUP_MORE_SWITCHES.map((option) => option.title)).toEqual([
       "Reply to you only",
       "Reply at the same time",
