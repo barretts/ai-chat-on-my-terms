@@ -454,7 +454,18 @@ export function createMobileArchivePorts(
             conversation.id,
           );
           for (const room of conversation.groupRooms)
-            await groups.saveRoom(room, createId, scopedDb);
+            await groups.saveRoom(
+              {
+                ...room,
+                settings: {
+                  ...room.settings,
+                  // Archives from before reply timing were sequential.
+                  replyTiming: room.settings.replyTiming ?? "sequential",
+                },
+              },
+              createId,
+              scopedDb,
+            );
           const originalId = input[index]!.id;
           for (const file of workspaces.get(originalId)?.files ?? [])
             await scopedDb.runAsync(

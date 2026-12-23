@@ -35,7 +35,9 @@ import {
   GROUP_INFO_PARAGRAPHS,
   GROUP_INFO_TITLE,
   GROUP_MORE_ORDERS,
-  GROUP_MORE_SWITCHES,
+  groupMoreSwitches,
+  moreSwitchValue,
+  setMoreSwitch,
   GROUP_SETUP_CHROME,
   GROUP_TALK_CARDS,
   changeSeatModel,
@@ -463,11 +465,12 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
           disabled={busy}
         />
         <Text variant="titleMedium">More options</Text>
-        {GROUP_MORE_SWITCHES.map((option) => {
-          const value =
-            option.id === "reply-to-you-only"
-              ? choices.replyToYouOnly
-              : choices.replyAtTheSameTime;
+        {groupMoreSwitches(draft.settings.sharedModelId).map((option) => {
+          const value = moreSwitchValue(
+            choices,
+            option.id,
+            draft.settings.sharedModelId,
+          );
           return (
             <View key={option.id} style={{ gap: 4 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -477,11 +480,7 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
                   value={value}
                   disabled={busy}
                   onValueChange={(next) =>
-                    applyChoices(
-                      option.id === "reply-to-you-only"
-                        ? { ...choices, replyToYouOnly: next }
-                        : { ...choices, replyAtTheSameTime: next },
-                    )
+                    applyChoices(setMoreSwitch(choices, option.id, next))
                   }
                 />
               </View>
@@ -513,9 +512,18 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
           ]}
           emptyText="Install a GGUF model to run this room on one model."
           disabled={busy}
-          onChange={(value) =>
-            patchSettings({ sharedModelId: value === "" ? null : value })
-          }
+          onChange={(value) => {
+            // Reply timing depends on the model, so re-derive it with the model.
+            const sharedModelId = value === "" ? null : value;
+            setDraft((current) => ({
+              ...current,
+              settings: settingsForChoices(choices, {
+                ...current.settings,
+                sharedModelId,
+              }),
+            }));
+            setErrors([]);
+          }}
         />
         <TextInput
           label="Response limit (tokens per reply, 16-4096)"

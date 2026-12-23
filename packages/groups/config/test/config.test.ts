@@ -310,6 +310,7 @@ test("room settings, Drunk flags and seat IDs round-trip across re-saves", async
       conversationMode: "independent",
       speakerOrder: "dice",
       replyDisplay: "live",
+      replyTiming: "together",
       sharedModelId: "qwen/qwen3.5-2b-q4_k_m",
       responseLimitTokens: 512,
     },
@@ -517,5 +518,49 @@ test("a saved room is a chat: conversation row, marker and lookup", async () => 
   assert.ok(saved);
   await config.saveRoom({ ...saved, name: "War room two" }, createId);
   assert.equal(titleOf(), "War room two");
+  database.close();
+});
+
+test("rooms and round snapshots from before reply timing read as sequential", async () => {
+  const { database, config } = await store();
+  const seats: GroupParticipantDraft[] = [
+    { ...emptyGroupParticipant(), personaId: id(5301), displayName: "Ada" },
+    { ...emptyGroupParticipant(), personaId: id(5302), displayName: "Grace" },
+  ];
+  const roomId = await config.saveRoom(
+    room(seats, { ...defaultGroupRoomSettings(), replyTiming: "together" }),
+    createId,
+  );
+  const saved = await config.loadRoom(roomId);
+  assert.equal(saved?.settings.replyTiming, "together");
+
+  // A room saved before migration 0010 has a settings row and no prefs row.
+  database.prepare("DELETE FROM group_room_prefs WHERE room_id=?").run(roomId);
+  const older = await config.loadRoom(roomId);
+  assert.equal(older?.settings.replyTiming, "sequential");
+
+  // A round recorded before reply timing has no key in its snapshot.
+  const round = await config.beginRound(
+    roomId,
+    saved!.conversationId,
+    {
+      trigger: "send",
+      frozenOrder: [0, 1],
+      settings: { ...defaultGroupRoomSettings(), replyTiming: "together" },
+    },
+    createId,
+  );
+  assert.equal(
+    (await config.latestRound(roomId))?.round.settings.replyTiming,
+    "together",
+  );
+  const { replyTiming: _dropped, ...legacy } = defaultGroupRoomSettings();
+  database
+    .prepare("UPDATE group_rounds SET settings_json=? WHERE id=?")
+    .run(JSON.stringify(legacy), round.id);
+  assert.equal(
+    (await config.latestRound(roomId))?.round.settings.replyTiming,
+    "sequential",
+  );
   database.close();
 });

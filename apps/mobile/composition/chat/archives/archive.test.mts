@@ -154,6 +154,7 @@ async function seedArchiveGroup(
       conversationMode: "independent",
       speakerOrder: "topic-interest",
       replyDisplay: "live",
+      replyTiming: "together",
       sharedModelId: "blob:local-model",
       responseLimitTokens: 400,
     },

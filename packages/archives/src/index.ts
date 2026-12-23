@@ -35,6 +35,8 @@ export interface ArchiveGroupRoom {
     conversationMode: "discussion" | "independent";
     speakerOrder: "round-robin" | "dice" | "topic-interest";
     replyDisplay: "complete" | "live";
+    /** Absent in archives written before reply timing existed. */
+    replyTiming?: "sequential" | "together";
     sharedModelId: string | null;
     responseLimitTokens: number;
   };

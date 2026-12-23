@@ -22,7 +22,9 @@ import {
   GROUP_INFO_PARAGRAPHS,
   GROUP_INFO_TITLE,
   GROUP_MORE_ORDERS,
-  GROUP_MORE_SWITCHES,
+  groupMoreSwitches,
+  moreSwitchValue,
+  setMoreSwitch,
   GROUP_SETUP_CHROME,
   GROUP_TALK_CARDS,
   changeSeatModel,
@@ -148,6 +150,7 @@ describe("room settings persistence", () => {
         conversationMode: "independent",
         speakerOrder: "dice",
         replyDisplay: "live",
+        replyTiming: "together",
         sharedModelId: "blob:cafe",
         responseLimitTokens: 320,
       },
@@ -199,8 +202,21 @@ describe("group room in the reference's words", () => {
       );
       expect(choicesFromSettings(saved).primary).toBe(card.id);
     }
-    expect(GROUP_MORE_SWITCHES.map((option) => option.title)).toEqual([
+    // A model on this phone writes one reply at a time, so "Reply at the same
+    // time" is offered only when the room's model is served elsewhere.
+    expect(groupMoreSwitches("blob:cafe").map((option) => option.title)).toEqual([
       "Reply to you only",
+      "Show replies as they are written",
+    ]);
+    expect(groupMoreSwitches(null).map((option) => option.title)).toEqual([
+      "Reply to you only",
+      "Show replies as they are written",
+    ]);
+    expect(
+      groupMoreSwitches("dev:group-lab").map((option) => option.title),
+    ).toEqual([
+      "Reply to you only",
+      "Show replies as they are written",
       "Reply at the same time",
     ]);
     // "Save memory" needs a model per seat; every seat shares the room's model.
@@ -261,7 +277,57 @@ describe("group room in the reference's words", () => {
     });
     expect(topic.extraOrder).toBe("topic-interest");
     expect(topic.replyToYouOnly).toBe(true);
-    expect(topic.replyAtTheSameTime).toBe(true);
+    expect(topic.showRepliesLive).toBe(true);
+    expect(topic.replyAtTheSameTime).toBe(false);
+  });
+
+  it("saves live text and replying together as separate settings", () => {
+    const onDevice = { ...defaultGroupRoomSettings(), sharedModelId: "blob:cafe" };
+    const remote = { ...defaultGroupRoomSettings(), sharedModelId: "dev:group-lab" };
+
+    const live = setMoreSwitch(defaultGroupTalkChoices(), "show-replies-live", true);
+    expect(settingsForChoices(live, onDevice)).toMatchObject({
+      replyDisplay: "live",
+      replyTiming: "sequential",
+    });
+
+    const together = setMoreSwitch(
+      defaultGroupTalkChoices(),
+      "reply-at-the-same-time",
+      true,
+    );
+    const saved = settingsForChoices(together, remote);
+    expect(saved).toMatchObject({ replyDisplay: "live", replyTiming: "together" });
+    expect(moreSwitchValue(together, "show-replies-live", remote.sharedModelId)).toBe(true);
+    expect(choicesFromSettings(saved).replyAtTheSameTime).toBe(true);
+
+    // The same choice on a phone model never saves as together.
+    expect(settingsForChoices(together, onDevice)).toMatchObject({
+      replyDisplay: "complete",
+      replyTiming: "sequential",
+    });
+    expect(
+      choicesFromSettings({ ...saved, sharedModelId: "blob:cafe" }).replyAtTheSameTime,
+    ).toBe(false);
+
+    // Turning live text off also turns off replying together.
+    const off = setMoreSwitch({ ...together, showRepliesLive: true }, "show-replies-live", false);
+    expect(off.replyAtTheSameTime).toBe(false);
+    expect(settingsForChoices(off, remote)).toMatchObject({
+      replyDisplay: "complete",
+      replyTiming: "sequential",
+    });
+  });
+
+  it("round-trips every offered switch through settings", () => {
+    for (const sharedModelId of ["blob:cafe", "dev:group-lab"]) {
+      for (const option of groupMoreSwitches(sharedModelId)) {
+        const base = { ...defaultGroupRoomSettings(), sharedModelId };
+        const on = setMoreSwitch(defaultGroupTalkChoices(), option.id, true);
+        const reopened = choicesFromSettings(settingsForChoices(on, base));
+        expect(moreSwitchValue(reopened, option.id, sharedModelId)).toBe(true);
+      }
+    }
   });
 
   it("copies the persona prompt onto the seat", () => {

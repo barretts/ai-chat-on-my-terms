@@ -79,6 +79,7 @@ function room(settings: Partial<GroupRoomSettings> = {}): GroupRoomDraft {
       conversationMode: "discussion",
       speakerOrder: "round-robin",
       replyDisplay: "complete",
+      replyTiming: "sequential",
       sharedModelId: binding.modelId,
       responseLimitTokens: 256,
       ...settings,
