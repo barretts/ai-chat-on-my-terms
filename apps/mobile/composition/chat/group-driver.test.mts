@@ -848,3 +848,55 @@ test("independent conversation mode hides this round's fresh replies from later 
     "the current user message still reaches every seat",
   );
 });
+
+test("independent conversation mode hides other seats' replies from earlier rounds too", async () => {
+  const history: GroupTranscriptEntry[] = [
+    {
+      id: "018f0000-0000-7000-8000-000000000501",
+      speakerSeat: -1,
+      speakerName: "Sam",
+      accentColor: "",
+      text: "first question",
+    },
+    ...[0, 1, 2].map((index) => ({
+      id: `018f0000-0000-7000-8000-00000000051${index}`,
+      speakerSeat: index,
+      speakerName: `Seat ${index}`,
+      accentColor: "",
+      text: `earlier answer ${index}`,
+    })),
+  ];
+  const run = async (conversationMode: "independent" | "discussion") => {
+    const state = fake();
+    const driver = new GroupTurnDriver({ ...state, createId });
+    await driver.startTurn({
+      room: room({ conversationMode }),
+      trigger: "send",
+      userText: "second question",
+      history,
+      binding,
+      presenter: collect().presenter,
+    });
+    return state.seatTurns[1]!.preparedTexts;
+  };
+
+  const independent = await run("independent");
+  assert.ok(independent.includes("first question"), "earlier user rows stay");
+  assert.ok(independent.includes("second question"), "this round's user row stays");
+  assert.ok(
+    independent.includes("Seat 1: earlier answer 1"),
+    "the seat keeps its own earlier reply",
+  );
+  for (const peer of [0, 2])
+    assert.ok(
+      !independent.some((text) => text.includes(`earlier answer ${peer}`)),
+      `seat ${peer}'s earlier reply is hidden`,
+    );
+
+  const discussion = await run("discussion");
+  for (const index of [0, 1, 2])
+    assert.ok(
+      discussion.includes(`Seat ${index}: earlier answer ${index}`),
+      "discussion mode still shows every earlier reply",
+    );
+});
