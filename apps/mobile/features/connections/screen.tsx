@@ -724,6 +724,36 @@ export function ConnectionsScreen({
   const pairingView = openRemoteAccess(pairing);
   const quiet = { color: theme.colors.onSurfaceVariant };
   const accent = { color: theme.colors.primary };
+  /** One provider in the Add Server list: the whole row is the target. */
+  const addRow = (
+    id: Parameters<typeof pickKind>[0],
+    title: string,
+    detail: string,
+  ) => (
+    <Pressable
+      key={id}
+      accessibilityRole="button"
+      accessibilityLabel={`Add ${title}`}
+      accessibilityHint={detail}
+      accessibilityState={{ disabled: busy }}
+      disabled={busy}
+      onPress={() => pickKind(id)}
+      style={({ pressed }) => [
+        styles.navRow,
+        (pressed || busy) && styles.dimmed,
+      ]}
+    >
+      <View style={styles.grow}>
+        <Text variant="titleMedium">{title}</Text>
+        <Text style={quiet}>{detail}</Text>
+      </View>
+      <Icon
+        source="chevron-right"
+        size={20}
+        color={theme.colors.onSurfaceVariant}
+      />
+    </Pressable>
+  );
   const renderRow = (row: SettingsRow) => {
     if (row.role === "header")
       return (
@@ -896,38 +926,18 @@ export function ConnectionsScreen({
           <Text accessibilityRole="header" variant="titleMedium">
             {sheet.localHeading}
           </Text>
-          {sheet.local.map((row) => (
-            <View key={row.id}>
-              <Text variant="titleMedium">{row.title}</Text>
-              <Text>
-                {row.transport === "usb" ? sheet.usbExplanation : row.detail}
-              </Text>
-              <NativeButton
-                accessibilityLabel={`Add ${row.title}`}
-                disabled={busy}
-                onPress={() => pickKind(row.id)}
-              >
-                Choose
-              </NativeButton>
-            </View>
-          ))}
-          <Text>{sheet.remoteExplanation}</Text>
+          {sheet.local.map((row) =>
+            addRow(
+              row.id,
+              row.title,
+              row.transport === "usb" ? sheet.usbExplanation : row.detail,
+            ),
+          )}
+          <Text style={quiet}>{sheet.remoteExplanation}</Text>
           <Text accessibilityRole="header" variant="titleMedium">
             {sheet.cloudHeading}
           </Text>
-          {sheet.cloud.map((row) => (
-            <View key={row.id}>
-              <Text variant="titleMedium">{row.title}</Text>
-              <Text>{row.detail}</Text>
-              <NativeButton
-                accessibilityLabel={`Add ${row.title}`}
-                disabled={busy}
-                onPress={() => pickKind(row.id)}
-              >
-                Choose
-              </NativeButton>
-            </View>
-          ))}
+          {sheet.cloud.map((row) => addRow(row.id, row.title, row.detail))}
         </NativeSurface>
       ) : null}
       {mode === "pairing" ? (
@@ -1021,7 +1031,7 @@ export function ConnectionsScreen({
           />
           <NativeInput
             accessibilityLabel="Custom header value"
-            label="Custom header value (stored securely)"
+            label="Custom header value"
             value={headerValue}
             onChangeText={setHeaderValue}
             editable={!busy}
