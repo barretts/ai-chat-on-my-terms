@@ -3,10 +3,9 @@ import type {
   GroupRoomSettings,
 } from "@locallab/groups-config";
 
-export type GroupPrimaryTalk =
-  | "take-turns"
-  | "talk-when-mentioned"
-  | "choose-who-speaks";
+// "Talk when mentioned" and "I choose who speaks" are not offered: the room
+// driver has no mention routing, and both used to save as plain take-turns.
+export type GroupPrimaryTalk = "take-turns";
 
 export type GroupExtraOrder = "dice" | "topic-interest" | null;
 
@@ -26,16 +25,6 @@ export const GROUP_TALK_CARDS: readonly {
     id: "take-turns",
     title: "Take turns",
     sentence: "Everyone answers in order, one after another.",
-  },
-  {
-    id: "talk-when-mentioned",
-    title: "Talk when mentioned",
-    sentence: "If one AI names another, that person can jump in.",
-  },
-  {
-    id: "choose-who-speaks",
-    title: "I choose who speaks",
-    sentence: "Only the person you @mention replies.",
   },
 ];
 
@@ -67,11 +56,8 @@ export const GROUP_MORE_ORDERS: readonly {
 export const GROUP_INFO_TITLE = "How Group Chat works";
 
 export const GROUP_INFO_PARAGRAPHS = [
-  "Invite at least two AI people into one conversation. Each can use a different model and personality.",
+  "Invite at least two AI people into one conversation. Each has its own personality; everyone in the room uses the room's one model.",
   "Take turns: every AI answers your message in order.",
-  "Talk when mentioned: after someone replies, another AI can continue if they were named.",
-  "I choose who speaks: use @Name so only that person replies.",
-  "Tap a person in the room to change their provider and model anytime.",
 ] as const;
 
 export const GROUP_INFO_DISMISS = "Got it";
