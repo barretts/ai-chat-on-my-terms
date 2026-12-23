@@ -403,6 +403,7 @@ export function GroupChatScreen(props: GroupChatScreenProps) {
         >
           <NativeButton
             accessibilityLabel="Send message to the room"
+            mode="contained"
             disabled={locked || draft.trim() === ""}
             onPress={send}
           >
