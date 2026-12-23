@@ -11,7 +11,7 @@ import {
   defaultGroupRoomSettings,
   emptyGroupParticipant,
   type GroupRoomDraft,
-} from "../../config/src/index.js";
+} from "@locallab/groups-config";
 import {
   LeaseCanceledError,
   leasedTurnPort,

@@ -16,6 +16,7 @@
     "@locallab/groups-turns": "workspace:*"
   },
   "devDependencies": {
+    "@locallab/groups-config": "workspace:*",
     "tsx": "4.16.2",
     "typescript": "5.9.3"
   }
