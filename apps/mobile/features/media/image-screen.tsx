@@ -52,6 +52,9 @@ import {
   type WorkflowChoice,
 } from "./image-generation";
 
+/** Same inner spacing as the other settings surfaces (16 padding, 12 gap). */
+const surfaceSpacing = { padding: 16, gap: 12 } as const;
+
 export interface ImageGenerationScreenProps {
   platform: ImagePlatform;
   form: ImageForm;
@@ -107,7 +110,10 @@ export function ImageGenerationScreen(props: ImageGenerationScreenProps) {
 
   if (page === "gallery")
     return (
-      <NativeSurface accessibilityLabel="Generated images">
+      <NativeSurface
+        accessibilityLabel="Generated images"
+        style={surfaceSpacing}
+      >
         <NativeButton
           accessibilityLabel="Back to image generation"
           onPress={() => {
@@ -169,7 +175,10 @@ export function ImageGenerationScreen(props: ImageGenerationScreenProps) {
 
   if (page === "device" && device.visible)
     return (
-      <NativeSurface accessibilityLabel="On-device Stable Diffusion">
+      <NativeSurface
+        accessibilityLabel="On-device Stable Diffusion"
+        style={surfaceSpacing}
+      >
         <NativeButton
           accessibilityLabel="Back to image generation"
           onPress={() => setPage("home")}
@@ -247,7 +256,10 @@ export function ImageGenerationScreen(props: ImageGenerationScreenProps) {
 
   if (page === "expressions")
     return (
-      <NativeSurface accessibilityLabel="Expression prompts">
+      <NativeSurface
+        accessibilityLabel="Expression prompts"
+        style={surfaceSpacing}
+      >
         <NativeButton
           accessibilityLabel="Back to image generation"
           onPress={() => setPage("home")}
@@ -271,7 +283,7 @@ export function ImageGenerationScreen(props: ImageGenerationScreenProps) {
   const showServer = form.backend === "a1111" || form.backend === "comfyui";
 
   return (
-    <NativeSurface accessibilityLabel="Image generation">
+    <NativeSurface accessibilityLabel="Image generation" style={surfaceSpacing}>
       <Text variant="titleMedium">Image Generation</Text>
       <SettingSwitch
         label={ENABLE_TITLE}
