@@ -250,25 +250,9 @@ export function settingsRows(input: SettingsModelInput): SettingsRow[] {
   });
 
   header("platform", "PLATFORM");
-  const widgetsHref = platformScreenHref("widgets");
-  push({
-    id: "widgets",
-    section: "platform",
-    role: "button",
-    title: "Widget Settings",
-    subtitle: "Configure home screen widgets.",
-    ...(widgetsHref ? { href: widgetsHref } : {}),
-  });
-  const watchHref = platformScreenHref("apple-watch");
-  push({
-    id: "apple-watch",
-    section: "platform",
-    role: "button",
-    title: "Apple Watch",
-    subtitle:
-      "Personas on the watch home screen, and whether assistant replies use a bubble.",
-    ...(watchHref ? { href: watchHref } : {}),
-  });
+  // Widget Settings and Apple Watch are not listed: there is no native widget
+  // bridge and no watch client yet, so their settings would change nothing.
+  // The /widgets and /watch routes stay in the tree for when those exist.
   push({
     id: "siri",
     section: "platform",

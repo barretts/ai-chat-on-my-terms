@@ -66,8 +66,6 @@ const ROOT_IDS = [
   "voice",
   "transcription",
   "platform-header",
-  "widgets",
-  "apple-watch",
   "siri",
   "language",
   "data-header",
