@@ -225,12 +225,20 @@ One entry per item, oldest first. "Gap" is what the item leaves open.
 - **What:** Owner decision: the photo note is honest and resampling is a TODO. A photo over the batch is flagged as sent at full size; the setting is relabelled "Flag images over the physical batch" with matching help; no shrunken token count is invented.
 - **Files:** `packages/attachments/src/index.ts` + test, `packages/parameters/src/index.ts`, `apps/mobile/composition/chat/screen.tsx`
 - **Checks run:** Through `npx -y pnpm@8.15.9`: attachments tests 6 pass, parameters tests 9 pass, typecheck of attachments, parameters and mobile exit 0, `test:mobile` 111 files 825 pass 1 todo, `test:chat-settings` 14 pass, `lint` exit 0.
-- **Commit:** the commit titled "Say what happens to photos over the batch"
+- **Commit:** `1eb2ab6`
 - **Gap:** Real resampling is still to build; see "TODO: image resampling". The note was not looked at in the preview or on a device.
+
+#### 16a (decision 3)
+
+- **What:** Chat web search stays on Web research mode. **Correction to item 4 above:** the Tools page "Web Search" switch is not Shortcuts-only. It decides whether the model may call the `web_search` tool itself in Automatic web research (`toolPolicy.tools[tool.name]` at `composition/chat/screen.tsx:2253-2257`), so it was kept, not removed. Its copy was wrong and is fixed: off no longer says "disabled for all chats" (the Search button still works), on no longer says it uses only SearXNG, and the SearXNG line says it applies to Shortcuts searches.
+- **Files:** `apps/mobile/features/tool-settings/{tool-calling.ts,tool-calling.test.mts}`
+- **Checks run:** `vitest run apps/mobile/features/tool-settings`: 4 files, 32 pass.
+- **Commit:** this commit
+- **Gap:** Two search settings still exist side by side (Web research provider for chat, Tools-page SearXNG for Shortcuts); only the wording changed.
 
 ### Next item
 
-None in code. Open: owner items 16–20 and decisions 1, 3, 4 and 5 under "Needs an owner decision".
+In progress: decisions 4 and 5.
 
 ### Remaining, in order
 
