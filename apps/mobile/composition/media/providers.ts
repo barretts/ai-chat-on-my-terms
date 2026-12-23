@@ -1,3 +1,4 @@
+import { SqliteImageFormStore } from "../../features/media/image-form-store";
 import type { EntityId } from "@locallab/contracts/identity";
 import {
   MediaJobService,
@@ -31,6 +32,8 @@ export interface MediaRuntime {
   service?: MediaJobService;
   settings: SqliteMediaSettingsStore;
   serverConfigs: SqliteMediaServerConfigStore;
+  /** The image settings form, kept between visits. */
+  imageForm: SqliteImageFormStore;
   reviews: SqliteMediaReviewStore;
   scheduler: ReturnType<typeof createMobileJobScheduler>;
   selection: MediaBackendSelection;
@@ -92,6 +95,8 @@ export async function createMediaRuntime(
   await settings.initialize();
   await serverConfigs.initialize();
   await reviews.initialize();
+  const imageForm = new SqliteImageFormStore(db);
+  await imageForm.initialize();
   const scheduler = createMobileJobScheduler(db, MEDIA_DEVICE_ID);
   await scheduler.recover();
   const config = (await serverConfigs.load()) ?? DEFAULT_SERVER;
@@ -103,12 +108,12 @@ export async function createMediaRuntime(
     socketFactory: comfySocket,
   });
   if (!selection.ok)
-    return { settings, serverConfigs, reviews, scheduler, selection, failure: selection.failure };
+    return { settings, serverConfigs, imageForm, reviews, scheduler, selection, failure: selection.failure };
   const service = new MediaJobService(
     scheduler,
     settings,
     selection.backend,
     reviews,
   );
-  return { service, settings, serverConfigs, reviews, scheduler, selection };
+  return { service, settings, serverConfigs, imageForm, reviews, scheduler, selection };
 }

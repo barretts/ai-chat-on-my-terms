@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform, ScrollView, View } from "react-native";
 import * as Device from "expo-device";
 import { Text } from "react-native-paper";
@@ -43,6 +43,11 @@ export interface MediaPanelProps {
   service: MediaJobService;
   scheduler: JobScheduler;
   settings: MediaSettingsStore;
+  /** Keeps the image settings form between visits; session-only when absent. */
+  imageForm?: {
+    load(): Promise<ImageForm>;
+    save(form: ImageForm): Promise<void>;
+  };
   reviews: MediaReviewStore;
   workflows: readonly { name: string; definition: Record<string, unknown> }[];
   conversationId: string;
@@ -85,6 +90,33 @@ export function MediaPanel(props: MediaPanelProps) {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  // Restore the saved image settings once; an edit made first is kept.
+  const formEdited = useRef(false);
+  const imageFormStore = props.imageForm;
+  useEffect(() => {
+    if (!imageFormStore) return;
+    let mounted = true;
+    void imageFormStore
+      .load()
+      .then((saved) => {
+        if (mounted && !formEdited.current) setForm(saved);
+      })
+      .catch((problem: unknown) => {
+        if (mounted)
+          setError(problem instanceof Error ? problem.message : String(problem));
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [imageFormStore]);
+  const changeForm = (next: ImageForm) => {
+    formEdited.current = true;
+    setForm(next);
+    void imageFormStore?.save(next).catch((problem: unknown) => {
+      setError(problem instanceof Error ? problem.message : String(problem));
+    });
+  };
 
   const saveSettings = async (patch: Partial<typeof settings>) => {
     const next = MediaSettingsSchema.parse({ ...settings, ...patch });
@@ -207,7 +239,7 @@ export function MediaPanel(props: MediaPanelProps) {
         <ImageGenerationScreen
           platform={imagePlatform(Platform.OS)}
           form={form}
-          onChange={setForm}
+          onChange={changeForm}
           enabled={settings.enabled}
           promptReview={settings.promptReview}
           autoGenerate={settings.autoGenerate}
