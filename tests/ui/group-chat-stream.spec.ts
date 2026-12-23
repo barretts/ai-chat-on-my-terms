@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
 /**
  * Hermetic group-streaming proof (dev harness lane): a room bound to the
@@ -14,10 +14,8 @@ import { expect, test } from "@playwright/test";
  *     pnpm --filter @locallab/mobile exec expo start --web --port 8081
  *   pnpm exec playwright test --config tests/ui/playwright.config.ts group-chat-stream
  */
-test("phone group room streams both seats from the dev harness without gate or prefix", async ({
-  page,
-}, testInfo) => {
-  test.setTimeout(240_000);
+/** Blocks outside traffic and gets a fresh install past onboarding. */
+async function openApp(page: Page, testInfo: TestInfo): Promise<void> {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.setViewportSize({ width: 440, height: 956 });
   await page.route("**/*", async (route) => {
@@ -38,21 +36,36 @@ test("phone group room streams both seats from the dev harness without gate or p
     page.getByRole("button", { name: "Continue without a model" }),
   ).toBeVisible({ timeout: 150_000 });
   await page.getByRole("button", { name: "Continue without a model" }).click();
+  // First run lands on the chat list on a phone and in a chat on wider
+  // layouts; either one means onboarding is done.
   await expect(
-    page.getByRole("textbox", { name: "Message", exact: true }),
+    page
+      .getByRole("button", { name: "Chats", exact: true })
+      .or(page.getByRole("textbox", { name: "Message", exact: true }))
+      .first(),
   ).toBeVisible({ timeout: 150_000 });
+}
+
+/**
+ * Creates a two-seat room on the dev harness model and opens it. Returns
+ * false (after closing the sheet) when the server has no harness model.
+ */
+async function openHarnessRoom(
+  page: Page,
+  options: { name: string; replyTogether: boolean },
+): Promise<boolean> {
   await page.goto("/chat?panel=groups");
   await expect(
     page.getByRole("textbox", { name: "Group name", exact: true }),
   ).toBeVisible({ timeout: 150_000 });
   await page
     .getByRole("textbox", { name: "Group name", exact: true })
-    .fill("Stream Lab");
+    .fill(options.name);
   await page
-    .getByRole("textbox", { name: "Room scenario", exact: true })
+    .getByRole("textbox", { name: "Scene (optional)", exact: true })
     .fill("Hermetic streaming round-trip");
   await page
-    .getByRole("textbox", { name: "Your display name", exact: true })
+    .getByRole("textbox", { name: "Your name (optional)", exact: true })
     .fill("Owner");
   // Skip-probe: the harness row only exists on a __DEV__ bundle served with
   // EXPO_PUBLIC_DEV_GROUP_HTTP set (see the header comment).
@@ -68,8 +81,8 @@ test("phone group room streams both seats from the dev harness without gate or p
     .catch(() => false);
   if (!enabled) {
     await page.getByRole("button", { name: "Close Shared model" }).click();
+    return false;
   }
-  await test.skip(!enabled, "dev group harness not enabled on this server");
   // Sheet rows can sit under the fixed setup surface once the window has
   // scrolled (RN-web scrolls the window, not the ScrollView); dispatch on
   // the resolved node like the persona rows below.
@@ -80,18 +93,35 @@ test("phone group room streams both seats from the dev harness without gate or p
   await page
     .getByRole("button", { name: "Close Shared model" })
     .dispatchEvent("click");
-  await page.getByRole("button", { name: "Add participant" }).click();
+  for (const persona of ["Aldric Vane", "Sable Nyx"])
+    await page
+      .getByRole("button", { name: `Invite ${persona}`, exact: true })
+      .dispatchEvent("click");
+  // "Reply at the same time" is offered only for a model that is not on this
+  // device; the harness model is served over HTTP, so it must be here.
+  const together = page.getByRole("switch", {
+    name: "Reply at the same time",
+    exact: true,
+  });
+  await expect(together).toBeVisible();
+  if (options.replyTogether) await together.dispatchEvent("click");
   await page
-    .getByRole("button", { name: "Choose Aldric Vane" })
+    .getByRole("button", { name: "Start", exact: true })
     .dispatchEvent("click");
-  await page
-    .getByRole("button", { name: "Choose Sable Nyx" })
-    .dispatchEvent("click");
-  await page
-    .getByRole("button", { name: "Close Add participant" })
-    .dispatchEvent("click");
-  await page.getByRole("button", { name: "Validate and save group" }).click();
   await expect(page).toHaveURL(/\/group-chat\?roomId=/, { timeout: 150_000 });
+  return true;
+}
+
+test("phone group rooms on the dev harness stream both seats, in turn and at the same time", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(240_000);
+  await openApp(page, testInfo);
+  const enabled = await openHarnessRoom(page, {
+    name: "Stream Lab",
+    replyTogether: false,
+  });
+  test.skip(!enabled, "dev group harness not enabled on this server");
   // A bound room must never show the "no shared model" gate.
   await expect(
     page.getByRole("alert").filter({ hasText: "no shared model" }),
@@ -120,6 +150,37 @@ test("phone group room streams both seats from the dev harness without gate or p
   await expect(page.getByText(/· (Queued|Responding)$/)).toHaveCount(0);
   await page.screenshot({
     path: testInfo.outputPath("group-chat-stream.png"),
+    fullPage: false,
+  });
+
+  // Second room, same install: both seats reply at the same time. Kept in
+  // this test because a second test in the same worker loses its page while
+  // the app is still opening (seen on 2026-12-23; cause not found).
+  expect(
+    await openHarnessRoom(page, { name: "Together Lab", replyTogether: true }),
+  ).toBe(true);
+  await expect(
+    page.getByText("Everyone replies at the same time."),
+  ).toBeVisible();
+  await page
+    .getByRole("textbox", { name: "Group message composer" })
+    .fill("ping the room together");
+  await page.getByRole("button", { name: "Send message to the room" }).click();
+  const togetherTranscript = page.getByRole("region", {
+    name: "Group transcript surface",
+  });
+  // Both replies arrive, and in seat order however the streams interleaved.
+  await expect
+    .poll(() => togetherTranscript.textContent(), { timeout: 60_000 })
+    .toMatch(
+      /Fake beat \d+ for Aldric Vane\.[\s\S]*Fake beat \d+ for Sable Nyx\./,
+    );
+  expect((await togetherTranscript.textContent()) ?? "").not.toMatch(
+    /(^|\n)(Aldric Vane|Sable Nyx): /,
+  );
+  await expect(page.getByText(/· (Queued|Responding)$/)).toHaveCount(0);
+  await page.screenshot({
+    path: testInfo.outputPath("group-chat-together.png"),
     fullPage: false,
   });
 });

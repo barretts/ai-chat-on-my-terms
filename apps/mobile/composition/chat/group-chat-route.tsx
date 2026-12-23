@@ -5,7 +5,6 @@ import { Text } from "react-native-paper";
 import { AdvancedChatEngine } from "@locallab/chat-engine-advanced";
 import { SQLiteGroupConfigStore } from "@locallab/groups-config";
 import type {
-  GroupParticipantDraft,
   GroupRoomDraft,
 } from "@locallab/groups-config";
 import { SQLitePersonaLibrary } from "@locallab/personas-library";
@@ -45,7 +44,6 @@ import { createManagedPersonaAvatarPort } from "../../features/personas/avatar";
 import {
   DRUNK_STYLE,
   GroupTurnDriver,
-  stripSpeakerPrefix,
   type GroupTurnPresenter,
 } from "./group-driver";
 import {
@@ -56,6 +54,10 @@ import {
   roomReplyCapacity,
   type RoomModelBinding,
 } from "./group-runtime";
+import {
+  roomTranscriptEntries,
+  type RoomMessageRow,
+} from "./group-transcript";
 import {
   DEV_GROUP_LAB_MODEL_ID,
   DEV_GROUP_LAB_PROVIDER_ID,
@@ -74,27 +76,11 @@ import {
 
 const LOCAL_GGUF_PROVIDER_ID = "00000000-0000-7000-8000-000000000026";
 
-interface MessageRow {
-  id: string;
-  role: "user" | "assistant";
-  parts_json: string;
-  selected_parts_json: string | null;
-  participant_id: string | null;
-}
-
-function partsText(json: string): string {
-  const parts = JSON.parse(json) as Array<{ type?: string; text?: string }>;
-  return parts
-    .filter((part) => part.type === "text")
-    .map((part) => part.text ?? "")
-    .join("");
-}
-
 async function roomTranscript(
   db: SQLiteDatabasePort,
   room: GroupRoomDraft,
 ): Promise<GroupTranscriptEntry[]> {
-  const rows = await db.getAllAsync<MessageRow>(
+  const rows = await db.getAllAsync<RoomMessageRow>(
     `SELECT m.id,m.role,m.parts_json,m.participant_id,
        v.content_json AS selected_parts_json
      FROM messages m
@@ -102,42 +88,7 @@ async function roomTranscript(
      WHERE m.conversation_id=? ORDER BY m.sequence`,
     room.conversationId,
   );
-  const seatByParticipant = new Map<string, GroupParticipantDraft>();
-  for (const seat of room.participants) {
-    if (seat.id) seatByParticipant.set(seat.id, seat);
-  }
-  const entries: GroupTranscriptEntry[] = [];
-  for (const row of rows) {
-    if (row.role === "assistant" && row.participant_id === null) {
-      // The topic-interest selector's JSON reply is an unattributed
-      // assistant row: NEVER part of the room transcript (GR-06).
-      continue;
-    }
-    const json = row.selected_parts_json ?? row.parts_json;
-    if (row.role === "user") {
-      entries.push({
-        id: row.id,
-        speakerSeat: -1,
-        speakerName:
-          room.userDisplayName.trim() === "" ? "You" : room.userDisplayName,
-        accentColor: "",
-        text: partsText(json),
-      });
-      continue;
-    }
-    const seat = seatByParticipant.get(row.participant_id ?? "");
-    const speakerName = seat?.displayName.trim() || "Participant";
-    const text = stripSpeakerPrefix(partsText(json), speakerName);
-    if (!text.trim()) continue;
-    entries.push({
-      id: row.id,
-      speakerSeat: seat ? room.participants.indexOf(seat) : -2,
-      speakerName,
-      accentColor: seat?.accentColor ?? "",
-      text,
-    });
-  }
-  return entries;
+  return roomTranscriptEntries(rows, room);
 }
 
 /** Reuse (or insert) the provider/model rows for one installed GGUF. */
