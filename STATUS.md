@@ -241,7 +241,7 @@ One entry per item, oldest first. "Gap" is what the item leaves open.
 - **What:** Dead controls. Hidden: "Show Runtime Info", "Embedding Model" and "Enable Semantic Search" (nothing reads the first; no embedding model can be chosen, so the switch could never turn on). Relabelled: the empty shared-model option is "No shared model". **Kept, with corrections to earlier notes:** the Live Activity switch does have an effect, since it lets a reply start or continue while the app is not active (`ForegroundRunAdmission` at `composition/chat/screen.tsx:753-758`); only the lock-screen drawing is missing. The per-seat provider and model pickers are kept because saving validates each seat's binding and hiding them would leave a broken seat with no way to fix it; the seat editor now says the room's shared model answers for everyone and the seat's own model is not used yet.
 - **Files:** `apps/mobile/features/connections/{settings-root.ts,connections-screen.test.mts}`, `apps/mobile/features/group-setup/{talk.ts,screen.tsx,group-setup.test.mts}`, `tests/ui/group-setup-spacing.spec.ts`
 - **Checks run:** `vitest run apps/mobile`: 111 files, 825 pass, 1 todo. `tsc --noEmit` in `apps/mobile`: exit 0.
-- **Commit:** this commit
+- **Commit:** `cbb5cf1`
 - **Gap:** "Add a direct model" in group setup still adds a seat named after a model that the room will not use. The remembered "Show runtime info" and "Semantic search" values stay stored but unreachable.
 
 ### Next item
