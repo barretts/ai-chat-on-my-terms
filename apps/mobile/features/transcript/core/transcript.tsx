@@ -169,7 +169,7 @@ function TranscriptRowView({
         <View style={styles.userColumn}>
           {bubble}
           {item.createdAt ? (
-            <Text style={styles.detail}>
+            <Text style={[styles.detail, styles.userDetail]}>
               {formatMessageTimestamp(item.createdAt)}
             </Text>
           ) : null}
@@ -1115,6 +1115,7 @@ const createStyles = (colors: MD3Theme["colors"]) =>
       justifyContent: "center",
       backgroundColor: colors.primary,
     },
+    userDetail: { textAlign: "right" },
     userActions: { flexDirection: "row", justifyContent: "flex-end" },
     phoneUserCopy: {
       alignSelf: "flex-end",
