@@ -249,7 +249,7 @@ One entry per item, oldest first. "Gap" is what the item leaves open.
 - **What:** UI suite: browser option, `main` baseline of two specs, and a shared first-screen helper used by ten specs. The suite is still mostly failing; see decision 5 for numbers and what repair needs.
 - **Files:** `tests/ui/first-run.ts` (new), ten `tests/ui/*.spec.ts`, `tests/ui/playwright.config.ts`, `tests/ui/group-setup-spacing.spec.ts`
 - **Checks run:** Playwright on Chromium via `LOCALLAB_UI_BROWSER=chromium`: phone 4 passed / 60 failed / 8 skipped (25.8 min); desktop 11 passed / 53 failed / 8 skipped (29.9 min). On `main`, phone, the two connection specs: 7 failed. `prettier --check tests/ui`: clean.
-- **Commit:** this commit
+- **Commit:** `fc56f6f`
 - **Gap:** The helper did not reduce the failure count on phone. Desktop not baselined on `main`.
 
 ### Next item
