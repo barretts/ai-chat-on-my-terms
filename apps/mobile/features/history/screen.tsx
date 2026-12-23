@@ -472,18 +472,21 @@ export function HistoryScreen(
             <IconButton
               icon="folder-outline"
               accessibilityLabel="Library folders"
+              style={styles.headerIcon}
               onPress={() => props.onOpenLibrary?.()}
               testID="history-folders"
             />
             <IconButton
               icon="dots-horizontal"
               accessibilityLabel="Chat list menu"
+              style={styles.headerIcon}
               onPress={() => setOverflowOpen((open) => !open)}
               testID="history-overflow"
             />
             <IconButton
               icon="cog-outline"
               accessibilityLabel="Settings"
+              style={styles.headerIcon}
               onPress={() => props.onOpenSettings?.()}
               testID="history-settings"
             />
@@ -551,7 +554,9 @@ export function HistoryScreen(
                   style={[styles.filter, selected && styles.filterSelected]}
                   testID={`history-filter-${key}`}
                 >
-                  <Text>{label}</Text>
+                  <Text style={selected && styles.filterSelectedText}>
+                    {label}
+                  </Text>
                 </Pressable>
               );
             })}
@@ -571,6 +576,11 @@ export function HistoryScreen(
           <Text style={styles.hint}>
             {personaStrip ? "Hide personas" : "Personas"}
           </Text>
+          <Icon
+            source={personaStrip ? "chevron-up" : "chevron-down"}
+            size={18}
+            color={theme.colors.onSurfaceVariant}
+          />
         </Pressable>
 
         {personaStrip ? (
@@ -662,7 +672,9 @@ export function HistoryScreen(
             <Text accessibilityRole="header" variant="titleMedium">
               {EMPTY_GROUPS.title}
             </Text>
-            <Text style={styles.hint}>{EMPTY_GROUPS.explanation}</Text>
+            <Text style={[styles.hint, styles.centered]}>
+              {EMPTY_GROUPS.explanation}
+            </Text>
             <NativeButton
               accessibilityLabel="New Group Chat"
               onPress={() => props.onStartGroup?.()}
@@ -1087,15 +1099,21 @@ const createStyles = (theme: MD3Theme, phone: boolean) =>
     },
     flex: { flex: 1 },
     titleRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+    headerIcon: { width: 44, height: 44, margin: 0 },
+    centered: { textAlign: "center" },
     filterRow: { flexDirection: "row", gap: 8 },
     filter: {
-      minHeight: 36,
+      minHeight: 44,
       justifyContent: "center",
-      paddingHorizontal: 12,
-      borderRadius: 16,
+      paddingHorizontal: 16,
+      borderRadius: 22,
       backgroundColor: theme.colors.surfaceVariant,
     },
-    filterSelected: { backgroundColor: theme.colors.secondaryContainer },
+    filterSelected: { backgroundColor: theme.colors.primaryContainer },
+    filterSelectedText: {
+      color: theme.colors.onPrimaryContainer,
+      fontWeight: "700",
+    },
     menu: {
       alignSelf: "flex-end",
       minWidth: 180,
@@ -1110,7 +1128,13 @@ const createStyles = (theme: MD3Theme, phone: boolean) =>
       justifyContent: "center",
       paddingHorizontal: 16,
     },
-    personaHandle: { minHeight: 36, justifyContent: "center" },
+    personaHandle: {
+      minHeight: 44,
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-start",
+      gap: 4,
+    },
     personaRow: { gap: 12, paddingVertical: 4 },
     persona: { width: 76, alignItems: "center", gap: 4 },
     personaFace: {
