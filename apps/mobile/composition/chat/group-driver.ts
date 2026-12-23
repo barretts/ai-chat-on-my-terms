@@ -121,12 +121,30 @@ export interface GroupTurnResult {
 export interface GroupTurnDriverDeps {
   engine: GroupDriverEngine;
   config: GroupDriverConfig;
-  /** Room runtime serializes every generation onto the one shared model. */
-  runtime: Pick<GroupModelRuntime, "schedule">;
+  /**
+   * Room runtime: every generation takes one of its slots. `capacity` is how
+   * many replies the shared model can write at once (one when omitted).
+   */
+  runtime: Pick<GroupModelRuntime, "schedule"> &
+    Partial<Pick<GroupModelRuntime, "capacity">>;
   createId: () => string;
 }
 
 type StopHandle = (reason?: string) => Promise<void>;
+
+interface SeatsResult {
+  status: Exclude<GroupRoundStatus, "active">;
+  cursor: number;
+}
+
+/** How one seat's turn ended when the seats of a round answer together. */
+type SeatOutcome =
+  | { kind: "completed"; entry: GroupTranscriptEntry }
+  | { kind: "failed" }
+  /** Began, then Stop cut it off. */
+  | { kind: "interrupted" }
+  /** Stop arrived before it began. */
+  | { kind: "not-started" };
 
 /** Room-level Drunk persona style line; seatInstruction overrides reuse it. */
 export const DRUNK_STYLE =
@@ -174,10 +192,12 @@ export function stripSpeakerPrefix(text: string, name: string): string {
 
 /**
  * Runs one group round end to end: exactly one user row per Send/Ask, a
- * frozen seat order, and seat replies attributed and published as they
- * land. Stop (aborting the signal) cancels the in-flight seat and prevents
- * later seats from starting; completed replies stay. A provider failure
- * marks that seat's run failed and the round continues (GR-09).
+ * frozen seat order, and seat replies attributed and published in that
+ * order. Seats answer one after another, or together when the room asks for
+ * it and its model can write more than one reply at once. Stop cancels every
+ * in-flight seat and prevents later seats from starting; completed replies
+ * stay. A provider failure marks that seat's run failed and the round
+ * continues (GR-09).
  */
 export class GroupTurnDriver {
   /** Stop handles of every run in flight: the selector, or each seat. */
@@ -352,22 +372,174 @@ export class GroupTurnDriver {
     };
   }
 
-  private async runSeats(
+  private runSeats(
     options: GroupTurnOptions,
     roundId: string,
     frozenOrder: readonly number[],
     entries: GroupTranscriptEntry[],
-  ): Promise<{
-    status: Exclude<GroupRoundStatus, "active">;
-    cursor: number;
-  }> {
+  ): Promise<SeatsResult> {
+    options.presenter.onQueue?.(frozenOrder);
+    // Ask is one seat, and a model with one slot can only take turns.
+    const together =
+      options.room.settings.replyTiming === "together" &&
+      frozenOrder.length > 1 &&
+      (this.deps.runtime.capacity ?? 1) > 1;
+    return together
+      ? this.runSeatsTogether(options, roundId, frozenOrder, entries)
+      : this.runSeatsInOrder(options, roundId, frozenOrder, entries);
+  }
+
+  /**
+   * Every seat in the round answers at once. Each sees the transcript as it
+   * stood when the round began, so none depends on another's reply. Runs
+   * begin in frozen order and replies are published in frozen order, so the
+   * transcript reads the same as it will after a reload.
+   */
+  private async runSeatsTogether(
+    options: GroupTurnOptions,
+    roundId: string,
+    frozenOrder: readonly number[],
+    entries: GroupTranscriptEntry[],
+  ): Promise<SeatsResult> {
+    const { engine, config, runtime, createId } = this.deps;
+    const room = options.room;
+    const count = room.participants.length;
+    for (const seatIndex of frozenOrder)
+      if (!room.participants[seatIndex])
+        throw new Error(`Seat ${seatIndex} is missing.`);
+    const roundStart = entries.filter((entry) => entry.speakerSeat === -1);
+    const live =
+      room.settings.replyDisplay === "live" && options.presenter.onDelta;
+    const halted = () => this.stopping || options.signal?.aborted === true;
+    // Seat i begins only after seat i-1 has begun (or given up), which keeps
+    // the stored message order equal to the frozen order.
+    const begun = frozenOrder.map(() => Promise.withResolvers<void>());
+    const outcomes: (SeatOutcome | undefined)[] = frozenOrder.map(
+      () => undefined,
+    );
+    let published = 0;
+    const publish = () => {
+      for (; published < outcomes.length; published += 1) {
+        const outcome = outcomes[published];
+        if (!outcome) return;
+        if (outcome.kind === "completed") {
+          entries.push(outcome.entry);
+          options.presenter.onEntry(outcome.entry);
+        }
+      }
+    };
+
+    const runSeat = async (position: number): Promise<SeatOutcome> => {
+      const seatIndex = frozenOrder[position]!;
+      const seat = room.participants[seatIndex]!;
+      let speakerRunId: string | undefined;
+      let stop: StopHandle | undefined;
+      try {
+        return await runtime.schedule(async () => {
+          await begun[position - 1]?.promise;
+          if (halted()) return { kind: "not-started" };
+          speakerRunId = await config.beginSpeakerRun(
+            roundId,
+            seatIndex,
+            seat.id,
+            options.binding.modelId,
+            createId,
+          );
+          const prepared = this.buildPrepared(options, seat, roundStart);
+          const handle = await engine.beginAssistantTurn({
+            conversationId: room.conversationId,
+            ...(seat.id ? { participantId: seat.id } : {}),
+            binding: options.binding,
+            ...(room.settings.responseLimitTokens === undefined
+              ? {}
+              : {
+                  parameters: {
+                    max_tokens: room.settings.responseLimitTokens,
+                  },
+                }),
+            preparedMessages: prepared.messages,
+            requiredMessageIds: prepared.requiredMessageIds,
+          });
+          stop = (reason) => handle.stop(reason);
+          this.stops.add(stop);
+          begun[position]!.resolve();
+          // Stop pressed while this seat was starting: cancel it now.
+          if (halted())
+            await handle.stop("Stopped by user").catch(() => undefined);
+          options.presenter.onStatus(seatIndex, "thinking");
+          const text = await consumeRun(
+            handle,
+            options.signal,
+            live
+              ? (full) => options.presenter.onDelta?.(seatIndex, full)
+              : undefined,
+          );
+          const reply = stripSpeakerPrefix(text, seatLabel(seat));
+          if (!reply.trim()) throw new Error("No visible participant reply.");
+          await config.finishSpeakerRun(speakerRunId, "completed");
+          options.presenter.onStatus(seatIndex, "done");
+          return {
+            kind: "completed",
+            entry: {
+              id: handle.assistantMessageId,
+              speakerSeat: seatIndex,
+              speakerName: seatLabel(seat),
+              accentColor: seat.accentColor,
+              text: reply,
+            },
+          };
+        }, options.signal);
+      } catch {
+        if (halted()) {
+          if (speakerRunId === undefined) return { kind: "not-started" };
+          await config.finishSpeakerRun(speakerRunId, "interrupted");
+          return { kind: "interrupted" };
+        }
+        if (speakerRunId !== undefined)
+          await config.finishSpeakerRun(speakerRunId, "failed");
+        options.presenter.onStatus(seatIndex, "failed");
+        return { kind: "failed" };
+      } finally {
+        begun[position]!.resolve();
+        if (stop) this.stops.delete(stop);
+      }
+    };
+
+    await Promise.all(
+      frozenOrder.map(async (_seat, position) => {
+        outcomes[position] = await runSeat(position);
+        publish();
+      }),
+    );
+
+    // Rotation resumes at the first seat that did not get its turn.
+    const unfinished = outcomes.findIndex(
+      (outcome) =>
+        outcome?.kind === "interrupted" || outcome?.kind === "not-started",
+    );
+    if (unfinished >= 0)
+      return {
+        status: "stopped",
+        cursor: ((frozenOrder[unfinished]! % count) + count) % count,
+      };
+    return {
+      status: "completed",
+      cursor: (frozenOrder.at(-1)! + 1) % count,
+    };
+  }
+
+  private async runSeatsInOrder(
+    options: GroupTurnOptions,
+    roundId: string,
+    frozenOrder: readonly number[],
+    entries: GroupTranscriptEntry[],
+  ): Promise<SeatsResult> {
     const { engine, config, runtime, createId } = this.deps;
     const room = options.room;
     const count = room.participants.length;
     let stopped = false;
     let lastSpoke = -1;
     let stoppedAt: number | undefined;
-    options.presenter.onQueue?.(frozenOrder);
     for (const seatIndex of frozenOrder) {
       if (this.stopping || options.signal?.aborted) {
         stopped = true;

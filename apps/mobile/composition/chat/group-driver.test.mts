@@ -95,14 +95,27 @@ interface FakeOptions {
   failSeatIndex?: number;
   /** Reply text override; default `Hi from Seat <index>`. */
   replyText?: (seatIndex: number) => string;
+  /** Replies the runtime lets run at once; one (plain pass-through) when omitted. */
+  capacity?: number;
+  /** Every seat's stream waits for `release(seatIndex)` or its own stop(). */
+  gated?: boolean;
 }
 
 interface Fake {
   engine: GroupDriverEngine;
   config: GroupDriverConfig;
   runtime: {
+    capacity?: number;
     schedule<T>(run: () => Promise<T>, signal?: AbortSignal): Promise<T>;
   };
+  /** Lets a gated seat's stream finish with its reply. */
+  release(seatIndex: number): void;
+  /** Seats in the order their runs began. */
+  began: number[];
+  /** Seats whose stop() was called. */
+  stopped: number[];
+  /** Most seat streams open at the same moment. */
+  peak: number;
   appended: { conversationId: string; text: string }[];
   seatTurns: {
     participantId?: string;
@@ -127,7 +140,14 @@ function fake(options: FakeOptions = {}): Fake {
   const fakeState: Fake = {
     engine: null as never,
     config: null as never,
-    runtime: { schedule: (run) => run() },
+    runtime:
+      options.capacity === undefined
+        ? { schedule: (run) => run() }
+        : slots(options.capacity),
+    release: (seatIndex) => gates.get(seatIndex)?.resolve("reply"),
+    began: [],
+    stopped: [],
+    peak: 0,
     appended: [],
     seatTurns: [],
     selectorTurns: 0,
@@ -137,6 +157,11 @@ function fake(options: FakeOptions = {}): Fake {
     statuses: [],
     guards: { begin: 0, end: 0 },
   };
+  const gates = new Map<
+    number,
+    PromiseWithResolvers<"reply" | "canceled">
+  >();
+  let open = 0;
   let guardActive = false;
   let turnNumber = 0;
   let blockedUsed = false;
@@ -187,12 +212,25 @@ function fake(options: FakeOptions = {}): Fake {
         ? seatIds.indexOf(input.participantId)
         : -1;
       const gate = Promise.withResolvers<void>();
+      const seatGate = Promise.withResolvers<"reply" | "canceled">();
+      gates.set(seatIndex, seatGate);
+      fakeState.began.push(seatIndex);
       if (options.onSeatBegan && seatIndex >= 0) {
         // Deferred so the driver has bound its stop handle first, like a
         // real Stop button pressed mid-generation.
         setTimeout(() => options.onSeatBegan?.(seatIndex), 0);
       }
       const events = (async function* (): AsyncGenerator<RunEvent> {
+        if (options.gated) {
+          open += 1;
+          fakeState.peak = Math.max(fakeState.peak, open);
+          const outcome = await seatGate.promise;
+          open -= 1;
+          if (outcome === "canceled") {
+            yield terminal("RunCanceled", input.participantId);
+            return;
+          }
+        }
         if (options.blockedSeatIndex === seatIndex && !blockedUsed) {
           blockedUsed = true;
           await gate.promise;
@@ -215,7 +253,9 @@ function fake(options: FakeOptions = {}): Fake {
         assistantMessageId,
         events,
         stop: async () => {
+          fakeState.stopped.push(seatIndex);
           gate.resolve();
+          seatGate.resolve("canceled");
         },
       };
     },
@@ -260,6 +300,29 @@ function fake(options: FakeOptions = {}): Fake {
   };
   return fakeState;
 }
+
+/** A counting semaphore standing in for the room runtime's reply slots. */
+function slots(capacity: number): Fake["runtime"] {
+  let active = 0;
+  const waiting: (() => void)[] = [];
+  return {
+    capacity,
+    schedule: async (run) => {
+      if (active >= capacity)
+        await new Promise<void>((resolve) => waiting.push(resolve));
+      active += 1;
+      try {
+        return await run();
+      } finally {
+        active -= 1;
+        waiting.shift()?.();
+      }
+    },
+  };
+}
+
+/** Lets pending microtasks and timers run so every started seat is waiting. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
 
 function textDelta(participantId: string | undefined, text: string): RunEvent {
   return {
@@ -916,4 +979,285 @@ test("Stop with nothing in flight reports that it stopped nothing", async () => 
   });
   assert.equal(result.status, "completed", "an idle Stop does not poison the next round");
   assert.equal(await driver.stopCurrent("Stopped by user"), false);
+});
+
+const together = { replyTiming: "together", replyDisplay: "live" } as const;
+
+test("seats reply together when the room asks and the model has the slots", async () => {
+  const state = fake({ capacity: 3, gated: true });
+  const collected = collect();
+  const driver = new GroupTurnDriver({ ...state, createId });
+  const running = driver.startTurn({
+    room: room(together),
+    trigger: "send",
+    userText: "talk",
+    history: [],
+    binding,
+    presenter: collected.presenter,
+  });
+  await settle();
+  assert.equal(state.peak, 3, "all three streams are open at once");
+  assert.deepEqual(state.began, [0, 1, 2], "runs begin in frozen order");
+  assert.deepEqual(
+    collected.entries.map((entry) => entry.speakerSeat),
+    [-1],
+    "nothing is published before a seat finishes",
+  );
+  // Finish in reverse; the transcript still reads in frozen order.
+  for (const seatIndex of [2, 1, 0]) {
+    state.release(seatIndex);
+    await settle();
+  }
+  const result = await running;
+  assert.equal(result.status, "completed");
+  assert.deepEqual(
+    collected.entries.map((entry) => [entry.speakerSeat, entry.text]),
+    [
+      [-1, "talk"],
+      [0, "Hi from Seat 0"],
+      [1, "Hi from Seat 1"],
+      [2, "Hi from Seat 2"],
+    ],
+  );
+  assert.deepEqual(result.entries, collected.entries);
+  assert.deepEqual(
+    [...collected.deltas].sort((a, b) => a.seatIndex - b.seatIndex),
+    [0, 1, 2].map((seatIndex) => ({
+      seatIndex,
+      full: `Hi from Seat ${seatIndex}`,
+    })),
+    "live text is attributed to its seat",
+  );
+  for (const turn of state.seatTurns) {
+    assert.ok(turn.preparedTexts.includes("talk"));
+    assert.ok(
+      !turn.preparedTexts.some((text) => text.includes("Hi from Seat")),
+      "no seat sees another reply from the same round",
+    );
+  }
+  assert.deepEqual(
+    state.statuses.map((status) => [status.status, status.cursor]),
+    [["completed", 0]],
+    "rotation moves past the last seat",
+  );
+});
+
+test("replying together still shows earlier rounds in discussion mode", async () => {
+  const history: GroupTranscriptEntry[] = [
+    {
+      id: "018f0000-0000-7000-8000-000000000601",
+      speakerSeat: 2,
+      speakerName: "Seat 2",
+      accentColor: "",
+      text: "from last round",
+    },
+  ];
+  const state = fake({ capacity: 3 });
+  const driver = new GroupTurnDriver({ ...state, createId });
+  await driver.startTurn({
+    room: room(together),
+    trigger: "send",
+    userText: "talk",
+    history,
+    binding,
+    presenter: collect().presenter,
+  });
+  assert.ok(
+    state.seatTurns[0]!.preparedTexts.includes("Seat 2: from last round"),
+  );
+});
+
+test("one seat failing while replying together leaves the others to finish", async () => {
+  const state = fake({ capacity: 3, failSeatIndex: 1 });
+  const collected = collect();
+  const driver = new GroupTurnDriver({ ...state, createId });
+  const result = await driver.startTurn({
+    room: room(together),
+    trigger: "send",
+    userText: "talk",
+    history: [],
+    binding,
+    presenter: collected.presenter,
+  });
+  assert.equal(result.status, "completed");
+  assert.deepEqual(
+    [...state.finishes].sort((a, b) => a.runId.localeCompare(b.runId)),
+    [
+      { runId: "run-0", status: "completed" },
+      { runId: "run-1", status: "failed" },
+      { runId: "run-2", status: "completed" },
+    ],
+  );
+  assert.deepEqual(
+    collected.entries.map((entry) => entry.speakerSeat),
+    [-1, 0, 2],
+  );
+  assert.deepEqual(
+    collected.statuses.filter((status) => status.status === "failed"),
+    [{ seatIndex: 1, status: "failed" }],
+  );
+  assert.deepEqual(
+    state.statuses.map((status) => [status.status, status.cursor]),
+    [["completed", 0]],
+  );
+});
+
+test("Stop while every seat is replying interrupts all of them", async () => {
+  const state = fake({ capacity: 3, gated: true });
+  const collected = collect();
+  const driver = new GroupTurnDriver({ ...state, createId });
+  const running = driver.startTurn({
+    room: room(together),
+    trigger: "send",
+    userText: "talk",
+    history: [],
+    binding,
+    presenter: collected.presenter,
+  });
+  await settle();
+  assert.equal(await driver.stopCurrent("Stopped by user"), true);
+  const result = await running;
+  assert.equal(result.status, "stopped");
+  assert.deepEqual([...state.stopped].sort(), [0, 1, 2], "every run is stopped");
+  assert.deepEqual(
+    state.finishes.map((finish) => finish.status),
+    ["interrupted", "interrupted", "interrupted"],
+  );
+  assert.deepEqual(
+    collected.entries.map((entry) => entry.speakerSeat),
+    [-1],
+  );
+  assert.deepEqual(
+    state.statuses.map((status) => [status.status, status.cursor]),
+    [["stopped", 0]],
+    "rotation resumes at the first seat",
+  );
+  assert.equal(state.guards.end, 1, "guard released");
+});
+
+test("Stop after one seat finished keeps its reply and interrupts the rest", async () => {
+  const state = fake({ capacity: 3, gated: true });
+  const collected = collect();
+  const driver = new GroupTurnDriver({ ...state, createId });
+  const running = driver.startTurn({
+    room: room(together),
+    trigger: "send",
+    userText: "talk",
+    history: [],
+    binding,
+    presenter: collected.presenter,
+  });
+  await settle();
+  state.release(0);
+  await settle();
+  await driver.stopCurrent("Stopped by user");
+  const result = await running;
+  assert.equal(result.status, "stopped");
+  assert.deepEqual(
+    collected.entries.map((entry) => [entry.speakerSeat, entry.text]),
+    [
+      [-1, "talk"],
+      [0, "Hi from Seat 0"],
+    ],
+  );
+  assert.deepEqual(
+    [...state.finishes].sort((a, b) => a.runId.localeCompare(b.runId)),
+    [
+      { runId: "run-0", status: "completed" },
+      { runId: "run-1", status: "interrupted" },
+      { runId: "run-2", status: "interrupted" },
+    ],
+  );
+  assert.deepEqual(
+    state.statuses.map((status) => [status.status, status.cursor]),
+    [["stopped", 1]],
+    "rotation resumes at the first interrupted seat",
+  );
+});
+
+test("Stop before a waiting seat gets a slot leaves that seat unstarted", async () => {
+  const state = fake({ capacity: 2, gated: true });
+  const driver = new GroupTurnDriver({ ...state, createId });
+  const running = driver.startTurn({
+    room: room(together),
+    trigger: "send",
+    userText: "talk",
+    history: [],
+    binding,
+    presenter: collect().presenter,
+  });
+  await settle();
+  assert.deepEqual(state.began, [0, 1], "the third seat waits for a slot");
+  assert.equal(state.peak, 2);
+  await driver.stopCurrent("Stopped by user");
+  const result = await running;
+  assert.equal(result.status, "stopped");
+  assert.deepEqual(state.began, [0, 1], "the waiting seat never begins");
+  assert.deepEqual(
+    state.speakerRuns.map((run) => run.seatIndex),
+    [0, 1],
+  );
+});
+
+test("a room that asks to reply together takes turns when the model has one slot", async () => {
+  for (const runtime of [{ capacity: 1 }, {}]) {
+    const state = fake({ ...runtime, gated: true });
+    const collected = collect();
+    const driver = new GroupTurnDriver({ ...state, createId });
+    const running = driver.startTurn({
+      room: room(together),
+      trigger: "send",
+      userText: "talk",
+      history: [],
+      binding,
+      presenter: collected.presenter,
+    });
+    for (const seatIndex of [0, 1, 2]) {
+      await settle();
+      state.release(seatIndex);
+    }
+    assert.equal((await running).status, "completed");
+    assert.equal(state.peak, 1, "one reply at a time");
+    assert.ok(
+      state.seatTurns[1]!.preparedTexts.includes("Seat 0: Hi from Seat 0"),
+      "taking turns, a later seat sees the earlier reply",
+    );
+  }
+});
+
+test("Ask runs one seat even in a room that replies together", async () => {
+  const state = fake({ capacity: 3 });
+  const driver = new GroupTurnDriver({ ...state, createId });
+  const result = await driver.startTurn({
+    room: room(together),
+    trigger: "ask",
+    askSeatIndex: 1,
+    userText: "you?",
+    history: [],
+    binding,
+    presenter: collect().presenter,
+  });
+  assert.deepEqual(state.began, [1]);
+  assert.deepEqual(
+    result.entries.map((entry) => entry.speakerSeat),
+    [-1, 1],
+  );
+});
+
+test("topic interest picks the order once, then the seats reply together", async () => {
+  const state = fake({ capacity: 3, gated: true });
+  const driver = new GroupTurnDriver({ ...state, createId });
+  const running = driver.startTurn({
+    room: room({ ...together, speakerOrder: "topic-interest" }),
+    trigger: "send",
+    userText: "talk",
+    history: [],
+    binding,
+    presenter: collect().presenter,
+  });
+  await settle();
+  assert.equal(state.selectorTurns, 1, "one selector call");
+  assert.equal(state.peak, 3);
+  for (const seatIndex of [0, 1, 2]) state.release(seatIndex);
+  assert.equal((await running).status, "completed");
 });
