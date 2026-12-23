@@ -15,7 +15,6 @@ export interface GroupTalkChoices {
   extraOrder: GroupExtraOrder;
   replyToYouOnly: boolean;
   replyAtTheSameTime: boolean;
-  saveMemoryOnLocalModels: boolean;
 }
 
 export const GROUP_TALK_CARDS: readonly {
@@ -41,7 +40,7 @@ export const GROUP_TALK_CARDS: readonly {
 ];
 
 export const GROUP_MORE_SWITCHES: readonly {
-  id: "reply-to-you-only" | "reply-at-the-same-time" | "save-memory";
+  id: "reply-to-you-only" | "reply-at-the-same-time";
   title: string;
   sentence: string;
 }[] = [
@@ -54,12 +53,6 @@ export const GROUP_MORE_SWITCHES: readonly {
     id: "reply-at-the-same-time",
     title: "Reply at the same time",
     sentence: "When more than one AI should answer, stream them together.",
-  },
-  {
-    id: "save-memory",
-    title: "Save memory on local models",
-    sentence:
-      "Unload one model before loading the next — helpful when people use different LM Studio, Ollama, or on-device models.",
   },
 ];
 
@@ -78,7 +71,6 @@ export const GROUP_INFO_PARAGRAPHS = [
   "Take turns: every AI answers your message in order.",
   "Talk when mentioned: after someone replies, another AI can continue if they were named.",
   "I choose who speaks: use @Name so only that person replies.",
-  "Save memory: for local models, unload the previous model before loading the next so phones and PCs with less RAM can still run a group.",
   "Tap a person in the room to change their provider and model anytime.",
 ] as const;
 
@@ -102,7 +94,6 @@ export function defaultGroupTalkChoices(): GroupTalkChoices {
     extraOrder: null,
     replyToYouOnly: false,
     replyAtTheSameTime: false,
-    saveMemoryOnLocalModels: false,
   };
 }
 
@@ -161,7 +152,6 @@ export function choicesFromSettings(settings: GroupRoomSettings): GroupTalkChoic
           : null,
     replyToYouOnly: settings.conversationMode === "independent",
     replyAtTheSameTime: settings.replyDisplay === "live",
-    saveMemoryOnLocalModels: false,
   };
 }
 

@@ -194,8 +194,9 @@ describe("group room in the reference's words", () => {
     expect(GROUP_MORE_SWITCHES.map((option) => option.title)).toEqual([
       "Reply to you only",
       "Reply at the same time",
-      "Save memory on local models",
     ]);
+    // "Save memory" needs a model per seat; every seat shares the room's model.
+    expect(GROUP_INFO_PARAGRAPHS.join(" ")).not.toMatch(/save memory/i);
     expect(GROUP_MORE_ORDERS.map((order) => order.title)).toEqual([
       "Dice roll",
       "Topic interest",

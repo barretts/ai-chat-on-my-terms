@@ -467,9 +467,7 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
           const value =
             option.id === "reply-to-you-only"
               ? choices.replyToYouOnly
-              : option.id === "reply-at-the-same-time"
-                ? choices.replyAtTheSameTime
-                : choices.saveMemoryOnLocalModels;
+              : choices.replyAtTheSameTime;
           return (
             <View key={option.id} style={{ gap: 4 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -482,9 +480,7 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
                     applyChoices(
                       option.id === "reply-to-you-only"
                         ? { ...choices, replyToYouOnly: next }
-                        : option.id === "reply-at-the-same-time"
-                          ? { ...choices, replyAtTheSameTime: next }
-                          : { ...choices, saveMemoryOnLocalModels: next },
+                        : { ...choices, replyAtTheSameTime: next },
                     )
                   }
                 />
