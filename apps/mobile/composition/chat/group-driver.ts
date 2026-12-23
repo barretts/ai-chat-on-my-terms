@@ -126,6 +126,8 @@ export interface GroupTurnDriverDeps {
   createId: () => string;
 }
 
+type StopHandle = (reason?: string) => Promise<void>;
+
 /** Room-level Drunk persona style line; seatInstruction overrides reuse it. */
 export const DRUNK_STYLE =
   "You feel a little drunk: be looser, funnier and more impulsive, and keep replies short.";
@@ -178,17 +180,19 @@ export function stripSpeakerPrefix(text: string, name: string): string {
  * marks that seat's run failed and the round continues (GR-09).
  */
 export class GroupTurnDriver {
-  private currentStop: ((reason?: string) => Promise<void>) | undefined;
+  /** Stop handles of every run in flight: the selector, or each seat. */
+  private readonly stops = new Set<StopHandle>();
   /** Set when Stop was requested; cancels now and blocks later seats. */
   private stopping = false;
 
   constructor(private readonly deps: GroupTurnDriverDeps) {}
 
-  /** Mid-round Stop: cancel the in-flight seat; later seats never start. */
+  /** Mid-round Stop: cancel every in-flight run; later seats never start. */
   async stopCurrent(reason?: string): Promise<boolean> {
     this.stopping = true;
-    if (!this.currentStop) return false;
-    await this.currentStop(reason);
+    const inFlight = [...this.stops];
+    if (inFlight.length === 0) return false;
+    await Promise.allSettled(inFlight.map((stop) => stop(reason)));
     return true;
   }
 
@@ -202,7 +206,7 @@ export class GroupTurnDriver {
       throw new Error("A round is already running in this conversation.");
 
     this.stopping = false;
-    this.currentStop = undefined;
+    this.stops.clear();
     const roundId = createId();
     // The topic-interest selector is an assistant-only run, so the
     // conversation guard must already be held; beginRound reuses this id.
@@ -249,7 +253,7 @@ export class GroupTurnDriver {
       throw error;
     } finally {
       engine.endGroupRound(room.conversationId, roundId);
-      this.currentStop = undefined;
+      this.stops.clear();
       if (round) await config.setRoundStatus(round.id, status, seatCursor);
     }
     if (!round) throw new Error("Round could not be started.");
@@ -335,13 +339,14 @@ export class GroupTurnDriver {
             }),
           signal,
         );
-        this.currentStop = (reason) => handle.stop(reason);
+        const stop: StopHandle = (reason) => handle.stop(reason);
+        this.stops.add(stop);
         try {
           if (this.stopping || signal?.aborted)
             await handle.stop("Stopped by user").catch(() => undefined);
           return await consumeRun(handle, signal);
         } finally {
-          this.currentStop = undefined;
+          this.stops.delete(stop);
         }
       },
     };
@@ -379,6 +384,7 @@ export class GroupTurnDriver {
         createId,
       );
       options.presenter.onStatus(seatIndex, "thinking");
+      let stop: StopHandle | undefined;
       try {
         const prepared = this.buildPrepared(options, seat, entries);
         const handle = await runtime.schedule(async () => {
@@ -400,7 +406,8 @@ export class GroupTurnDriver {
           if (this.stopping || options.signal?.aborted) {
             await started.stop("Stopped by user").catch(() => undefined);
           }
-          this.currentStop = started.stop;
+          stop = (reason) => started.stop(reason);
+          this.stops.add(stop);
           return started;
         }, options.signal);
         const text = await consumeRun(
@@ -438,7 +445,7 @@ export class GroupTurnDriver {
         lastSpoke = seatIndex;
         continue;
       } finally {
-        this.currentStop = undefined;
+        if (stop) this.stops.delete(stop);
       }
     }
     const cursor =
