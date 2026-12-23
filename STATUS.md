@@ -43,15 +43,15 @@ Tooling on this Mac: `pnpm` and `corepack` are not on PATH (Node v26.13.0). Chec
 | 3j / 10 | Room transcript projection moved to a pure, tested module. `tests/ui/group-chat-stream.spec.ts` repaired for the current setup panel and extended with a second room that replies at the same time. | `apps/mobile/composition/chat/group-transcript.ts` (new) + test, `group-chat-route.tsx`, `tests/ui/group-chat-stream.spec.ts` | `vitest run apps/mobile`: 107 files, 800 pass, 1 todo. `tsc --noEmit` in `apps/mobile`: exit 0. **Playwright, phone project, run twice against `expo start --web` with `EXPO_PUBLIC_DEV_GROUP_HTTP` and `tools/fake-model-server.mjs`: 1 passed** — both rooms stream both seats; the second shows "Everyone replies at the same time." | `5b44762` | Desktop project not run. Other UI specs are stale since the home rewrite in `7bf78fa`: `onboarding.spec.ts` fails 2/2 on the phone project, and `group-history.spec.ts` / `group-setup-spacing.spec.ts` still use labels that no longer exist ("Add participant", "Validate and save group"). A second test in the same worker lost its page while the app was opening; cause not found, so the two rooms share one test. |
 | 4 | **No code change, by owner decision (2026-12-23).** The Search pill already tells the truth: it follows the Web research mode, which is what chat uses to search (`composition/chat/screen.tsx:1610-1645`, `:2153-2165`). The Tools page "Web search" switch and SearXNG URL are read only by Shortcuts (`features/shortcuts/runtime.ts:172-180`). Wiring them into chat would turn search off by default for existing users. | `STATUS.md` | Read of the pill derivation, the send path and both settings stores. | `d9e86ae` | Open decision: which control should govern chat search — Web research mode (today) or the Tools page switch (`plans/lm-mini-screenshot-gap/11-data-tools-platform.md:35`). Until then the Tools page "Web search" switch has no effect in chat. |
 | 5 | Settings remembers the Advanced toggle, "Show runtime info" and "Semantic search"; the image settings form remembers backend, URL, prompt style, templates, parameters and workflow. | `apps/mobile/features/connections/{advanced-prefs.ts,advanced-prefs.test.mts,screen.tsx}`, `apps/mobile/features/media/{image-form-store.ts,image-form-store.test.mts,screen.tsx}`, `apps/mobile/composition/media/providers.ts`, `apps/mobile/composition/chat/screen.tsx` | `vitest run apps/mobile`: 109 files, 808 pass, 1 todo. `tsc --noEmit` in `apps/mobile`: exit 0. | `4e0fd74` | "Show runtime info" and "Semantic search" are now remembered but still have no runtime effect: nothing outside the settings list reads them. The screens were not opened in the preview. |
-| 6 | A completed on-device reply now writes a timing sample (first-token time, tokens per second), so the Analytics chart fills from real use. Stopped, failed or uncounted replies write nothing. | `apps/mobile/features/data/{reply-timing.ts,reply-timing.test.mts}`, `apps/mobile/composition/chat/screen.tsx`, `package.json` (`test:data`) | `vitest run apps/mobile/features/data` (= new `test:data`): 2 files pass. `vitest run apps/mobile`: 110 files, 814 pass, 1 todo. `tsc --noEmit` in `apps/mobile`: exit 0. | this commit | The send-path wiring is covered by typecheck only; a real on-device reply filling the chart needs a device. Remote-model replies are not recorded (the table is on-device only). |
+| 6 | A completed on-device reply now writes a timing sample (first-token time, tokens per second), so the Analytics chart fills from real use. Stopped, failed or uncounted replies write nothing. | `apps/mobile/features/data/{reply-timing.ts,reply-timing.test.mts}`, `apps/mobile/composition/chat/screen.tsx`, `package.json` (`test:data`) | `vitest run apps/mobile/features/data` (= new `test:data`): 2 files pass. `vitest run apps/mobile`: 110 files, 814 pass, 1 todo. `tsc --noEmit` in `apps/mobile`: exit 0. | `80c4065` | The send-path wiring is covered by typecheck only; a real on-device reply filling the chart needs a device. Remote-model replies are not recorded (the table is on-device only). |
+| 7 | **Not done — stopped before any code change.** Real image resampling could not be built to a verified state from this machine. | `STATUS.md` | Read of `packages/attachments/src/index.ts:334-470` and the caller at `apps/mobile/composition/chat/screen.tsx:2405-2432`. `npx -y pnpm@8.15.9 --version` works (8.15.9), so the dependency could be added; Expo 57.0.30 pairs with `expo-image-manipulator ~57.0.21`. | this commit | See "Blocked: image resampling" below. The app still shows "This photo was shrunk to fit the physical batch." while sending the original bytes. |
 
 ### Next item
 
-7 — Real image resampling.
+8 — Fix the stale offline GGUF smoke test assertion.
 
 ### Remaining, in order
 
-7. Real image resampling (`expo-image-manipulator`, `ImageCompressionPort`).
 8. Fix the stale `tests/smoke/iphone-offline/managed-gguf-fixture.test.mts` assertion.
 9. Extract and test code highlighting (`features/transcript/rich`).
 10. Group cancel UI path tests (delivered with 3i); repair `tests/ui/group-chat-stream.spec.ts`.
@@ -60,6 +60,17 @@ Tooling on this Mac: `pnpm` and `corepack` are not on PATH (Node v26.13.0). Chec
 13. Widen CI: lint, more fixture lanes, typecheck for the ungated packages.
 14. Build records: `docs/builds/ios-production-34.md` and a `docs/builds/README.md`.
 15. Move `patches/ninfer-*.patch` out of `patches/`.
+
+### Blocked: image resampling (item 7)
+
+With "Resize images" on, a photo over the 512-token batch gets a note saying it was shrunk, but the original bytes are sent (`fitPhotoToPhysicalBatch` only scales a token estimate). Doing it for real needs all of:
+
+- a new native module (`expo-image-manipulator ~57.0.21`), which means a lockfile change, a `pnpm install` on a tree already noted as inconsistent, and new pods in the next iOS build;
+- an implementation of `ImageCompressionPort` whose contract requires orientation, colour profile and capture time to be preserved (`compressAndResend` throws otherwise), where the manipulator drops EXIF by default;
+- swapping the resampled copy into a message that is already being sent, through the attachment store;
+- a check on a physical iPhone, because a mistake here breaks sending photos.
+
+None of the last three can be verified here, and this is a release candidate. Owner decision needed: build it for the next build and test on device, or make the note honest and drop the promise until then.
 
 ### Owner items (cannot be done from this machine)
 
