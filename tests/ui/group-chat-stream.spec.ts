@@ -153,9 +153,8 @@ test("phone group rooms on the dev harness stream both seats, in turn and at the
     fullPage: false,
   });
 
-  // Second room, same install: both seats reply at the same time. Kept in
-  // this test because a second test in the same worker loses its page while
-  // the app is still opening (seen on 2026-12-23; cause not found).
+  // Second room, same install: both seats reply at the same time. One test
+  // keeps the whole flow in a single page and install.
   expect(
     await openHarnessRoom(page, { name: "Together Lab", replyTogether: true }),
   ).toBe(true);
