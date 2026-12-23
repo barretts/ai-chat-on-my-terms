@@ -78,7 +78,7 @@
     "test:data": "pnpm --filter @locallab/models-imports exec vitest run --root ../../.. apps/mobile/features/data",
     "test:mobile": "pnpm --filter @locallab/models-imports exec vitest run --root ../../.. apps/mobile",
     "test:release": "node --test tests/release/*.test.cjs tests/local-preview/*.test.cjs",
-    "test:packages": "pnpm -r run test",
+    "test:packages": "pnpm -r --workspace-concurrency=1 run test",
     "test:chat-integration": "pnpm --filter @locallab/chat-integration test",
     "typecheck:chat-integration": "pnpm --filter @locallab/chat-integration typecheck",
     "test:personas": "pnpm --filter @locallab/personas-library test",
