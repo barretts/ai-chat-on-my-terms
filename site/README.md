@@ -4,13 +4,13 @@ Canonical address: **https://aichat.sosuke.com**. Confirmed by the owner October
 
 Publish the contents of `public/` to the web root of this host using the existing hosting setup:
 
-| Public URL | File |
-| --- | --- |
-| `/` | `public/index.html` |
-| `/support/` | `public/support/index.html` |
-| `/privacy/` | `public/privacy/index.html` |
-| `/style.css` | `public/style.css` |
-| `/assets/ai-chat-on-my-terms-poster.png` | supplied marketing poster |
+| Public URL                               | File                        |
+| ---------------------------------------- | --------------------------- |
+| `/`                                      | `public/index.html`         |
+| `/support/`                              | `public/support/index.html` |
+| `/privacy/`                              | `public/privacy/index.html` |
+| `/style.css`                             | `public/style.css`          |
+| `/assets/ai-chat-on-my-terms-poster.png` | supplied marketing poster   |
 
 Serve directory index files and preserve trailing-slash routes. The site consists of static files; no build step, database, forms, analytics scripts, app backend, or provider credentials are needed. Public support contact: `barrett@sosuke.com`.
 

@@ -132,7 +132,9 @@ export async function runPlanningWorkflow(
     generate(
       prompt: string,
       modelClass: string,
-    ): Promise<{ ok: true; text: string } | { ok: false; reason: "model-unavailable" }>;
+    ): Promise<
+      { ok: true; text: string } | { ok: false; reason: "model-unavailable" }
+    >;
     searchEnabled: boolean;
     search?: SearchPort;
   },
@@ -148,7 +150,10 @@ export async function runPlanningWorkflow(
     fields: planFields(parsed.data),
     ...(parsed.data.workflow === "tourist-guide"
       ? {
-          places: await placeFor(parsed.data satisfies TouristGuideInput, options),
+          places: await placeFor(
+            parsed.data satisfies TouristGuideInput,
+            options,
+          ),
         }
       : {}),
   };

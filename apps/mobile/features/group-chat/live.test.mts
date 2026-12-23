@@ -51,7 +51,9 @@ describe("live seats in a group round", () => {
   });
 
   it("shows one seat at a time when seats take turns", () => {
-    expect(replay([["thinking", 0]]).map((seat) => seat.seatIndex)).toEqual([0]);
+    expect(replay([["thinking", 0]]).map((seat) => seat.seatIndex)).toEqual([
+      0,
+    ]);
     expect(
       replay([
         ["thinking", 0],
@@ -141,7 +143,10 @@ describe("a stopped round", () => {
 
 describe("room captions", () => {
   it("says how replies will arrive", () => {
-    const base = { replyTiming: "sequential", canReplyTogether: false } as const;
+    const base = {
+      replyTiming: "sequential",
+      canReplyTogether: false,
+    } as const;
     expect(replyModeCaption({ ...base, replyDisplay: "complete" })).toBe(
       "Replies appear when each participant finishes.",
     );

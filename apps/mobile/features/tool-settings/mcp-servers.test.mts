@@ -37,7 +37,7 @@ function memorySqlite(): SQLiteDatabasePort {
     getAllAsync: async <T,>(
       sql: string,
       ...values: (string | number | null | Uint8Array)[]
-    ) => (database.prepare(sql).all(...values) as T[]),
+    ) => database.prepare(sql).all(...values) as T[],
     withTransactionAsync: async (work) => {
       await work();
     },
@@ -94,9 +94,9 @@ it("rejects malformed rows and addresses honestly", async () => {
     enabled: false,
     toolEnabled: {},
   };
-  await expect(
-    store.save({ ...base, url: "not a url" }),
-  ).rejects.toThrow("Enter a complete http or https MCP server address.");
+  await expect(store.save({ ...base, url: "not a url" })).rejects.toThrow(
+    "Enter a complete http or https MCP server address.",
+  );
   await expect(
     store.save({ ...base, url: "ftp://127.0.0.1/mcp" }),
   ).rejects.toThrow("http or https");
@@ -202,7 +202,13 @@ async function startFixture(authHeader: string | null): Promise<Fixture> {
           isError: false,
         });
       res.writeHead(404, { "content-type": "application/json" });
-      res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id ?? 0, error: { code: -32601, message: "unknown method" } }));
+      res.end(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: body.id ?? 0,
+          error: { code: -32601, message: "unknown method" },
+        }),
+      );
     });
   });
   await new Promise<void>((resolve) =>
@@ -540,7 +546,9 @@ it("cancels an in-flight discovery and does not try the next server", async () =
     controller.signal,
     { authorize: async () => {}, fetch: fetcher },
   );
-  const canceled = expect(pending).rejects.toMatchObject({ name: "AbortError" });
+  const canceled = expect(pending).rejects.toMatchObject({
+    name: "AbortError",
+  });
   const discoverySignal = await started.promise;
   controller.abort();
   await canceled;

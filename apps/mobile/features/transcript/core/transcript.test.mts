@@ -160,9 +160,9 @@ describe("thread chrome", () => {
   });
 
   it("replaces assistant text when regenerating", () => {
-    expect(assistantPlainText(replaceAssistantText(assistant, "Second answer"))).toBe(
-      "Second answer",
-    );
+    expect(
+      assistantPlainText(replaceAssistantText(assistant, "Second answer")),
+    ).toBe("Second answer");
     expect(replaceAssistantText(assistant, "Second answer").id).toBe("run-1");
   });
 
@@ -194,9 +194,10 @@ describe("thread chrome", () => {
     expect(failure?.path).toBe("/api/v1/models");
     expect(connectionCopyText(failure!)).toContain("192.168.1.213");
     expect(connectionCopyText(failure!)).toContain("1234");
-    expect(
-      dismissConnectionDialog({ banner: true, dialog: true }),
-    ).toEqual({ banner: true, dialog: false });
+    expect(dismissConnectionDialog({ banner: true, dialog: true })).toEqual({
+      banner: true,
+      dialog: false,
+    });
   });
 
   it("offers this app's settings when local network permission is denied", () => {
@@ -219,9 +220,9 @@ describe("thread chrome", () => {
     expect(off.sendsSearch).toBe(false);
     expect(off.explanation).toMatch(/web search/i);
     expect(off.explanation).toMatch(/SearXNG/);
-    expect(searchToolPill({ webSearch: true, searxng: false }).sendsSearch).toBe(
-      true,
-    );
+    expect(
+      searchToolPill({ webSearch: true, searxng: false }).sendsSearch,
+    ).toBe(true);
     const code = codeToolPill({ sandbox: false });
     expect(code.runsCode).toBe(false);
     expect(code.explanation).toMatch(/sandbox/i);

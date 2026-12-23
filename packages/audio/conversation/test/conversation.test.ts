@@ -12,10 +12,12 @@ import {
   type ConversationVoiceEvent,
 } from "../src/index.js";
 
-function fakePorts(options: {
-  capture?: AudioResult<string>;
-  playbackFails?: string;
-} = {}) {
+function fakePorts(
+  options: {
+    capture?: AudioResult<string>;
+    playbackFails?: string;
+  } = {},
+) {
   const spoken: { text: string; voiceId?: string }[] = [];
   let stopped = 0;
   let listened = 0;
@@ -24,8 +26,7 @@ function fakePorts(options: {
     getAvailability: async () => audioFailure("unavailable", "fake", true),
     isSpeaking: () => false,
     speak: (text, speakOptions) => {
-      const { promise, resolve } =
-        Promise.withResolvers<AudioResult<void>>();
+      const { promise, resolve } = Promise.withResolvers<AudioResult<void>>();
       resolveSpeak = () => {
         if (options.playbackFails)
           resolve(audioFailure("failed", options.playbackFails, true));
@@ -101,8 +102,7 @@ test("cancel stops playback and never starts capture", async () => {
     { speakerName: "Ada", text: "long reply", voiceId: "v" },
     { speakerName: "Grace", text: "never played" },
   ]);
-  const { promise: settle, resolve: settleNow } =
-    Promise.withResolvers<void>();
+  const { promise: settle, resolve: settleNow } = Promise.withResolvers<void>();
   setTimeout(settleNow, 10);
   await settle;
   assert.equal(session.currentPhase(), "speaking");
@@ -128,10 +128,7 @@ test("capture failure is honest and does not send or crash the session", async (
     { speakerName: "Ada", text: "question" },
   ]);
   assert.equal(transcript, null);
-  assert.equal(
-    events.at(-1)?.detail,
-    "capture failed: microphone denied",
-  );
+  assert.equal(events.at(-1)?.detail, "capture failed: microphone denied");
   assert.equal(session.currentPhase(), "idle");
   // The session stays usable after an honest failure.
   assert.equal(session.isRunning(), false);

@@ -9,7 +9,10 @@ import {
   type StoreVerifier,
   type VerifiedPurchase,
 } from "../src/index.ts";
-import { createEntitlements, memoryEntitlementStore } from "@locallab/entitlements";
+import {
+  createEntitlements,
+  memoryEntitlementStore,
+} from "@locallab/entitlements";
 
 const DAY = 86_400_000;
 const START = "2026-01-01T00:00:00.000Z";
@@ -21,7 +24,9 @@ function fixtureVerifier(purchases: PurchaseReceipt[]): StoreVerifier {
   });
   return {
     async verify(receipt) {
-      if (!purchases.some((item) => item.transactionId === receipt.transactionId))
+      if (
+        !purchases.some((item) => item.transactionId === receipt.transactionId)
+      )
         throw new BillingError("receipt not recognized by the store");
       return verified(receipt);
     },
@@ -66,14 +71,24 @@ function monthly(tx: string, expires: string): PurchaseReceipt {
   };
 }
 
-function build(clockMs: { value: number }, receipts: PurchaseReceipt[], family?: string[]) {
+function build(
+  clockMs: { value: number },
+  receipts: PurchaseReceipt[],
+  family?: string[],
+) {
   const engine = createBillingEngine({
     clock: () => new Date(clockMs.value),
     purchases: memoryPurchaseStore(),
     verifier: fixtureVerifier(receipts),
     ...(family === undefined
       ? {}
-      : { family: { async membersOf() { return family; } } }),
+      : {
+          family: {
+            async membersOf() {
+              return family;
+            },
+          },
+        }),
     products,
   });
   return { engine, clockMs };
@@ -88,10 +103,10 @@ test("catalog products come from configuration, not from the package", async () 
 test("monthly purchase is Pro until expiry; a renewal webhook extends it", async () => {
   const expires = new Date(Date.parse(START) + 30 * DAY).toISOString();
   const renewed = new Date(Date.parse(START) + 60 * DAY).toISOString();
-  const { engine, clockMs } = build(
-    { value: Date.parse(START) },
-    [monthly("tx-1", expires), monthly("tx-1", renewed)],
-  );
+  const { engine, clockMs } = build({ value: Date.parse(START) }, [
+    monthly("tx-1", expires),
+    monthly("tx-1", renewed),
+  ]);
   const state = await engine.recordPurchase("u1", monthly("tx-1", expires));
   assert.equal(state.pro, true);
   assert.equal(state.source, "subscription");
@@ -125,7 +140,11 @@ test("lifetime purchases never expire; refunds revoke immediately", async () => 
   assert.equal(state.source, "lifetime");
   clockMs.value = Date.parse("2099-01-01T00:00:00.000Z");
   assert.equal((await engine.entitlement("u2")).pro, true);
-  const after = await engine.applyWebhook({ type: "refund", userId: "u2", purchase: life });
+  const after = await engine.applyWebhook({
+    type: "refund",
+    userId: "u2",
+    purchase: life,
+  });
   assert.equal(after?.pro, false);
   assert.equal((await engine.entitlement("u2")).pro, false);
 });
@@ -158,7 +177,11 @@ test("apple family sharing extends Pro to family members only", async () => {
     expiresAt: null,
     isFamilyShared: true,
   };
-  const { engine } = build({ value: Date.parse(START) }, [shared], ["u4", "kid-1"]);
+  const { engine } = build(
+    { value: Date.parse(START) },
+    [shared],
+    ["u4", "kid-1"],
+  );
   await engine.recordPurchase("parent-1", shared);
   const member = await engine.entitlementForAnyone("kid-1");
   assert.equal(member.pro, true);

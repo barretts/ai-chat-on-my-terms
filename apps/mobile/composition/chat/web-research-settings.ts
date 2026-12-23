@@ -29,8 +29,13 @@ export interface WebResearchSettings {
 export interface WebResearchSettingsStore {
   read(): Promise<WebResearchSettings>;
   save(value: WebResearchSettings): Promise<void>;
-  readConversationOverride(conversationId: string): Promise<WebResearchMode | null>;
-  saveConversationOverride(conversationId: string, mode: WebResearchMode): Promise<void>;
+  readConversationOverride(
+    conversationId: string,
+  ): Promise<WebResearchMode | null>;
+  saveConversationOverride(
+    conversationId: string,
+    mode: WebResearchMode,
+  ): Promise<void>;
   removeConversationOverride(conversationId: string): Promise<void>;
 }
 
@@ -40,9 +45,18 @@ export function resolveEffectiveWebResearchMode(
   override: WebResearchMode | null,
 ): WebResearchMode {
   if (appWide !== "auto" && appWide !== "manual" && appWide !== "off")
-    throw new Error("Web search settings are unreadable. Save the search service again.");
-  if (override !== null && override !== "auto" && override !== "manual" && override !== "off")
-    throw new Error("Web search settings are unreadable. Save the search service again.");
+    throw new Error(
+      "Web search settings are unreadable. Save the search service again.",
+    );
+  if (
+    override !== null &&
+    override !== "auto" &&
+    override !== "manual" &&
+    override !== "off"
+  )
+    throw new Error(
+      "Web search settings are unreadable. Save the search service again.",
+    );
   return override ?? appWide;
 }
 
@@ -323,7 +337,9 @@ export async function saveWebResearchConfiguration(options: {
           options.provider === "searxng"
             ? new URL(endpoint as string).origin
             : BRAVE_SEARCH_ORIGIN,
-          options.provider === "searxng" ? "authorization" : BRAVE_SEARCH_HEADER,
+          options.provider === "searxng"
+            ? "authorization"
+            : BRAVE_SEARCH_HEADER,
           options.provider === "searxng"
             ? `Bearer ${options.newKey.trim()}`
             : options.newKey.trim(),

@@ -7,12 +7,13 @@
  */
 import { z } from "zod";
 
-export const BRIEFING_KINDS = ["weather-reporter", "morning-news-brief"] as const;
+export const BRIEFING_KINDS = [
+  "weather-reporter",
+  "morning-news-brief",
+] as const;
 export type BriefingKind = (typeof BRIEFING_KINDS)[number];
 
-const timeOfDay = z
-  .string()
-  .regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/);
+const timeOfDay = z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/);
 
 export const BriefingConfigSchema = z.discriminatedUnion("kind", [
   z
@@ -144,7 +145,9 @@ export async function runBriefing(
     generate(
       prompt: string,
       modelClass: string,
-    ): Promise<{ ok: true; text: string } | { ok: false; reason: "model-unavailable" }>;
+    ): Promise<
+      { ok: true; text: string } | { ok: false; reason: "model-unavailable" }
+    >;
     searchEnabled: boolean;
     search?: BriefingSearchPort;
     cache: BriefingCache;

@@ -127,9 +127,7 @@ export function createXaiVoices(options: XaiOptions): CloudVoiceProvider {
               voice_id: request.voiceId,
               // The endpoint requires a language; "auto" keeps detection.
               language: request.language ?? "auto",
-              ...(options.speed === undefined
-                ? {}
-                : { speed: options.speed }),
+              ...(options.speed === undefined ? {} : { speed: options.speed }),
             }),
           },
           {

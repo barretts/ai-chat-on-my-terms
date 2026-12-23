@@ -82,7 +82,10 @@ test("existing App Lock users are grandfathered exactly once", async () => {
   assert.notEqual(record?.grandfatheredLockAt, null);
   // Re-running the policy hook never clears or moves the mark.
   await ent.grandfatherLockIfPresent(true);
-  assert.deepEqual((await store.load())?.grandfatheredLockAt, record?.grandfatheredLockAt);
+  assert.deepEqual(
+    (await store.load())?.grandfatheredLockAt,
+    record?.grandfatheredLockAt,
+  );
 });
 
 test("dev builds run all-enabled with no receipts at all", async () => {

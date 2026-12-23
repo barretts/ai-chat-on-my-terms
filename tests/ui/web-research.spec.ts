@@ -219,7 +219,12 @@ test("web switches retrieve evidence, save clickable sources, and show recoverab
     const backFromSettings = page.getByRole("button", {
       name: /^(Return to (conversation|chat)|Back to (conversation|chat))$/,
     });
-    if (await backFromSettings.first().isVisible().catch(() => false))
+    if (
+      await backFromSettings
+        .first()
+        .isVisible()
+        .catch(() => false)
+    )
       await backFromSettings.first().click();
     else {
       const menu = page.getByRole("button", {

@@ -11,7 +11,9 @@ import {
   type BatterySnapshot,
 } from "../src/index.ts";
 
-function behavior(overrides: Partial<AppearanceBehaviorV1> = {}): AppearanceBehaviorV1 {
+function behavior(
+  overrides: Partial<AppearanceBehaviorV1> = {},
+): AppearanceBehaviorV1 {
   return { ...DEFAULT_APPEARANCE_BEHAVIOR, ...overrides };
 }
 
@@ -36,7 +38,10 @@ test("low-battery mode reduces effects even with glass on and switches to plain 
   assert.equal(effectiveEffects(b, { level: 0.9, charging: true }), "reduced");
   assert.equal(plainStreamEnabled(b, { level: 0.9, charging: true }), true);
   assert.equal(
-    effectiveEffects(behavior({ glassEnabled: false, lowBatteryMode: "off" }), null),
+    effectiveEffects(
+      behavior({ glassEnabled: false, lowBatteryMode: "off" }),
+      null,
+    ),
     "plain",
   );
 });

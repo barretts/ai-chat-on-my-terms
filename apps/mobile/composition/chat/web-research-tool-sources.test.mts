@@ -36,7 +36,10 @@ function fakeProvider(payloads: Omit<RunEvent, "runId" | "sequence">[]) {
 
 async function collect(provider: ProviderPort, run = request) {
   const events: RunEvent[] = [];
-  for await (const event of provider.startRun(run, new AbortController().signal))
+  for await (const event of provider.startRun(
+    run,
+    new AbortController().signal,
+  ))
     events.push(event);
   RunEventBatchSchema.parse(events);
   return events;
@@ -101,9 +104,7 @@ it("derives deduplicated Source events after web tool results", async () => {
   ]);
   const emitted = events.filter((event) => event.type === "Source");
   expect(
-    emitted.flatMap((event) =>
-      event.type === "Source" ? [event.url] : [],
-    ),
+    emitted.flatMap((event) => (event.type === "Source" ? [event.url] : [])),
   ).toEqual(["https://example.com/a", "https://example.com/b"]);
   expect(events.filter((event) => event.type === "RunCompleted")).toHaveLength(
     1,
@@ -202,9 +203,9 @@ it("keeps exactly one terminal event after cancellation", async () => {
   expect(events.filter((event) => event.type === "RunCanceled")).toHaveLength(
     1,
   );
-  expect(events.some((event) => event.type === "TextDelta" && event.sequence > 1)).toBe(
-    false,
-  );
+  expect(
+    events.some((event) => event.type === "TextDelta" && event.sequence > 1),
+  ).toBe(false);
 });
 
 it("preserves participant identity on replayed events", async () => {

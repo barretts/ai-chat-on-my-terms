@@ -16,7 +16,9 @@ test("browsers show honest dictation capability instead of a fake record control
     await button("Show message tools").click();
   await expect(page.getByTestId("advanced-composer-dictate")).toHaveCount(0);
   await expect(
-    page.getByText(/system speech recognizer, which this platform does not expose/),
+    page.getByText(
+      /system speech recognizer, which this platform does not expose/,
+    ),
   ).toBeVisible();
 
   // Voice Studio carries the same honesty plus the persisted controls.

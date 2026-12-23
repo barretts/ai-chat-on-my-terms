@@ -140,7 +140,8 @@ function openAIContent(value: unknown): unknown {
     if (record(value) && Array.isArray(value.content))
       return openAIContent(value.content);
     if (record(value) && typeof value.text === "string") return value.text;
-    if (record(value) && typeof value.content === "string") return value.content;
+    if (record(value) && typeof value.content === "string")
+      return value.content;
     if (record(value) && Array.isArray(value.parts))
       return openAIContent(value.parts);
     return JSON.stringify(value);
@@ -187,7 +188,9 @@ function historyFunctionCall(value: unknown): Record<string, unknown> {
     typeof value.function.name !== "string" ||
     !value.function.name
   )
-    throw malformed("Assistant function calls require an ID and function name.");
+    throw malformed(
+      "Assistant function calls require an ID and function name.",
+    );
   return {
     type: "function_call",
     call_id: value.id,

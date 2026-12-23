@@ -110,10 +110,11 @@ describe("xAI Grok voices", () => {
     );
   });
   it("maps entitlement refusals without substituting a voice", async () => {
-    const { voices } = provider(async () =>
-      new Response('{"error":{"message":"voice access not enabled"}}', {
-        status: 403,
-      }),
+    const { voices } = provider(
+      async () =>
+        new Response('{"error":{"message":"voice access not enabled"}}', {
+          status: 403,
+        }),
     );
     const result = await voices.synthesize({
       text: "Hello",

@@ -3,10 +3,7 @@ import { createHash } from "node:crypto";
 import Fastify from "fastify";
 import test from "node:test";
 import { memoryAuthStore } from "../auth/index.js";
-import {
-  NO_RECOVERY_GUIDANCE,
-  registerLockRecoveryRoutes,
-} from "./index.js";
+import { NO_RECOVERY_GUIDANCE, registerLockRecoveryRoutes } from "./index.js";
 import {
   createDeviceRecoveryIdentity,
   memoryRecoveryStore,

@@ -29,9 +29,7 @@ const lan: ShortcutModel = {
   place: "lan",
 };
 
-function ports(
-  overrides: Partial<ShortcutPorts> = {},
-): ShortcutPorts & {
+function ports(overrides: Partial<ShortcutPorts> = {}): ShortcutPorts & {
   copied: string[];
   spoken: string[];
   opened: string[];
@@ -116,7 +114,8 @@ describe("shortcut catalog", () => {
       SHORTCUT_SAMPLES.find((sample) => sample.action === "search")?.blurb,
     ).toContain("default");
     const text = SHORTCUT_SAMPLES.map(
-      (sample) => `${sample.title}\n${sample.detail}\n${sample.url}\n${sample.blurb}`,
+      (sample) =>
+        `${sample.title}\n${sample.detail}\n${sample.url}\n${sample.blurb}`,
     ).join("\n");
     expect(text).not.toMatch(/LM Mini|lmmini:\/\/|\$|FREE|Get Pro|Pro Search/);
     for (const sample of SHORTCUT_SAMPLES) {
@@ -147,9 +146,7 @@ describe("shortcut URL handler", () => {
         model: local,
       }),
     );
-    expect(used.copied).toEqual([
-      "answer:fixture-local:YOUR_PROMPT",
-    ]);
+    expect(used.copied).toEqual(["answer:fixture-local:YOUR_PROMPT"]);
     expect(used.spoken).toEqual(used.copied);
     expect(used.opened).toEqual(["app"]);
     expect(used.search).not.toHaveBeenCalled();

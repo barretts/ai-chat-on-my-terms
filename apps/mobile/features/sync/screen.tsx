@@ -28,7 +28,10 @@ export interface SyncPanelProps {
   pairings: () => Promise<readonly { routeId: string; label: string }[]>;
   now: () => string;
   /** Optional live initial copy/merge kick (T098C transport supplies it). */
-  runInitialSync?: (routeId: string, choice: SyncChoice) => Promise<string | null>;
+  runInitialSync?: (
+    routeId: string,
+    choice: SyncChoice,
+  ) => Promise<string | null>;
   /** Last transport failure surfaced with the SY-08 retry copy. */
   failureNote?: string;
 }
@@ -36,14 +39,18 @@ export interface SyncPanelProps {
 export function SyncPanel(props: SyncPanelProps) {
   const { phone } = useWorkspaceLayout();
   const [records, setRecords] = useState<PairSyncPreference[]>([]);
-  const [pairingList, setPairingList] = useState<readonly { routeId: string; label: string }[]>([]);
+  const [pairingList, setPairingList] = useState<
+    readonly { routeId: string; label: string }[]
+  >([]);
   const [note, setNote] = useState("");
 
   useEffect(() => {
-    void Promise.all([props.vault.load(), props.pairings()]).then(([loaded, list]) => {
-      setRecords([...loaded]);
-      setPairingList(list);
-    });
+    void Promise.all([props.vault.load(), props.pairings()]).then(
+      ([loaded, list]) => {
+        setRecords([...loaded]);
+        setPairingList(list);
+      },
+    );
   }, [props.vault]);
 
   const rows = syncPreferenceViews(records, pairingList);
@@ -85,8 +92,8 @@ export function SyncPanel(props: SyncPanelProps) {
         <NativeSurface accessibilityLabel="Sync chats with Home Mac">
           <Text variant="titleMedium">Sync chats with Home Mac</Text>
           <NativeText accessibilityLabel="Sync explanation">
-            Shared chats sync both ways over your paired connection. Sync is opt-in, and
-            turning it off never deletes the chats on either device.
+            Shared chats sync both ways over your paired connection. Sync is
+            opt-in, and turning it off never deletes the chats on either device.
           </NativeText>
           {rows.length === 0 && (
             <NativeText accessibilityLabel="No paired Macs">
@@ -95,7 +102,9 @@ export function SyncPanel(props: SyncPanelProps) {
           )}
           {rows.map((row) => (
             <View key={row.routeId} style={{ gap: 6, paddingVertical: 8 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <View
+                style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+              >
                 <Switch
                   value={row.enabled}
                   onValueChange={(value) => void toggle(row.routeId, value)}
@@ -110,12 +119,16 @@ export function SyncPanel(props: SyncPanelProps) {
               </NativeText>
               {initialSyncPromptVisible(row) && (
                 <View style={{ gap: 6 }}>
-                  <NativeText accessibilityLabel={`Choose initial sync for ${row.label}`}>
+                  <NativeText
+                    accessibilityLabel={`Choose initial sync for ${row.label}`}
+                  >
                     How should existing chats line up?
                   </NativeText>
                   {syncChoicePreviews().map((option) => (
                     <View key={option.choice} style={{ gap: 4 }}>
-                      <NativeText accessibilityLabel={`Preview ${option.title}`}>
+                      <NativeText
+                        accessibilityLabel={`Preview ${option.title}`}
+                      >
                         {option.preview}
                       </NativeText>
                       <NativeButton
@@ -130,7 +143,9 @@ export function SyncPanel(props: SyncPanelProps) {
               )}
             </View>
           ))}
-          {note !== "" && <NativeText accessibilityLabel="Sync note">{note}</NativeText>}
+          {note !== "" && (
+            <NativeText accessibilityLabel="Sync note">{note}</NativeText>
+          )}
           {props.failureNote !== undefined && props.failureNote !== "" && (
             <NativeText accessibilityLabel="Sync failure">
               {syncFailureNote(props.failureNote)}

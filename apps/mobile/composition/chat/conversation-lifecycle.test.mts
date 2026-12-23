@@ -613,9 +613,7 @@ describe("conversation delete", () => {
           userDisplayName: "Barrett",
           conversationId,
           settings: defaultGroupRoomSettings(),
-          participants: [
-            { ...emptyGroupParticipant(), displayName: "Ada" },
-          ],
+          participants: [{ ...emptyGroupParticipant(), displayName: "Ada" }],
         },
         createId,
       );
@@ -631,7 +629,11 @@ describe("conversation delete", () => {
 
       assert.equal(await deleteConversation(f.db, conversationId), true);
       assert.equal(
-        (f.native.prepare("SELECT COUNT(*) AS n FROM group_rooms").get() as { n: number }).n,
+        (
+          f.native.prepare("SELECT COUNT(*) AS n FROM group_rooms").get() as {
+            n: number;
+          }
+        ).n,
         0,
       );
       assert.equal(
@@ -644,10 +646,14 @@ describe("conversation delete", () => {
       );
       assert.equal(await config.roomForConversation(conversationId), null);
       assert.ok(
-        !(await library.listHistory()).some((entry) => entry.id === conversationId),
+        !(await library.listHistory()).some(
+          (entry) => entry.id === conversationId,
+        ),
       );
       // The untouched solo chats still read as solo.
-      const kept = (await library.listHistory()).find((entry) => entry.id === B);
+      const kept = (await library.listHistory()).find(
+        (entry) => entry.id === B,
+      );
       assert.equal(kept?.kind, "solo");
     } finally {
       f.native.close();

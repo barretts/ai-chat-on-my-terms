@@ -1,5 +1,8 @@
 import { expect, it, vi } from "vitest";
-import { ToolRegistry, type ToolExecutionContext } from "@locallab/tools-engine";
+import {
+  ToolRegistry,
+  type ToolExecutionContext,
+} from "@locallab/tools-engine";
 import { WebResearchError, WEB_FETCH_TOOL } from "./web-research";
 import {
   createWebResearchTools,
@@ -38,10 +41,10 @@ it("registers under stable names with object schemas", () => {
   const registry = new ToolRegistry();
   for (const tool of createWebResearchTools(client())) registry.register(tool);
   const names = registry
-    .snapshot(
-      { globalEnabled: true, capabilities: { tools: "yes" } },
-      [WEB_SEARCH_TOOL, WEB_FETCH_TOOL],
-    )
+    .snapshot({ globalEnabled: true, capabilities: { tools: "yes" } }, [
+      WEB_SEARCH_TOOL,
+      WEB_FETCH_TOOL,
+    ])
     .map((tool) => tool.name);
   expect(names).toEqual([WEB_SEARCH_TOOL, WEB_FETCH_TOOL]);
 });
@@ -52,7 +55,8 @@ it("lets model continuation proceed while suppressing every later web request af
   });
   const fetchPage = vi.fn(client().fetchPage);
   const [searchTool, fetchTool] = createWebResearchTools({ search, fetchPage });
-  if (!searchTool || !fetchTool) throw new Error("expected both research tools");
+  if (!searchTool || !fetchTool)
+    throw new Error("expected both research tools");
   const skipped = {
     ok: true,
     value: {
@@ -95,7 +99,8 @@ it("skips repeated searches and page reads within one answer", async () => {
   const search = vi.fn(client().search);
   const fetchPage = vi.fn(client().fetchPage);
   const [searchTool, fetchTool] = createWebResearchTools({ search, fetchPage });
-  if (!searchTool || !fetchTool) throw new Error("expected both research tools");
+  if (!searchTool || !fetchTool)
+    throw new Error("expected both research tools");
   await searchTool.execute({ query: "Current Expo SDK" }, context());
   const repeatedSearch = await searchTool.execute(
     { query: "current  expo sdk" },
@@ -104,8 +109,14 @@ it("skips repeated searches and page reads within one answer", async () => {
   const url = "https://example.com/a";
   await fetchTool.execute({ url }, context());
   const repeatedRead = await fetchTool.execute({ url }, context());
-  expect(repeatedSearch).toMatchObject({ ok: true, value: { message: expect.stringContaining("already attempted") } });
-  expect(repeatedRead).toMatchObject({ ok: true, value: { message: expect.stringContaining("already requested") } });
+  expect(repeatedSearch).toMatchObject({
+    ok: true,
+    value: { message: expect.stringContaining("already attempted") },
+  });
+  expect(repeatedRead).toMatchObject({
+    ok: true,
+    value: { message: expect.stringContaining("already requested") },
+  });
   expect(search).toHaveBeenCalledTimes(1);
   expect(fetchPage).toHaveBeenCalledTimes(1);
 });
@@ -161,12 +172,8 @@ it("caps page reads per turn", async () => {
   if (!fetch) throw new Error("expected the fetch tool");
   for (let round = 0; round < WEB_TOOL_LIMITS.fetchesPerTurn; round++)
     expect(
-      (
-        await fetch.execute(
-          { url: `https://example.com/${round}` },
-          context(),
-        )
-      ).ok,
+      (await fetch.execute({ url: `https://example.com/${round}` }, context()))
+        .ok,
     ).toBe(true);
   const capped = await fetch.execute(
     { url: "https://example.com/over" },

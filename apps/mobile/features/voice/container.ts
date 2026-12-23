@@ -205,37 +205,35 @@ export function createVoiceStudio(ports: VoiceStudioPorts): VoiceStudio {
           : createXaiVoices({ ...base, speed }),
       );
     }
-    return ports.connections
-      .list()
-      .then((rows) => {
-        const row = rows.find((candidate) => candidate.id === connectionId);
-        if (!row)
-          throw new Error(
-            "The API connection chosen for this Persona no longer exists. Pick it again in Voice settings.",
-          );
-        if (row.kind !== providerId)
-          throw new Error(
-            `This Persona's voice expects a ${providerId} connection, but "${row.name ?? row.id}" is a ${row.kind} connection.`,
-          );
-        if (!row.credentialRef)
-          throw new Error(
-            "Save this connection's API key first; cloud voices only accept stored references.",
-          );
-        const apiKeyRef = asSecretRef(row.credentialRef);
-        const resolveConnection = async () => ({
-          ...(row.host ? { origin: row.host } : {}),
-          apiKeyRef,
-        });
-        const base = {
-          secrets: ports.secrets,
-          resolveConnection,
-          fetch: ports.fetch ?? globalThis.fetch,
-          personaConnectionId: connectionId,
-        };
-        return providerId === "elevenlabs"
-          ? createElevenLabsVoices({ ...base, settings: { speed } })
-          : createXaiVoices({ ...base, speed });
+    return ports.connections.list().then((rows) => {
+      const row = rows.find((candidate) => candidate.id === connectionId);
+      if (!row)
+        throw new Error(
+          "The API connection chosen for this Persona no longer exists. Pick it again in Voice settings.",
+        );
+      if (row.kind !== providerId)
+        throw new Error(
+          `This Persona's voice expects a ${providerId} connection, but "${row.name ?? row.id}" is a ${row.kind} connection.`,
+        );
+      if (!row.credentialRef)
+        throw new Error(
+          "Save this connection's API key first; cloud voices only accept stored references.",
+        );
+      const apiKeyRef = asSecretRef(row.credentialRef);
+      const resolveConnection = async () => ({
+        ...(row.host ? { origin: row.host } : {}),
+        apiKeyRef,
       });
+      const base = {
+        secrets: ports.secrets,
+        resolveConnection,
+        fetch: ports.fetch ?? globalThis.fetch,
+        personaConnectionId: connectionId,
+      };
+      return providerId === "elevenlabs"
+        ? createElevenLabsVoices({ ...base, settings: { speed } })
+        : createXaiVoices({ ...base, speed });
+    });
   }
 
   async function speakCloud(

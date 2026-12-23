@@ -76,12 +76,16 @@ export interface DictationInputPort extends SpeechInputPort {
   operationInfo(): { locale: string; onDevice: boolean } | null;
 }
 
-function mapNativeFailure(
-  error: { code: string; message: string },
-): AudioResult<never> {
+function mapNativeFailure(error: {
+  code: string;
+  message: string;
+}): AudioResult<never> {
   if (error.code === "PERMISSION_DENIED")
     return audioFailure("permission", error.message, true);
-  if (error.code === "UNSUPPORTED_LOCALE" || error.code === "ON_DEVICE_UNAVAILABLE")
+  if (
+    error.code === "UNSUPPORTED_LOCALE" ||
+    error.code === "ON_DEVICE_UNAVAILABLE"
+  )
     return audioFailure("unsupported", error.message, true);
   if (error.code === "STALE_REQUEST")
     return audioFailure("canceled", error.message, true);
@@ -279,13 +283,13 @@ function nativeErrorMessage(cause: unknown, fallback: string): string {
   return cause instanceof Error ? cause.message : fallback;
 }
 
-function mapOutputFailure(
-  error: { code: string; message: string },
-): AudioResult<never> {
+function mapOutputFailure(error: {
+  code: string;
+  message: string;
+}): AudioResult<never> {
   if (error.code === "UNAVAILABLE")
     return audioFailure("unavailable", error.message, false);
-  if (error.code === "BUSY")
-    return audioFailure("busy", error.message, true);
+  if (error.code === "BUSY") return audioFailure("busy", error.message, true);
   if (error.code === "CANCELED")
     return audioFailure("canceled", error.message, true);
   return audioFailure("failed", error.message, true);
@@ -455,7 +459,9 @@ export function createPcmCapture(
     async start(sampleRate: number): Promise<void> {
       const result = await native.startCapture({ sampleRate });
       if (!result.ok)
-        throw new Error(result.error.message || "Could not start audio capture.");
+        throw new Error(
+          result.error.message || "Could not start audio capture.",
+        );
     },
     async stop(): Promise<{ sampleRate: number; samples: number[] }> {
       const result = await native.stopCapture();

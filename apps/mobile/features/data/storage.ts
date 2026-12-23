@@ -23,7 +23,8 @@ export interface StorageItem {
 }
 
 export function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes < 1024) return `${Math.max(0, Math.round(bytes))} B`;
+  if (!Number.isFinite(bytes) || bytes < 1024)
+    return `${Math.max(0, Math.round(bytes))} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   if (bytes < 1024 * 1024 * 1024)
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -36,7 +37,10 @@ export function listStorage(items: readonly StorageItem[]): StorageItem[] {
     .filter((item) => item.kind !== "temporary")
     .slice()
     .sort(
-      (a, b) => b.bytes - a.bytes || a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
+      (a, b) =>
+        b.bytes - a.bytes ||
+        a.name.localeCompare(b.name) ||
+        a.id.localeCompare(b.id),
     );
 }
 
@@ -65,7 +69,8 @@ export async function deleteSelectedStorage(
   for (const item of items) {
     if (!selected.has(item.id) || item.kind === "temporary") continue;
     if (item.kind === "model") {
-      if (!item.model) throw new Error("Model delete needs the catalog record.");
+      if (!item.model)
+        throw new Error("Model delete needs the catalog record.");
       await deleteModel(item.model);
     } else {
       await deleteOther(item);
@@ -117,9 +122,7 @@ export async function loadStorageInventory(
       conversation_id: string;
       path: string;
       byte_length: number;
-    }>(
-      "SELECT conversation_id, path, byte_length FROM chat_workspace_files",
-    );
+    }>("SELECT conversation_id, path, byte_length FROM chat_workspace_files");
     for (const file of files)
       items.push({
         id: `file:${file.conversation_id}:${file.path}`,

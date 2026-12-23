@@ -47,7 +47,11 @@ test("app-group snapshot schema refuses chat text and secrets", () => {
   ]) {
     const bad = { ...good, ...smuggled };
     const res = WidgetSnapshotSchema.safeParse(bad);
-    assert.equal(res.success, false, `expected refusal: ${Object.keys(smuggled)}`);
+    assert.equal(
+      res.success,
+      false,
+      `expected refusal: ${Object.keys(smuggled)}`,
+    );
   }
 
   // free text cannot hide inside allowed slots either
@@ -102,8 +106,7 @@ test("generation activities carry no preview text", () => {
   };
   assert.equal(ActivityStateSchema.safeParse(state).success, true);
   assert.equal(
-    ActivityStateSchema.safeParse({ ...state, preview: "the answer" })
-      .success,
+    ActivityStateSchema.safeParse({ ...state, preview: "the answer" }).success,
     false,
   );
   assert.equal(

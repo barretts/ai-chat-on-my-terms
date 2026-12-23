@@ -1,8 +1,5 @@
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
-import {
-  readHeaderFace,
-  type FaceCrop,
-} from "../../features/personas/avatar";
+import { readHeaderFace, type FaceCrop } from "../../features/personas/avatar";
 
 export interface PersonaOpeningRow {
   role: "user" | "assistant";

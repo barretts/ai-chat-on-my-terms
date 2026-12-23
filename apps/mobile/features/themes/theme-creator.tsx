@@ -61,7 +61,11 @@ export function ThemeStudio() {
       return;
     }
     const db = await openMobileDatabase();
-    await saveStudioRecord(db, theme.id, { ...draft, saved: true, icons: draft.icons });
+    await saveStudioRecord(db, theme.id, {
+      ...draft,
+      saved: true,
+      icons: draft.icons,
+    });
     await settings.setThemeId(saved.selectedId);
     publishSendGlyph(draft.icons.send ?? null);
     setMessage(`Saved ${theme.name}.`);
@@ -114,7 +118,9 @@ export function ThemeStudio() {
     <View testID="theme-creator">
       <SegmentedButtons
         value={tab}
-        onValueChange={(value) => setTab(value as (typeof CREATOR_TABS)[number])}
+        onValueChange={(value) =>
+          setTab(value as (typeof CREATOR_TABS)[number])
+        }
         buttons={CREATOR_TABS.map((name) => ({
           value: name,
           label: name,
@@ -127,7 +133,9 @@ export function ThemeStudio() {
             label="Theme Name"
             placeholder="My Theme"
             value={draft.name}
-            onChangeText={(name) => setDraft((current) => ({ ...current, name }))}
+            onChangeText={(name) =>
+              setDraft((current) => ({ ...current, name }))
+            }
           />
           <TextInput
             label="Description"
@@ -139,10 +147,22 @@ export function ThemeStudio() {
           <TextInput
             label="Author"
             value={draft.author}
-            onChangeText={(author) => setDraft((current) => ({ ...current, author }))}
+            onChangeText={(author) =>
+              setDraft((current) => ({ ...current, author }))
+            }
           />
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <Text>{draft.dark ? "Designing for dark mode." : "Designing for light mode."}</Text>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            <Text>
+              {draft.dark
+                ? "Designing for dark mode."
+                : "Designing for light mode."}
+            </Text>
             <Switch
               value={draft.dark}
               accessibilityLabel="Dark Theme"
@@ -181,7 +201,9 @@ export function ThemeStudio() {
           ).map(([key, label]) => (
             <Text key={key} testID={`seed-color-${key}`}>
               {label} {draft.colors[key].hex}{" "}
-              {draft.colors[key].source === "auto" ? "Auto from seed" : "Custom"}
+              {draft.colors[key].source === "auto"
+                ? "Auto from seed"
+                : "Custom"}
             </Text>
           ))}
           <Button
@@ -224,7 +246,10 @@ export function ThemeStudio() {
               accessibilityRole="button"
               accessibilityState={{ selected: draft.font === font }}
               onPress={() =>
-                setDraft((current) => ({ ...current, font: font as ThemeFontName }))
+                setDraft((current) => ({
+                  ...current,
+                  font: font as ThemeFontName,
+                }))
               }
             >
               <Text>
@@ -233,7 +258,9 @@ export function ThemeStudio() {
               </Text>
             </Pressable>
           ))}
-          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+          <View
+            style={{ flexDirection: "row", justifyContent: "space-between" }}
+          >
             <View>
               <Text>Show Profile Images</Text>
               <Text>Display avatars in conversation list and chat.</Text>
@@ -246,14 +273,24 @@ export function ThemeStudio() {
               accessibilityLabel="Show Profile Images"
             />
           </View>
-          <Text>Avatar Size {draft.avatarSize < 0.34 ? "Smaller" : draft.avatarSize > 0.66 ? "Larger" : "Default"}</Text>
+          <Text>
+            Avatar Size{" "}
+            {draft.avatarSize < 0.34
+              ? "Smaller"
+              : draft.avatarSize > 0.66
+                ? "Larger"
+                : "Default"}
+          </Text>
           <View style={{ flexDirection: "row", gap: 8 }}>
             <Button
               compact
               onPress={() =>
                 setDraft((current) => ({
                   ...current,
-                  avatarSize: Math.max(0, Math.round((current.avatarSize - 0.1) * 10) / 10),
+                  avatarSize: Math.max(
+                    0,
+                    Math.round((current.avatarSize - 0.1) * 10) / 10,
+                  ),
                 }))
               }
             >
@@ -264,7 +301,10 @@ export function ThemeStudio() {
               onPress={() =>
                 setDraft((current) => ({
                   ...current,
-                  avatarSize: Math.min(1, Math.round((current.avatarSize + 0.1) * 10) / 10),
+                  avatarSize: Math.min(
+                    1,
+                    Math.round((current.avatarSize + 0.1) * 10) / 10,
+                  ),
                 }))
               }
             >
@@ -272,7 +312,9 @@ export function ThemeStudio() {
             </Button>
             <Button
               compact
-              onPress={() => setDraft((current) => ({ ...current, avatarSize: 0.5 }))}
+              onPress={() =>
+                setDraft((current) => ({ ...current, avatarSize: 0.5 }))
+              }
             >
               Reset
             </Button>
@@ -295,7 +337,10 @@ export function ThemeStudio() {
                     if (!uri) return;
                     setDraft((current) => {
                       const next = replaceIcon(current, slot.id, uri);
-                      if (slot.id === "send" && changedIconSlots(current, next).includes("send")) {
+                      if (
+                        slot.id === "send" &&
+                        changedIconSlots(current, next).includes("send")
+                      ) {
                         publishSendGlyph(uri);
                       }
                       return next;
@@ -326,7 +371,14 @@ export function ThemeStudio() {
                   line.role === "user"
                     ? preview.colors.userBubble.hex
                     : preview.colors.assistantBubble.hex,
-                borderRadius: preview.bubbleStyle === "Rounded" ? 18 : preview.bubbleStyle === "Pill" ? 999 : preview.bubbleStyle === "Flat" ? 2 : 12,
+                borderRadius:
+                  preview.bubbleStyle === "Rounded"
+                    ? 18
+                    : preview.bubbleStyle === "Pill"
+                      ? 999
+                      : preview.bubbleStyle === "Flat"
+                        ? 2
+                        : 12,
                 padding: 10,
                 marginTop: 8,
               }}
@@ -353,7 +405,8 @@ export function ThemeStudio() {
       {tab === "Save" ? (
         <View>
           <Text>
-            {draft.name.trim() || "My Theme"} — {draft.description || "Description required"}
+            {draft.name.trim() || "My Theme"} —{" "}
+            {draft.description || "Description required"}
           </Text>
           <Button mode="contained" onPress={() => void save()}>
             Save

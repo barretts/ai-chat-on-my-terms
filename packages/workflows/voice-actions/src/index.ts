@@ -89,7 +89,11 @@ export async function runVoiceAction(
   switch (parsedPayload.data.action) {
     case "search":
       await ports.search.open(parsedPayload.data.query);
-      return { ok: true, kind: "search-opened", query: parsedPayload.data.query };
+      return {
+        ok: true,
+        kind: "search-opened",
+        query: parsedPayload.data.query,
+      };
     case "ask-on-device": {
       const { sessionId } = await ports.session.start({ mode: "text", model });
       return { ok: true, kind: "session", sessionId, mode: "text" };
@@ -97,7 +101,8 @@ export async function runVoiceAction(
     case "voice-chat": {
       const permission = ports.mic.permission();
       if (permission === "denied") return { ok: false, reason: "mic-denied" };
-      if (permission !== "granted") return { ok: false, reason: "mic-unavailable" };
+      if (permission !== "granted")
+        return { ok: false, reason: "mic-unavailable" };
       await ports.mic.open();
       const { sessionId } = await ports.session.start({ mode: "voice", model });
       return { ok: true, kind: "session", sessionId, mode: "voice" };
@@ -105,7 +110,8 @@ export async function runVoiceAction(
     case "call": {
       const permission = ports.mic.permission();
       if (permission === "denied") return { ok: false, reason: "mic-denied" };
-      if (permission !== "granted") return { ok: false, reason: "mic-unavailable" };
+      if (permission !== "granted")
+        return { ok: false, reason: "mic-unavailable" };
       await ports.mic.open();
       const { callId } = await ports.call.start(model);
       return {

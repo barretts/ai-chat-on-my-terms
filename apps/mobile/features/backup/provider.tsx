@@ -91,7 +91,9 @@ export function BackupProvider({
       );
     })().catch((openError: unknown) => {
       if (!cancelled)
-        setError(openError instanceof Error ? openError.message : String(openError));
+        setError(
+          openError instanceof Error ? openError.message : String(openError),
+        );
     });
     return () => {
       cancelled = true;
@@ -132,7 +134,9 @@ export function BackupProvider({
         try {
           const bytes = await client.download(objectId);
           if (bytes === null)
-            return fail(new Error(`no backup object "${objectId}" on the server`));
+            return fail(
+              new Error(`no backup object "${objectId}" on the server`),
+            );
           const preview = await client.restore(bytes, passphrase);
           setLastPreview(preview);
           setError(null);
@@ -146,7 +150,9 @@ export function BackupProvider({
     };
   }, [client, cryptoPort, storeBaseUrl, busy, error, lastPreview]);
 
-  return <BackupContext.Provider value={value}>{children}</BackupContext.Provider>;
+  return (
+    <BackupContext.Provider value={value}>{children}</BackupContext.Provider>
+  );
 }
 
 export function useBackup(): BackupState {

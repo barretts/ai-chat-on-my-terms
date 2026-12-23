@@ -24,9 +24,10 @@ export interface ChatMediaHookContext {
   defaultWorkflow?: PersonaWorkflowRegistration;
   findWorkflow: (
     workflowId: string,
-  ) => PersonaWorkflowRegistration | undefined | Promise<
-    PersonaWorkflowRegistration | undefined
-  >;
+  ) =>
+    | PersonaWorkflowRegistration
+    | undefined
+    | Promise<PersonaWorkflowRegistration | undefined>;
 }
 
 export type ChatMediaHookResult =
@@ -62,9 +63,15 @@ export async function onChatTurnCompleted(
   const resolution =
     turn.personaProfile === undefined
       ? { status: "unbound" as const }
-      : await resolvePersonaMediaBinding(turn.personaProfile, context.findWorkflow);
+      : await resolvePersonaMediaBinding(
+          turn.personaProfile,
+          context.findWorkflow,
+        );
   if (resolution.status === "missing")
-    return { kind: "skipped", reason: resolution.message ?? "Workflow missing." };
+    return {
+      kind: "skipped",
+      reason: resolution.message ?? "Workflow missing.",
+    };
   const workflow = resolution.workflow ?? context.defaultWorkflow;
   if (!workflow)
     return {

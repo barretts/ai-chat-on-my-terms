@@ -438,12 +438,14 @@ export class ToolLoopEngine {
           context: [
             ...context,
             ...(finalReply
-              ? [{
-                  kind: "user",
-                  value: duplicateRound
-                    ? "The last tool round repeated earlier requests. Answer the original request using the results already available. Explain if the evidence is insufficient."
-                    : "The tool round limit is reached. Answer the original request using the results already available. Explain if the evidence is insufficient.",
-                }]
+              ? [
+                  {
+                    kind: "user",
+                    value: duplicateRound
+                      ? "The last tool round repeated earlier requests. Answer the original request using the results already available. Explain if the evidence is insufficient."
+                      : "The tool round limit is reached. Answer the original request using the results already available. Explain if the evidence is insufficient.",
+                  },
+                ]
               : []),
             ...(definitions.length
               ? [{ kind: "tool-definitions", value: definitions }]
@@ -713,7 +715,10 @@ export class ToolLoopEngine {
         );
         duplicateRound =
           policy.finishWithCollectedEvidence === true &&
-          results.every(({ name, output }) => byName.get(name)?.isDuplicateResult?.(output) === true);
+          results.every(
+            ({ name, output }) =>
+              byName.get(name)?.isDuplicateResult?.(output) === true,
+          );
       }
     } catch (error) {
       const failure = failureFor(error);

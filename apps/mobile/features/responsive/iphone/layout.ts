@@ -44,7 +44,10 @@ export function touchTargetViolations(
   targets: readonly TargetSpec[],
 ): string[] {
   return targets
-    .filter((t) => t.widthPt < MIN_TOUCH_TARGET_PT || t.heightPt < MIN_TOUCH_TARGET_PT)
+    .filter(
+      (t) =>
+        t.widthPt < MIN_TOUCH_TARGET_PT || t.heightPt < MIN_TOUCH_TARGET_PT,
+    )
     .map((t) => t.id);
 }
 

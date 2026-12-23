@@ -18,7 +18,10 @@ test("the six App Intents map one-to-one onto shortcut actions", () => {
   assert.equal(actionForIntent("LocalLabSummarizeIntent"), "summarize");
   assert.equal(actionForIntent("LocalLabTranslateIntent"), "translate");
   assert.equal(actionForIntent("LocalLabNewsIntent"), "news");
-  assert.equal(AppIntentNameSchema.safeParse("LocalLabEvilIntent").success, false);
+  assert.equal(
+    AppIntentNameSchema.safeParse("LocalLabEvilIntent").success,
+    false,
+  );
 });
 
 test("share-sheet payloads are plain text, bounded, control-free", () => {
@@ -38,7 +41,11 @@ test("share-sheet payloads are plain text, bounded, control-free", () => {
   ];
   for (const bad of refusals) {
     const res = ShareSheetPayloadSchema.safeParse(bad);
-    assert.equal(res.success, false, `expected refusal: ${JSON.stringify(bad)}`);
+    assert.equal(
+      res.success,
+      false,
+      `expected refusal: ${JSON.stringify(bad)}`,
+    );
   }
 });
 

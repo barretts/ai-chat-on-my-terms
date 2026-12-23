@@ -932,7 +932,12 @@ describe("saved chat provider composition", () => {
             label: "pw",
             enabled: true,
           },
-          { id: createChatId(), name: "mcp/ghost", label: "ghost", enabled: false },
+          {
+            id: createChatId(),
+            name: "mcp/ghost",
+            label: "ghost",
+            enabled: false,
+          },
         ],
       });
       const engine = new AdvancedChatEngine({ db: f.db, context });

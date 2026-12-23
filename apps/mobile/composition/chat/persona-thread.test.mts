@@ -65,8 +65,12 @@ describe("persona thread opening", () => {
       now: "2026-12-01T12:00:00.000Z",
       title: "Mini",
     });
-    await insertPersonaOpening(db, conversationId, rows, createChatId, () =>
-      "2026-12-01T12:00:01.000Z",
+    await insertPersonaOpening(
+      db,
+      conversationId,
+      rows,
+      createChatId,
+      () => "2026-12-01T12:00:01.000Z",
     );
     const stored = await db.getAllAsync<{ role: string; parts_json: string }>(
       "SELECT role, parts_json FROM messages WHERE conversation_id = ? ORDER BY sequence",

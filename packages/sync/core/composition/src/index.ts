@@ -22,9 +22,19 @@
  *   host wake and the Sync off/on toggle call.
  */
 import type { Revision } from "@locallab/contracts/identity";
-import { EncryptedPayloadSchema, type EncryptedPayload } from "@locallab/service-contracts/relay";
+import {
+  EncryptedPayloadSchema,
+  type EncryptedPayload,
+} from "@locallab/service-contracts/relay";
 import { createUuidV7 } from "@locallab/remote-crypto";
-import { MergeStore, assertChangeAllowed, isChatTierType, SyncMergeError, type MergeStateRow, type SyncRecord } from "@locallab/sync-merge";
+import {
+  MergeStore,
+  assertChangeAllowed,
+  isChatTierType,
+  SyncMergeError,
+  type MergeStateRow,
+  type SyncRecord,
+} from "@locallab/sync-merge";
 import {
   SyncPreferenceError,
   completeInitialSync,
@@ -66,7 +76,9 @@ export interface SyncEngineOptions {
   /** ISO wall clock; choice stamps use it so replacement beats stale data. */
   now: () => string;
   sendBatch: SyncSendPort;
-  sendAck: (ack: Extract<EncryptedPayload, { tag: "sync-ack" }>) => Promise<void>;
+  sendAck: (
+    ack: Extract<EncryptedPayload, { tag: "sync-ack" }>,
+  ) => Promise<void>;
   maxAttempts?: number;
   retryDelayMs?: number;
   /** R008: passed through to the transport ack watchdog (SY-08). */
@@ -116,8 +128,12 @@ export class SyncEngine {
       retryDelayMs: options.retryDelayMs,
       delay: options.delay,
       onStatus: (status) => this.observeDelivery(status),
-      ...(options.ackTimeoutMs !== undefined ? { ackTimeoutMs: options.ackTimeoutMs } : {}),
-      ...(options.watchdogDelay !== undefined ? { watchdogDelay: options.watchdogDelay } : {}),
+      ...(options.ackTimeoutMs !== undefined
+        ? { ackTimeoutMs: options.ackTimeoutMs }
+        : {}),
+      ...(options.watchdogDelay !== undefined
+        ? { watchdogDelay: options.watchdogDelay }
+        : {}),
     });
   }
 
@@ -125,22 +141,40 @@ export class SyncEngine {
   async refresh(): Promise<void> {
     this.rows = parseSyncPreferenceRecords(await this.opts.vault.load());
     this.allowedGate = syncDataAllowed(this.rows, this.opts.routeId);
-    const saved = findPairSyncPreference(this.rows, this.opts.routeId)?.initialCopy;
-    this.copy = saved === undefined ? null : {
-      snapshotId: saved.snapshotId,
-      chunks: saved.chunks,
-      applied: new Map(saved.parts.map((part) => [part.seq,
-        new Map(part.records.map((record) => [`${record.entityType}/${record.entityId}`, record])),
-      ])),
-    };
+    const saved = findPairSyncPreference(
+      this.rows,
+      this.opts.routeId,
+    )?.initialCopy;
+    this.copy =
+      saved === undefined
+        ? null
+        : {
+            snapshotId: saved.snapshotId,
+            chunks: saved.chunks,
+            applied: new Map(
+              saved.parts.map((part) => [
+                part.seq,
+                new Map(
+                  part.records.map((record) => [
+                    `${record.entityType}/${record.entityId}`,
+                    record,
+                  ]),
+                ),
+              ]),
+            ),
+          };
   }
 
   async enableSync(): Promise<void> {
-    await this.mutate((rows) => optInPairSync(rows, this.opts.routeId, this.opts.now()));
+    await this.mutate((rows) =>
+      optInPairSync(rows, this.opts.routeId, this.opts.now()),
+    );
   }
 
   async disableSync(): Promise<void> {
-    await this.mutate((rows) => optOutPairSync(rows, this.opts.routeId, this.opts.now()));
+    await this.mutate((rows) =>
+      optOutPairSync(rows, this.opts.routeId, this.opts.now()),
+    );
   }
 
   async chooseInitial(choice: SyncChoice): Promise<void> {
@@ -168,9 +202,15 @@ export class SyncEngine {
     await this.refresh();
     const pref = findPairSyncPreference(this.rows, this.opts.routeId);
     if (pref === null || !pref.enabled)
-      throw new SyncCompositionError("state", "sync is not enabled for this pair");
+      throw new SyncCompositionError(
+        "state",
+        "sync is not enabled for this pair",
+      );
     if (pref.choice === null)
-      throw new SyncCompositionError("state", "the initial copy/merge choice is still pending");
+      throw new SyncCompositionError(
+        "state",
+        "the initial copy/merge choice is still pending",
+      );
     if (pref.initialSyncDone) return;
     const isSource =
       pref.choice === "merge" ||
@@ -181,7 +221,8 @@ export class SyncEngine {
       // just rows: every chunk carries the descriptor, so the target can
       // apply its replacement with the full set in hand — either delivery
       // order. The merge choice sends an ordinary queue: nothing replaces.
-      const snapshot = pref.choice === "merge" ? undefined : { snapshotId: createUuidV7() };
+      const snapshot =
+        pref.choice === "merge" ? undefined : { snapshotId: createUuidV7() };
       this.transport.enqueue(this.liveSourceRecords(), snapshot);
       // R008: completion means DELIVERED, not "queued": a partial send
       // followed by an app kill must never leave `initialSyncDone`
@@ -192,7 +233,9 @@ export class SyncEngine {
       // hand; finalizeCopy throws a retryable state error until then.
       await this.finalizeCopy();
     }
-    await this.mutate((rows) => completeInitialSync(rows, this.opts.routeId, this.opts.now()));
+    await this.mutate((rows) =>
+      completeInitialSync(rows, this.opts.routeId, this.opts.now()),
+    );
   }
 
   /**
@@ -209,14 +252,26 @@ export class SyncEngine {
    * allowlist; anything else is persona-tier and needs BOTH an injected
    * gate and its per-pair selection to pass — outbound and inbound.
    */
-  private admit(change: unknown, batchPersonas?: readonly { entityId: string; payload: unknown }[]): void {
+  private admit(
+    change: unknown,
+    batchPersonas?: readonly { entityId: string; payload: unknown }[],
+  ): void {
     const fields = change as Record<string, unknown>;
-    const entityType = typeof fields?.entityType === "string" ? fields.entityType : "";
+    const entityType =
+      typeof fields?.entityType === "string" ? fields.entityType : "";
     if (entityType !== "" && !isChatTierType(entityType)) {
       const gate = this.opts.personaGate;
-      const entityId = typeof fields?.entityId === "string" ? fields.entityId : "";
-      if (gate === undefined || entityId === "" || !gate(entityType, entityId, fields.payload, batchPersonas))
-        throw new SyncMergeError("unsupported", `entity type ${entityType} never syncs`);
+      const entityId =
+        typeof fields?.entityId === "string" ? fields.entityId : "";
+      if (
+        gate === undefined ||
+        entityId === "" ||
+        !gate(entityType, entityId, fields.payload, batchPersonas)
+      )
+        throw new SyncMergeError(
+          "unsupported",
+          `entity type ${entityType} never syncs`,
+        );
       return;
     }
     assertChangeAllowed(change);
@@ -276,7 +331,10 @@ export class SyncEngine {
   async onFrame(frame: unknown): Promise<void> {
     const parsed = EncryptedPayloadSchema.safeParse(frame);
     if (!parsed.success)
-      throw new SyncCompositionError("malformed", "frame does not match the relay contract");
+      throw new SyncCompositionError(
+        "malformed",
+        "frame does not match the relay contract",
+      );
     if (parsed.data.tag === "sync-ack") {
       this.transport.handleAck(parsed.data);
       // R008: the acknowledgement frees the one-batch window; pump the
@@ -290,9 +348,15 @@ export class SyncEngine {
     await this.refresh();
     if (!this.allowedGate) return; // SY-07: sync off means nothing crosses this seam
     const batch = parsed.data as SyncBatchPayload;
-    if (batch.snapshot !== undefined &&
-      (batch.snapshot.seq > batch.snapshot.chunks || batch.records.some((record) => !("payload" in record))))
-      throw new SyncCompositionError("malformed", "invalid copy snapshot chunk");
+    if (
+      batch.snapshot !== undefined &&
+      (batch.snapshot.seq > batch.snapshot.chunks ||
+        batch.records.some((record) => !("payload" in record)))
+    )
+      throw new SyncCompositionError(
+        "malformed",
+        "invalid copy snapshot chunk",
+      );
     // R016: personas riding in THIS batch authorize their photos even
     // before their own rows apply — snapshot order sorts attachment
     // before persona, and admitting the photo needs the ownership answer
@@ -312,8 +376,10 @@ export class SyncEngine {
     // R006: a copy-snapshot chunk also joins the target's pending
     // membership (idempotent under replay/reorder); the replacement waits
     // for every chunk so shared entity ids are never tombstoned blind.
-    if (batch.snapshot !== undefined &&
-      !findPairSyncPreference(this.rows, this.opts.routeId)?.initialSyncDone)
+    if (
+      batch.snapshot !== undefined &&
+      !findPairSyncPreference(this.rows, this.opts.routeId)?.initialSyncDone
+    )
       await this.recordCopyChunk(batch.snapshot, batch.records);
     await this.opts.sendAck(syncAckPayload(batch.batchId, accepted));
   }
@@ -333,7 +399,9 @@ export class SyncEngine {
     return this.opts.store.conflicts();
   }
 
-  private async mutate(next: (rows: PairSyncPreference[]) => PairSyncPreference[]): Promise<void> {
+  private async mutate(
+    next: (rows: PairSyncPreference[]) => PairSyncPreference[],
+  ): Promise<void> {
     const fresh = parseSyncPreferenceRecords(await this.opts.vault.load());
     const updated = next(fresh);
     await this.opts.vault.save(updated);
@@ -355,14 +423,20 @@ export class SyncEngine {
     // photo in an earlier chunk) and the receiver's gate — which reads
     // local owner state for already-applied rows — failed the whole batch
     // closed, never acked, and stranded every chat behind it.
-    const rank = (entityType: string) => (entityType === "persona" ? 0 : entityType === "attachment" ? 1 : 2);
+    const rank = (entityType: string) =>
+      entityType === "persona" ? 0 : entityType === "attachment" ? 1 : 2;
     return this.opts.store
       .snapshot()
       .filter(
         (entry) =>
           entry.row.payload !== null &&
           (isChatTierType(entry.row.entityType) ||
-            (gate !== undefined && gate(entry.row.entityType, entry.row.entityId, entry.row.payload))),
+            (gate !== undefined &&
+              gate(
+                entry.row.entityType,
+                entry.row.entityId,
+                entry.row.payload,
+              ))),
       )
       .sort((a, b) => rank(a.row.entityType) - rank(b.row.entityType))
       .map((entry) => this.envelope(entry.row, stamp));
@@ -378,23 +452,37 @@ export class SyncEngine {
     snapshot: NonNullable<SyncBatchPayload["snapshot"]>,
     records: SyncBatchPayload["records"],
   ): Promise<void> {
-    if (this.copy !== null && snapshot.snapshotId < this.copy.snapshotId) return;
+    if (this.copy !== null && snapshot.snapshotId < this.copy.snapshotId)
+      return;
     if (this.copy === null || this.copy.snapshotId !== snapshot.snapshotId)
-      this.copy = { snapshotId: snapshot.snapshotId, chunks: snapshot.chunks, applied: new Map() };
+      this.copy = {
+        snapshotId: snapshot.snapshotId,
+        chunks: snapshot.chunks,
+        applied: new Map(),
+      };
     if (this.copy.chunks !== snapshot.chunks)
-      throw new SyncCompositionError("malformed", "copy snapshot chunks disagree on their total");
+      throw new SyncCompositionError(
+        "malformed",
+        "copy snapshot chunks disagree on their total",
+      );
     const members = new Map<string, SyncRecord>();
     for (const record of records)
-      if ("payload" in record) members.set(`${record.entityType}/${record.entityId}`, record);
+      if ("payload" in record)
+        members.set(`${record.entityType}/${record.entityId}`, record);
     this.copy.applied.set(snapshot.seq, members);
     const initialCopy = {
       snapshotId: this.copy.snapshotId,
       chunks: this.copy.chunks,
-      parts: [...this.copy.applied].map(([seq, part]) => ({ seq, records: [...part.values()] })),
+      parts: [...this.copy.applied].map(([seq, part]) => ({
+        seq,
+        records: [...part.values()],
+      })),
     };
-    await this.mutate((rows) => rows.map((row) =>
-      row.routeId === this.opts.routeId ? { ...row, initialCopy } : row,
-    ));
+    await this.mutate((rows) =>
+      rows.map((row) =>
+        row.routeId === this.opts.routeId ? { ...row, initialCopy } : row,
+      ),
+    );
   }
 
   /**
@@ -415,14 +503,29 @@ export class SyncEngine {
         "initial copy has not been delivered yet; retry once the source has delivered its snapshot",
       );
     const members: SyncRecord[] = [];
-    for (const chunk of copy.applied.values()) for (const member of chunk.values()) members.push(member);
+    for (const chunk of copy.applied.values())
+      for (const member of chunk.values()) members.push(member);
     const stamp = this.opts.now();
-    const owned = new Set(this.opts.store.snapshot().filter(({ row }) =>
-      isChatTierType(row.entityType) ||
-      this.opts.personaGate?.(row.entityType, row.entityId, row.payload) === true,
-    ).map(({ key }) => key));
-    this.opts.store.applyCover(members, this.replacementRevision(stamp), stamp,
-      (row) => owned.has(`${row.entityType}/${row.entityId}`));
+    const owned = new Set(
+      this.opts.store
+        .snapshot()
+        .filter(
+          ({ row }) =>
+            isChatTierType(row.entityType) ||
+            this.opts.personaGate?.(
+              row.entityType,
+              row.entityId,
+              row.payload,
+            ) === true,
+        )
+        .map(({ key }) => key),
+    );
+    this.opts.store.applyCover(
+      members,
+      this.replacementRevision(stamp),
+      stamp,
+      (row) => owned.has(`${row.entityType}/${row.entityId}`),
+    );
     this.copy = null;
   }
 
@@ -442,7 +545,11 @@ export class SyncEngine {
   private replacementRevision(stamp: string): Revision {
     // Wall time of the choice: strictly newer than any pre-existing row,
     // so replacement tombstones win regardless of arrival order (SY-06).
-    return { wallMs: Date.parse(stamp), counter: 0, deviceId: this.opts.deviceId };
+    return {
+      wallMs: Date.parse(stamp),
+      counter: 0,
+      deviceId: this.opts.deviceId,
+    };
   }
 }
 

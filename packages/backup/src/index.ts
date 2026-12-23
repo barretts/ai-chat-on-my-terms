@@ -68,9 +68,7 @@ export interface CreateBackupOptions {
 const SECRET_PATH =
   /(^|\/)(keychain|credential|token|secret|password|pin|applock|app_lock)/i;
 
-export function findSecretPaths(
-  entries: readonly ZipEntry[],
-): string[] {
+export function findSecretPaths(entries: readonly ZipEntry[]): string[] {
   return entries
     .map((entry) => entry.path)
     .filter((path) => SECRET_PATH.test(path));
@@ -115,7 +113,11 @@ export async function createBackup(
   const header: BackupHeader = {
     version: BACKUP_SCHEMA_VERSION,
     kdf,
-    cipher: { algorithm: "AES-256-GCM", ivHex: sealed.ivHex, tagHex: sealed.tagHex },
+    cipher: {
+      algorithm: "AES-256-GCM",
+      ivHex: sealed.ivHex,
+      tagHex: sealed.tagHex,
+    },
   };
   const headerBytes = new TextEncoder().encode(JSON.stringify(header));
   const out = new Uint8Array(
@@ -131,10 +133,11 @@ export async function createBackup(
 export function readHeader(bytes: Uint8Array): BackupHeader {
   const magic = new TextDecoder().decode(bytes.subarray(0, MAGIC.length));
   if (magic !== MAGIC) throw new Error("not a LocalLab backup file");
-  const headerLen = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(
-    MAGIC.length,
-    false,
-  );
+  const headerLen = new DataView(
+    bytes.buffer,
+    bytes.byteOffset,
+    bytes.byteLength,
+  ).getUint32(MAGIC.length, false);
   const header = JSON.parse(
     new TextDecoder().decode(
       bytes.subarray(MAGIC.length + 4, MAGIC.length + 4 + headerLen),
@@ -244,10 +247,11 @@ async function zipEntries(zipBytes: Uint8Array): Promise<readonly ZipEntry[]> {
 }
 
 function headerJsonLength(bytes: Uint8Array): number {
-  return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(
-    MAGIC.length,
-    false,
-  );
+  return new DataView(
+    bytes.buffer,
+    bytes.byteOffset,
+    bytes.byteLength,
+  ).getUint32(MAGIC.length, false);
 }
 
 export function toHex(bytes: Uint8Array): string {

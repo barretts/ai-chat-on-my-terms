@@ -23,7 +23,11 @@ export type {
   PersonaSyncSelection,
 } from "@locallab/sync-personas";
 import { findPersonaSelection, selectPersonas } from "@locallab/sync-personas";
-import type { BindingStatus, PersonaBindings, PersonaSyncSelection } from "@locallab/sync-personas";
+import type {
+  BindingStatus,
+  PersonaBindings,
+  PersonaSyncSelection,
+} from "@locallab/sync-personas";
 
 /** Persona catalogue entry as shown in Settings (name only; no facts). */
 export interface PersonaListEntry {
@@ -89,7 +93,10 @@ const BINDING_LABELS: Record<string, string> = {
  * referenced id's content (isolated facts stay isolated); it asks for an
  * explicit local choice instead.
  */
-export function bindingDecisionText(status: BindingStatus, kind: keyof PersonaBindings): string | null {
+export function bindingDecisionText(
+  status: BindingStatus,
+  kind: keyof PersonaBindings,
+): string | null {
   if (status === "not-needed") return null;
   const label = BINDING_LABELS[kind] ?? kind;
   return status === "resolved"
@@ -98,9 +105,15 @@ export function bindingDecisionText(status: BindingStatus, kind: keyof PersonaBi
 }
 
 /** All decision notes for a synced persona, in fixed order. */
-export function personaBindingNotes(bindings: PersonaBindings): readonly string[] {
+export function personaBindingNotes(
+  bindings: PersonaBindings,
+): readonly string[] {
   const notes: string[] = [];
-  for (const kind of ["photoAttachmentId", "modelId", "parameterPresetId"] as const) {
+  for (const kind of [
+    "photoAttachmentId",
+    "modelId",
+    "parameterPresetId",
+  ] as const) {
     const note = bindingDecisionText(bindings[kind], kind);
     if (note !== null) notes.push(note);
   }

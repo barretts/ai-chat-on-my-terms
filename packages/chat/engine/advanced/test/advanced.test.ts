@@ -150,7 +150,8 @@ describe("advanced chat engine", () => {
       assert.deepEqual(run.contextUsage.omittedMessageIds, [
         "018f0000-0000-7000-8000-000000000110",
       ]);
-      const saved = db.prepare("SELECT parameters_json FROM runs WHERE id=?")
+      const saved = db
+        .prepare("SELECT parameters_json FROM runs WHERE id=?")
         .get(run.runId) as { parameters_json: string };
       assert.deepEqual(JSON.parse(saved.parameters_json).contextSummary, {
         estimatedInputTokens: run.contextUsage.inputTokens,
@@ -250,7 +251,9 @@ describe("advanced chat engine", () => {
         calls++;
         yield event(request, "RunStarted", 0);
         yield event(request, "TextDelta", 1, { text: "A capped reply" });
-        yield event(request, "RunCompleted", 2, { finishReason: "max_output_tokens" });
+        yield event(request, "RunCompleted", 2, {
+          finishReason: "max_output_tokens",
+        });
       });
       const engine = new AdvancedChatEngine({
         db: adapter(db),

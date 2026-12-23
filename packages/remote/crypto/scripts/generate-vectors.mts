@@ -44,16 +44,39 @@ const payloads: { sequence: number; payload: EncryptedPayload }[] = [
       },
     },
   },
-  { sequence: 5, payload: { tag: "health", nonce: "session-health-nonce-0001" } },
+  {
+    sequence: 5,
+    payload: { tag: "health", nonce: "session-health-nonce-0001" },
+  },
 ];
 
 const sealed = [];
-for (const direction of ["mobile-to-companion", "companion-to-mobile"] as const) {
-  const [from, to] = direction === "mobile-to-companion"
-    ? (["mobile", "companion"] as const)
-    : (["companion", "mobile"] as const);
-  const key = deriveSessionKey(pairingSecret, mobileSalt, companionSalt, entropy, routeId, from, to);
-  const nonceKey = deriveNonceKey(pairingSecret, mobileSalt, companionSalt, entropy, routeId, from, to);
+for (const direction of [
+  "mobile-to-companion",
+  "companion-to-mobile",
+] as const) {
+  const [from, to] =
+    direction === "mobile-to-companion"
+      ? (["mobile", "companion"] as const)
+      : (["companion", "mobile"] as const);
+  const key = deriveSessionKey(
+    pairingSecret,
+    mobileSalt,
+    companionSalt,
+    entropy,
+    routeId,
+    from,
+    to,
+  );
+  const nonceKey = deriveNonceKey(
+    pairingSecret,
+    mobileSalt,
+    companionSalt,
+    entropy,
+    routeId,
+    from,
+    to,
+  );
   for (const entry of payloads) {
     const requestId = `0198f2a3-0000-7000-8000-0000000000e${entry.sequence}`;
     sealed.push({
@@ -64,19 +87,66 @@ for (const direction of ["mobile-to-companion", "companion-to-mobile"] as const)
       sequence: entry.sequence,
       contentTag: entry.payload.tag,
       payloadJson: JSON.stringify(EncryptedPayloadSchema.parse(entry.payload)),
-      frame: sealPayload(entry.payload, key, nonceKey, routeId, requestId, entry.sequence),
+      frame: sealPayload(
+        entry.payload,
+        key,
+        nonceKey,
+        routeId,
+        requestId,
+        entry.sequence,
+      ),
     });
   }
   // Freeze nonce input only for these known-answer vectors. Production
   // handshake encryption draws a fresh nonce on every call.
-  const handshakeKey = deriveHandshakeKey(pairingSecret, mobileSalt, companionSalt, routeId, from, to);
-  const handshakeNonceKey = deriveHandshakeNonceKey(pairingSecret, mobileSalt, companionSalt, routeId, from, to);
-  const handshakePayload: EncryptedPayload = direction === "mobile-to-companion"
-    ? { tag: "request", body: { type: "pairing-hello", proof: helloProof(pairingSecret, mobileSalt, companionSalt, routeId), sessionSalt: b64(mobileEphemeral) } }
-    : { tag: "request", body: { type: "pairing-ready", proof: helloProof(pairingSecret, mobileSalt, companionSalt, routeId), sessionSalt: b64(companionEphemeral) } };
-  const handshakeRequestId = direction === "mobile-to-companion"
-    ? "0198f2a3-0000-7000-8000-0000000000a0"
-    : "0198f2a3-0000-7000-8000-0000000000a1";
+  const handshakeKey = deriveHandshakeKey(
+    pairingSecret,
+    mobileSalt,
+    companionSalt,
+    routeId,
+    from,
+    to,
+  );
+  const handshakeNonceKey = deriveHandshakeNonceKey(
+    pairingSecret,
+    mobileSalt,
+    companionSalt,
+    routeId,
+    from,
+    to,
+  );
+  const handshakePayload: EncryptedPayload =
+    direction === "mobile-to-companion"
+      ? {
+          tag: "request",
+          body: {
+            type: "pairing-hello",
+            proof: helloProof(
+              pairingSecret,
+              mobileSalt,
+              companionSalt,
+              routeId,
+            ),
+            sessionSalt: b64(mobileEphemeral),
+          },
+        }
+      : {
+          tag: "request",
+          body: {
+            type: "pairing-ready",
+            proof: helloProof(
+              pairingSecret,
+              mobileSalt,
+              companionSalt,
+              routeId,
+            ),
+            sessionSalt: b64(companionEphemeral),
+          },
+        };
+  const handshakeRequestId =
+    direction === "mobile-to-companion"
+      ? "0198f2a3-0000-7000-8000-0000000000a0"
+      : "0198f2a3-0000-7000-8000-0000000000a1";
   sealed.push({
     name: `handshake-${direction}-seq0`,
     channel: "handshake",
@@ -85,8 +155,17 @@ for (const direction of ["mobile-to-companion", "companion-to-mobile"] as const)
     sequence: 0,
     contentTag: "request",
     payloadJson: JSON.stringify(EncryptedPayloadSchema.parse(handshakePayload)),
-    frame: sealHandshakePayload(handshakePayload, handshakeKey, handshakeNonceKey, routeId, handshakeRequestId, 0,
-      new Uint8Array(12).fill(direction === "mobile-to-companion" ? 0x61 : 0x62)),
+    frame: sealHandshakePayload(
+      handshakePayload,
+      handshakeKey,
+      handshakeNonceKey,
+      routeId,
+      handshakeRequestId,
+      0,
+      new Uint8Array(12).fill(
+        direction === "mobile-to-companion" ? 0x61 : 0x62,
+      ),
+    ),
   });
 }
 
@@ -100,19 +179,56 @@ const fixture = {
   routeId,
   mobileRouteTicketBase64Url: b64(mobileTicket),
   mobileRouteTicketHash: mobileRouteTicketHash(b64(mobileTicket)),
-  helloKeyHex: hex(deriveHelloKey(pairingSecret, mobileSalt, companionSalt, routeId)),
-  helloProofBase64Url: helloProof(pairingSecret, mobileSalt, companionSalt, routeId),
+  helloKeyHex: hex(
+    deriveHelloKey(pairingSecret, mobileSalt, companionSalt, routeId),
+  ),
+  helloProofBase64Url: helloProof(
+    pairingSecret,
+    mobileSalt,
+    companionSalt,
+    routeId,
+  ),
   mobileToCompanionKeyHex: hex(
-    deriveSessionKey(pairingSecret, mobileSalt, companionSalt, entropy, routeId, "mobile", "companion"),
+    deriveSessionKey(
+      pairingSecret,
+      mobileSalt,
+      companionSalt,
+      entropy,
+      routeId,
+      "mobile",
+      "companion",
+    ),
   ),
   companionToMobileKeyHex: hex(
-    deriveSessionKey(pairingSecret, mobileSalt, companionSalt, entropy, routeId, "companion", "mobile"),
+    deriveSessionKey(
+      pairingSecret,
+      mobileSalt,
+      companionSalt,
+      entropy,
+      routeId,
+      "companion",
+      "mobile",
+    ),
   ),
   mobileToCompanionHandshakeKeyHex: hex(
-    deriveHandshakeKey(pairingSecret, mobileSalt, companionSalt, routeId, "mobile", "companion"),
+    deriveHandshakeKey(
+      pairingSecret,
+      mobileSalt,
+      companionSalt,
+      routeId,
+      "mobile",
+      "companion",
+    ),
   ),
   companionToMobileHandshakeKeyHex: hex(
-    deriveHandshakeKey(pairingSecret, mobileSalt, companionSalt, routeId, "companion", "mobile"),
+    deriveHandshakeKey(
+      pairingSecret,
+      mobileSalt,
+      companionSalt,
+      routeId,
+      "companion",
+      "mobile",
+    ),
   ),
   sealed,
 };

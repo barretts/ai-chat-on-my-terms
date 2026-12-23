@@ -4,7 +4,8 @@ import type {
   DictationListenOptions,
 } from "@locallab/speech-system";
 
-const unavailable = "Dictation runs on the iPhone's system recognizer, which browsers do not expose.";
+const unavailable =
+  "Dictation runs on the iPhone's system recognizer, which browsers do not expose.";
 
 /** Honest web stub: no fake recording control, capture never starts. */
 export const dictationInput: DictationInputPort = {

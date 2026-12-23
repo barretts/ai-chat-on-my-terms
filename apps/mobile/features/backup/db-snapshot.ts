@@ -66,10 +66,23 @@ export function restoreTransaction(db: SQLiteDatabasePort): RestoreTransaction {
       const tables = new Map<string, Record<string, unknown>[]>();
       for (const entry of staged) {
         const table = entry.path.slice("db/".length, -".json".length);
-        if (!entry.path.endsWith(".json") || !SAFE_TABLE.test(table) || tables.has(table))
+        if (
+          !entry.path.endsWith(".json") ||
+          !SAFE_TABLE.test(table) ||
+          tables.has(table)
+        )
           throw new Error(`invalid or duplicate restore table "${table}"`);
-        const rows: unknown = JSON.parse(new TextDecoder().decode(entry.bytes), decodeBlob);
-        if (!Array.isArray(rows) || rows.some((row) => row === null || typeof row !== "object" || Array.isArray(row)))
+        const rows: unknown = JSON.parse(
+          new TextDecoder().decode(entry.bytes),
+          decodeBlob,
+        );
+        if (
+          !Array.isArray(rows) ||
+          rows.some(
+            (row) =>
+              row === null || typeof row !== "object" || Array.isArray(row),
+          )
+        )
           throw new Error(`invalid restore rows for "${table}"`);
         tables.set(table, rows as Record<string, unknown>[]);
       }
@@ -100,7 +113,9 @@ export function restoreTransaction(db: SQLiteDatabasePort): RestoreTransaction {
         }
         const violations = await tx.getAllAsync("PRAGMA foreign_key_check");
         if (violations.length !== 0)
-          throw new Error("backup restore contains invalid foreign-key references");
+          throw new Error(
+            "backup restore contains invalid foreign-key references",
+          );
       });
     },
     async rollback() {
@@ -120,7 +135,8 @@ function bytesToBase64(bytes: Uint8Array): string {
     const b2 = bytes[i + 2];
     out += B64_CHARS[b0 >> 2];
     out += B64_CHARS[((b0 & 3) << 4) | ((b1 ?? 0) >> 4)];
-    out += b1 === undefined ? "=" : B64_CHARS[((b1 & 15) << 2) | ((b2 ?? 0) >> 6)];
+    out +=
+      b1 === undefined ? "=" : B64_CHARS[((b1 & 15) << 2) | ((b2 ?? 0) >> 6)];
     out += b2 === undefined ? "=" : B64_CHARS[b2 & 63];
   }
   return out;
@@ -143,8 +159,7 @@ function base64ToBytes(text: string): Uint8Array {
 }
 
 function encodeBlob(_key: string, value: unknown): unknown {
-  if (value instanceof Uint8Array)
-    return { __blob__: bytesToBase64(value) };
+  if (value instanceof Uint8Array) return { __blob__: bytesToBase64(value) };
   return value;
 }
 

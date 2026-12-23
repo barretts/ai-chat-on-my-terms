@@ -165,7 +165,13 @@ describe("storage", () => {
         path: "locallab/blobs/.model-partial-0197f100-0000-7000-8000-0000000000aa",
       },
       { id: "model:qwen", kind: "model", name: "Qwen", bytes: 5_000, model },
-      { id: "image:1", kind: "image", name: "photo", bytes: 2_000, blobId: "img" },
+      {
+        id: "image:1",
+        kind: "image",
+        name: "photo",
+        bytes: 2_000,
+        blobId: "img",
+      },
       {
         id: "file:1",
         kind: "file",
@@ -173,7 +179,13 @@ describe("storage", () => {
         bytes: 800,
         path: "notes.md",
       },
-      { id: "chat:1", kind: "chat", name: "Lisbon", bytes: 40, chatId: "chat-1" },
+      {
+        id: "chat:1",
+        kind: "chat",
+        name: "Lisbon",
+        bytes: 40,
+        chatId: "chat-1",
+      },
     ];
     expect(listStorage(items).map((item) => item.name)).toEqual([
       "Qwen",
@@ -188,9 +200,12 @@ describe("storage", () => {
       "chat",
     ]);
     const disk = new Map(items.map((item) => [item.id, item]));
-    const removed = await cleanTemporaryStorage([...disk.values()], async (item) => {
-      disk.delete(item.id);
-    });
+    const removed = await cleanTemporaryStorage(
+      [...disk.values()],
+      async (item) => {
+        disk.delete(item.id);
+      },
+    );
     expect(removed.map((item) => item.id)).toEqual(["temporary:partial"]);
     expect([...disk.keys()].sort()).toEqual([
       "chat:1",
@@ -224,7 +239,10 @@ describe("storage", () => {
     expect(catalogDelete).toHaveBeenCalledTimes(1);
     expect(disk.has("chat:1")).toBe(true);
     expect(disk.has("file:1")).toBe(false);
-    const screen = await readFile(new URL("./screen.tsx", import.meta.url), "utf8");
+    const screen = await readFile(
+      new URL("./screen.tsx", import.meta.url),
+      "utf8",
+    );
     expect(screen).toContain("deleteLocalModel,");
     expect(screen).toContain(
       "cleanTemporaryStorage(props.items, props.onRemoveTemporary)",
@@ -280,11 +298,14 @@ describe("export and import", () => {
       expect(chats.map((chat) => chat.title)).toEqual(["One", "Two"]);
       const zip = exportAllChatsZip(chats);
       const unzipped = unzipSync(zip);
-      expect(strFromU8(unzipped["chats/chat-one.md"]!)).toContain("Hello from one");
-      expect(strFromU8(unzipped["chats/chat-one.md"]!)).toContain("# One");
-      expect(JSON.parse(strFromU8(unzipped["chats/chat-two.json"]!)).messages[0].text).toBe(
-        "Hello from two",
+      expect(strFromU8(unzipped["chats/chat-one.md"]!)).toContain(
+        "Hello from one",
       );
+      expect(strFromU8(unzipped["chats/chat-one.md"]!)).toContain("# One");
+      expect(
+        JSON.parse(strFromU8(unzipped["chats/chat-two.json"]!)).messages[0]
+          .text,
+      ).toBe("Hello from two");
       expect(readExportZip(zip)).toEqual(chats);
       let next = 0;
       const createId = () =>
@@ -340,10 +361,9 @@ Noted.
            SELECT id FROM conversations WHERE title = 'Lisbon'
          ) ORDER BY sequence`,
       );
-      expect(lisbonMessages.map((row) => JSON.parse(row.parts_json)[0].text)).toEqual([
-        "I live in Lisbon.",
-        "Noted.",
-      ]);
+      expect(
+        lisbonMessages.map((row) => JSON.parse(row.parts_json)[0].text),
+      ).toEqual(["I live in Lisbon.", "Noted."]);
     } finally {
       native.close();
     }
@@ -459,7 +479,9 @@ describe("data screen boundaries", () => {
       /Cloud Backup|Encrypted backup|Feature Requests|votes/,
     );
     const implementation = [sources[0], sources[1], sources[2]].join("\n");
-    expect(implementation).not.toMatch(/FREE|Get Pro|paywall|Cloud Backup|Feature Requests/);
+    expect(implementation).not.toMatch(
+      /FREE|Get Pro|paywall|Cloud Backup|Feature Requests/,
+    );
     expect(sources[3]).toContain("dataScreenTarget(id)");
     expect(sources[3]).toContain("aboutYouPrompt()");
     expect(sources[3]).toContain("loadAboutYou(database)");

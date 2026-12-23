@@ -8,7 +8,10 @@
  * pairing codes are foreign payloads and are rejected outright; no
  * interop with LM Mini is claimed anywhere in this flow.
  */
-import { PairingQrV1Schema, type PairingQrV1 } from "@locallab/service-contracts/pairing";
+import {
+  PairingQrV1Schema,
+  type PairingQrV1,
+} from "@locallab/service-contracts/pairing";
 
 export type { PairingQrV1 };
 export interface StoredPairing {
@@ -44,7 +47,10 @@ export interface PairingEngine {
 }
 
 export type ScanNote =
-  | { kind: "valid"; summary: { host: string; fingerprintTail: string; routeId: string } }
+  | {
+      kind: "valid";
+      summary: { host: string; fingerprintTail: string; routeId: string };
+    }
   | { kind: "invalid"; message: string };
 
 function hostOf(url: string): string {
@@ -61,14 +67,18 @@ function hostOf(url: string): string {
 export function parsePairingScanNote(text: string): ScanNote {
   const trimmed = text.trim();
   if (trimmed === "")
-    return { kind: "invalid", message: "Scan the QR from the desktop app, or paste its pairing text." };
+    return {
+      kind: "invalid",
+      message: "Scan the QR from the desktop app, or paste its pairing text.",
+    };
   let decoded: unknown;
   try {
     decoded = JSON.parse(trimmed);
   } catch {
     return {
       kind: "invalid",
-      message: "That is not our pairing code. Codes start in the desktop app under Connect.",
+      message:
+        "That is not our pairing code. Codes start in the desktop app under Connect.",
     };
   }
   const payload = PairingQrV1Schema.safeParse(decoded);
@@ -92,7 +102,8 @@ export function parsePairingScanNote(text: string): ScanNote {
 /** Gate for pairing: sharing is opt-in and must be consented explicitly. */
 export function pairingBlockedReason(consent: boolean, scan: ScanNote): string {
   if (scan.kind === "invalid") return scan.message;
-  if (!consent) return "Turn on sharing to pair. Pairing shares this device's chat traffic with your own desktop only.";
+  if (!consent)
+    return "Turn on sharing to pair. Pairing shares this device's chat traffic with your own desktop only.";
   return "";
 }
 
@@ -106,7 +117,9 @@ export interface PairedDeviceRow {
 }
 
 /** Stored pairings -> device list rows (newest first). */
-export function pairedDeviceViews(records: readonly StoredPairing[]): PairedDeviceRow[] {
+export function pairedDeviceViews(
+  records: readonly StoredPairing[],
+): PairedDeviceRow[] {
   return [...records]
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
     .map((record) => ({
@@ -123,7 +136,9 @@ export function storeStoredPairing(
   records: readonly StoredPairing[],
   record: StoredPairing,
 ): StoredPairing[] {
-  const kept = records.filter((entry) => entry.qr.companionRouteId !== record.qr.companionRouteId);
+  const kept = records.filter(
+    (entry) => entry.qr.companionRouteId !== record.qr.companionRouteId,
+  );
   return [...kept, record];
 }
 
@@ -165,6 +180,10 @@ export function connectionNote(state: string, note: string): string {
 }
 
 /** Build a stored record from a scanned QR; pure (no entropy needed). */
-export function recordFromScan(qr: PairingQrV1, label: string, now: string): StoredPairing {
+export function recordFromScan(
+  qr: PairingQrV1,
+  label: string,
+  now: string,
+): StoredPairing {
   return { qr, createdAt: now, revokedAt: null, label };
 }

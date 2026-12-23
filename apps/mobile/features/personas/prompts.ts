@@ -3,7 +3,12 @@ import {
   type PersonaAppearance,
 } from "@locallab/personas-library";
 import type { PersonaEditorDraft } from "./index";
-import { emptyStage, opensOnStage, profileWithStage, readPersonaStage } from "./stage";
+import {
+  emptyStage,
+  opensOnStage,
+  profileWithStage,
+  readPersonaStage,
+} from "./stage";
 
 export const LIBRARY_TITLE = "Personas and System Prompts";
 
@@ -51,7 +56,8 @@ export const PROMPT_TEMPLATES = [
   },
   {
     name: "Concise Expert",
-    prompt: "Answer directly in a few sentences. Lead with the result, then the reason.",
+    prompt:
+      "Answer directly in a few sentences. Lead with the result, then the reason.",
   },
   {
     name: "Researcher",
@@ -71,9 +77,8 @@ export const PROMPT_TEMPLATES = [
 
 export type PromptTemplateName = (typeof PROMPT_TEMPLATES)[number]["name"];
 
-export const PROMPT_TEMPLATE_NAMES: readonly PromptTemplateName[] = PROMPT_TEMPLATES.map(
-  (template) => template.name,
-);
+export const PROMPT_TEMPLATE_NAMES: readonly PromptTemplateName[] =
+  PROMPT_TEMPLATES.map((template) => template.name);
 
 export interface PromptLibrarySettings {
   active: boolean;
@@ -128,7 +133,8 @@ export function profileWithPromptLibrary(
     [LIBRARY_KEY]: {
       active: patch.active ?? current.active,
       bindEnabled:
-        patch.bindEnabled ?? (current.bindEnabled || boundConnectionIds.length > 0),
+        patch.bindEnabled ??
+        (current.bindEnabled || boundConnectionIds.length > 0),
       boundConnectionIds,
     },
   };
@@ -159,7 +165,9 @@ export function defaultPromptValue(prompt: string): string {
 export function modelBadge(
   boundConnectionIds: readonly string[],
 ): typeof ALL_MODELS_BADGE | typeof ONLY_THESE_MODELS_BADGE {
-  return boundConnectionIds.length === 0 ? ALL_MODELS_BADGE : ONLY_THESE_MODELS_BADGE;
+  return boundConnectionIds.length === 0
+    ? ALL_MODELS_BADGE
+    : ONLY_THESE_MODELS_BADGE;
 }
 
 /** Unbound prompts stay on every chat. A bound prompt is hidden from a different model. */
@@ -176,7 +184,9 @@ export function showsPersonaStage(
   profile: unknown,
   photoAttachmentId: string | null,
 ): boolean {
-  return readPersonaStage(profile).personaMode && opensOnStage(photoAttachmentId);
+  return (
+    readPersonaStage(profile).personaMode && opensOnStage(photoAttachmentId)
+  );
 }
 
 export function activePromptId(
@@ -219,7 +229,11 @@ export function applyPromptRowAction(
   action: PromptRowAction,
   entryId: string,
   activeId: string | null,
-): { activeId: string | null; previewId: string | null; editId: string | null } {
+): {
+  activeId: string | null;
+  previewId: string | null;
+  editId: string | null;
+} {
   if (action === "preview")
     return { activeId, previewId: entryId, editId: null };
   if (action === "edit") return { activeId, previewId: null, editId: entryId };
@@ -238,7 +252,8 @@ function activePromptFitsChat(
 ): boolean {
   if (boundConnectionIds.length === 0) return true;
   return (
-    chatConnectionId !== undefined && boundConnectionIds.includes(chatConnectionId)
+    chatConnectionId !== undefined &&
+    boundConnectionIds.includes(chatConnectionId)
   );
 }
 
@@ -265,7 +280,8 @@ export function newSoloChat(
     };
   }
   const fallback = records.find((record) => record.isDefault);
-  const prompt = fallback && fallback.prompt.trim() !== "" ? fallback.prompt : "";
+  const prompt =
+    fallback && fallback.prompt.trim() !== "" ? fallback.prompt : "";
   return {
     personaId: null,
     personaOverride: prompt,

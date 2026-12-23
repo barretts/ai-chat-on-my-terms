@@ -82,7 +82,8 @@ export function AccountSection() {
       ) : (
         <View style={styles.graceRow}>
           <Text style={styles.label}>
-            Linked: {account.account.providers.map((p) => p.provider).join(", ")}
+            Linked:{" "}
+            {account.account.providers.map((p) => p.provider).join(", ")}
           </Text>
           <Button
             testID="account-sign-out"
@@ -93,7 +94,9 @@ export function AccountSection() {
           </Button>
         </View>
       )}
-      {account.error !== null && <Text style={styles.message}>{account.error}</Text>}
+      {account.error !== null && (
+        <Text style={styles.message}>{account.error}</Text>
+      )}
     </View>
   );
 }

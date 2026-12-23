@@ -9,9 +9,8 @@ import {
 } from "./index";
 
 /** Native bridge for an Expo development build with SpeechSystem autolinked. */
-export const speechSystemNative = requireNativeModule<NativeSpeechSystem>(
-  "SpeechSystem",
-);
+export const speechSystemNative =
+  requireNativeModule<NativeSpeechSystem>("SpeechSystem");
 
 /** Same native module, T072 system-output half (AVSpeechSynthesizer). */
 export const speechSystemOutputNative =

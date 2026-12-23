@@ -31,9 +31,7 @@ export function readPersonaModelSettings(
   profile: unknown,
 ): PersonaModelSettings {
   if (typeof profile !== "object" || profile === null) return {};
-  const raw = (profile as Record<string, unknown>)[
-    PERSONA_MODEL_SETTINGS_KEY
-  ];
+  const raw = (profile as Record<string, unknown>)[PERSONA_MODEL_SETTINGS_KEY];
   if (typeof raw !== "object" || raw === null) return {};
   const connectionId = (raw as Record<string, unknown>).connectionId;
   if (
@@ -47,8 +45,7 @@ export function readPersonaModelSettings(
 export function personaModelPatch(
   connectionId: string | null,
 ): Readonly<Record<string, unknown>> {
-  if (connectionId === null)
-    return { [PERSONA_MODEL_SETTINGS_KEY]: null };
+  if (connectionId === null) return { [PERSONA_MODEL_SETTINGS_KEY]: null };
   return {
     [PERSONA_MODEL_SETTINGS_KEY]: {
       connectionId: EntityIdSchema.parse(connectionId),
@@ -56,12 +53,12 @@ export function personaModelPatch(
   };
 }
 
-export function readPersonaMediaSettings(profile: unknown): PersonaMediaSettings {
+export function readPersonaMediaSettings(
+  profile: unknown,
+): PersonaMediaSettings {
   if (typeof profile !== "object" || profile === null)
     return { workflowIds: [] };
-  const raw = (profile as Record<string, unknown>)[
-    PERSONA_MEDIA_SETTINGS_KEY
-  ];
+  const raw = (profile as Record<string, unknown>)[PERSONA_MEDIA_SETTINGS_KEY];
   if (typeof raw !== "object" || raw === null) return { workflowIds: [] };
   const ids = (raw as Record<string, unknown>).workflowIds;
   if (!Array.isArray(ids)) return { workflowIds: [] };

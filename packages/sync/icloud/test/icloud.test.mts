@@ -10,7 +10,11 @@ import { AttachmentSchema } from "@locallab/contracts/entities";
 import { compareRevision } from "@locallab/contracts/identity";
 import { MergeStore } from "@locallab/sync-merge";
 import { ICloudError } from "@locallab/icloud";
-import type { ICloudAccountStatus, ICloudBridge, ICloudRecord } from "@locallab/icloud";
+import type {
+  ICloudAccountStatus,
+  ICloudBridge,
+  ICloudRecord,
+} from "@locallab/icloud";
 import { IcloudSyncAdapter } from "../src/index.js";
 
 const T0_MS = Date.parse("2026-10-01T00:00:00.000Z");
@@ -37,18 +41,31 @@ class FakeCloud implements ICloudBridge {
     return this.account;
   }
 
-  async fetchChanges(cursor: string, limit: number): Promise<{ records: ICloudRecord[]; cursor: string; more: boolean }> {
+  async fetchChanges(
+    cursor: string,
+    limit: number,
+  ): Promise<{ records: ICloudRecord[]; cursor: string; more: boolean }> {
     const from = cursor === "" ? 0 : Number.parseInt(cursor, 10);
-    const page = this.log.slice(from, from + limit).map((entry) => structuredClone(entry));
+    const page = this.log
+      .slice(from, from + limit)
+      .map((entry) => structuredClone(entry));
     const next = from + page.length;
-    return { records: page, cursor: String(next), more: next < this.log.length };
+    return {
+      records: page,
+      cursor: String(next),
+      more: next < this.log.length,
+    };
   }
 
   async saveRecords(records: readonly ICloudRecord[]): Promise<void> {
     this.saves += 1;
     for (const record of records) {
       const current = this.rows.get(record.recordName);
-      if (current !== undefined && compareRevision(current.revision, record.revision) >= 0) continue;
+      if (
+        current !== undefined &&
+        compareRevision(current.revision, record.revision) >= 0
+      )
+        continue;
       this.rows.set(record.recordName, structuredClone(record));
       this.log.push(structuredClone(record));
       this.savedRecordNames.push(record.recordName);
@@ -64,7 +81,13 @@ class FakeCloud implements ICloudBridge {
   }
 }
 
-function rec(entityType: string, entityId: string, payload: unknown, dev: string, wallMs: number) {
+function rec(
+  entityType: string,
+  entityId: string,
+  payload: unknown,
+  dev: string,
+  wallMs: number,
+) {
   return {
     entityType,
     entityId,
@@ -76,7 +99,12 @@ function rec(entityType: string, entityId: string, payload: unknown, dev: string
     acknowledgedAt: null,
   };
 }
-function tomb(entityType: string, entityId: string, dev: string, wallMs: number) {
+function tomb(
+  entityType: string,
+  entityId: string,
+  dev: string,
+  wallMs: number,
+) {
   return {
     entityType,
     entityId,
@@ -98,7 +126,12 @@ const convPayload = (title: string, dev: string, wallMs: number) => ({
   bindingId: null,
   overrides: {},
 });
-const msgPayload = (entityId: string, body: string, dev: string, wallMs: number) => ({
+const msgPayload = (
+  entityId: string,
+  body: string,
+  dev: string,
+  wallMs: number,
+) => ({
   id: entityId,
   conversationId: CONV,
   createdAt: stamp(wallMs),
@@ -110,8 +143,13 @@ const msgPayload = (entityId: string, body: string, dev: string, wallMs: number)
   runStatus: "completed",
 });
 
-function makeSim(cloud: FakeCloud, deviceId: string, extraTypes?: Record<string, typeof AttachmentSchema>) {
-  const store = extraTypes === undefined ? new MergeStore() : new MergeStore(extraTypes);
+function makeSim(
+  cloud: FakeCloud,
+  deviceId: string,
+  extraTypes?: Record<string, typeof AttachmentSchema>,
+) {
+  const store =
+    extraTypes === undefined ? new MergeStore() : new MergeStore(extraTypes);
   const adapter = new IcloudSyncAdapter({
     selfDeviceId: deviceId,
     store,
@@ -126,15 +164,30 @@ const liveRows = (store: MergeStore) =>
   store
     .snapshot()
     .filter((entry) => entry.row.payload !== null)
-    .map((entry) => `${entry.row.entityType}/${entry.row.entityId}:${JSON.stringify(entry.row.payload)}`)
+    .map(
+      (entry) =>
+        `${entry.row.entityType}/${entry.row.entityId}:${JSON.stringify(entry.row.payload)}`,
+    )
     .sort();
 
 test("two simulated Apple devices converge offline edits and deletes (SY-09/SY-06)", async () => {
   const cloud = new FakeCloud();
   const seed = [
     rec("conversation", CONV, convPayload("Trip", DEV_A, 100), DEV_A, 100),
-    rec("message", MSG_1, msgPayload(MSG_1, "packing list", DEV_A, 200), DEV_A, 200),
-    rec("message", MSG_2, msgPayload(MSG_2, "old draft", DEV_A, 300), DEV_A, 300),
+    rec(
+      "message",
+      MSG_1,
+      msgPayload(MSG_1, "packing list", DEV_A, 200),
+      DEV_A,
+      200,
+    ),
+    rec(
+      "message",
+      MSG_2,
+      msgPayload(MSG_2, "old draft", DEV_A, 300),
+      DEV_A,
+      300,
+    ),
   ];
   const a = makeSim(cloud, DEV_A);
   const b = makeSim(cloud, DEV_B);
@@ -145,12 +198,30 @@ test("two simulated Apple devices converge offline edits and deletes (SY-09/SY-0
   }
 
   // Offline edits on BOTH phones.
-  const editM1 = rec("message", MSG_1, msgPayload(MSG_1, "packing list v2", DEV_A, 500), DEV_A, 500);
-  const newM3 = rec("message", MSG_3, msgPayload(MSG_3, "tickets printed", DEV_A, 600), DEV_A, 600);
+  const editM1 = rec(
+    "message",
+    MSG_1,
+    msgPayload(MSG_1, "packing list v2", DEV_A, 500),
+    DEV_A,
+    500,
+  );
+  const newM3 = rec(
+    "message",
+    MSG_3,
+    msgPayload(MSG_3, "tickets printed", DEV_A, 600),
+    DEV_A,
+    600,
+  );
   a.store.applyBatch([editM1, newM3]);
   a.adapter.noteLocalChange([editM1, newM3]);
 
-  const rename = rec("conversation", CONV, convPayload("Road trip", DEV_B, 700), DEV_B, 700);
+  const rename = rec(
+    "conversation",
+    CONV,
+    convPayload("Road trip", DEV_B, 700),
+    DEV_B,
+    700,
+  );
   const delM2 = tomb("message", MSG_2, DEV_B, 800);
   b.store.applyBatch([rename, delM2]);
   b.adapter.noteLocalChange([rename, delM2]);
@@ -159,10 +230,22 @@ test("two simulated Apple devices converge offline edits and deletes (SY-09/SY-0
   await b.adapter.syncOnce();
   await a.adapter.syncOnce();
 
-  assert.deepEqual(liveRows(a.store), liveRows(b.store), "live rows identical after sync");
-  assert.equal(a.store.rowFor("message", MSG_2)!.payload, null, "delete stayed a delete");
+  assert.deepEqual(
+    liveRows(a.store),
+    liveRows(b.store),
+    "live rows identical after sync",
+  );
+  assert.equal(
+    a.store.rowFor("message", MSG_2)!.payload,
+    null,
+    "delete stayed a delete",
+  );
   assert.equal(b.store.rowFor("message", MSG_2)!.payload, null);
-  assert.notEqual(a.store.rowFor("message", MSG_3), null, "offline create arrived");
+  assert.notEqual(
+    a.store.rowFor("message", MSG_3),
+    null,
+    "offline create arrived",
+  );
   assert.notEqual(b.store.rowFor("message", MSG_3), null);
 });
 
@@ -170,7 +253,13 @@ test("simultaneous transports NEVER echo a saved revision back up (SY-09)", asyn
   const cloud = new FakeCloud();
   const seed = [
     rec("conversation", CONV, convPayload("Trip", DEV_A, 100), DEV_A, 100),
-    rec("message", MSG_1, msgPayload(MSG_1, "packing list", DEV_A, 200), DEV_A, 200),
+    rec(
+      "message",
+      MSG_1,
+      msgPayload(MSG_1, "packing list", DEV_A, 200),
+      DEV_A,
+      200,
+    ),
   ];
   const a = makeSim(cloud, DEV_A);
   const b = makeSim(cloud, DEV_B);
@@ -182,7 +271,13 @@ test("simultaneous transports NEVER echo a saved revision back up (SY-09)", asyn
 
   // A relay-delivered row on B (transport #1 running at the same time):
   // B's host reports it, so iCloud picks it up once — and only once.
-  const relayRow = rec("message", MSG_3, msgPayload(MSG_3, "via relay", DEV_A, 900), DEV_A, 900);
+  const relayRow = rec(
+    "message",
+    MSG_3,
+    msgPayload(MSG_3, "via relay", DEV_A, 900),
+    DEV_A,
+    900,
+  );
   b.store.apply(relayRow);
   b.adapter.noteLocalChange([relayRow]);
   await b.adapter.syncOnce();
@@ -197,7 +292,11 @@ test("simultaneous transports NEVER echo a saved revision back up (SY-09)", asyn
 
   // The same row delivered again (relay replay): store no-op, cloud once.
   b.store.apply(relayRow);
-  assert.equal(cloud.savedRecordNames.filter((name) => name.includes(MSG_3)).length, 1, "saved exactly once");
+  assert.equal(
+    cloud.savedRecordNames.filter((name) => name.includes(MSG_3)).length,
+    1,
+    "saved exactly once",
+  );
 
   // A converges through iCloud.
   await a.adapter.fetch();
@@ -214,10 +313,17 @@ test("sync is fail-closed until the account is available and opt-in happened", a
   assert.deepEqual(off, { state: "unavailable", account: "noAccount" });
   await assert.rejects(
     () => a.adapter.syncOnce(),
-    (error: unknown) => error instanceof ICloudError && error.kind === "account",
+    (error: unknown) =>
+      error instanceof ICloudError && error.kind === "account",
   );
 
-  const edit = rec("message", MSG_1, msgPayload(MSG_1, "queued offline", DEV_A, 400), DEV_A, 400);
+  const edit = rec(
+    "message",
+    MSG_1,
+    msgPayload(MSG_1, "queued offline", DEV_A, 400),
+    DEV_A,
+    400,
+  );
   a.store.apply(edit);
   a.adapter.noteLocalChange([edit]); // queueing without an account is safe
   assert.equal(a.adapter.failureNote(), "iCloud account status: noAccount");
@@ -255,7 +361,8 @@ test("photo rows ride iCloud as sha256-addressed assets, bytes included", async 
     assetSource: async (want) => (want === sha ? bytes : null),
   });
   a.setEnabled(true);
-  const sinkSeen: Array<{ entityId: string; sha256: string; size: number }> = [];
+  const sinkSeen: Array<{ entityId: string; sha256: string; size: number }> =
+    [];
   const b = new IcloudSyncAdapter({
     selfDeviceId: DEV_B,
     store: storeB,
@@ -289,8 +396,16 @@ test("photo rows ride iCloud as sha256-addressed assets, bytes included", async 
   await a.publish();
 
   await b.fetch();
-  assert.notEqual(storeB.rowFor("attachment", photoId), null, "photo row crossed iCloud");
-  assert.deepEqual(sinkSeen, [{ entityId: photoId, sha256: sha, size: 5 }], "asset bytes drained");
+  assert.notEqual(
+    storeB.rowFor("attachment", photoId),
+    null,
+    "photo row crossed iCloud",
+  );
+  assert.deepEqual(
+    sinkSeen,
+    [{ entityId: photoId, sha256: sha, size: 5 }],
+    "asset bytes drained",
+  );
 });
 
 // R022 — upload completion must not discard a newer pending edit.
@@ -317,21 +432,33 @@ class GateCloud extends FakeCloud {
 test("R022: an edit arriving while upload A is in flight survives A's completion", async () => {
   const cloud = new GateCloud();
   const { adapter } = makeSim(cloud, DEV_A);
-  adapter.noteLocalChange([rec("conversation", CONV, convPayload("A", DEV_A, 10), DEV_A, 10)]);
+  adapter.noteLocalChange([
+    rec("conversation", CONV, convPayload("A", DEV_A, 10), DEV_A, 10),
+  ]);
   const publishing = adapter.publish();
   await new Promise((resolve) => setTimeout(resolve, 0)); // publish sits in saveRecords
-  const newer = rec("conversation", CONV, convPayload("B NEWER", DEV_A, 20), DEV_A, 20);
+  const newer = rec(
+    "conversation",
+    CONV,
+    convPayload("B NEWER", DEV_A, 20),
+    DEV_A,
+    20,
+  );
   adapter.noteLocalChange([newer]); // user edits WHILE A uploads
   cloud.open();
   assert.equal(await publishing, 1, "A counted");
   const status = await adapter.status();
-  assert.ok(status.state === "ready" && status.pendingUploads === 1, "B stays queued — A settled only A");
+  assert.ok(
+    status.state === "ready" && status.pendingUploads === 1,
+    "B stays queued — A settled only A",
+  );
 
   assert.equal(await adapter.publish(), 1, "B uploads on the next pass");
   const watcher = makeSim(cloud, DEV_B);
   await watcher.adapter.fetch();
   assert.equal(
-    (watcher.store.rowFor("conversation", CONV)!.payload as { title: string }).title,
+    (watcher.store.rowFor("conversation", CONV)!.payload as { title: string })
+      .title,
     "B NEWER",
     "the newest edit actually reached the cloud",
   );
@@ -339,7 +466,13 @@ test("R022: an edit arriving while upload A is in flight survives A's completion
 
 test("R022: fetching stale cloud A keeps newer pending B; a subsumed pending settles", async () => {
   const cloud = new FakeCloud();
-  const stale = rec("conversation", CONV, convPayload("cloud A", DEV_B, 10), DEV_B, 10);
+  const stale = rec(
+    "conversation",
+    CONV,
+    convPayload("cloud A", DEV_B, 10),
+    DEV_B,
+    10,
+  );
   await cloud.saveRecords([
     {
       recordName: `conversation:${CONV}`,
@@ -353,26 +486,43 @@ test("R022: fetching stale cloud A keeps newer pending B; a subsumed pending set
   ]);
 
   const { adapter } = makeSim(cloud, DEV_A);
-  adapter.noteLocalChange([rec("conversation", CONV, convPayload("local B NEWER", DEV_A, 20), DEV_A, 20)]);
+  adapter.noteLocalChange([
+    rec(
+      "conversation",
+      CONV,
+      convPayload("local B NEWER", DEV_A, 20),
+      DEV_A,
+      20,
+    ),
+  ]);
   await adapter.fetch(); // stale A crosses (superseded): pending B must SURVIVE
   const status = await adapter.status();
-  assert.ok(status.state === "ready" && status.pendingUploads === 1, "newer local edit not discarded");
+  assert.ok(
+    status.state === "ready" && status.pendingUploads === 1,
+    "newer local edit not discarded",
+  );
   await adapter.publish();
 
   // Same entity, pending NOT newer than cloud (wallMs 5 < A@10): after fetch
   // the pending entry must settle (old behavior preserved), so no endless
   // re-upload of a subsumed row.
   const { adapter: sim2 } = makeSim(cloud, id(900_003));
-  sim2.noteLocalChange([rec("conversation", CONV, convPayload("ancient", DEV_A, 5), DEV_A, 5)]);
+  sim2.noteLocalChange([
+    rec("conversation", CONV, convPayload("ancient", DEV_A, 5), DEV_A, 5),
+  ]);
   await sim2.fetch();
   const settled = await sim2.status();
-  assert.ok(settled.state === "ready" && settled.pendingUploads === 0, "subsumed pending settles");
+  assert.ok(
+    settled.state === "ready" && settled.pendingUploads === 0,
+    "subsumed pending settles",
+  );
 
   // And the newer B is now on the cloud for the other device:
   const watcher = makeSim(cloud, DEV_B);
   await watcher.adapter.fetch();
   assert.equal(
-    (watcher.store.rowFor("conversation", CONV)!.payload as { title: string }).title,
+    (watcher.store.rowFor("conversation", CONV)!.payload as { title: string })
+      .title,
     "local B NEWER",
   );
 });

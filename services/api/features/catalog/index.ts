@@ -81,7 +81,10 @@ export function memoryCatalogStore(): CatalogStore {
       voices.push(pack);
     },
     async listVoices() {
-      return voices.map((item) => ({ ...item, languages: [...item.languages] }));
+      return voices.map((item) => ({
+        ...item,
+        languages: [...item.languages],
+      }));
     },
     async deleteVoice(id) {
       const index = voices.findIndex((item) => item.id === id);
@@ -139,9 +142,9 @@ export function registerCatalogRoutes(
 ): void {
   const now = options.now ?? (() => new Date());
 
-  async function sessionUserId(
-    headers: { authorization?: string },
-  ): Promise<string | null> {
+  async function sessionUserId(headers: {
+    authorization?: string;
+  }): Promise<string | null> {
     const header = headers.authorization;
     if (header === undefined || !header.startsWith("Bearer ")) return null;
     const tokenHash = createHash("sha256")
@@ -244,10 +247,7 @@ export function registerCatalogRoutes(
   app.post("/catalog/voices", async (request, reply) => {
     const userId = await sessionUserId(request.headers);
     if (userId === null) return reply.code(401).send({ code: "no-session" });
-    if (
-      options.isAdmin === undefined ||
-      !(await options.isAdmin(userId))
-    )
+    if (options.isAdmin === undefined || !(await options.isAdmin(userId)))
       return reply.code(403).send({ code: "not-admin" });
     const pack = safeVoiceMetadata(request.body);
     if (pack === null)
@@ -259,10 +259,7 @@ export function registerCatalogRoutes(
   app.delete("/catalog/voices/:id", async (request, reply) => {
     const userId = await sessionUserId(request.headers);
     if (userId === null) return reply.code(401).send({ code: "no-session" });
-    if (
-      options.isAdmin === undefined ||
-      !(await options.isAdmin(userId))
-    )
+    if (options.isAdmin === undefined || !(await options.isAdmin(userId)))
       return reply.code(403).send({ code: "not-admin" });
     const { id } = request.params as { id: string };
     const removed = await options.store.deleteVoice(id);

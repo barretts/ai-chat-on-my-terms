@@ -17,7 +17,8 @@ import {
 const deviceId = "0198f2a3-7b6c-7d4e-8f0a-1b2c3d4e5f60";
 
 function expectJob(outcome: MediaRequestOutcome): JobRecord {
-  if (outcome.kind !== "job") throw new Error(`expected job, got ${outcome.kind}`);
+  if (outcome.kind !== "job")
+    throw new Error(`expected job, got ${outcome.kind}`);
   return outcome.job;
 }
 function expectReview(outcome: MediaRequestOutcome): MediaReviewDraft {
@@ -106,10 +107,7 @@ test("duplicate enqueue returns one job", async () => {
   const a = expectJob(first);
   const b = expectJob(second);
   assert.equal(a.id, b.id);
-  await until(
-    async () => calls === 1,
-    "handler to run exactly once",
-  );
+  await until(async () => calls === 1, "handler to run exactly once");
   assert.equal(calls, 1);
   assert.equal((await built.scheduler.list()).length, 1);
 });
@@ -161,7 +159,11 @@ test("prompt review freezes the snapshot until approved", async () => {
   const first = await built.service.requestGeneration(request());
   const again = await built.service.requestGeneration(request());
   const draft = expectReview(first);
-  assert.equal(expectReview(again).id, draft.id, "duplicate review returns one draft");
+  assert.equal(
+    expectReview(again).id,
+    draft.id,
+    "duplicate review returns one draft",
+  );
   assert.equal(
     (await built.reviews.list()).length,
     1,
@@ -253,8 +255,6 @@ test("server-unreachable and checkpoint failures surface typed errors", async ()
     const current = await built.scheduler.get(job2.id);
     return current?.state === "failed";
   }, "checkpoint job to fail");
-  const typed2 = JSON.parse(
-    (await built.scheduler.get(job2.id))?.error ?? "",
-  );
+  const typed2 = JSON.parse((await built.scheduler.get(job2.id))?.error ?? "");
   assert.equal(typed2.code, "missing-model");
 });

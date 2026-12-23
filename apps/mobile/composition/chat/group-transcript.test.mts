@@ -14,13 +14,25 @@ const room: GroupRoomDraft = {
   conversationId: "conversation",
   settings: defaultGroupRoomSettings(),
   participants: [
-    { ...emptyGroupParticipant(), id: "seat-a", displayName: "Ada", accentColor: "#111111" },
-    { ...emptyGroupParticipant(), id: "seat-b", displayName: "Grace", accentColor: "#222222" },
+    {
+      ...emptyGroupParticipant(),
+      id: "seat-a",
+      displayName: "Ada",
+      accentColor: "#111111",
+    },
+    {
+      ...emptyGroupParticipant(),
+      id: "seat-b",
+      displayName: "Grace",
+      accentColor: "#222222",
+    },
   ],
 };
 
 const text = (value: string) => JSON.stringify([{ type: "text", text: value }]);
-const row = (patch: Partial<RoomMessageRow> & { id: string }): RoomMessageRow => ({
+const row = (
+  patch: Partial<RoomMessageRow> & { id: string },
+): RoomMessageRow => ({
   role: "assistant",
   parts_json: text(""),
   selected_parts_json: null,
@@ -39,9 +51,27 @@ describe("room transcript on reopen", () => {
       room,
     );
     expect(entries).toEqual([
-      { id: "u1", speakerSeat: -1, speakerName: "Sam", accentColor: "", text: "hello" },
-      { id: "a1", speakerSeat: 0, speakerName: "Ada", accentColor: "#111111", text: "hi" },
-      { id: "b1", speakerSeat: 1, speakerName: "Grace", accentColor: "#222222", text: "hey" },
+      {
+        id: "u1",
+        speakerSeat: -1,
+        speakerName: "Sam",
+        accentColor: "",
+        text: "hello",
+      },
+      {
+        id: "a1",
+        speakerSeat: 0,
+        speakerName: "Ada",
+        accentColor: "#111111",
+        text: "hi",
+      },
+      {
+        id: "b1",
+        speakerSeat: 1,
+        speakerName: "Grace",
+        accentColor: "#222222",
+        text: "hey",
+      },
     ]);
   });
 
@@ -66,14 +96,24 @@ describe("room transcript on reopen", () => {
   it("strips an echoed speaker prefix and skips replies with no visible text", () => {
     const entries = roomTranscriptEntries(
       [
-        row({ id: "a1", participant_id: "seat-a", parts_json: text("Ada: Ada: hi") }),
+        row({
+          id: "a1",
+          participant_id: "seat-a",
+          parts_json: text("Ada: Ada: hi"),
+        }),
         // Stopped before any text, or a reply that was only its own label.
         row({ id: "a2", participant_id: "seat-a", parts_json: text("") }),
-        row({ id: "b1", participant_id: "seat-b", parts_json: text("Grace:  ") }),
+        row({
+          id: "b1",
+          participant_id: "seat-b",
+          parts_json: text("Grace:  "),
+        }),
       ],
       room,
     );
-    expect(entries.map((entry) => [entry.id, entry.text])).toEqual([["a1", "hi"]]);
+    expect(entries.map((entry) => [entry.id, entry.text])).toEqual([
+      ["a1", "hi"],
+    ]);
   });
 
   it("uses the selected response variant over the original parts", () => {
@@ -95,11 +135,23 @@ describe("room transcript on reopen", () => {
   it("keeps a reply from a seat that has since been removed", () => {
     expect(
       roomTranscriptEntries(
-        [row({ id: "x1", participant_id: "gone", parts_json: text("still here") })],
+        [
+          row({
+            id: "x1",
+            participant_id: "gone",
+            parts_json: text("still here"),
+          }),
+        ],
         room,
       ),
     ).toEqual([
-      { id: "x1", speakerSeat: -2, speakerName: "Participant", accentColor: "", text: "still here" },
+      {
+        id: "x1",
+        speakerSeat: -2,
+        speakerName: "Participant",
+        accentColor: "",
+        text: "still here",
+      },
     ]);
   });
 });

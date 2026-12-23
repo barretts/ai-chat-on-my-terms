@@ -42,7 +42,9 @@ const FIXTURES = {
 
 test("briefing composes from fixture sources and caches with freshness", async () => {
   let now = 1_000;
-  const upstream = new CountingUpstream(createMockHostedSearchUpstream(FIXTURES));
+  const upstream = new CountingUpstream(
+    createMockHostedSearchUpstream(FIXTURES),
+  );
   const app = Fastify({ logger: false });
   const service = new NewsBriefingService(
     new HostedSearchService({ enabled: true, upstream }),
@@ -101,10 +103,10 @@ test("disabled provider is explicit; unconfigured never fakes a brief", async ()
   const unconfiguredApp = Fastify({ logger: false });
   registerNewsBriefingRoute(
     unconfiguredApp,
-    new NewsBriefingService(
-      new HostedSearchService({ enabled: true }),
-      { maxAgeMs: 1000, now: () => 0 },
-    ),
+    new NewsBriefingService(new HostedSearchService({ enabled: true }), {
+      maxAgeMs: 1000,
+      now: () => 0,
+    }),
   );
   const unconfigured = await unconfiguredApp.inject({
     method: "GET",

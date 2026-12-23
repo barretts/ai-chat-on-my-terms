@@ -354,4 +354,3 @@ describe("OpenAI advanced provider", () => {
     ).toThrow(/tool_call_id/);
   });
 });
-

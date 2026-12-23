@@ -13,9 +13,15 @@ const u16be = (bytes: Uint8Array, p: number): number =>
 const u16le = (bytes: Uint8Array, p: number): number =>
   bytes[p]! | (bytes[p + 1]! << 8);
 const u32be = (bytes: Uint8Array, p: number): number =>
-  (bytes[p]! << 24) | (bytes[p + 1]! << 16) | (bytes[p + 2]! << 8) | bytes[p + 3]!;
+  (bytes[p]! << 24) |
+  (bytes[p + 1]! << 16) |
+  (bytes[p + 2]! << 8) |
+  bytes[p + 3]!;
 const u32le = (bytes: Uint8Array, p: number): number =>
-  bytes[p]! | (bytes[p + 1]! << 8) | (bytes[p + 2]! << 16) | (bytes[p + 3]! << 24);
+  bytes[p]! |
+  (bytes[p + 1]! << 8) |
+  (bytes[p + 2]! << 16) |
+  (bytes[p + 3]! << 24);
 const u24le = (bytes: Uint8Array, p: number): number =>
   bytes[p]! | (bytes[p + 1]! << 8) | (bytes[p + 2]! << 16);
 
@@ -51,13 +57,21 @@ function mp4Duration(bytes: Uint8Array): number | undefined {
           const duration =
             (BigInt(u32be(bytes, body + 24)) << 32n) |
             BigInt(u32be(bytes, body + 28));
-          return timescale > 0 ? Number((duration * 1000n) / BigInt(timescale)) : undefined;
+          return timescale > 0
+            ? Number((duration * 1000n) / BigInt(timescale))
+            : undefined;
         }
         const timescale = u32be(bytes, body + 12);
         const duration = u32be(bytes, body + 16);
         return timescale > 0 ? (duration * 1000) / timescale : undefined;
       }
-      if (type === "moov" || type === "trak" || type === "mdia" || type === "minf" || type === "stbl") {
+      if (
+        type === "moov" ||
+        type === "trak" ||
+        type === "mdia" ||
+        type === "minf" ||
+        type === "stbl"
+      ) {
         const inner = walk(body, Math.min(end, p + size));
         if (inner !== undefined) return inner;
       }
@@ -126,11 +140,18 @@ const extensionMime: Record<string, MediaArtifact> = {
  * Recognize workflow-produced outputs (IM-13): image vs playable
  * video/GIF, with MIME and duration retained for previews.
  */
-export function recognizeArtifact(filename: string, bytes: Uint8Array): MediaArtifact {
+export function recognizeArtifact(
+  filename: string,
+  bytes: Uint8Array,
+): MediaArtifact {
   const base = filename.toLowerCase().split(".").pop() ?? "";
   const byExtension = extensionMime[base];
   if (bytes.length >= 6 && ascii(bytes, 0, 4) === "GIF8")
-    return { kind: "video", mimeType: "image/gif", durationMs: gifDuration(bytes) };
+    return {
+      kind: "video",
+      mimeType: "image/gif",
+      durationMs: gifDuration(bytes),
+    };
   if (
     bytes.length >= 12 &&
     ascii(bytes, 0, 4) === "RIFF" &&
@@ -151,6 +172,9 @@ export function recognizeArtifact(filename: string, bytes: Uint8Array): MediaArt
       ...(durationMs === undefined ? {} : { durationMs }),
     };
   }
-  if (bytes.length >= 8 && ascii(bytes, 0, 4) === "\x89PNG") return pngArtifact(bytes);
-  return byExtension ?? { kind: "unknown", mimeType: "application/octet-stream" };
+  if (bytes.length >= 8 && ascii(bytes, 0, 4) === "\x89PNG")
+    return pngArtifact(bytes);
+  return (
+    byExtension ?? { kind: "unknown", mimeType: "application/octet-stream" }
+  );
 }

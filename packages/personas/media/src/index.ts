@@ -26,9 +26,10 @@ export async function resolvePersonaMediaBinding(
   profile: unknown,
   findWorkflow: (
     workflowId: string,
-  ) => PersonaWorkflowRegistration | undefined | Promise<
-    PersonaWorkflowRegistration | undefined
-  >,
+  ) =>
+    | PersonaWorkflowRegistration
+    | undefined
+    | Promise<PersonaWorkflowRegistration | undefined>,
 ): Promise<PersonaMediaResolution> {
   const [primary] = readPersonaMediaSettings(profile).workflowIds;
   if (!primary) return { status: "unbound" };
@@ -50,8 +51,7 @@ export async function resolvePersonaMediaBinding(
 export function personaMediaPatch(
   workflowId: string | null,
 ): Readonly<Record<string, unknown>> {
-  if (workflowId === null)
-    return { [PERSONA_MEDIA_SETTINGS_KEY]: null };
+  if (workflowId === null) return { [PERSONA_MEDIA_SETTINGS_KEY]: null };
   const id = workflowId.trim();
   if (id === "")
     throw new Error("A bound media workflow needs a non-empty name.");

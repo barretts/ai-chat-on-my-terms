@@ -8,12 +8,7 @@ import {
   type MediaRequestOutcome,
   type MediaReviewDraft,
 } from "@locallab/media-engine";
-import {
-  galleryAssets,
-  mediaJobViews,
-  outcomeNote,
-  reviewRows,
-} from ".";
+import { galleryAssets, mediaJobViews, outcomeNote, reviewRows } from ".";
 
 const CONVERSATION_A = "0198f2a3-0000-7000-8000-00000000000a";
 const CONVERSATION_B = "0198f2a3-0000-7000-8000-00000000000b";
@@ -25,7 +20,6 @@ const memorySettings = (promptReview = false) => ({
   },
   async save() {},
 });
-
 
 const memoryReviews = () => {
   const rows = new Map<string, MediaReviewDraft>();
@@ -48,7 +42,6 @@ const memoryReviews = () => {
   };
 };
 
-
 function build(backend: MediaBackendPort, promptReview = false) {
   const store = new MemoryJobStore();
   const scheduler = new JobScheduler(store, { deviceId: DEVICE });
@@ -62,10 +55,7 @@ function build(backend: MediaBackendPort, promptReview = false) {
   return { store, scheduler, service, reviews };
 }
 
-async function until(
-  fn: () => Promise<boolean>,
-  what: string,
-): Promise<void> {
+async function until(fn: () => Promise<boolean>, what: string): Promise<void> {
   const deadline = Date.now() + 2000;
   while (Date.now() < deadline) {
     if (await fn()) return;
@@ -115,9 +105,7 @@ describe("media job views", () => {
     expect(done?.prompt).toBe("a red fox");
     expect(done?.conversationId).toBe(CONVERSATION_A);
     expect(done?.outputRefs).toEqual(["media/blob-1.png"]);
-    expect(failed?.errorMessage).toBe(
-      "The image server is not reachable.",
-    );
+    expect(failed?.errorMessage).toBe("The image server is not reachable.");
   });
 
   it("ignores non-media jobs and malformed snapshots", async () => {
@@ -164,14 +152,14 @@ describe("gallery scopes and persistence", () => {
         (await built.scheduler.get(second.job.id))?.state === "completed",
       "both jobs to complete",
     );
-    const scoped = galleryAssets(
-      mediaJobViews(await built.scheduler.list()),
-      { kind: "conversation", conversationId: CONVERSATION_A },
-    );
+    const scoped = galleryAssets(mediaJobViews(await built.scheduler.list()), {
+      kind: "conversation",
+      conversationId: CONVERSATION_A,
+    });
     expect(scoped).toHaveLength(2);
-    expect(scoped.every((asset) => asset.conversationId === CONVERSATION_A)).toBe(
-      true,
-    );
+    expect(
+      scoped.every((asset) => asset.conversationId === CONVERSATION_A),
+    ).toBe(true);
     expect(scoped.map((asset) => asset.artifact.kind)).toEqual([
       "image",
       "video",
@@ -180,10 +168,9 @@ describe("gallery scopes and persistence", () => {
     // Reopen path: a fresh scheduler over the same durable store sees the
     // same assets, including playable metadata for .mp4 refs.
     const reopened = new JobScheduler(built.store, { deviceId: DEVICE });
-    const globalAssets = galleryAssets(
-      mediaJobViews(await reopened.list()),
-      { kind: "global" },
-    );
+    const globalAssets = galleryAssets(mediaJobViews(await reopened.list()), {
+      kind: "global",
+    });
     expect(globalAssets).toHaveLength(4);
     const clip = globalAssets.find((asset) => asset.ref === "media/clip.mp4");
     expect(clip?.artifact).toEqual({
@@ -205,12 +192,16 @@ describe("gallery scopes and persistence", () => {
     );
     if (outcome.kind !== "job") throw new Error("expected queued job");
     await until(
-      async () => (await built.scheduler.get(outcome.job.id))?.state === "running",
+      async () =>
+        (await built.scheduler.get(outcome.job.id))?.state === "running",
       "job to start running",
     );
-    const assets = galleryAssets(await built.scheduler.list().then(mediaJobViews), {
-      kind: "global",
-    });
+    const assets = galleryAssets(
+      await built.scheduler.list().then(mediaJobViews),
+      {
+        kind: "global",
+      },
+    );
     expect(assets).toHaveLength(0);
     gate.resolve({ outputRefs: ["media/blob-9.png"] });
   });

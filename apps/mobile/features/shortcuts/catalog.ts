@@ -66,8 +66,7 @@ export const SHORTCUT_SAMPLES: readonly ShortcutSample[] = [
     action: "search",
     path: "/search",
     title: `Search with ${SHORTCUT_APP_NAME}`,
-    detail:
-      "Siri dictation → web search → spoken answer via your provider.",
+    detail: "Siri dictation → web search → spoken answer via your provider.",
     url: template("search", "query=YOUR_QUERY&speak=1"),
     blurb:
       "Web search through the search you configured, such as SearXNG. speak=1 reads aloud (default).",
@@ -84,11 +83,9 @@ export const SHORTCUT_SAMPLES: readonly ShortcutSample[] = [
     action: "ask",
     path: "/ask",
     title: `Ask ${SHORTCUT_APP_NAME} (on-device)`,
-    detail:
-      "Voice → local model → spoken answer. Action Button friendly.",
+    detail: "Voice → local model → spoken answer. Action Button friendly.",
     url: template("ask", "prompt=YOUR_PROMPT&onDevice=1&speak=1"),
-    blurb:
-      "One-shot prompt. onDevice=1 forces local. speak=1 reads aloud.",
+    blurb: "One-shot prompt. onDevice=1 forces local. speak=1 reads aloud.",
   },
   {
     action: "summarize",

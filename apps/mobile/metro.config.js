@@ -12,7 +12,9 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   try {
     return resolve(context, moduleName, platform);
   } catch (error) {
-    const origin = path.relative(workspaceRoot, context.originModulePath).replaceAll("\\", "/");
+    const origin = path
+      .relative(workspaceRoot, context.originModulePath)
+      .replaceAll("\\", "/");
     // Workspace sources use Node ESM .js specifiers for uncompiled TypeScript.
     if (
       /^(packages|modules)\//.test(origin) &&

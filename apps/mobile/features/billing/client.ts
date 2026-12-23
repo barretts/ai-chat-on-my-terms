@@ -77,9 +77,9 @@ export function createBillingClient(
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
-    const json = (await response.json().catch(() => null)) as
-      | { code?: string }
-      | null;
+    const json = (await response.json().catch(() => null)) as {
+      code?: string;
+    } | null;
     if (!response.ok)
       throw new BillingApiError(
         response.status,
@@ -99,10 +99,16 @@ export function createBillingClient(
       return (await call("/billing/entitlement")) as EntitlementInfo;
     },
     async purchase(receipt) {
-      return (await call("/billing/purchase", { method: "POST" }, { receipt })) as EntitlementInfo;
+      return (await call(
+        "/billing/purchase",
+        { method: "POST" },
+        { receipt },
+      )) as EntitlementInfo;
     },
     async restore() {
-      return (await call("/billing/restore", { method: "POST" })) as EntitlementInfo;
+      return (await call("/billing/restore", {
+        method: "POST",
+      })) as EntitlementInfo;
     },
   };
 }

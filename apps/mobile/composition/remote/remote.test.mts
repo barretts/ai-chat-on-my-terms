@@ -36,7 +36,9 @@ function fakeSession(): RemoteSessionPort & {
       try {
         EncryptedPayloadSchema.parse(payload);
       } catch (cause) {
-        assert.fail(`sent payload must satisfy EncryptedPayloadSchema: ${String(cause)}`);
+        assert.fail(
+          `sent payload must satisfy EncryptedPayloadSchema: ${String(cause)}`,
+        );
       }
       sent.push(payload);
     },
@@ -58,7 +60,10 @@ const pairingQr = createPairingQrV1({
   serverIdentityFingerprint: fingerprint,
 });
 
-function runEvent(runId: string, event: Record<string, unknown>): EncryptedPayload {
+function runEvent(
+  runId: string,
+  event: Record<string, unknown>,
+): EncryptedPayload {
   return {
     tag: "event",
     event: {
@@ -93,8 +98,14 @@ describe("createRemoteChatConnection", () => {
     const request = parseBody(session.sent[0]!);
     assert.equal(request.type, "chat-request");
     assert.equal(request.routeId, pairingQr.companionRouteId);
-    assert.deepEqual(request.messages, [{ role: "user", content: "hello companion" }]);
-    assert.equal(request.version, 1, "the mobile stamps the payload version the companion accepts");
+    assert.deepEqual(request.messages, [
+      { role: "user", content: "hello companion" },
+    ]);
+    assert.equal(
+      request.version,
+      1,
+      "the mobile stamps the payload version the companion accepts",
+    );
     assert.deepEqual(request.tools, []);
     const runId = String(request.runId);
     assert.match(runId, /^[0-9a-f-]{36}$/);
@@ -117,15 +128,21 @@ describe("createRemoteChatConnection", () => {
       routeId: pairingQr.companionRouteId,
       label: "Home Mac",
     });
-    const streaming = connection.streamRun([{ role: "user", content: "stop soon" }], "route-x", {
-      onDelta: () => {},
-    });
+    const streaming = connection.streamRun(
+      [{ role: "user", content: "stop soon" }],
+      "route-x",
+      {
+        onDelta: () => {},
+      },
+    );
     const runId = String(parseBody(session.sent[0]!).runId);
     connection.cancelRun(runId);
     const cancel = session.sent[1]!;
     assert.equal(cancel.tag, "cancel");
     assert.deepEqual(cancel, { tag: "cancel", reason: runId });
-    session.deliver(runEvent(runId, { type: "RunCanceled", reason: "user cancel" }));
+    session.deliver(
+      runEvent(runId, { type: "RunCanceled", reason: "user cancel" }),
+    );
     session.deliver({ tag: "request", body: { type: "chat-complete", runId } });
     const result = await streaming;
     assert.equal(result.text, "");
@@ -147,7 +164,11 @@ describe("createRemoteChatConnection", () => {
     const runId = String(parseBody(session.sent[0]!).runId);
     session.deliver({
       tag: "request",
-      body: { type: "chat-refused", runId, reason: "unsupported chat-request version 2" },
+      body: {
+        type: "chat-refused",
+        runId,
+        reason: "unsupported chat-request version 2",
+      },
     });
     await assert.rejects(
       () => streaming,
@@ -162,7 +183,8 @@ describe("photoUploadPort", () => {
     const session = fakeSession();
     const upload = photoUploadPort(session);
     const bytes = new Uint8Array(300_000);
-    for (let i = 0; i < bytes.length; i += 1) bytes[i] = (i * 7 + (i >> 8)) % 256;
+    for (let i = 0; i < bytes.length; i += 1)
+      bytes[i] = (i * 7 + (i >> 8)) % 256;
     await upload(bytes, "image/jpeg", "a".repeat(64));
 
     const start = session.sent[0]!;
@@ -173,7 +195,9 @@ describe("photoUploadPort", () => {
     assert.equal(start.sha256, "a".repeat(64));
 
     const expectedChunks = Math.ceil(bytes.length / MAX_MEDIA_CHUNK_BYTES);
-    const chunks = session.sent.filter((payload) => payload.tag === "binary-chunk");
+    const chunks = session.sent.filter(
+      (payload) => payload.tag === "binary-chunk",
+    );
     assert.equal(chunks.length, expectedChunks);
     const assembled = Buffer.concat(
       chunks.map((chunk, position) => {
@@ -181,7 +205,8 @@ describe("photoUploadPort", () => {
         assert.equal(chunk.index, position, "chunk indexes must be sequential");
         assert.equal(chunk.transferId, start.transferId);
         assert.ok(
-          Buffer.from(chunk.bytesBase64Url, "base64url").length <= MAX_MEDIA_CHUNK_BYTES,
+          Buffer.from(chunk.bytesBase64Url, "base64url").length <=
+            MAX_MEDIA_CHUNK_BYTES,
           "each decoded chunk must honor MAX_MEDIA_CHUNK_BYTES",
         );
         return Buffer.from(chunk.bytesBase64Url, "base64url");
@@ -220,8 +245,11 @@ describe("remoteSyncPorts", () => {
   it("routes batches through the session and acks back into SyncTransport", async () => {
     const session = fakeSession();
     let transport: SyncTransport;
-    const ports = remoteSyncPorts(session, pairingQr.companionRouteId, () => true, (payload) =>
-      transport.handleAck(payload),
+    const ports = remoteSyncPorts(
+      session,
+      pairingQr.companionRouteId,
+      () => true,
+      (payload) => transport.handleAck(payload),
     );
     transport = new SyncTransport({
       routeId: pairingQr.companionRouteId,
@@ -258,9 +286,18 @@ describe("remoteSyncPorts", () => {
 
   it("refuses sends while the pair is not opted in", async () => {
     const session = fakeSession();
-    const ports = remoteSyncPorts(session, "route-x", () => false, () => {});
+    const ports = remoteSyncPorts(
+      session,
+      "route-x",
+      () => false,
+      () => {},
+    );
     await assert.rejects(
-      () => ports.send({ tag: "sync-batch", batchId: createTestRecordId(9), records: [] }, "request-1"),
+      () =>
+        ports.send(
+          { tag: "sync-batch", batchId: createTestRecordId(9), records: [] },
+          "request-1",
+        ),
       /not allowed/,
     );
     assert.equal(session.sent.length, 0);
@@ -268,7 +305,12 @@ describe("remoteSyncPorts", () => {
 
   it("records a refusal and closes the session", async () => {
     const session = fakeSession();
-    const ports = remoteSyncPorts(session, "route-x", () => true, () => {});
+    const ports = remoteSyncPorts(
+      session,
+      "route-x",
+      () => true,
+      () => {},
+    );
     ports.refuse();
     assert.deepEqual(ports.refused(), {
       type: "sync-refused",
@@ -276,32 +318,52 @@ describe("remoteSyncPorts", () => {
     });
     assert.equal(session.closeReason, "sync-refused");
     await assert.rejects(
-      () => ports.send({ tag: "sync-batch", batchId: createTestRecordId(9), records: [] }, "request-2"),
+      () =>
+        ports.send(
+          { tag: "sync-batch", batchId: createTestRecordId(9), records: [] },
+          "request-2",
+        ),
       /refused/,
     );
   });
 });
 
 describe("remoteConnectionGuarded", () => {
-  const live: StoredPairing = recordFromScan(pairingQr, "Home Mac", "2026-10-14T12:00:00.000Z");
+  const live: StoredPairing = recordFromScan(
+    pairingQr,
+    "Home Mac",
+    "2026-10-14T12:00:00.000Z",
+  );
   const revoked: StoredPairing = {
     ...live,
     revokedAt: "2026-10-14T13:00:00.000Z",
   };
 
   it("blocks revoked pairings with a re-pair note", () => {
-    const blocked = remoteConnectionGuarded([revoked], pairingQr.companionRouteId);
+    const blocked = remoteConnectionGuarded(
+      [revoked],
+      pairingQr.companionRouteId,
+    );
     assert.equal(blocked.ok, false);
     if (blocked.ok) throw new Error("unreachable");
     assert.match(blocked.note, /revoked/i);
   });
 
   it("allows live pairings", () => {
-    assert.deepEqual(remoteConnectionGuarded([live], pairingQr.companionRouteId), { ok: true });
+    assert.deepEqual(
+      remoteConnectionGuarded([live], pairingQr.companionRouteId),
+      { ok: true },
+    );
   });
 
   it("blocks unknown routes with a pairing note", () => {
-    const blocked = remoteConnectionGuarded([live], createPairingQrV1({ relayUrl: "http://127.0.0.1:9", serverIdentityFingerprint: fingerprint }).companionRouteId);
+    const blocked = remoteConnectionGuarded(
+      [live],
+      createPairingQrV1({
+        relayUrl: "http://127.0.0.1:9",
+        serverIdentityFingerprint: fingerprint,
+      }).companionRouteId,
+    );
     assert.equal(blocked.ok, false);
     if (blocked.ok) throw new Error("unreachable");
     assert.match(blocked.note, /pair/i);

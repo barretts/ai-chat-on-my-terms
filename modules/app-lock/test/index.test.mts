@@ -43,9 +43,17 @@ function session(options: { pro?: boolean; recovery?: boolean } = {}) {
   const s = createLockSession({
     hash: shaHashPort,
     records,
-    entitlements: { async isPro() { return options.pro ?? true; } },
+    entitlements: {
+      async isPro() {
+        return options.pro ?? true;
+      },
+    },
     recovery: options.recovery
-      ? { async verifyToken(token) { return token === "signed-token"; } }
+      ? {
+          async verifyToken(token) {
+            return token === "signed-token";
+          },
+        }
       : null,
   });
   return { s, records };
@@ -62,14 +70,17 @@ test("only exact 4 or 6 digit PINs validate", () => {
 });
 
 test("grace option set matches the product matrix", () => {
-  assert.deepEqual([...GRACE_PERIODS], [
-    "immediate",
-    "fifteenSeconds",
-    "oneMinute",
-    "fiveMinutes",
-    "fifteenMinutes",
-    "oneHour",
-  ]);
+  assert.deepEqual(
+    [...GRACE_PERIODS],
+    [
+      "immediate",
+      "fifteenSeconds",
+      "oneMinute",
+      "fiveMinutes",
+      "fifteenMinutes",
+      "oneHour",
+    ],
+  );
   assert.equal(GRACE_MILLISECONDS.oneHour, 3_600_000);
 });
 
@@ -107,8 +118,12 @@ test("successful biometric stays unlocked; cancel keeps it locked", async () => 
   await s.setPin("1234");
   await s.coldStart();
   s.biometricPort({
-    async isAvailable() { return true; },
-    async authenticate() { return "success"; },
+    async isAvailable() {
+      return true;
+    },
+    async authenticate() {
+      return "success";
+    },
   });
   assert.equal((await s.unlockWithBiometric()).ok, true);
   assert.equal(s.status().locked, false);
@@ -117,8 +132,12 @@ test("successful biometric stays unlocked; cancel keeps it locked", async () => 
   s.foregrounded(1);
   assert.equal(s.status().locked, true);
   s.biometricPort({
-    async isAvailable() { return true; },
-    async authenticate() { return "cancelled"; },
+    async isAvailable() {
+      return true;
+    },
+    async authenticate() {
+      return "cancelled";
+    },
   });
   const cancelled = await s.unlockWithBiometric();
   assert.equal(cancelled.ok, false);
@@ -143,7 +162,11 @@ test("the gate survives an entitlement lapse and new enables need Pro", async ()
   const s = createLockSession({
     hash: shaHashPort,
     records,
-    entitlements: { async isPro() { return pro; } },
+    entitlements: {
+      async isPro() {
+        return pro;
+      },
+    },
   });
   assert.equal((await s.setPin("1234")).ok, true);
   pro = false;
@@ -163,8 +186,14 @@ test("recovery needs an authenticated token; no port means no bypass", async () 
   assert.equal(await s.hasLock(), true);
   const withRecovery = session({ recovery: true });
   await withRecovery.s.setPin("1234");
-  assert.equal((await withRecovery.s.disableWithRecoveryToken("guessed")).ok, false);
-  assert.equal((await withRecovery.s.disableWithRecoveryToken("signed-token")).ok, true);
+  assert.equal(
+    (await withRecovery.s.disableWithRecoveryToken("guessed")).ok,
+    false,
+  );
+  assert.equal(
+    (await withRecovery.s.disableWithRecoveryToken("signed-token")).ok,
+    true,
+  );
   assert.equal(await withRecovery.records.load(), null);
 });
 

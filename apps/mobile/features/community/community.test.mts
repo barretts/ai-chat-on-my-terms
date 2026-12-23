@@ -55,9 +55,9 @@ describe("community client", () => {
     });
     const items = await client.listThemes();
     expect(items[0]?.slug).toBe("rose");
-    expect((log[0]?.init.headers as Record<string, string>)["content-type"]).toBe(
-      "application/json",
-    );
+    expect(
+      (log[0]?.init.headers as Record<string, string>)["content-type"],
+    ).toBe("application/json");
     expect(log[0]?.init.headers).not.toHaveProperty("authorization");
   });
 
@@ -120,8 +120,8 @@ describe("community client", () => {
     await expect(client.publishTheme("bad", { hacked: true })).rejects.toThrow(
       CatalogApiError,
     );
-    await expect(client.publishTheme("bad", { hacked: true })).rejects.toMatchObject(
-      { status: 400, code: "invalid-theme" },
-    );
+    await expect(
+      client.publishTheme("bad", { hacked: true }),
+    ).rejects.toMatchObject({ status: 400, code: "invalid-theme" });
   });
 });

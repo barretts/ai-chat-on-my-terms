@@ -1,7 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
 
 async function expandSetupPreferences(page: Page) {
-  const controls = page.getByRole("button", { name: /^Choose power user setup/ });
+  const controls = page.getByRole("button", {
+    name: /^Choose power user setup/,
+  });
   if (await controls.count()) return;
   for (let attempt = 0; attempt < 3; attempt++) {
     const disclosure = page.getByRole("button", {
@@ -20,7 +22,9 @@ async function expandSetupPreferences(page: Page) {
 
 async function expectChatOpen(page: Page) {
   await expect(
-    page.getByRole("heading", { name: /^(AI Chat|Offline chat)$/, exact: true }).first(),
+    page
+      .getByRole("heading", { name: /^(AI Chat|Offline chat)$/, exact: true })
+      .first(),
   ).toBeVisible();
 }
 
@@ -39,8 +43,10 @@ async function openSettings(page: Page, phone: boolean) {
 }
 
 async function closeSettings(page: Page, phone: boolean) {
-  if (phone) await page.getByRole("button", { name: "Return to conversation" }).click();
-  else await page.getByRole("button", { name: "Settings", exact: true }).click();
+  if (phone)
+    await page.getByRole("button", { name: "Return to conversation" }).click();
+  else
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
   await expectChatOpen(page);
 }
 
@@ -51,7 +57,8 @@ const settingsBackground = (page: Page) =>
       let current: Element | null = element;
       while (current) {
         const color = getComputedStyle(current).backgroundColor;
-        if (color !== "rgba(0, 0, 0, 0)" && color !== "transparent") return color;
+        if (color !== "rgba(0, 0, 0, 0)" && color !== "transparent")
+          return color;
         current = current.parentElement;
       }
       return "transparent";
@@ -117,9 +124,7 @@ test("theme and setup choices visibly change, persist, and open chat", async ({
     "aria-label",
     "Choose power user setup, selected",
   );
-  await expect(
-    page.getByText(/Power user( setup)? shows/),
-  ).toBeVisible();
+  await expect(page.getByText(/Power user( setup)? shows/)).toBeVisible();
   await page.reload();
   await expandSetupPreferences(page);
   await expect(dark).toHaveAttribute(
@@ -199,7 +204,9 @@ test("theme and setup choices visibly change, persist, and open chat", async ({
   await closeSettings(page, phone);
   await page.reload();
   await openSettings(page, phone);
-  await expect.poll(() => settingsBackground(page)).toBe(lightSettingsBackground);
+  await expect
+    .poll(() => settingsBackground(page))
+    .toBe(lightSettingsBackground);
   await page.screenshot({
     path: `${testInfo.outputDir}/settings-light.png`,
     fullPage: true,
@@ -261,7 +268,8 @@ test("beginner setup opens a simpler chat and sends a durable test response", as
     page.getByRole("button", { name: "Memory", exact: true }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: "More tools", exact: true }).click();
-  if (phone) await page.getByRole("button", { name: "Close chat menu" }).click();
+  if (phone)
+    await page.getByRole("button", { name: "Close chat menu" }).click();
 
   // Route the chat through the local Responses-API fixture provider instead
   // of the seeded default connection (kind "openai" speaks the Responses API).
@@ -272,11 +280,11 @@ test("beginner setup opens a simpler chat and sends a durable test response", as
     });
     if (await connect.count()) await connect.click();
     else if (
+      await page.getByRole("button", { name: "Choose chat connection" }).count()
+    )
       await page
         .getByRole("button", { name: "Choose chat connection" })
-        .count()
-    )
-      await page.getByRole("button", { name: "Choose chat connection" }).click();
+        .click();
     else {
       await page.getByRole("button", { name: "Open chat menu" }).click();
       await page
@@ -380,7 +388,10 @@ test("beginner setup opens a simpler chat and sends a durable test response", as
   });
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Hello from the local UI test", exact: true }),
+    page.getByRole("heading", {
+      name: "Hello from the local UI test",
+      exact: true,
+    }),
   ).toBeVisible();
   const transcript = page.getByTestId("chat-transcript-scroll");
   await expect(

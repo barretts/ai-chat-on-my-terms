@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { GeneratedPersona } from "@locallab/personas-generator";
-import { BUNDLED_PERSONA_PALETTES, bundledAppearance } from "@locallab/personas-generator";
+import {
+  BUNDLED_PERSONA_PALETTES,
+  bundledAppearance,
+} from "@locallab/personas-generator";
 import {
   GENERATOR_PLACEHOLDER,
   cancelledGenerator,
@@ -24,9 +27,9 @@ describe("generationDraft", () => {
     expect(draft.name).toBe("Harbor");
     expect(draft.description).toBe("A friendly port guide.");
     expect(draft.prompt).toContain("You are Harbor");
-    expect(
-      Object.keys(draft).sort().join(","),
-    ).toBe("appearance,description,name,prompt");
+    expect(Object.keys(draft).sort().join(",")).toBe(
+      "appearance,description,name,prompt",
+    );
   });
 
   it("assigns owned bundled avatar art deterministically", () => {
@@ -64,7 +67,9 @@ describe("generationDraft", () => {
     });
     expect(draft.saved).toBe(false);
     expect(draft.activeId).toBe("existing-prompt");
-    expect(draft.editorPrompt).toBe("Draft instructions from the loaded model.");
+    expect(draft.editorPrompt).toBe(
+      "Draft instructions from the loaded model.",
+    );
     expect(generationRequest("a calm librarian", true)).toEqual({
       idea: "a calm librarian",
       thinking: true,

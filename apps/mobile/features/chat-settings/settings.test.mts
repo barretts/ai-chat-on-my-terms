@@ -155,29 +155,38 @@ it("explains a saved context budget and leaves older requests without estimates"
     "Last request · 1024 / 1600 estimated input tokens used. 4096 total context, 1600 reserved for the reply, 896 reserved for tools and research. 2 messages omitted.",
   );
   expect(formatContextSummary(undefined)).toBeUndefined();
-  expect(formatContextSummary({ ...summary, reservedOutputTokens: 4000 })).toBeUndefined();
+  expect(
+    formatContextSummary({ ...summary, reservedOutputTokens: 4000 }),
+  ).toBeUndefined();
 });
 
 it("explains a reduced native allocation without replacing the estimated chat budget", () => {
-  expect(formatNativeContextReduction({ allocated: 1024, requested: 4096 }))
-    .toContain("allocated 1024 of 4096 requested context tokens");
-  expect(formatNativeContextReduction({ allocated: 4096, requested: 4096 }))
-    .toBeUndefined();
-  expect(formatNativeContextReduction({ allocated: "1024", requested: 4096 }))
-    .toBeUndefined();
+  expect(
+    formatNativeContextReduction({ allocated: 1024, requested: 4096 }),
+  ).toContain("allocated 1024 of 4096 requested context tokens");
+  expect(
+    formatNativeContextReduction({ allocated: 4096, requested: 4096 }),
+  ).toBeUndefined();
+  expect(
+    formatNativeContextReduction({ allocated: "1024", requested: 4096 }),
+  ).toBeUndefined();
 });
 
 it("reports the formatted prompt and the applied native reply cap", () => {
-  expect(formatNativePromptBudget({
-    formattedInputTokens: 600,
-    replyLimit: 65,
-    requestedReplyLimit: 512,
-  })).toContain("reply limit was 65 of 512 requested tokens");
-  expect(formatNativePromptBudget({
-    formattedInputTokens: 600,
-    replyLimit: 65,
-    requestedReplyLimit: 64,
-  })).toBeUndefined();
+  expect(
+    formatNativePromptBudget({
+      formattedInputTokens: 600,
+      replyLimit: 65,
+      requestedReplyLimit: 512,
+    }),
+  ).toContain("reply limit was 65 of 512 requested tokens");
+  expect(
+    formatNativePromptBudget({
+      formattedInputTokens: 600,
+      replyLimit: 65,
+      requestedReplyLimit: 64,
+    }),
+  ).toBeUndefined();
 });
 
 it("distinguishes a switch to another connection even when both expose the same model ID", () => {
@@ -190,23 +199,30 @@ it("distinguishes a switch to another connection even when both expose the same 
   expect(describeChatModelHistory(request)).toContain(
     "differs from the last model request in this chat. Last request used shared-model.",
   );
-  expect(describeChatModelHistory({
-    ...request,
-    lastProviderId: request.currentConnectionId,
-    usedOtherModel: true,
-  })).toContain("matches the last request");
-  expect(describeChatModelHistory({ lastModelId: "blob:fixture" }))
-    .not.toContain("blob:fixture");
+  expect(
+    describeChatModelHistory({
+      ...request,
+      lastProviderId: request.currentConnectionId,
+      usedOtherModel: true,
+    }),
+  ).toContain("matches the last request");
+  expect(
+    describeChatModelHistory({ lastModelId: "blob:fixture" }),
+  ).not.toContain("blob:fixture");
 });
 
 it("summarizes recorded sampling without displaying other or invalid parameters", () => {
-  expect(describeRecordedSampling({
-    temperature: 0,
-    top_p: 0.9,
-    top_k: "unrecognized",
-    reasoning_effort: "low",
-    systemPrompt: "Private fixture text",
-  })).toBe("Last request settings included temperature 0, top-p 0.9, low reasoning effort.");
+  expect(
+    describeRecordedSampling({
+      temperature: 0,
+      top_p: 0.9,
+      top_k: "unrecognized",
+      reasoning_effort: "low",
+      systemPrompt: "Private fixture text",
+    }),
+  ).toBe(
+    "Last request settings included temperature 0, top-p 0.9, low reasoning effort.",
+  );
   expect(describeRecordedSampling({})).toContain("sampling defaults");
   expect(describeRecordedSampling(undefined)).toBeUndefined();
 });
@@ -233,7 +249,9 @@ describe("chat inheritance rows", () => {
       shown: 0.5,
       source: "global",
     });
-    expect(rows.find((row) => row.key === "max_output_tokens")?.shown).toBe(5120);
+    expect(rows.find((row) => row.key === "max_output_tokens")?.shown).toBe(
+      5120,
+    );
     expect(rows.find((row) => row.key === "contextWindow")?.shown).toBe(4096);
     expect(
       inheritanceRows(
@@ -266,9 +284,10 @@ describe("chat inheritance rows", () => {
     );
     expect(cleared.chat.temperature).toBeUndefined();
     expect(
-      inheritanceRows({ global }, resetAllInheritance(draftFromSaved(saved.chat))).find(
-        (row) => row.key === "temperature",
-      ),
+      inheritanceRows(
+        { global },
+        resetAllInheritance(draftFromSaved(saved.chat)),
+      ).find((row) => row.key === "temperature"),
     ).toMatchObject({ on: false, shown: 0.5, source: "global" });
   });
 
@@ -312,7 +331,10 @@ describe("chat inheritance rows", () => {
   });
 
   it("keeps custom persona text on this chat until an explicit library save", () => {
-    const draft = customPersonaForChat(blankInheritanceDraft(), "Only this chat");
+    const draft = customPersonaForChat(
+      blankInheritanceDraft(),
+      "Only this chat",
+    );
     const saved = saveInheritance({}, draft);
     expect(saved.chat.customPersona).toBe("Only this chat");
     expect(saved.chat).not.toHaveProperty("active");

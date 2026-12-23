@@ -44,7 +44,8 @@ function ctxOf(store: FakeStore) {
         if (persona.photoAttachmentId === attachmentId) return personaId;
       return null;
     },
-    conversationSynced: (conversationId: string) => store.conversations.has(conversationId),
+    conversationSynced: (conversationId: string) =>
+      store.conversations.has(conversationId),
     localRowExists: (entityType: string, entityId: string) =>
       entityType === "persona"
         ? store.personas.has(entityId)
@@ -82,13 +83,33 @@ function storeWithEverything(): FakeStore {
 test("persona tier selection admits ONLY the chosen persona and its allowed facts/photos", () => {
   const gate = personaTierGate(selection, ctxOf(storeWithEverything()));
   assert.equal(gate("persona", PERSONA_A), true);
-  assert.equal(gate("persona", PERSONA_B), false, "non-selected character never crosses");
+  assert.equal(
+    gate("persona", PERSONA_B),
+    false,
+    "non-selected character never crosses",
+  );
   assert.equal(gate("memory", MEM_PERSONA_A), true);
-  assert.equal(gate("memory", MEM_PERSONA_B), false, "non-selected private memory never crosses");
-  assert.equal(gate("memory", MEM_GLOBAL), false, "global user memory is private");
-  assert.equal(gate("memory", MEM_CONV), true, "fact tied to an already-synced conversation");
+  assert.equal(
+    gate("memory", MEM_PERSONA_B),
+    false,
+    "non-selected private memory never crosses",
+  );
+  assert.equal(
+    gate("memory", MEM_GLOBAL),
+    false,
+    "global user memory is private",
+  );
+  assert.equal(
+    gate("memory", MEM_CONV),
+    true,
+    "fact tied to an already-synced conversation",
+  );
   assert.equal(gate("attachment", PHOTO_A), true);
-  assert.equal(gate("attachment", PHOTO_B), false, "photo of a non-selected character stays local");
+  assert.equal(
+    gate("attachment", PHOTO_B),
+    false,
+    "photo of a non-selected character stays local",
+  );
 });
 
 test("no selection = persona tier is fully closed; toggles cut memories/photos only", () => {
@@ -98,20 +119,34 @@ test("no selection = persona tier is fully closed; toggles cut memories/photos o
 
   const store = storeWithEverything();
   store.conversations.delete(CONV_SYNCED);
-  const noMemories = personaTierGate({ ...selection, memories: false }, ctxOf(store));
+  const noMemories = personaTierGate(
+    { ...selection, memories: false },
+    ctxOf(store),
+  );
   assert.equal(noMemories("memory", MEM_PERSONA_A), false);
   assert.equal(noMemories("persona", PERSONA_A), true);
   assert.equal(noMemories("attachment", PHOTO_A), true);
 
-  const noPhotos = personaTierGate({ ...selection, photos: false }, ctxOf(store));
+  const noPhotos = personaTierGate(
+    { ...selection, photos: false },
+    ctxOf(store),
+  );
   assert.equal(noPhotos("attachment", PHOTO_A), false);
   assert.equal(noPhotos("memory", MEM_PERSONA_A), true);
 });
 
 test("persona tier types are exactly persona/memory/attachment with schema-backed payloads", () => {
-  assert.deepEqual(Object.keys(PERSONA_TIER_TYPES).sort(), ["attachment", "memory", "persona"]);
+  assert.deepEqual(Object.keys(PERSONA_TIER_TYPES).sort(), [
+    "attachment",
+    "memory",
+    "persona",
+  ]);
   assert.equal(isPersonaTierType("persona"), true);
-  assert.equal(isPersonaTierType("conversation"), false, "chat tier is separate");
+  assert.equal(
+    isPersonaTierType("conversation"),
+    false,
+    "chat tier is separate",
+  );
 
   const personaPayload = {
     id: PERSONA_A,
@@ -124,27 +159,50 @@ test("persona tier types are exactly persona/memory/attachment with schema-backe
     modelId: MODEL_LOCAL,
     parameterPresetId: null,
   };
-  assert.equal(parsePersonaTierPayload("persona", personaPayload).id, PERSONA_A);
+  assert.equal(
+    parsePersonaTierPayload("persona", personaPayload).id,
+    PERSONA_A,
+  );
   assert.throws(
-    () => parsePersonaTierPayload("persona", { ...personaPayload, credentials: { apiKey: "sk-no" } }),
-    (error: unknown) => error instanceof SyncPersonaError && error.kind === "malformed",
+    () =>
+      parsePersonaTierPayload("persona", {
+        ...personaPayload,
+        credentials: { apiKey: "sk-no" },
+      }),
+    (error: unknown) =>
+      error instanceof SyncPersonaError && error.kind === "malformed",
   );
   assert.throws(
     () => parsePersonaTierPayload("model", personaPayload),
-    (error: unknown) => error instanceof SyncPersonaError && error.kind === "state",
+    (error: unknown) =>
+      error instanceof SyncPersonaError && error.kind === "state",
   );
 });
 
 test("selection rows parse fail-closed; select/clear round-trip per route", () => {
   assert.deepEqual(parsePersonaSelectionRecords([selection]), [selection]);
   assert.throws(
-    () => parsePersonaSelectionRecords([{ routeId: ROUTE, personaIds: ["nope"] }]),
-    (error: unknown) => error instanceof SyncPersonaError && error.kind === "malformed",
+    () =>
+      parsePersonaSelectionRecords([{ routeId: ROUTE, personaIds: ["nope"] }]),
+    (error: unknown) =>
+      error instanceof SyncPersonaError && error.kind === "malformed",
   );
 
-  const withSel = selectPersonas([], ROUTE, [PERSONA_A], { photos: true, memories: false }, "2026-10-02T00:00:00.000Z");
+  const withSel = selectPersonas(
+    [],
+    ROUTE,
+    [PERSONA_A],
+    { photos: true, memories: false },
+    "2026-10-02T00:00:00.000Z",
+  );
   assert.equal(findPersonaSelection(withSel, ROUTE)!.memories, false);
-  const swapped = selectPersonas(withSel, ROUTE, [PERSONA_A, PERSONA_B], { photos: true, memories: true }, "2026-10-03T00:00:00.000Z");
+  const swapped = selectPersonas(
+    withSel,
+    ROUTE,
+    [PERSONA_A, PERSONA_B],
+    { photos: true, memories: true },
+    "2026-10-03T00:00:00.000Z",
+  );
   assert.equal(swapped.length, 1, "one selection row per route");
   assert.equal(findPersonaSelection(swapped, ROUTE)!.personaIds.length, 2);
   assert.equal(findPersonaSelection(swapped, id(0x999)), null);
@@ -153,7 +211,8 @@ test("selection rows parse fail-closed; select/clear round-trip per route", () =
   assert.equal(findPersonaSelection(cleared, ROUTE), null);
   assert.throws(
     () => clearPersonaSelection(cleared, ROUTE),
-    (error: unknown) => error instanceof SyncPersonaError && error.kind === "state",
+    (error: unknown) =>
+      error instanceof SyncPersonaError && error.kind === "state",
   );
 });
 

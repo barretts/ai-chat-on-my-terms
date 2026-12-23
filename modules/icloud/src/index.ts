@@ -25,10 +25,12 @@ export type ICloudAccountStatus = z.infer<typeof ICloudAccountStatusSchema>;
 /** Human copy for the Settings row, keyed by account state. */
 export const ICloudAccountNotes: Record<ICloudAccountStatus, string> = {
   available: "iCloud is available. Sync stays off until you turn it on below.",
-  noAccount: "No iCloud account on this device. Sign in in system Settings to use iCloud sync.",
+  noAccount:
+    "No iCloud account on this device. Sign in in system Settings to use iCloud sync.",
   restricted: "iCloud is restricted for this account (family/MDM policy).",
   temporarilyUnavailable: "iCloud is temporarily unreachable. Try again later.",
-  couldNotComplete: "iCloud could not be reached. Check the network and try again.",
+  couldNotComplete:
+    "iCloud could not be reached. Check the network and try again.",
 };
 
 /** HLC triple exactly as sync-merge defines it (cross-transport identity). */
@@ -50,7 +52,11 @@ export const ICloudRecordSchema = z.object({
   entityId: EntityIdSchema,
   revision: ICloudRevisionSchema,
   payload: z.unknown().nullable(),
-  assetSha256: z.string().regex(/^[0-9a-f]{64}$/i).nullable().default(null),
+  assetSha256: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/i)
+    .nullable()
+    .default(null),
   updatedAt: z.string().datetime(),
 });
 export type ICloudRecord = z.infer<typeof ICloudRecordSchema>;
@@ -89,7 +95,8 @@ export interface ICloudBridge {
 
 export function parseICloudPage(raw: unknown): ICloudChangePage {
   const parsed = ICloudChangePageSchema.safeParse(raw);
-  if (!parsed.success) throw new ICloudError("malformed", "iCloud change page failed validation");
+  if (!parsed.success)
+    throw new ICloudError("malformed", "iCloud change page failed validation");
   return parsed.data;
 }
 
@@ -97,14 +104,20 @@ export function parseICloudRecords(raw: readonly unknown[]): ICloudRecord[] {
   const records: ICloudRecord[] = [];
   for (const entry of raw) {
     const parsed = ICloudRecordSchema.safeParse(entry);
-    if (!parsed.success) throw new ICloudError("malformed", "iCloud record failed validation");
+    if (!parsed.success)
+      throw new ICloudError("malformed", "iCloud record failed validation");
     records.push(parsed.data);
   }
   return records;
 }
 
-export const recordKey = (recordName: string): { entityType: string; entityId: string } | null => {
+export const recordKey = (
+  recordName: string,
+): { entityType: string; entityId: string } | null => {
   const split = recordName.indexOf(":");
   if (split <= 0 || split === recordName.length - 1) return null;
-  return { entityType: recordName.slice(0, split), entityId: recordName.slice(split + 1) };
+  return {
+    entityType: recordName.slice(0, split),
+    entityId: recordName.slice(split + 1),
+  };
 };

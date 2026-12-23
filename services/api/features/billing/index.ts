@@ -38,9 +38,9 @@ export function registerBillingRoutes(
     },
   );
 
-  async function sessionUserId(
-    headers: { authorization?: string },
-  ): Promise<string | null> {
+  async function sessionUserId(headers: {
+    authorization?: string;
+  }): Promise<string | null> {
     const header = headers.authorization;
     if (header === undefined || !header.startsWith("Bearer ")) return null;
     const tokenHash = createHash("sha256")
@@ -83,7 +83,9 @@ export function registerBillingRoutes(
   app.get("/billing/entitlement", async (request, reply) => {
     const userId = await sessionUserId(request.headers);
     if (userId === null) return reply.code(401).send({ code: "no-session" });
-    return reply.code(200).send(await options.engine.entitlementForAnyone(userId));
+    return reply
+      .code(200)
+      .send(await options.engine.entitlementForAnyone(userId));
   });
 
   app.post("/billing/webhooks", async (request, reply) => {

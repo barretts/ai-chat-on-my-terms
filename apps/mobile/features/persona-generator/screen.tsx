@@ -88,7 +88,10 @@ export function PersonaGeneratorForm(props: {
       style={[styles.card, { borderColor: theme.colors.outlineVariant }]}
     >
       <Text variant="titleMedium">Persona Generator</Text>
-      <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+      <Text
+        variant="bodySmall"
+        style={{ color: theme.colors.onSurfaceVariant }}
+      >
         {GENERATOR_COPY}
       </Text>
       <TextInput
@@ -158,7 +161,12 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 12,
   },
-  actions: { flexDirection: "row", gap: 8, flexWrap: "wrap", alignItems: "center" },
+  actions: {
+    flexDirection: "row",
+    gap: 8,
+    flexWrap: "wrap",
+    alignItems: "center",
+  },
   flex: { flex: 1 },
   model: {
     alignSelf: "flex-start",

@@ -1,12 +1,6 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import {
-  Button,
-  Switch,
-  Text,
-  TextInput,
-  useTheme,
-} from "react-native-paper";
+import { Button, Switch, Text, TextInput, useTheme } from "react-native-paper";
 import type { MD3Theme } from "react-native-paper";
 import { useWorkspaceLayout } from "@locallab/ui-native-primitives";
 import { GRACE_PERIODS, validatePin } from "@locallab/app-lock";

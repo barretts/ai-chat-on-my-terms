@@ -114,94 +114,91 @@ async function startMcpFixture(
   let resolveDeleted: () => void = () => undefined;
   let resolveSawCall: () => void = () => undefined;
   let resolveSawToolsList: () => void = () => undefined;
-  const fixture = (await startFixture(
-    "/mcp",
-    (req, res, body) => {
-      if (req.url && !req.url.startsWith("/mcp")) {
-        res.writeHead(307, { location: "/mcp" }).end();
-        return;
+  const fixture = (await startFixture("/mcp", (req, res, body) => {
+    if (req.url && !req.url.startsWith("/mcp")) {
+      res.writeHead(307, { location: "/mcp" }).end();
+      return;
+    }
+    if (req.method === "GET") {
+      res.writeHead(405).end();
+      return;
+    }
+    if (req.method === "DELETE") {
+      fixture.deletes += 1;
+      res.writeHead(204).end();
+      resolveDeleted();
+      return;
+    }
+    let message: {
+      id?: number;
+      method?: string;
+      params?: { name?: string };
+    };
+    try {
+      message = JSON.parse(body) as typeof message;
+    } catch {
+      res.writeHead(400).end();
+      return;
+    }
+    const headers: Record<string, string> = { "mcp-session-id": "sess-1" };
+    const answer = (result: unknown): void => {
+      const payload = JSON.stringify({
+        jsonrpc: "2.0",
+        id: message.id,
+        result,
+      });
+      if (options.respond === "sse") {
+        headers["content-type"] = "text/event-stream";
+        res.writeHead(200, headers);
+        res.write(": keepalive comment\n\n");
+        res.write(`event: message\ndata: ${payload}\n\n`);
+        res.end();
+      } else {
+        headers["content-type"] = "application/json";
+        res.writeHead(200, headers).end(payload);
       }
-      if (req.method === "GET") {
-        res.writeHead(405).end();
-        return;
-      }
-      if (req.method === "DELETE") {
-        fixture.deletes += 1;
-        res.writeHead(204).end();
-        resolveDeleted();
-        return;
-      }
-      let message: {
-        id?: number;
-        method?: string;
-        params?: { name?: string };
-      };
-      try {
-        message = JSON.parse(body) as typeof message;
-      } catch {
-        res.writeHead(400).end();
-        return;
-      }
-      const headers: Record<string, string> = { "mcp-session-id": "sess-1" };
-      const answer = (result: unknown): void => {
-        const payload = JSON.stringify({
-          jsonrpc: "2.0",
-          id: message.id,
-          result,
+    };
+    switch (message.method) {
+      case "initialize":
+        answer({
+          protocolVersion: "2025-03-26",
+          capabilities: { tools: {} },
+          serverInfo: { name: "fixture-mcp", version: "1.2.3" },
         });
-        if (options.respond === "sse") {
-          headers["content-type"] = "text/event-stream";
-          res.writeHead(200, headers);
-          res.write(": keepalive comment\n\n");
-          res.write(`event: message\ndata: ${payload}\n\n`);
-          res.end();
-        } else {
-          headers["content-type"] = "application/json";
-          res.writeHead(200, headers).end(payload);
+        break;
+      case "notifications/initialized":
+        fixture.initializedNotifications += 1;
+        res.writeHead(202).end();
+        break;
+      case "tools/list":
+        if (options.toolsListKeepsOpen) {
+          resolveSawToolsList();
+          trackSse(res);
+          return;
         }
-      };
-      switch (message.method) {
-        case "initialize":
-          answer({
-            protocolVersion: "2025-03-26",
-            capabilities: { tools: {} },
-            serverInfo: { name: "fixture-mcp", version: "1.2.3" },
-          });
-          break;
-        case "notifications/initialized":
-          fixture.initializedNotifications += 1;
-          res.writeHead(202).end();
-          break;
-        case "tools/list":
-          if (options.toolsListKeepsOpen) {
-            resolveSawToolsList();
-            trackSse(res);
-            return;
-          }
-          answer({ tools: options.tools ?? [] });
-          break;
-        case "tools/call": {
-          if (options.callKeepsOpen) {
-            resolveSawCall();
-            trackSse(res);
-            return;
-          }
-          answer(options.callResult ?? { content: [{ type: "text", text: "pong" }] });
-          break;
+        answer({ tools: options.tools ?? [] });
+        break;
+      case "tools/call": {
+        if (options.callKeepsOpen) {
+          resolveSawCall();
+          trackSse(res);
+          return;
         }
-        default:
-          res
-            .writeHead(200, { "content-type": "application/json" })
-            .end(
-              JSON.stringify({
-                jsonrpc: "2.0",
-                id: message.id,
-                error: { code: -32601, message: "method not found" },
-              }),
-            );
+        answer(
+          options.callResult ?? { content: [{ type: "text", text: "pong" }] },
+        );
+        break;
       }
-    },
-  )) as McpFixture;
+      default:
+        res.writeHead(200, { "content-type": "application/json" }).end(
+          JSON.stringify({
+            jsonrpc: "2.0",
+            id: message.id,
+            error: { code: -32601, message: "method not found" },
+          }),
+        );
+    }
+  })) as McpFixture;
   fixture.deletes = 0;
   fixture.initializedNotifications = 0;
   fixture.deleted = new Promise<void>((resolve) => {
@@ -238,7 +235,12 @@ afterAll(async () => {
 function config(
   fixture: Fixture | McpFixture,
   headers?: Record<string, string>,
-): { id: string; label: string; url: string; headers?: Record<string, string> } {
+): {
+  id: string;
+  label: string;
+  url: string;
+  headers?: Record<string, string>;
+} {
   const base = {
     id: "0193f2a0-1234-7abc-8def-000000000009",
     label: "fixture server",
@@ -456,7 +458,11 @@ describe("legacy SSE fallback", () => {
     expect(call.content[0]?.text).toBe("pong:first");
     fixture.closeStream();
     await expect(
-      client.callTool("legacy_tool", { tag: "second" }, new AbortController().signal),
+      client.callTool(
+        "legacy_tool",
+        { tag: "second" },
+        new AbortController().signal,
+      ),
     ).rejects.toThrow(/closed before answering|answered HTTP/);
   });
 
@@ -594,8 +600,7 @@ describe("cancellation", () => {
       await pending;
       expect.unreachable("the call was aborted");
     } catch (cause) {
-      if (!(cause instanceof Error) || cause.name !== "AbortError")
-        throw cause;
+      if (!(cause instanceof Error) || cause.name !== "AbortError") throw cause;
       expect(mcpErrorResult(cause).error.code).toBe("canceled");
     }
     await fixture.deleted;
@@ -638,8 +643,7 @@ describe("createMcpTools registry mapping", () => {
     expect(discovery.errors).toEqual([
       {
         name: "broken tool!",
-        reason:
-          "the remote tool name is not a valid tool engine registry name",
+        reason: "the remote tool name is not a valid tool engine registry name",
       },
       {
         name: "wrong-schema",
@@ -680,12 +684,15 @@ describe("createMcpTools registry mapping", () => {
     const client = new McpHttpClient(config(fixture));
     const [tool] = await createMcpTools(client, { serverId: "override-id" });
     if (!tool) throw new Error("expected the echo tool");
-    const ok = await tool.execute({ message: "hi" }, {
-      invocationId: "0193f2a0-1234-7abc-8def-000000000001",
-      conversationId: "0193f2a0-1234-7abc-8def-000000000002",
-      runId: "0193f2a0-1234-7abc-8def-000000000003",
-      signal: new AbortController().signal,
-    });
+    const ok = await tool.execute(
+      { message: "hi" },
+      {
+        invocationId: "0193f2a0-1234-7abc-8def-000000000001",
+        conversationId: "0193f2a0-1234-7abc-8def-000000000002",
+        runId: "0193f2a0-1234-7abc-8def-000000000003",
+        signal: new AbortController().signal,
+      },
+    );
     if (!ok.ok) throw new Error(`expected success, got ${ok.error.message}`);
     expect(ok.value).toEqual({
       text: "first\nsecond",
@@ -702,12 +709,15 @@ describe("createMcpTools registry mapping", () => {
     const failingClient = new McpHttpClient(config(failureFixture));
     const [failing] = await createMcpTools(failingClient);
     if (!failing) throw new Error("expected the echo tool");
-    const failed = await failing.execute({}, {
-      invocationId: "0193f2a0-1234-7abc-8def-000000000004",
-      conversationId: "0193f2a0-1234-7abc-8def-000000000005",
-      runId: "0193f2a0-1234-7abc-8def-000000000006",
-      signal: new AbortController().signal,
-    });
+    const failed = await failing.execute(
+      {},
+      {
+        invocationId: "0193f2a0-1234-7abc-8def-000000000004",
+        conversationId: "0193f2a0-1234-7abc-8def-000000000005",
+        runId: "0193f2a0-1234-7abc-8def-000000000006",
+        signal: new AbortController().signal,
+      },
+    );
     expect(failed.ok).toBe(false);
     if (failed.ok) throw new Error("unreachable");
     expect(failed.error.code).toBe("malformed");
@@ -752,9 +762,7 @@ describe("redirect header policy", () => {
   it("refuses a cross-origin redirect without contacting the target", async () => {
     const target = await startMcpFixture();
     const source = await startFixture("/leaky", (_req, res) => {
-      res
-        .writeHead(307, { location: `${target.origin}${target.path}` })
-        .end();
+      res.writeHead(307, { location: `${target.origin}${target.path}` }).end();
     });
     const client = new McpHttpClient(
       config(source, { authorization: "Bearer do-not-leak" }),
@@ -778,8 +786,7 @@ describe("SSE framing", () => {
     return (async () => {
       const body = new ReadableStream<Uint8Array>({
         start(controller) {
-          for (const chunk of chunks)
-            controller.enqueue(encoder.encode(chunk));
+          for (const chunk of chunks) controller.enqueue(encoder.encode(chunk));
           controller.close();
         },
       });

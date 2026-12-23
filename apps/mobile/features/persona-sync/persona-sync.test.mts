@@ -31,16 +31,27 @@ describe("persona sync selection (SY-10 opt-in wall)", () => {
   });
 
   it("marks only the selected characters in the list", () => {
-    const selection = findPersonaSelection(selectPersonas([], ROUTE, [ADA], { photos: true, memories: true }, NOW), ROUTE);
+    const selection = findPersonaSelection(
+      selectPersonas([], ROUTE, [ADA], { photos: true, memories: true }, NOW),
+      ROUTE,
+    );
     const rows = personaSyncRows(CASTERS, selection);
     expect(rows.find((row) => row.personaId === ADA)?.selected).toBe(true);
     expect(rows.find((row) => row.personaId === NOVA)?.selected).toBe(false);
     expect(rows.find((row) => row.personaId === ADA)?.hasPhoto).toBe(true);
-    expect(personaSyncRows(CASTERS, null).every((row) => !row.selected)).toBe(true);
+    expect(personaSyncRows(CASTERS, null).every((row) => !row.selected)).toBe(
+      true,
+    );
   });
 
   it("toggles one character without dropping the pair flags", () => {
-    let rows = selectPersonas([], ROUTE, [ADA], { photos: false, memories: true }, NOW);
+    let rows = selectPersonas(
+      [],
+      ROUTE,
+      [ADA],
+      { photos: false, memories: true },
+      NOW,
+    );
     rows = togglePersonaSelection(rows, ROUTE, NOVA, NOW);
     let selection = findPersonaSelection(rows, ROUTE)!;
     expect(selection.personaIds).toEqual([ADA, NOVA]);
@@ -51,9 +62,15 @@ describe("persona sync selection (SY-10 opt-in wall)", () => {
   });
 
   it("rejects malformed persisted rows fail-closed", () => {
-    expect(() => selectPersonas([], ROUTE, ["not-an-id"], { photos: true, memories: true }, NOW)).toThrow(
-      SyncPersonaError,
-    );
+    expect(() =>
+      selectPersonas(
+        [],
+        ROUTE,
+        ["not-an-id"],
+        { photos: true, memories: true },
+        NOW,
+      ),
+    ).toThrow(SyncPersonaError);
   });
 });
 
@@ -66,7 +83,9 @@ describe("binding decisions without leaking isolated facts", () => {
 
   it("asks for a local replacement and copies nothing over", () => {
     const notes = personaBindingNotes(bindings);
-    expect(notes).toContain("Model: not on this device. Pick a replacement here — nothing was copied over.");
+    expect(notes).toContain(
+      "Model: not on this device. Pick a replacement here — nothing was copied over.",
+    );
     expect(notes).toContain("Photo: ready on this device");
     expect(notes.length).toBe(2);
   });
@@ -94,6 +113,10 @@ describe("binding decisions without leaking isolated facts", () => {
         hasPreset: () => false,
       },
     );
-    expect(resolved).toEqual({ photoAttachmentId: "resolved", modelId: "unavailable", parameterPresetId: "not-needed" });
+    expect(resolved).toEqual({
+      photoAttachmentId: "resolved",
+      modelId: "unavailable",
+      parameterPresetId: "not-needed",
+    });
   });
 });

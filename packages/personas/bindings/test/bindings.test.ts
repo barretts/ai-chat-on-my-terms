@@ -11,9 +11,12 @@ import {
 const CONNECTION = "0195c000-0000-7000-8000-0000000000a1";
 
 test("model settings read identity IDs and drop junk", () => {
-  assert.deepEqual(readPersonaModelSettings({ model: { connectionId: CONNECTION } }), {
-    connectionId: CONNECTION,
-  });
+  assert.deepEqual(
+    readPersonaModelSettings({ model: { connectionId: CONNECTION } }),
+    {
+      connectionId: CONNECTION,
+    },
+  );
   assert.deepEqual(readPersonaModelSettings(undefined), {});
   assert.deepEqual(readPersonaModelSettings({ model: "openai" }), {});
   // Display names are never bindings.
@@ -21,7 +24,10 @@ test("model settings read identity IDs and drop junk", () => {
     readPersonaModelSettings({ model: { connectionId: "GPT labeled Fast" } }),
     {},
   );
-  assert.deepEqual(readPersonaModelSettings({ model: { connectionId: 7 } }), {});
+  assert.deepEqual(
+    readPersonaModelSettings({ model: { connectionId: 7 } }),
+    {},
+  );
 });
 
 test("patch binds identity and unbinds with an explicit null", () => {
@@ -55,7 +61,9 @@ test("removed binding is reported and never replaced", async () => {
 
 test("media references survive junk but stay opaque", () => {
   assert.deepEqual(
-    readPersonaMediaSettings({ media: { workflowIds: ["wf-portrait", "", 7] } }),
+    readPersonaMediaSettings({
+      media: { workflowIds: ["wf-portrait", "", 7] },
+    }),
     { workflowIds: ["wf-portrait"] },
   );
   assert.deepEqual(readPersonaMediaSettings({ media: "portrait" }), {
@@ -71,7 +79,10 @@ test("option lists keep a removed binding visible", () => {
   assert.deepEqual(bindingOptions(options, options[0]!.id), [
     { value: options[0]!.id, label: "Lab — llama" },
   ]);
-  const removed = bindingOptions(options, "0195c000-0000-7000-8000-0000000000ff");
+  const removed = bindingOptions(
+    options,
+    "0195c000-0000-7000-8000-0000000000ff",
+  );
   assert.equal(removed.length, 2);
   assert.match(removed[0]!.label, /Removed binding/);
   assert.equal(removed[0]!.value, "0195c000-0000-7000-8000-0000000000ff");

@@ -62,7 +62,10 @@ export function memoryPurchaseStore(): PurchaseStore {
   const byUser = new Map<string, VerifiedPurchase[]>();
   return {
     async save(userId, purchases) {
-      byUser.set(userId, purchases.map((item) => ({ ...item })));
+      byUser.set(
+        userId,
+        purchases.map((item) => ({ ...item })),
+      );
     },
     async load(userId) {
       const found = byUser.get(userId) ?? [];
@@ -90,7 +93,10 @@ export interface BillingOptions {
 
 export interface BillingEngine {
   products(): readonly ProductConfig[];
-  recordPurchase(userId: string, receipt: PurchaseReceipt): Promise<EntitlementState>;
+  recordPurchase(
+    userId: string,
+    receipt: PurchaseReceipt,
+  ): Promise<EntitlementState>;
   restore(userId: string): Promise<EntitlementState>;
   applyWebhook(event: WebhookEvent): Promise<EntitlementState | null>;
   entitlement(userId: string): Promise<EntitlementState>;
@@ -123,7 +129,10 @@ export function createBillingEngine(options: BillingOptions): BillingEngine {
     for (const purchase of [...existing, ...incoming]) {
       const previous = byTransaction.get(purchase.transactionId);
       // Webhooks replace; the newest record for a transaction wins.
-      if (previous !== undefined && Date.parse(previous.verifiedAt) > Date.parse(purchase.verifiedAt))
+      if (
+        previous !== undefined &&
+        Date.parse(previous.verifiedAt) > Date.parse(purchase.verifiedAt)
+      )
         continue;
       byTransaction.set(purchase.transactionId, purchase);
     }
@@ -172,7 +181,12 @@ export function createBillingEngine(options: BillingOptions): BillingEngine {
 
     async entitlement(userId) {
       const held = await options.purchases.load(userId);
-      return summarize(held.filter((item) => isActive(item, now())), options, userId, now());
+      return summarize(
+        held.filter((item) => isActive(item, now())),
+        options,
+        userId,
+        now(),
+      );
     },
 
     async entitlementForAnyone(userId) {
@@ -244,7 +258,11 @@ export function receiptPortFor(
   engine: BillingEngine,
   userId: () => string | null,
 ): {
-  verify(): Promise<{ pro: boolean; plan: string | null; expiresAt: string | null }>;
+  verify(): Promise<{
+    pro: boolean;
+    plan: string | null;
+    expiresAt: string | null;
+  }>;
 } {
   return {
     async verify() {

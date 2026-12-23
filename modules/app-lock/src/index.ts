@@ -70,7 +70,13 @@ export async function verifyPin(
   return diff === 0;
 }
 
-export type GracePeriod = "immediate" | "fifteenSeconds" | "oneMinute" | "fiveMinutes" | "fifteenMinutes" | "oneHour";
+export type GracePeriod =
+  | "immediate"
+  | "fifteenSeconds"
+  | "oneMinute"
+  | "fiveMinutes"
+  | "fifteenMinutes"
+  | "oneHour";
 
 /** DA-06 option set, in UI order. */
 export const GRACE_PERIODS: readonly GracePeriod[] = [
@@ -158,9 +164,14 @@ export interface LockSession {
   unlockWithBiometric(): Promise<{ ok: boolean; reason?: string }>;
   biometricPort(port: BiometricPort | null): void;
   setPin(pin: string): Promise<{ ok: boolean; reason?: string }>;
-  changePin(current: string, next: string): Promise<{ ok: boolean; reason?: string }>;
+  changePin(
+    current: string,
+    next: string,
+  ): Promise<{ ok: boolean; reason?: string }>;
   disableWithPin(current: string): Promise<{ ok: boolean; reason?: string }>;
-  disableWithRecoveryToken(token: string): Promise<{ ok: boolean; reason?: string }>;
+  disableWithRecoveryToken(
+    token: string,
+  ): Promise<{ ok: boolean; reason?: string }>;
   setGrace(grace: GracePeriod): void;
   hasLock(): Promise<boolean>;
 }
@@ -225,7 +236,10 @@ export function createLockSession(host: LockHost): LockSession {
       if (biometric === null)
         return { ok: false, reason: "biometric unlock is not available" };
       if (!(await biometric.isAvailable()))
-        return { ok: false, reason: "biometrics are not enrolled on this device" };
+        return {
+          ok: false,
+          reason: "biometrics are not enrolled on this device",
+        };
       const outcome = await biometric.authenticate();
       if (outcome === "success") {
         locked = false;
@@ -233,7 +247,8 @@ export function createLockSession(host: LockHost): LockSession {
         return { ok: true };
       }
       locked = true;
-      reason = outcome === "cancelled" ? "biometric-cancelled" : "biometric-error";
+      reason =
+        outcome === "cancelled" ? "biometric-cancelled" : "biometric-error";
       return {
         ok: false,
         reason:
@@ -275,7 +290,10 @@ export function createLockSession(host: LockHost): LockSession {
       const record = await host.records.load();
       if (record === null) return { ok: true };
       if (!(await verifyPin(current, record, host.hash)))
-        return { ok: false, reason: "current PIN proof required to disable App Lock" };
+        return {
+          ok: false,
+          reason: "current PIN proof required to disable App Lock",
+        };
       await host.records.clear();
       enabled = false;
       locked = false;

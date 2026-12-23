@@ -59,7 +59,8 @@ export async function deleteConversation(
   conversationId: string,
   options: DeleteConversationOptions = {},
 ): Promise<boolean> {
-  if (!conversationId.trim()) throw new TypeError("Conversation ID is required");
+  if (!conversationId.trim())
+    throw new TypeError("Conversation ID is required");
   const reassignTo =
     options.reassignTo && options.reassignTo !== conversationId
       ? options.reassignTo
@@ -73,14 +74,17 @@ export async function deleteConversation(
     );
     if (!exists) return;
     const replacement = reassignTo
-      ? ((await tx.getFirstAsync<{ id: string }>(
-          "SELECT id FROM conversations WHERE id=?",
-          reassignTo,
-        ))?.id ?? null)
+      ? ((
+          await tx.getFirstAsync<{ id: string }>(
+            "SELECT id FROM conversations WHERE id=?",
+            reassignTo,
+          )
+        )?.id ?? null)
       : null;
     const tables = await existingTables(tx);
     const has = (name: string) => tables.has(name);
-    const run = (sql: string, ...params: string[]) => tx.runAsync(sql, ...params);
+    const run = (sql: string, ...params: string[]) =>
+      tx.runAsync(sql, ...params);
     const messages = "SELECT id FROM messages WHERE conversation_id=?";
     const runs = has("persona_run_snapshots")
       ? "SELECT id FROM runs WHERE conversation_id=? UNION SELECT run_id FROM persona_run_snapshots WHERE conversation_id=?"
@@ -92,10 +96,14 @@ export async function deleteConversation(
     const messageIds = (
       await tx.getAllAsync<{ id: string }>(messages, conversationId)
     ).map((row) => row.id);
-    const runIds = (await tx.getAllAsync<{ id: string }>(runs, ...runParams)).map(
-      (row) => row.id,
-    );
-    for (const ownerId of conversationOwnerIds({ conversationId, messageIds, runIds }))
+    const runIds = (
+      await tx.getAllAsync<{ id: string }>(runs, ...runParams)
+    ).map((row) => row.id);
+    for (const ownerId of conversationOwnerIds({
+      conversationId,
+      messageIds,
+      runIds,
+    }))
       await run(
         "INSERT INTO conversation_delete_cleanups(owner_id,conversation_id) VALUES(?,?) ON CONFLICT(owner_id) DO NOTHING",
         ownerId,
@@ -104,11 +112,20 @@ export async function deleteConversation(
 
     // Rows keyed by message or run ids carry no foreign key; remove them before their parents.
     if (has("response_variants"))
-      await run(`DELETE FROM response_variants WHERE message_id IN (${messages})`, conversationId);
+      await run(
+        `DELETE FROM response_variants WHERE message_id IN (${messages})`,
+        conversationId,
+      );
     if (has("server_continuations"))
-      await run(`DELETE FROM server_continuations WHERE message_id IN (${messages})`, conversationId);
+      await run(
+        `DELETE FROM server_continuations WHERE message_id IN (${messages})`,
+        conversationId,
+      );
     if (has("memory_extraction_runs"))
-      await run(`DELETE FROM memory_extraction_runs WHERE run_id IN (${runs})`, ...runParams);
+      await run(
+        `DELETE FROM memory_extraction_runs WHERE run_id IN (${runs})`,
+        ...runParams,
+      );
     if (has("generation_lifecycle"))
       await run(
         `DELETE FROM generation_lifecycle WHERE conversation_id=? OR run_id IN (${runs})`,
@@ -116,14 +133,20 @@ export async function deleteConversation(
         ...runParams,
       );
     if (has("tool_engine_invocations"))
-      await run("DELETE FROM tool_engine_invocations WHERE conversation_id=?", conversationId);
+      await run(
+        "DELETE FROM tool_engine_invocations WHERE conversation_id=?",
+        conversationId,
+      );
     if (has("semantic_search_documents")) {
       if (has("semantic_search_fts"))
         await run(
           "DELETE FROM semantic_search_fts WHERE document_key IN (SELECT document_key FROM semantic_search_documents WHERE conversation_id=?)",
           conversationId,
         );
-      await run("DELETE FROM semantic_search_documents WHERE conversation_id=?", conversationId);
+      await run(
+        "DELETE FROM semantic_search_documents WHERE conversation_id=?",
+        conversationId,
+      );
     }
     if (has("chat_parameter_presets"))
       await run(
@@ -163,7 +186,10 @@ export async function deleteConversation(
             conversationId,
           );
       }
-      await run("DELETE FROM chat_history_allocations WHERE conversation_id=?", conversationId);
+      await run(
+        "DELETE FROM chat_history_allocations WHERE conversation_id=?",
+        conversationId,
+      );
     }
     // A group room IS its conversation: deleting the chat deletes the room.
     // Children are cleared by hand because drivers do not always enforce FKs.
@@ -200,7 +226,10 @@ export async function deleteConversation(
           "DELETE FROM group_room_conversations WHERE conversation_id=?",
           conversationId,
         );
-      await run("DELETE FROM group_rooms WHERE conversation_id=?", conversationId);
+      await run(
+        "DELETE FROM group_rooms WHERE conversation_id=?",
+        conversationId,
+      );
     }
     for (const table of [
       "chat_history_metadata",
@@ -214,7 +243,10 @@ export async function deleteConversation(
       "conversation_archive_state",
     ])
       if (has(table))
-        await run(`DELETE FROM ${table} WHERE conversation_id=?`, conversationId);
+        await run(
+          `DELETE FROM ${table} WHERE conversation_id=?`,
+          conversationId,
+        );
 
     // Memories and arena results outlive the transcript they came from.
     if (has("memory_items"))
@@ -249,7 +281,8 @@ export async function runConversationCleanups(
   ports: ConversationCleanupPorts,
 ): Promise<{ released: number; failed: number }> {
   const tables = await existingTables(db);
-  if (!tables.has("conversation_delete_cleanups")) return { released: 0, failed: 0 };
+  if (!tables.has("conversation_delete_cleanups"))
+    return { released: 0, failed: 0 };
   const pending = await db.getAllAsync<{ owner_id: string }>(
     "SELECT owner_id FROM conversation_delete_cleanups ORDER BY created_at,owner_id",
   );
@@ -265,7 +298,10 @@ export async function runConversationCleanups(
         for (const { attachment_id } of attachments)
           await ports.releaseAttachment(ownerId, attachment_id);
         // Descriptors that vanished still leave an owner row; drop it directly.
-        await db.runAsync("DELETE FROM chat_attachment_owners WHERE owner_id=?", ownerId);
+        await db.runAsync(
+          "DELETE FROM chat_attachment_owners WHERE owner_id=?",
+          ownerId,
+        );
       }
       if (tables.has("blob_references")) {
         const references = await db.getAllAsync<{
@@ -281,7 +317,10 @@ export async function runConversationCleanups(
             ownerId,
           });
       }
-      await db.runAsync("DELETE FROM conversation_delete_cleanups WHERE owner_id=?", ownerId);
+      await db.runAsync(
+        "DELETE FROM conversation_delete_cleanups WHERE owner_id=?",
+        ownerId,
+      );
       released += 1;
     } catch {
       failed += 1;

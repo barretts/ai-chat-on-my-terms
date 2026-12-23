@@ -80,7 +80,10 @@ function insertMemory(
 
 type Fragment = Parameters<typeof boundedFragments>[0][0][0];
 
-function entry(content: string, memoryId = id(0x500 + content.length)): Fragment {
+function entry(
+  content: string,
+  memoryId = id(0x500 + content.length),
+): Fragment {
   return {
     id: memoryId,
     content,
@@ -147,7 +150,13 @@ test("private Persona facts cannot enter other prompts via association", async (
   const personaA = id(10);
   const personaB = id(11);
   const privateFact = id(20);
-  insertMemory(database, privateFact, "Mira keeps a tide log.", "persona", personaA);
+  insertMemory(
+    database,
+    privateFact,
+    "Mira keeps a tide log.",
+    "persona",
+    personaA,
+  );
   await assert.rejects(
     scopeStore.associate(privateFact, personaB),
     /Private Persona fact/,
@@ -160,7 +169,13 @@ test("private Persona facts cannot enter other prompts via association", async (
   assert.deepEqual(await scopeStore.sharingPersonaIds(personaB), [personaA]);
   // A global fact may be associated with any Persona without a switch.
   const globalFact = id(21);
-  insertMemory(database, globalFact, "The user sails on Sundays.", "global", null);
+  insertMemory(
+    database,
+    globalFact,
+    "The user sails on Sundays.",
+    "global",
+    null,
+  );
   await scopeStore.associate(globalFact, personaB);
   assert.deepEqual(await scopeStore.associatedMemoryIds(personaB), [
     privateFact,
@@ -204,7 +219,13 @@ test("Persona switch keeps memory state; explicit reset clears it", async () => 
   const personaA = id(10);
   const personaB = id(11);
   const globalFact = id(21);
-  insertMemory(database, globalFact, "The user sails on Sundays.", "global", null);
+  insertMemory(
+    database,
+    globalFact,
+    "The user sails on Sundays.",
+    "global",
+    null,
+  );
   await scopeStore.setPolicy(personaB, { extract: false, share: true });
   await scopeStore.associate(globalFact, personaB);
   // Switching the active Persona changes the policy owner but nothing else.
@@ -213,7 +234,9 @@ test("Persona switch keeps memory state; explicit reset clears it", async () => 
     { extractionEnabled: true, injectionEnabled: true },
   );
   assert.deepEqual(switched.scope, { scope: "persona", scopeId: personaA });
-  assert.deepEqual(await scopeStore.associatedMemoryIds(personaB), [globalFact]);
+  assert.deepEqual(await scopeStore.associatedMemoryIds(personaB), [
+    globalFact,
+  ]);
   assert.equal((await scopeStore.policy(personaB))?.extract, false);
   // Reset is the only operation that clears.
   await scopeStore.resetPersona(personaB);

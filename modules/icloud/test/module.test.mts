@@ -16,14 +16,23 @@ const ID = "0198f2a3-0000-7000-8000-000000009100";
 
 test("account notes cover every CloudKit account state", () => {
   const notes = ICloudAccountNotes;
-  for (const state of ["available", "noAccount", "restricted", "temporarilyUnavailable", "couldNotComplete"] as const) {
+  for (const state of [
+    "available",
+    "noAccount",
+    "restricted",
+    "temporarilyUnavailable",
+    "couldNotComplete",
+  ] as const) {
     assert.equal(typeof notes[state], "string");
     assert.notEqual(notes[state], "");
   }
 });
 
 test("change pages and records parse fail-closed", () => {
-  assert.throws(() => parseICloudPage({ records: [], cursor: "", more: false }), ICloudError);
+  assert.throws(
+    () => parseICloudPage({ records: [], cursor: "", more: false }),
+    ICloudError,
+  );
   assert.throws(
     () =>
       parseICloudRecords([
@@ -37,7 +46,8 @@ test("change pages and records parse fail-closed", () => {
           updatedAt: "2026-10-14T12:00:00.000Z",
         },
       ]),
-    (error: unknown) => error instanceof ICloudError && error.kind === "malformed",
+    (error: unknown) =>
+      error instanceof ICloudError && error.kind === "malformed",
   );
   const page = parseICloudPage({
     records: [
@@ -58,7 +68,10 @@ test("change pages and records parse fail-closed", () => {
 });
 
 test("record names split back into entity coordinates", () => {
-  assert.deepEqual(recordKey("message:" + ID), { entityType: "message", entityId: ID });
+  assert.deepEqual(recordKey("message:" + ID), {
+    entityType: "message",
+    entityId: ID,
+  });
   assert.equal(recordKey(""), null);
   assert.equal(recordKey("message:"), null);
   assert.equal(recordKey(":x"), null);

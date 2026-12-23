@@ -331,7 +331,9 @@ describe("catalog language and pasted downloads", () => {
     resetModelSelection();
     expect(appleIntelligenceCard(false)).toBeNull();
     expect(
-      chooseModelSelection(modelSelectionLabel(appleIntelligenceCard(true), "")),
+      chooseModelSelection(
+        modelSelectionLabel(appleIntelligenceCard(true), ""),
+      ),
     ).toBe("Apple Intelligence");
     expect(currentModelSelection()).toBe("Apple Intelligence");
     resetModelSelection();

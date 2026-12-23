@@ -1,5 +1,8 @@
 import type { PortResult, TypedErrorCode } from "@locallab/contracts/ports";
-import type { RegisteredTool, ToolExecutionContext } from "@locallab/tools-engine";
+import type {
+  RegisteredTool,
+  ToolExecutionContext,
+} from "@locallab/tools-engine";
 import { McpHttpClient, type McpCallResult } from "./client";
 import { mcpErrorResult, type McpErrorCode } from "./errors";
 
@@ -78,11 +81,7 @@ export async function createMcpTools(
       parameters,
       enabled: true,
       parseInput: (input) => {
-        if (
-          typeof input !== "object" ||
-          input === null ||
-          Array.isArray(input)
-        )
+        if (typeof input !== "object" || input === null || Array.isArray(input))
           throw new Error(`The ${name} arguments must be a JSON object.`);
         const args: Record<string, unknown> = input as Record<string, unknown>;
         if (Array.isArray(parameters.required)) {
@@ -116,9 +115,7 @@ export async function createMcpTools(
       },
       execute: async (input, context: ToolExecutionContext) => {
         const args: Record<string, unknown> =
-          typeof input === "object" &&
-          input !== null &&
-          !Array.isArray(input)
+          typeof input === "object" && input !== null && !Array.isArray(input)
             ? (input as Record<string, unknown>)
             : {};
         let call: McpCallResult;

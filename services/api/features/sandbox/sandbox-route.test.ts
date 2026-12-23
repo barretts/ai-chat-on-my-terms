@@ -33,7 +33,10 @@ test("sandbox route validates jobs and surfaces unavailability", async () => {
   assert.equal(invalid.json().code, "invalid-limits");
 
   const down = build(
-    new DockerSandboxRunner("locallab/sandbox-worker:0.1.0", "definitely-not-docker"),
+    new DockerSandboxRunner(
+      "locallab/sandbox-worker:0.1.0",
+      "definitely-not-docker",
+    ),
   );
   const unavailable = await down.inject({
     method: "POST",

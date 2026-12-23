@@ -7,7 +7,12 @@ import {
   scaledFontSize,
   touchTargetViolations,
 } from "./layout.ts";
-import { LOCALES, contrastFailures, statusIndicator, voiceOverLabels } from "./a11y.ts";
+import {
+  LOCALES,
+  contrastFailures,
+  statusIndicator,
+  voiceOverLabels,
+} from "./a11y.ts";
 
 describe("iPhone landscape two-column layout (UI-10)", () => {
   it("portrait is one column, landscape two", () => {
@@ -81,7 +86,12 @@ describe("VoiceOver + non-color status + contrast (UI-18, UI-17)", () => {
       contrastFailures([
         { name: "body", textHex: "#1c1c1e", backgroundHex: "#ffffff" },
         { name: "muted", textHex: "#767676", backgroundHex: "#ffffff" },
-        { name: "accent-large", textHex: "#8a8a8e", backgroundHex: "#ffffff", large: true },
+        {
+          name: "accent-large",
+          textHex: "#8a8a8e",
+          backgroundHex: "#ffffff",
+          large: true,
+        },
       ]),
     ).toEqual([]);
     expect(

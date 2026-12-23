@@ -87,7 +87,8 @@ export function encodeAnthropicRequest(
       isRecord(item.value) &&
       Array.isArray(item.value.tool_calls)
     )
-      for (const call of item.value.tool_calls) content.push(toolUseBlock(call));
+      for (const call of item.value.tool_calls)
+        content.push(toolUseBlock(call));
     const previous = messages.at(-1);
     if (previous?.role === role) previous.content.push(...content);
     else messages.push({ role, content });

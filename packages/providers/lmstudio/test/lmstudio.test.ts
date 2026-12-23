@@ -264,7 +264,9 @@ describe("LM Studio native and compatible adapters", () => {
         new AbortController().signal,
       ),
     );
-    expect(fake.calls[2]?.url).toBe("http://127.0.0.1:1234/v1/chat/completions");
+    expect(fake.calls[2]?.url).toBe(
+      "http://127.0.0.1:1234/v1/chat/completions",
+    );
     const thirdBody = JSON.parse(String(fake.calls[2]?.init?.body)) as Record<
       string,
       unknown

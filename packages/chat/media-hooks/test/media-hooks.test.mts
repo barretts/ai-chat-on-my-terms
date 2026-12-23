@@ -75,7 +75,10 @@ test("completed turns queue an image with the derived first-line prompt", async 
   assert.equal(result.kind, "job");
   if (result.kind !== "job") return;
   assert.equal(result.job.input instanceof Object, true);
-  const snapshot = result.job.input as { prompt: string; conversationId: string };
+  const snapshot = result.job.input as {
+    prompt: string;
+    conversationId: string;
+  };
   assert.equal(snapshot.prompt, "A fox reading a book in neon rain.");
   assert.equal(snapshot.conversationId, CONVERSATION);
 });

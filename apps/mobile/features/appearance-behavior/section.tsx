@@ -61,7 +61,11 @@ export function AppearanceBehaviorSection() {
   const chooseAi = async () => {
     const uri = await pickImage();
     if (!uri) return;
-    const review = reviewOutfitChange(look.outfitChanges, look.aiAvatarUri, uri);
+    const review = reviewOutfitChange(
+      look.outfitChanges,
+      look.aiAvatarUri,
+      uri,
+    );
     if (review.phase === "confirm") {
       setPendingOutfit(uri);
       return;
@@ -101,18 +105,24 @@ export function AppearanceBehaviorSection() {
                     value as "system" | "light" | "dark",
                   );
                 }}
-                buttons={(["system", "light", "dark"] as const).map((value) => ({
-                  value,
-                  label: value[0]!.toUpperCase() + value.slice(1),
-                  accessibilityLabel: `Use ${value} app theme`,
-                }))}
+                buttons={(["system", "light", "dark"] as const).map(
+                  (value) => ({
+                    value,
+                    label: value[0]!.toUpperCase() + value.slice(1),
+                    accessibilityLabel: `Use ${value} app theme`,
+                  }),
+                )}
               />
             </View>
           );
         }
         if (id === "low-battery") {
           return (
-            <View key={id} style={styles.row} testID="appearance-row-low-battery">
+            <View
+              key={id}
+              style={styles.row}
+              testID="appearance-row-low-battery"
+            >
               <View style={styles.copy}>
                 <Text style={styles.label}>Low battery mode</Text>
                 <Text style={styles.hint}>{LOW_BATTERY_SUBTITLE}</Text>
@@ -184,12 +194,18 @@ export function AppearanceBehaviorSection() {
                 hint="How dark to make the wallpaper behind your chat."
                 onMinus={() =>
                   patch({
-                    wallpaperDim: Math.max(0, Math.round((look.wallpaperDim - 0.05) * 100) / 100),
+                    wallpaperDim: Math.max(
+                      0,
+                      Math.round((look.wallpaperDim - 0.05) * 100) / 100,
+                    ),
                   })
                 }
                 onPlus={() =>
                   patch({
-                    wallpaperDim: Math.min(0.8, Math.round((look.wallpaperDim + 0.05) * 100) / 100),
+                    wallpaperDim: Math.min(
+                      0.8,
+                      Math.round((look.wallpaperDim + 0.05) * 100) / 100,
+                    ),
                   })
                 }
               />
@@ -227,7 +243,9 @@ export function AppearanceBehaviorSection() {
                 <Text style={{ fontSize: look.textSize }}>
                   Hello! This is how your chat messages will look.
                 </Text>
-                <Text style={{ fontSize: look.buttonSize }}>Copy · Speak · Regenerate</Text>
+                <Text style={{ fontSize: look.buttonSize }}>
+                  Copy · Speak · Regenerate
+                </Text>
               </View>
             </View>
           );
@@ -276,10 +294,20 @@ export function AppearanceBehaviorSection() {
             </Text>
             <SegmentedButtons
               value={look.enterKey}
-              onValueChange={(value) => patch({ enterKey: value as EnterKeyMode })}
+              onValueChange={(value) =>
+                patch({ enterKey: value as EnterKeyMode })
+              }
               buttons={[
-                { value: "auto", label: "Auto", accessibilityLabel: "Enter key Auto" },
-                { value: "send", label: "Send", accessibilityLabel: "Enter key Send" },
+                {
+                  value: "auto",
+                  label: "Auto",
+                  accessibilityLabel: "Enter key Auto",
+                },
+                {
+                  value: "send",
+                  label: "Send",
+                  accessibilityLabel: "Enter key Send",
+                },
                 {
                   value: "newline",
                   label: "New line",
@@ -311,7 +339,11 @@ export function AppearanceBehaviorSection() {
                   pendingOutfit,
                 );
                 patch({
-                  aiAvatarUri: applyOutfitReview(look.aiAvatarUri, review, true),
+                  aiAvatarUri: applyOutfitReview(
+                    look.aiAvatarUri,
+                    review,
+                    true,
+                  ),
                 });
                 setPendingOutfit(null);
               }}
@@ -383,10 +415,18 @@ function Stepper({
       </Text>
       {hint ? <Text>{hint}</Text> : null}
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <Button compact accessibilityLabel={`Decrease ${label}`} onPress={onMinus}>
+        <Button
+          compact
+          accessibilityLabel={`Decrease ${label}`}
+          onPress={onMinus}
+        >
           −
         </Button>
-        <Button compact accessibilityLabel={`Increase ${label}`} onPress={onPlus}>
+        <Button
+          compact
+          accessibilityLabel={`Increase ${label}`}
+          onPress={onPlus}
+        >
           +
         </Button>
       </View>
@@ -446,7 +486,9 @@ function PictureRow({
         label="Picture above messages"
         hint="Place the face on top of the bubble."
         value={look.pictureAboveMessages}
-        onValueChange={(pictureAboveMessages) => patch({ pictureAboveMessages })}
+        onValueChange={(pictureAboveMessages) =>
+          patch({ pictureAboveMessages })
+        }
       />
     );
   }
@@ -455,8 +497,12 @@ function PictureRow({
       <Stepper
         label="Picture size"
         value={`Size ${look.pictureSize}`}
-        onMinus={() => patch({ pictureSize: Math.max(16, look.pictureSize - 2) })}
-        onPlus={() => patch({ pictureSize: Math.min(72, look.pictureSize + 2) })}
+        onMinus={() =>
+          patch({ pictureSize: Math.max(16, look.pictureSize - 2) })
+        }
+        onPlus={() =>
+          patch({ pictureSize: Math.min(72, look.pictureSize + 2) })
+        }
       />
     );
   }
@@ -491,8 +537,8 @@ function PictureRow({
   }
   if (row === "expressions") {
     const label =
-      EXPRESSION_OPTIONS.find((option) => option.value === look.expressions)?.label ??
-      "Both";
+      EXPRESSION_OPTIONS.find((option) => option.value === look.expressions)
+        ?.label ?? "Both";
     return (
       <View>
         <Text>Character expressions</Text>
@@ -524,15 +570,15 @@ function PictureRow({
     return (
       <View>
         <Text>Sprite size</Text>
-      <SegmentedButtons
-        value={look.spriteSize}
-        onValueChange={(value) => patch({ spriteSize: value as SpriteSize })}
-        buttons={[
-          { value: "small", label: "Small" },
-          { value: "medium", label: "Medium" },
-          { value: "large", label: "Large" },
-        ]}
-      />
+        <SegmentedButtons
+          value={look.spriteSize}
+          onValueChange={(value) => patch({ spriteSize: value as SpriteSize })}
+          buttons={[
+            { value: "small", label: "Small" },
+            { value: "medium", label: "Medium" },
+            { value: "large", label: "Large" },
+          ]}
+        />
       </View>
     );
   }
@@ -540,23 +586,23 @@ function PictureRow({
     return (
       <View>
         <Text>Sprite position</Text>
-      <SegmentedButtons
-        value={look.spritePosition}
-        onValueChange={(value) =>
-          patch({ spritePosition: value as SpritePosition })
-        }
-        buttons={[
-          { value: "left", label: "Left" },
-          { value: "right", label: "Right" },
-        ]}
-      />
+        <SegmentedButtons
+          value={look.spritePosition}
+          onValueChange={(value) =>
+            patch({ spritePosition: value as SpritePosition })
+          }
+          buttons={[
+            { value: "left", label: "Left" },
+            { value: "right", label: "Right" },
+          ]}
+        />
       </View>
     );
   }
   if (row === "outfit-changes") {
     const label =
-      OUTFIT_OPTIONS.find((option) => option.value === look.outfitChanges)?.label ??
-      "Ask first";
+      OUTFIT_OPTIONS.find((option) => option.value === look.outfitChanges)
+        ?.label ?? "Ask first";
     return (
       <View>
         <Text>Outfit changes</Text>
@@ -592,7 +638,9 @@ function PictureRow({
         label="Show the character its own look"
         hint="Shares the persona's picture with the A.I. model. Vision models get it when a chat starts and when the outfit changes."
         value={look.showCharacterItsLook}
-        onValueChange={(showCharacterItsLook) => patch({ showCharacterItsLook })}
+        onValueChange={(showCharacterItsLook) =>
+          patch({ showCharacterItsLook })
+        }
       />
     );
   }
@@ -662,7 +710,13 @@ function createStyles(theme: MD3Theme, phone: boolean) {
     hint: { color: theme.colors.onSurfaceVariant },
     preview: { height: 96, borderRadius: 12, overflow: "hidden" as const },
     previewImage: { width: "100%" as const, height: 96 },
-    dim: { position: "absolute" as const, top: 0, right: 0, bottom: 0, left: 0 },
+    dim: {
+      position: "absolute" as const,
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    },
     messagePreview: {
       marginTop: 8,
       padding: 12,

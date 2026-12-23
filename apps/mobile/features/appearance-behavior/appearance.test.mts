@@ -183,26 +183,35 @@ describe("thread appearance", () => {
     );
     expect(wide.user).toBe("bubble");
     expect(wide.assistant).toBe("row");
-    expect(
-      threadPictureLayout(DEFAULT_LOOK, faces).assistant,
-    ).toBe("bubble");
+    expect(threadPictureLayout(DEFAULT_LOOK, faces).assistant).toBe("bubble");
   });
 
   it("asks before an outfit picture change and does not call an image server while create-missing is off", () => {
-    const review = reviewOutfitChange("ask-first", "file:///old.png", "file:///new.png");
+    const review = reviewOutfitChange(
+      "ask-first",
+      "file:///old.png",
+      "file:///new.png",
+    );
     expect(review.phase).toBe("confirm");
-    expect(applyOutfitReview("file:///old.png", review, false)).toBe("file:///old.png");
-    expect(applyOutfitReview("file:///old.png", review, true)).toBe("file:///new.png");
-    expect(reviewOutfitChange("always", "file:///old.png", "file:///new.png").phase).toBe(
-      "apply",
+    expect(applyOutfitReview("file:///old.png", review, false)).toBe(
+      "file:///old.png",
     );
-    expect(reviewOutfitChange("never", "file:///old.png", "file:///new.png").phase).toBe(
-      "keep",
+    expect(applyOutfitReview("file:///old.png", review, true)).toBe(
+      "file:///new.png",
     );
+    expect(
+      reviewOutfitChange("always", "file:///old.png", "file:///new.png").phase,
+    ).toBe("apply");
+    expect(
+      reviewOutfitChange("never", "file:///old.png", "file:///new.png").phase,
+    ).toBe("keep");
     const server = { create: vi.fn() };
     expect(
-      requestMissingExpression(DEFAULT_LOOK.createMissingExpressions, "amusement", server)
-        .called,
+      requestMissingExpression(
+        DEFAULT_LOOK.createMissingExpressions,
+        "amusement",
+        server,
+      ).called,
     ).toBe(false);
     expect(server.create).not.toHaveBeenCalled();
     const turnedOn = requestMissingExpression(true, "amusement", server);

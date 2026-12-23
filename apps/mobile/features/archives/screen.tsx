@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { ScrollView } from "react-native";
 import { Text, useTheme } from "react-native-paper";
-import { NativeButton, NativeSurface, useWorkspaceLayout } from "@locallab/ui-native-primitives";
+import {
+  NativeButton,
+  NativeSurface,
+  useWorkspaceLayout,
+} from "@locallab/ui-native-primitives";
 import { describeError } from "../diagnostics/errors";
 import { ErrorNotice } from "../diagnostics/error-notice";
 import type { ArchiveFeaturePorts } from "./index";
@@ -22,7 +26,11 @@ export function ArchivesScreen(props: {
   useEffect(() => {
     if (phone && failed) scroll.current?.scrollTo({ y: 0, animated: true });
   }, [phone, failed, status]);
-  const run = async (operation: string, recovery: string, work: () => Promise<void>) => {
+  const run = async (
+    operation: string,
+    recovery: string,
+    work: () => Promise<void>,
+  ) => {
     if (operationActive.current) return;
     operationActive.current = true;
     setBusy(true);
@@ -52,11 +60,15 @@ export function ArchivesScreen(props: {
         Save a copy of the open chat, back up your conversations, or bring chats
         into this app. To find chats you archived, open Recent chats.
       </Text>
-      {failed && status ? <ErrorNotice message={status} /> : status ? (
+      {failed && status ? (
+        <ErrorNotice message={status} />
+      ) : status ? (
         <Text
           accessibilityRole={failed ? "alert" : "text"}
           accessibilityLiveRegion="polite"
-          style={{ color: failed ? theme.colors.error : theme.colors.onSurface }}
+          style={{
+            color: failed ? theme.colors.error : theme.colors.onSurface,
+          }}
         >
           {status}
         </Text>
@@ -76,16 +88,23 @@ export function ArchivesScreen(props: {
         style={{ padding: 16, gap: 12 }}
       >
         <Text variant="titleMedium">This conversation</Text>
-        <Text>Export the chat that is currently open. Choose where to save or share the file.</Text>
+        <Text>
+          Export the chat that is currently open. Choose where to save or share
+          the file.
+        </Text>
         <NativeButton
           accessibilityLabel="Export chat as TXT"
           mode="outlined"
           disabled={busy}
           onPress={() =>
-            void run("Export the open chat as TXT", "Try Export chat as TXT again and choose a writable save location.", async () => {
-              await props.ports.exportSelected("txt");
-              setStatus("TXT export ready");
-            })
+            void run(
+              "Export the open chat as TXT",
+              "Try Export chat as TXT again and choose a writable save location.",
+              async () => {
+                await props.ports.exportSelected("txt");
+                setStatus("TXT export ready");
+              },
+            )
           }
         >
           Export chat as TXT
@@ -95,10 +114,14 @@ export function ArchivesScreen(props: {
           mode="outlined"
           disabled={busy}
           onPress={() =>
-            void run("Export the open chat as PDF", "Try Export chat as PDF again and choose a writable save location.", async () => {
-              await props.ports.exportSelected("pdf");
-              setStatus("PDF export ready");
-            })
+            void run(
+              "Export the open chat as PDF",
+              "Try Export chat as PDF again and choose a writable save location.",
+              async () => {
+                await props.ports.exportSelected("pdf");
+                setStatus("PDF export ready");
+              },
+            )
           }
         >
           Export chat as PDF
@@ -115,10 +138,14 @@ export function ArchivesScreen(props: {
           mode="contained"
           disabled={busy}
           onPress={() =>
-            void run("Back up all chats as ZIP", "Try Export all chats as ZIP again and choose a writable save location.", async () => {
-              await props.ports.exportAll();
-              setStatus("Chat archive ready");
-            })
+            void run(
+              "Back up all chats as ZIP",
+              "Try Export all chats as ZIP again and choose a writable save location.",
+              async () => {
+                await props.ports.exportAll();
+                setStatus("Chat archive ready");
+              },
+            )
           }
         >
           Export all chats as ZIP
@@ -138,13 +165,17 @@ export function ArchivesScreen(props: {
           accessibilityLabel="Import LM Studio export"
           disabled={busy}
           onPress={() =>
-            void run("Import LM Studio chats", "Choose the JSON chat export from LM Studio and try the import again.", async () => {
-              const count = await importLMStudioFile(props.ports);
-              setImportedCount(count);
-              setStatus(
-                count ? `Imported ${count} conversations` : "Import canceled",
-              );
-            })
+            void run(
+              "Import LM Studio chats",
+              "Choose the JSON chat export from LM Studio and try the import again.",
+              async () => {
+                const count = await importLMStudioFile(props.ports);
+                setImportedCount(count);
+                setStatus(
+                  count ? `Imported ${count} conversations` : "Import canceled",
+                );
+              },
+            )
           }
         >
           Import LM Studio export
@@ -154,13 +185,19 @@ export function ArchivesScreen(props: {
             accessibilityLabel="Import ZIP archive"
             disabled={busy}
             onPress={() =>
-              void run("Import a chat ZIP backup", "Choose a ZIP exported by this app's backup and try the import again.", async () => {
-                const count = await props.ports.importAll!();
-                setImportedCount(count);
-                setStatus(
-                  count ? `Imported ${count} conversations` : "Import canceled",
-                );
-              })
+              void run(
+                "Import a chat ZIP backup",
+                "Choose a ZIP exported by this app's backup and try the import again.",
+                async () => {
+                  const count = await props.ports.importAll!();
+                  setImportedCount(count);
+                  setStatus(
+                    count
+                      ? `Imported ${count} conversations`
+                      : "Import canceled",
+                  );
+                },
+              )
             }
           >
             Import ZIP archive

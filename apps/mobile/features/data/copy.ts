@@ -7,7 +7,8 @@ export const DATA_COPY = {
   aboutYou: "About you",
   save: "Save",
   clear: "Clear",
-  storageIntro: "Space used by chats, models, images, and files. Biggest first.",
+  storageIntro:
+    "Space used by chats, models, images, and files. Biggest first.",
   cleanTemporary: "Clean temporary files",
   cleanTemporaryNote: "Removes temporary files. Models and chats stay.",
   deleteSelected: "Delete selected",

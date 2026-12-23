@@ -145,7 +145,8 @@ export function AppearanceBehaviorProvider({
       effects: () =>
         controllerRef.current?.effects() ??
         (look.lowBattery ? "reduced" : look.glass ? "glass" : "plain"),
-      plainStream: () => controllerRef.current?.plainStream() ?? look.lowBattery,
+      plainStream: () =>
+        controllerRef.current?.plainStream() ?? look.lowBattery,
       async updateBehavior(next) {
         const controller = controllerRef.current;
         if (controller === null) return;

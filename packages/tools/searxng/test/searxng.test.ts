@@ -161,7 +161,10 @@ describe("SearxngClient.search success paths", () => {
       language: "en",
       categories: "general,news",
     });
-    const outcome = await client.search("local lab", new AbortController().signal);
+    const outcome = await client.search(
+      "local lab",
+      new AbortController().signal,
+    );
     expect(outcome.dropped).toBe(0);
     expect(outcome.results).toEqual([
       {
@@ -186,7 +189,10 @@ describe("SearxngClient.search success paths", () => {
   it("treats an empty results array as success, not an error", async () => {
     const fixture = await startFixture(jsonHandler({ results: [] }));
     const client = new SearxngClient({ baseUrl: fixture.origin });
-    const outcome = await client.search("nothing", new AbortController().signal);
+    const outcome = await client.search(
+      "nothing",
+      new AbortController().signal,
+    );
     expect(outcome).toEqual({ results: [], dropped: 0 });
   });
   it("appends /search to a path-prefixed base URL", async () => {
@@ -417,7 +423,9 @@ describe("SearxngClient error classification", () => {
   });
   it("refuses a cross-origin redirect without contacting the foreign origin", async () => {
     const foreign = await startFixture(
-      jsonHandler({ results: [{ title: "leak", url: "https://leak.example" }] }),
+      jsonHandler({
+        results: [{ title: "leak", url: "https://leak.example" }],
+      }),
     );
     const home = await startFixture((_req, res) => {
       res.writeHead(302, { location: `${foreign.origin}/search` });

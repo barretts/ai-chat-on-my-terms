@@ -35,10 +35,7 @@ test("weather fixture: offline says live data is missing (smoke)", async () => {
     cache,
     now: 1000,
     async generate(prompt) {
-      assert.match(
-        prompt,
-        /short weather-style briefing for Seattle at 07:00/,
-      );
+      assert.match(prompt, /short weather-style briefing for Seattle at 07:00/);
       assert.match(prompt, /No live sources are available/);
       return { ok: true as const, text: "gray morning, check locally" };
     },
@@ -160,7 +157,11 @@ test("invalid configs never schedule, model loss caches nothing", async () => {
         return { ok: true as const, text: "x" };
       },
     });
-    assert.deepEqual(res, { ok: false, reason: "invalid-input" }, JSON.stringify(bad));
+    assert.deepEqual(
+      res,
+      { ok: false, reason: "invalid-input" },
+      JSON.stringify(bad),
+    );
   }
   assert.equal(scheduled, 0);
   const missing = await runBriefing(WEATHER, {

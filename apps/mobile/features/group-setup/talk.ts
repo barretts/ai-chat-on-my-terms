@@ -66,7 +66,9 @@ export const GROUP_MORE_SWITCHES: readonly GroupMoreSwitch[] = [
  * shared model is served elsewhere can have its seats answer together.
  * On-device shared models are stored as `blob:<id>` (see groupModelChoices).
  */
-export function roomModelRepliesTogether(sharedModelId: string | null): boolean {
+export function roomModelRepliesTogether(
+  sharedModelId: string | null,
+): boolean {
   return sharedModelId !== null && !sharedModelId.startsWith("blob:");
 }
 
@@ -195,10 +197,11 @@ export function settingsForChoices(
   };
 }
 
-export function choicesFromSettings(settings: GroupRoomSettings): GroupTalkChoices {
+export function choicesFromSettings(
+  settings: GroupRoomSettings,
+): GroupTalkChoices {
   return {
-    primary:
-      settings.speakerOrder === "round-robin" ? "take-turns" : null,
+    primary: settings.speakerOrder === "round-robin" ? "take-turns" : null,
     extraOrder:
       settings.speakerOrder === "dice"
         ? "dice"
@@ -247,9 +250,9 @@ export function changeSeatModel(
   });
 }
 
-export function optionalDisplayNameErrors<T extends { participantIndex: number | null; message: string }>(
-  problems: readonly T[],
-): T[] {
+export function optionalDisplayNameErrors<
+  T extends { participantIndex: number | null; message: string },
+>(problems: readonly T[]): T[] {
   return problems.filter(
     (problem) =>
       !(

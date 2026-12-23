@@ -9,11 +9,11 @@ Built on 2026-11-21 on macOS 27.2.1 with target `aarch64-apple-darwin`,
 rustc 1.90.0, CMake 4.0.2, Apple Clang 21.0.0, and macOS SDK 27.2. The
 digests describe the executables before app bundle signing.
 
-| File | SHA-256 |
-| --- | --- |
-| `locallab-companion-aarch64-apple-darwin` | `c9699b170085ef53cdeddd7c14632f8d7d9963538bbaa425017e59ae03bc1abe` |
+| File                                        | SHA-256                                                            |
+| ------------------------------------------- | ------------------------------------------------------------------ |
+| `locallab-companion-aarch64-apple-darwin`   | `c9699b170085ef53cdeddd7c14632f8d7d9963538bbaa425017e59ae03bc1abe` |
 | `locallab-gguf-worker-aarch64-apple-darwin` | `dad547258e94b11e4d2d22237a7635b8549667b55587ea6bc005fa14eea68823` |
-| `llama-server-aarch64-apple-darwin` | `de29b068d1a0943e87c4a3c938499746943222000bfc6a846290fe344cfa6a02` |
+| `llama-server-aarch64-apple-darwin`         | `de29b068d1a0943e87c4a3c938499746943222000bfc6a846290fe344cfa6a02` |
 
 All three files are arm64 Mach-O executables that link only to macOS system
 libraries. The companion returned HTTP 200 using an isolated SQLite database.
@@ -54,16 +54,19 @@ Stage the three executables in `apps/desktop/src-tauri/binaries` with the
 Built on Windows 10.0.26200 (x86_64) on 2026-10-16. No signing applied.
 
 ### locallab-companion-x86_64-pc-windows-msvc.exe
+
 - Source: this repo, `apps/companion` (crate `locallab-companion` 0.1.0)
 - Built with: `cargo build --locked --release --manifest-path apps/companion/Cargo.toml` (rustc 1.94.0, x86_64-pc-windows-msvc)
 - SHA-256: `55cc169253ee662a6b5bd7c3947f71263e4ba26992a88e463a21d5f54b82e727`
 
 ### locallab-gguf-worker-x86_64-pc-windows-msvc.exe
+
 - Source: this repo, `workers/gguf` (crate `locallab-gguf-worker` 0.1.0)
 - Built with: `cargo build --locked --release --manifest-path workers/gguf/Cargo.toml` (rustc 1.94.0, x86_64-pc-windows-msvc)
 - SHA-256: `2d2232d8a2c624220e3ee10723dd87c9f75d9c4e8edcfc03c4c5fae21d220af5`
 
 ### llama-server-x86_64-pc-windows-msvc.exe
+
 - Source: `ggml-org/llama.cpp` pinned per `workers/gguf/README.md` — tag `v0.4.1`, commit `b29c606` (checkout `b29c606e2`, "llama.cpp : bump version to 0.4.1 (#28900)")
 - Built with: cmake 4.2.3 (Ninja generator), MinGW-w64 GCC 15.2.0 (WinLibs POSIX UCRT package), CPU-only:
   `cmake -B build -DCMAKE_BUILD_TYPE=Release -DGGML_CUDA=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_EXE_LINKER_FLAGS=-static -DGGML_OPENMP=OFF`
@@ -75,7 +78,9 @@ Built on Windows 10.0.26200 (x86_64) on 2026-10-16. No signing applied.
 - Note: built with GCC/MinGW, not MSVC — self-contained x64 Windows PE, ABI-compatible at the process boundary (the worker talks to it via loopback HTTP/CLI args only).
 
 ### Reproduce the Windows build
+
 Sidecar exes must be rebuilt and re-hashed on every artifact change:
+
 ```
 cargo build --locked --release --manifest-path apps/companion/Cargo.toml
 cargo build --locked --release --manifest-path workers/gguf/Cargo.toml
@@ -83,4 +88,5 @@ git clone https://github.com/ggml-org/llama.cpp && cd llama.cpp && git checkout 
 cmake -B build -DCMAKE_BUILD_TYPE=Release -DGGML_CUDA=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_EXE_LINKER_FLAGS=-static -DGGML_OPENMP=OFF
 cmake --build build --target llama-server
 ```
+
 Copy with the `*-x86_64-pc-windows-msvc.exe` target-triple suffix per Tauri v2 convention.

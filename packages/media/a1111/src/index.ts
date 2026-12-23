@@ -93,8 +93,8 @@ export function snapshotParams(snapshot: MediaSnapshot): A1111GenerationParams {
 export class A1111Client {
   constructor(
     private readonly baseUrl: string,
-    private readonly fetchImpl: FetchLike = (
-      globalThis as { fetch: FetchLike }).fetch,
+    private readonly fetchImpl: FetchLike = (globalThis as { fetch: FetchLike })
+      .fetch,
   ) {}
 
   private async api(
@@ -144,7 +144,9 @@ export class A1111Client {
         {
           title: record.title,
           modelName:
-            typeof record.model_name === "string" ? record.model_name : record.title,
+            typeof record.model_name === "string"
+              ? record.model_name
+              : record.title,
           sha256: typeof record.sha256 === "string" ? record.sha256 : null,
         },
       ];
@@ -165,7 +167,10 @@ export class A1111Client {
   }
 
   /** Validates checkpoint and sampler before queueing (step 3). */
-  async validate(params: A1111GenerationParams, signal?: AbortSignal): Promise<void> {
+  async validate(
+    params: A1111GenerationParams,
+    signal?: AbortSignal,
+  ): Promise<void> {
     if (params.checkpoint) {
       const models = await this.listModels(signal);
       if (!models.some((model) => model.title === params.checkpoint))

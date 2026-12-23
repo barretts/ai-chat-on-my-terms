@@ -19,11 +19,26 @@ import {
 import { parseSummarySource } from "@locallab/workflows-summaries";
 import { SelectedTextSchema } from "@locallab/workflows-writing";
 import { CreativeInputSchema } from "@locallab/workflows-creative";
-import { PlanningInputSchema, type SearchPort as PlanningSearchPort } from "@locallab/workflows-planning";
-import { VoiceActionPayloadSchema, type VoicePorts } from "@locallab/workflows-voice-actions";
-import { ContextTextSchema, type ContextStorage } from "@locallab/workflows-context";
-import { CLIPBOARD_CAP, type ClipboardPort as TranslationClipboardPort } from "@locallab/workflows-translation";
-import { BriefingConfigSchema, type BriefingSearchPort } from "@locallab/workflows-briefings";
+import {
+  PlanningInputSchema,
+  type SearchPort as PlanningSearchPort,
+} from "@locallab/workflows-planning";
+import {
+  VoiceActionPayloadSchema,
+  type VoicePorts,
+} from "@locallab/workflows-voice-actions";
+import {
+  ContextTextSchema,
+  type ContextStorage,
+} from "@locallab/workflows-context";
+import {
+  CLIPBOARD_CAP,
+  type ClipboardPort as TranslationClipboardPort,
+} from "@locallab/workflows-translation";
+import {
+  BriefingConfigSchema,
+  type BriefingSearchPort,
+} from "@locallab/workflows-briefings";
 
 /** Step 3: an action runs a packaged workflow; a bare menu item would
  * only open a screen. The source catalog lists all 22 recipes as
@@ -102,7 +117,11 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     promptEditable: true,
     devRoute: "/workflows/article-summary",
     fixture: {
-      request: { kind: "share-sheet", text: "The annual report covers a long year.", title: "Annual report" },
+      request: {
+        kind: "share-sheet",
+        text: "The annual report covers a long year.",
+        title: "Annual report",
+      },
       expect: "ok",
     },
     validate: summarySource,
@@ -117,7 +136,10 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     promptEditable: true,
     devRoute: "/workflows/meeting-minutes",
     fixture: {
-      request: { kind: "transcript", text: "ANA: kickoff next Monday. BO: I will bring the slides." },
+      request: {
+        kind: "transcript",
+        text: "ANA: kickoff next Monday. BO: I will bring the slides.",
+      },
       expect: "ok",
     },
     validate: summarySource,
@@ -132,7 +154,10 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     promptEditable: true,
     devRoute: "/workflows/speech-shrink",
     fixture: {
-      request: { kind: "transcript", text: "um so basically we, uh, shipped it yeah" },
+      request: {
+        kind: "transcript",
+        text: "um so basically we, uh, shipped it yeah",
+      },
       expect: "ok",
     },
     validate: summarySource,
@@ -147,7 +172,10 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     promptEditable: true,
     devRoute: "/workflows/unchatgptfy",
     fixture: {
-      request: { text: "Let us delve into the tapestry of synergy.", origin: "selection" },
+      request: {
+        text: "Let us delve into the tapestry of synergy.",
+        origin: "selection",
+      },
       expect: "ok",
     },
     validate: (r) => SelectedTextSchema.safeParse(r).success,
@@ -177,7 +205,10 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     promptEditable: true,
     devRoute: "/workflows/writing-help",
     fixture: {
-      request: { text: "My paragraph feels rambling, fix it.", origin: "selection" },
+      request: {
+        text: "My paragraph feels rambling, fix it.",
+        origin: "selection",
+      },
       expect: "ok",
     },
     validate: (r) => SelectedTextSchema.safeParse(r).success,
@@ -222,7 +253,10 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     promptEditable: true,
     devRoute: "/workflows/emotional-support",
     fixture: {
-      request: { workflow: "emotional-support", message: "this week has been heavy" },
+      request: {
+        workflow: "emotional-support",
+        message: "this week has been heavy",
+      },
       expect: "ok",
     },
     validate: (r) => CreativeInputSchema.safeParse(r).success,
@@ -257,7 +291,9 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     },
     validate: (r) => {
       const parsed = CardFieldsSchema.safeParse(r);
-      return parsed.success && !isCardFieldsEmpty(parsed.data satisfies CardFields);
+      return (
+        parsed.success && !isCardFieldsEmpty(parsed.data satisfies CardFields)
+      );
     },
   },
   {
@@ -270,7 +306,11 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     promptEditable: true,
     devRoute: "/workflows/recipes",
     fixture: {
-      request: { workflow: "recipe-maker", ingredients: ["eggs", "flour"], servings: 2 },
+      request: {
+        workflow: "recipe-maker",
+        ingredients: ["eggs", "flour"],
+        servings: 2,
+      },
       expect: "ok",
     },
     validate: (r) => PlanningInputSchema.safeParse(r).success,
@@ -285,7 +325,12 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     promptEditable: true,
     devRoute: "/workflows/groceries",
     fixture: {
-      request: { workflow: "grocery-genius", pantry: ["rice", "beans"], budgetUsd: 20, meals: 4 },
+      request: {
+        workflow: "grocery-genius",
+        pantry: ["rice", "beans"],
+        budgetUsd: 20,
+        meals: 4,
+      },
       expect: "ok",
     },
     validate: (r) => PlanningInputSchema.safeParse(r).success,
@@ -300,7 +345,11 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     promptEditable: true,
     devRoute: "/workflows/tourist-guide",
     fixture: {
-      request: { workflow: "tourist-guide", location: { label: "Lisbon" }, days: 3 },
+      request: {
+        workflow: "tourist-guide",
+        location: { label: "Lisbon" },
+        days: 3,
+      },
       expect: "ok",
     },
     validate: (r) => PlanningInputSchema.safeParse(r).success,
@@ -357,7 +406,10 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     promptEditable: true,
     devRoute: "/workflows/on-device-spoken-questions",
     fixture: {
-      request: { action: "ask-on-device", query: "what is the capital of Peru" },
+      request: {
+        action: "ask-on-device",
+        query: "what is the capital of Peru",
+      },
       expect: "ok",
     },
     validate: (r) => VoiceActionPayloadSchema.safeParse(r).success,
@@ -408,7 +460,11 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     promptEditable: true,
     devRoute: "/workflows/morning-news",
     fixture: {
-      request: { kind: "morning-news-brief", topics: ["transit", "ai"], time: "06:30" },
+      request: {
+        kind: "morning-news-brief",
+        topics: ["transit", "ai"],
+        time: "06:30",
+      },
       expect: "ok",
     },
     validate: (r) => BriefingConfigSchema.safeParse(r).success,
@@ -437,9 +493,10 @@ export function workflowDevRoute(id: string): string | undefined {
 /** Ledger-vs-catalog comparison (step 3): names not covered and
  * ledger entries outside the catalog. Empty means the ledger matches
  * the 22-item source catalog exactly. */
-export function diffLedgerAgainstCatalog(
-  catalogNames: readonly string[],
-): { missing: string[]; extra: string[] } {
+export function diffLedgerAgainstCatalog(catalogNames: readonly string[]): {
+  missing: string[];
+  extra: string[];
+} {
   const ledgerNames = RECIPE_LEDGER.map((entry) => entry.catalogName);
   return {
     missing: catalogNames.filter((n) => !ledgerNames.includes(n)),

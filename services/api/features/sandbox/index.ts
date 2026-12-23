@@ -12,7 +12,9 @@ import {
  * are returned to the caller, never logged. */
 export function registerSandboxRoute(
   app: FastifyInstance,
-  runner: SandboxRunner = new DockerSandboxRunner("locallab/sandbox-worker:0.1.0"),
+  runner: SandboxRunner = new DockerSandboxRunner(
+    "locallab/sandbox-worker:0.1.0",
+  ),
 ): void {
   app.post("/sandbox/run", async (request, reply) => {
     const body = request.body as Partial<SandboxJob> | undefined;

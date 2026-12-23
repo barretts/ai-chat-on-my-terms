@@ -79,9 +79,7 @@ export function dataScreenHref(id: string): string | null {
   return section ? `/data?section=${section}` : null;
 }
 
-export function platformScreenHref(
-  id: string,
-): "/widgets" | "/watch" | null {
+export function platformScreenHref(id: string): "/widgets" | "/watch" | null {
   switch (id) {
     case "widgets":
       return "/widgets";
@@ -299,7 +297,11 @@ export function settingsRows(input: SettingsModelInput): SettingsRow[] {
     subtitle: "Require Face ID or PIN after the app is closed.",
   });
   push(
-    dataButton("storage", "Storage", "See what takes up space and clean it up."),
+    dataButton(
+      "storage",
+      "Storage",
+      "See what takes up space and clean it up.",
+    ),
   );
   push(
     dataButton(

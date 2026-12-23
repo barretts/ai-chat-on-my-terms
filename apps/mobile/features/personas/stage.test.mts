@@ -36,7 +36,9 @@ import {
 const CONNECTION = "0195c000-0000-7000-8000-0000000000aa";
 const PERSONA = "0195c000-0000-7000-8000-0000000000ab";
 
-function draft(overrides: Partial<PersonaEditorDraft> = {}): PersonaEditorDraft {
+function draft(
+  overrides: Partial<PersonaEditorDraft> = {},
+): PersonaEditorDraft {
   return {
     name: "Mini",
     description: "",
@@ -159,7 +161,9 @@ describe("persona editor fields", () => {
       inject: false,
       share: false,
     });
-    expect(modelOfferedInGroup(null, [{ id: CONNECTION, modelId: "lfm" }])).toEqual({
+    expect(
+      modelOfferedInGroup(null, [{ id: CONNECTION, modelId: "lfm" }]),
+    ).toEqual({
       status: "any",
     });
     expect(
@@ -212,30 +216,38 @@ describe("expression grid", () => {
     expect(empty.label).toBe("0 of 28");
     expect(empty.cells).toHaveLength(28);
     expect(empty.names).toEqual([...EXPRESSION_NAMES]);
-    expect(empty.cells.filter((cell) => cell.name).map((cell) => cell.name)).toEqual([
-      ...EXPRESSION_NAMES,
-    ]);
+    expect(
+      empty.cells.filter((cell) => cell.name).map((cell) => cell.name),
+    ).toEqual([...EXPRESSION_NAMES]);
     expect(empty.cells.filter((cell) => cell.name === null)).toHaveLength(16);
-    expect(empty.cells.filter((cell) => cell.name === null).every((cell) => cell.missing)).toBe(
-      true,
-    );
+    expect(
+      empty.cells
+        .filter((cell) => cell.name === null)
+        .every((cell) => cell.missing),
+    ).toBe(true);
     expect(expressionActions().map((action) => action.id)).toEqual([
       "import-sprites",
       "new-outfit",
       "scene",
       "generate",
     ]);
-    expect(expressionActions().every((action) => action.badge === null)).toBe(true);
+    expect(expressionActions().every((action) => action.badge === null)).toBe(
+      true,
+    );
 
-    const sprites = importExpressionSprite({}, "amusement", "file:///amusement.png");
-    const filled = expressionGrid(sprites);
-    expect(filled.label).toBe("1 of 28");
-    expect(filled.cells.find((cell) => cell.name === "amusement")?.pictureUri).toBe(
+    const sprites = importExpressionSprite(
+      {},
+      "amusement",
       "file:///amusement.png",
     );
-    expect(() => importExpressionSprite({}, "serenity", "file:///nope.png")).toThrow(
-      /twelve named/,
-    );
+    const filled = expressionGrid(sprites);
+    expect(filled.label).toBe("1 of 28");
+    expect(
+      filled.cells.find((cell) => cell.name === "amusement")?.pictureUri,
+    ).toBe("file:///amusement.png");
+    expect(() =>
+      importExpressionSprite({}, "serenity", "file:///nope.png"),
+    ).toThrow(/twelve named/);
 
     const sent = sendFromStage({
       personaId: PERSONA,
@@ -256,7 +268,11 @@ describe("expression grid", () => {
   });
 
   it("fills an empty mood from the current picture and leaves a sprite that is already there", async () => {
-    const calls: { mood: string | null; overridden: boolean; prompt: string }[] = [];
+    const calls: {
+      mood: string | null;
+      overridden: boolean;
+      prompt: string;
+    }[] = [];
     const server = {
       ready: true,
       backend: "a1111" as const,
@@ -270,7 +286,9 @@ describe("expression grid", () => {
           overridden: request.overridden,
           prompt: request.prompt,
         });
-        return request.mood ? `file:///${request.mood}.png` : "file:///picked.png";
+        return request.mood
+          ? `file:///${request.mood}.png`
+          : "file:///picked.png";
       },
     };
     const filled = await generateMissingMoods({
@@ -331,7 +349,9 @@ describe("expression grid", () => {
     expect(unlabeled.unlabeledPicture).toBe("file:///picked.png");
     expect(unlabeled.filled).toEqual([]);
     expect(
-      expressionGrid(unlabeled.sprites).cells.filter((cell) => cell.name === null),
+      expressionGrid(unlabeled.sprites).cells.filter(
+        (cell) => cell.name === null,
+      ),
     ).toHaveLength(16);
     expect(replyMood("She answered with quiet amusement.")).toBe("amusement");
     expect(replyMood("No mood in this reply.")).toBeNull();
@@ -384,7 +404,10 @@ describe("persona voice and memory door", () => {
     expect(profile.speechVoiceId).toBeUndefined();
     const catalogued = profileWithStage(
       undefined,
-      { ...emptyStage(), voice: { providerName: "Kokoro", name: "Heart", speed: "global" } },
+      {
+        ...emptyStage(),
+        voice: { providerName: "Kokoro", name: "Heart", speed: "global" },
+      },
       [{ name: "Heart", id: "af_heart" }],
     );
     expect(catalogued.speechVoiceId).toBe("af_heart");

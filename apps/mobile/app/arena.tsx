@@ -11,7 +11,11 @@ import {
   deviceClassName,
   deviceFitLine,
 } from "../features/arena/board";
-import { arenaDeviceId, bindingForLane, loadArenaCatalog } from "../features/arena/load";
+import {
+  arenaDeviceId,
+  bindingForLane,
+  loadArenaCatalog,
+} from "../features/arena/load";
 import {
   loadArenaHistory,
   openArenaStore,
@@ -19,17 +23,18 @@ import {
   historyFromResult,
   type ArenaHistoryEntry,
 } from "../features/arena/race";
-import {
-  deliverArenaShare,
-  loadArenaSharing,
-} from "../features/arena/share";
+import { deliverArenaShare, loadArenaSharing } from "../features/arena/share";
 import { openMobileDatabase } from "../platform/database-open";
 
 export default function ArenaRoute() {
   const storeRef = useRef<Promise<SQLiteArenaStore> | null>(null);
   const [ready, setReady] = useState(false);
-  const [places, setPlaces] = useState(arenaPlaces({ phoneModels: [], backends: [] }));
-  const [fitLine, setFitLine] = useState(deviceFitLine({ os: "ios", ramBytes: null }));
+  const [places, setPlaces] = useState(
+    arenaPlaces({ phoneModels: [], backends: [] }),
+  );
+  const [fitLine, setFitLine] = useState(
+    deviceFitLine({ os: "ios", ramBytes: null }),
+  );
   const [deviceClass, setDeviceClass] = useState(deviceClassName("ios"));
   const [history, setHistory] = useState<readonly ArenaHistoryEntry[]>([]);
   const [shareResults, setShareResults] = useState(false);

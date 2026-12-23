@@ -35,7 +35,10 @@ export type ComfyWorkflowSource =
   | { kind: "api-json"; graph: unknown }
   | { kind: "saved"; name: string };
 
-const err = (code: "malformed" | "offline" | "host-stopped" | "unsupported", message: string) =>
+const err = (
+  code: "malformed" | "offline" | "host-stopped" | "unsupported",
+  message: string,
+) =>
   new MediaBackendError({
     code,
     message,
@@ -80,21 +83,33 @@ export function defaultGraph(params: ComfyGenerationParams): ComfyGraph {
       class_type: "VAEDecode",
       inputs: { samples: ["5", 0], vae: ["1", 2] },
     },
-    "7": { class_type: "SaveImage", inputs: { images: ["6", 0], filename_prefix: "ai-chat" } },
+    "7": {
+      class_type: "SaveImage",
+      inputs: { images: ["6", 0], filename_prefix: "ai-chat" },
+    },
   };
   return graph;
 }
 
 /** Chain LoraLoader nodes between the checkpoint and the model/clip consumers. */
-export function applyLoras(graph: ComfyGraph, loras: ComfyLora[]): { graph: ComfyGraph; loraNodeIds: string[] } {
+export function applyLoras(
+  graph: ComfyGraph,
+  loras: ComfyLora[],
+): { graph: ComfyGraph; loraNodeIds: string[] } {
   if (loras.length === 0) return { graph, loraNodeIds: [] };
   const checkpointId = Object.keys(graph).find(
     (id) => graph[id]?.class_type === "CheckpointLoaderSimple",
   );
   if (!checkpointId)
-    throw err("malformed", "Graph has LoRA selections but no CheckpointLoaderSimple node to attach them to.");
+    throw err(
+      "malformed",
+      "Graph has LoRA selections but no CheckpointLoaderSimple node to attach them to.",
+    );
   const next = Object.fromEntries(
-    Object.entries(graph).map(([id, node]) => [id, { ...node, inputs: { ...node.inputs } }]),
+    Object.entries(graph).map(([id, node]) => [
+      id,
+      { ...node, inputs: { ...node.inputs } },
+    ]),
   );
   let modelSource: [string, number] = [checkpointId, 0];
   let clipSource: [string, number] = [checkpointId, 1];
@@ -150,7 +165,11 @@ export function validateGraph(graph: unknown): ComfyGraph {
     const node = raw as Record<string, unknown>;
     if (typeof node.class_type !== "string" || node.class_type.length === 0)
       throw err("malformed", `Graph node "${id}" has no class_type.`);
-    if (!node.inputs || typeof node.inputs !== "object" || Array.isArray(node.inputs))
+    if (
+      !node.inputs ||
+      typeof node.inputs !== "object" ||
+      Array.isArray(node.inputs)
+    )
       throw err("malformed", `Graph node "${id}" has no inputs object.`);
     out[id] = {
       class_type: node.class_type,
@@ -159,7 +178,11 @@ export function validateGraph(graph: unknown): ComfyGraph {
   }
   for (const [id, node] of Object.entries(out)) {
     for (const [key, value] of Object.entries(node.inputs)) {
-      if (Array.isArray(value) && value.length === 2 && typeof value[0] === "string") {
+      if (
+        Array.isArray(value) &&
+        value.length === 2 &&
+        typeof value[0] === "string"
+      ) {
         if (!out[value[0]])
           throw err(
             "malformed",
@@ -169,14 +192,20 @@ export function validateGraph(graph: unknown): ComfyGraph {
     }
   }
   if (!Object.values(out).some((node) => node.class_type === "SaveImage"))
-    throw err("malformed", "ComfyUI graph has no SaveImage node to write outputs.");
+    throw err(
+      "malformed",
+      "ComfyUI graph has no SaveImage node to write outputs.",
+    );
   return out;
 }
 
 const PLACEHOLDER = /^\{\{(\w+)\}\}$/;
 
 /** Typed placeholder substitution for API-JSON graphs: "{{seed}}" -> number, etc. */
-export function applyPlaceholders(graph: ComfyGraph, params: ComfyGenerationParams): ComfyGraph {
+export function applyPlaceholders(
+  graph: ComfyGraph,
+  params: ComfyGenerationParams,
+): ComfyGraph {
   const values: Record<string, unknown> = {
     positive: params.prompt,
     negative: params.negativePrompt ?? "",
@@ -198,7 +227,10 @@ export function applyPlaceholders(graph: ComfyGraph, params: ComfyGenerationPara
         if (match) {
           const name = match[1]!;
           if (!(name in values))
-            throw err("malformed", `Graph references unknown placeholder "{{${name}}}".`);
+            throw err(
+              "malformed",
+              `Graph references unknown placeholder "{{${name}}}".`,
+            );
           inputs[key] = values[name];
           continue;
         }
@@ -210,7 +242,10 @@ export function applyPlaceholders(graph: ComfyGraph, params: ComfyGenerationPara
   return next;
 }
 
-type FetchLike = (url: string, init?: { method?: string; body?: string; signal?: AbortSignal }) => Promise<{
+type FetchLike = (
+  url: string,
+  init?: { method?: string; body?: string; signal?: AbortSignal },
+) => Promise<{
   ok: boolean;
   status: number;
   json(): Promise<unknown>;
@@ -238,16 +273,21 @@ export class ComfyUiClient {
   private get fetchImpl(): FetchLike {
     return (
       this.options.fetchImpl ??
-      ((url, init) =>
-        (globalThis as { fetch: FetchLike }).fetch(url, init))
+      ((url, init) => (globalThis as { fetch: FetchLike }).fetch(url, init))
     );
   }
 
-  async loadWorkflow(source: ComfyWorkflowSource, signal?: AbortSignal): Promise<unknown> {
+  async loadWorkflow(
+    source: ComfyWorkflowSource,
+    signal?: AbortSignal,
+  ): Promise<unknown> {
     if (source.kind === "api-json") return source.graph;
     if (source.kind === "saved") {
       if (!this.options.savedWorkflowLoader)
-        throw err("unsupported", "No saved-workflow loader is configured for this ComfyUI host.");
+        throw err(
+          "unsupported",
+          "No saved-workflow loader is configured for this ComfyUI host.",
+        );
       return this.options.savedWorkflowLoader(source.name);
     }
     return undefined;
@@ -263,15 +303,18 @@ export class ComfyUiClient {
     else {
       graph = applyPlaceholders(validateGraph(loaded), params);
     }
-    if (params.loras.length > 0)
-      graph = applyLoras(graph, params.loras).graph;
+    if (params.loras.length > 0) graph = applyLoras(graph, params.loras).graph;
     return graph;
   }
 
   /** Follow an already-submitted prompt WITHOUT re-POSTing /prompt. */
   async followPrompt(
     promptId: string,
-    context: { signal: AbortSignal; reportProgress(fraction: number): void; clientId: string },
+    context: {
+      signal: AbortSignal;
+      reportProgress(fraction: number): void;
+      clientId: string;
+    },
   ): Promise<{ filename: string; subfolder: string }[]> {
     let closed = false;
     const socket = await this.options.socketFactory?.(
@@ -291,7 +334,8 @@ export class ComfyUiClient {
         if (typeof progress === "number" && typeof max === "number" && max > 0)
           context.reportProgress(Math.min(0.99, progress / max));
       } else if (event.type === "execution_error" && event.data) {
-        const detail = (event.data as Record<string, unknown>).exception_message;
+        const detail = (event.data as Record<string, unknown>)
+          .exception_message;
         pendingError = err(
           "host-stopped",
           `ComfyUI execution failed: ${String(detail ?? "unknown error")}`,
@@ -304,11 +348,17 @@ export class ComfyUiClient {
     try {
       const historyUrl = `${this.baseUrl}/history/${encodeURIComponent(promptId)}`;
       for (let attempt = 0; attempt < 240; attempt++) {
-        if (context.signal.aborted) throw context.signal.reason ?? new Error("aborted");
+        if (context.signal.aborted)
+          throw context.signal.reason ?? new Error("aborted");
         if (pendingError) throw pendingError;
-        const history = await this.fetchImpl(historyUrl, { signal: context.signal });
+        const history = await this.fetchImpl(historyUrl, {
+          signal: context.signal,
+        });
         if (!history.ok)
-          throw err("host-stopped", `ComfyUI /history returned HTTP ${history.status}.`);
+          throw err(
+            "host-stopped",
+            `ComfyUI /history returned HTTP ${history.status}.`,
+          );
         const raw = await history.json();
         const entry =
           raw && typeof raw === "object"
@@ -318,7 +368,9 @@ export class ComfyUiClient {
           const outputs = (entry as Record<string, unknown>).outputs;
           const files: { filename: string; subfolder: string }[] = [];
           if (outputs && typeof outputs === "object")
-            for (const nodeOutputs of Object.values(outputs as Record<string, unknown>)) {
+            for (const nodeOutputs of Object.values(
+              outputs as Record<string, unknown>,
+            )) {
               if (!nodeOutputs || typeof nodeOutputs !== "object") continue;
               const images = (nodeOutputs as Record<string, unknown>).images;
               if (!Array.isArray(images)) continue;
@@ -328,16 +380,25 @@ export class ComfyUiClient {
                 if (typeof record.filename === "string")
                   files.push({
                     filename: record.filename,
-                    subfolder: typeof record.subfolder === "string" ? record.subfolder : "",
+                    subfolder:
+                      typeof record.subfolder === "string"
+                        ? record.subfolder
+                        : "",
                   });
               }
             }
           if (files.length === 0)
-            throw err("malformed", "ComfyUI run completed with no output images.");
+            throw err(
+              "malformed",
+              "ComfyUI run completed with no output images.",
+            );
           return files;
         }
         if (closed && this.options.socketFactory)
-          throw err("host-stopped", "ComfyUI progress socket closed before the run completed.");
+          throw err(
+            "host-stopped",
+            "ComfyUI progress socket closed before the run completed.",
+          );
         await new Promise((resolve) => setTimeout(resolve, 250));
       }
       throw err("host-stopped", "ComfyUI run did not complete in time.");
@@ -354,7 +415,10 @@ export class ComfyUiClient {
       clientId: string;
       onPromptId?(promptId: string): void;
     },
-  ): Promise<{ promptId: string; outputs: { filename: string; subfolder: string }[] }> {
+  ): Promise<{
+    promptId: string;
+    outputs: { filename: string; subfolder: string }[];
+  }> {
     let promptResponse: unknown;
     try {
       const response = await this.fetchImpl(`${this.baseUrl}/prompt`, {
@@ -363,17 +427,26 @@ export class ComfyUiClient {
         signal: context.signal,
       });
       if (!response.ok)
-        throw err("host-stopped", `ComfyUI /prompt returned HTTP ${response.status}.`);
+        throw err(
+          "host-stopped",
+          `ComfyUI /prompt returned HTTP ${response.status}.`,
+        );
       promptResponse = await response.json();
     } catch (error) {
       if (error instanceof MediaBackendError) throw error;
       if (context.signal.aborted) throw error;
-      throw err("offline", `ComfyUI at ${this.baseUrl} is not reachable (${error instanceof Error ? error.message : String(error)}).`);
+      throw err(
+        "offline",
+        `ComfyUI at ${this.baseUrl} is not reachable (${error instanceof Error ? error.message : String(error)}).`,
+      );
     }
     if (!promptResponse || typeof promptResponse !== "object")
       throw err("malformed", "ComfyUI /prompt returned a non-object response.");
     const promptRecord = promptResponse as Record<string, unknown>;
-    if (typeof promptRecord.prompt_id !== "string" || promptRecord.prompt_id.trim() === "")
+    if (
+      typeof promptRecord.prompt_id !== "string" ||
+      promptRecord.prompt_id.trim() === ""
+    )
       throw err(
         "malformed",
         `ComfyUI /prompt returned no prompt_id: ${JSON.stringify(promptRecord.error ?? promptRecord.node_errors ?? {})}`,
@@ -395,7 +468,10 @@ export class ComfyUiClient {
   }
 
   /** Binary-safe output fetch: raw bytes, never text-decoded. */
-  async fetchOutput(file: { filename: string; subfolder: string }, signal?: AbortSignal): Promise<Uint8Array> {
+  async fetchOutput(
+    file: { filename: string; subfolder: string },
+    signal?: AbortSignal,
+  ): Promise<Uint8Array> {
     const query = new URLSearchParams({
       filename: file.filename,
       subfolder: file.subfolder,
@@ -406,7 +482,10 @@ export class ComfyUiClient {
       signal === undefined ? {} : { signal },
     );
     if (!response.ok)
-      throw err("host-stopped", `ComfyUI /view returned HTTP ${response.status} for ${file.filename}.`);
+      throw err(
+        "host-stopped",
+        `ComfyUI /view returned HTTP ${response.status} for ${file.filename}.`,
+      );
     return new Uint8Array(await response.arrayBuffer());
   }
 }
@@ -419,10 +498,14 @@ export function snapshotParams(snapshot: MediaSnapshot): {
   const definition = snapshot.workflowSnapshot.definition;
   const number_ = (key: string, fallback: number): number => {
     const value = definition[key];
-    return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+    return typeof value === "number" && Number.isFinite(value)
+      ? value
+      : fallback;
   };
   const text = (key: string, fallback = ""): string =>
-    typeof definition[key] === "string" ? (definition[key] as string) : fallback;
+    typeof definition[key] === "string"
+      ? (definition[key] as string)
+      : fallback;
   const loras: ComfyLora[] = Array.isArray(definition.loras)
     ? (definition.loras as unknown[]).flatMap((entry) => {
         if (!entry || typeof entry !== "object") return [];
@@ -431,8 +514,12 @@ export function snapshotParams(snapshot: MediaSnapshot): {
         return [
           {
             name: record.name,
-            ...(typeof record.strengthModel === "number" ? { strengthModel: record.strengthModel } : {}),
-            ...(typeof record.strengthClip === "number" ? { strengthClip: record.strengthClip } : {}),
+            ...(typeof record.strengthModel === "number"
+              ? { strengthModel: record.strengthModel }
+              : {}),
+            ...(typeof record.strengthClip === "number"
+              ? { strengthClip: record.strengthClip }
+              : {}),
           },
         ];
       })
@@ -441,7 +528,11 @@ export function snapshotParams(snapshot: MediaSnapshot): {
   let source: ComfyWorkflowSource = { kind: "default" };
   if (rawSource && typeof rawSource === "object") {
     const record = rawSource as Record<string, unknown>;
-    if (record.kind === "api-json" && typeof record.graph === "object" && record.graph)
+    if (
+      record.kind === "api-json" &&
+      typeof record.graph === "object" &&
+      record.graph
+    )
       source = { kind: "api-json", graph: record.graph };
     else if (record.kind === "saved" && typeof record.name === "string")
       source = { kind: "saved", name: record.name };
@@ -470,10 +561,12 @@ export function snapshotParams(snapshot: MediaSnapshot): {
 export class ComfyUiMediaBackend implements MediaBackendPort {
   constructor(
     private readonly client: ComfyUiClient,
-    private readonly blobSink: (bytes: Uint8Array, mimeType: string) => Promise<string>,
+    private readonly blobSink: (
+      bytes: Uint8Array,
+      mimeType: string,
+    ) => Promise<string>,
     private readonly mimeType = "image/png",
-    private readonly createClientId: () => string = () =>
-      crypto.randomUUID(),
+    private readonly createClientId: () => string = () => crypto.randomUUID(),
   ) {}
 
   async generate(context: {
@@ -521,7 +614,10 @@ export class ComfyUiMediaBackend implements MediaBackendPort {
     const outputRefs: string[] = [];
     for (const file of files)
       outputRefs.push(
-        await this.blobSink(await this.client.fetchOutput(file, signal), this.mimeType),
+        await this.blobSink(
+          await this.client.fetchOutput(file, signal),
+          this.mimeType,
+        ),
       );
     return outputRefs;
   }

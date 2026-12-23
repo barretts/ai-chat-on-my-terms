@@ -148,7 +148,11 @@ describe("app lock without a purchase", () => {
     expect(purchaseChecks).toBe(0);
     expect(await session.hasLock()).toBe(true);
     const stored = await records.load();
-    expect(stored).toMatchObject({ kind: "pin", digits: 4, salt: "device-salt" });
+    expect(stored).toMatchObject({
+      kind: "pin",
+      digits: 4,
+      salt: "device-salt",
+    });
     expect(stored).not.toHaveProperty("pin");
     expect(JSON.stringify(stored)).not.toContain('"1234"');
 
@@ -263,7 +267,10 @@ describe("app lock without a purchase", () => {
   });
 
   it("shows no price and does not consult a billing port from the lock screen", () => {
-    const section = readFileSync(new URL("./section.tsx", import.meta.url), "utf8");
+    const section = readFileSync(
+      new URL("./section.tsx", import.meta.url),
+      "utf8",
+    );
     const provider = readFileSync(
       new URL("./provider.tsx", import.meta.url),
       "utf8",

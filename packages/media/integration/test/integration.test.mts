@@ -61,10 +61,7 @@ test("server config store round-trips and rejects unknown shapes", async () => {
     backend: "comfyui",
     baseUrl: "http://127.0.0.1:8188",
   });
-  assert.throws(
-    () => MediaServerConfigConfigParseThrows(),
-    /baseUrl/,
-  );
+  assert.throws(() => MediaServerConfigConfigParseThrows(), /baseUrl/);
 });
 
 function MediaServerConfigConfigParseThrows() {
@@ -176,7 +173,12 @@ test("server-side endpoint failures stay distinct from transport failures", asyn
   if (!built.ok) return;
   await assert.rejects(
     built.backend.generate({
-      snapshot: snapshot("a red fox", { steps: 20, cfgScale: 7, width: 512, height: 512 }),
+      snapshot: snapshot("a red fox", {
+        steps: 20,
+        cfgScale: 7,
+        width: 512,
+        height: 512,
+      }),
       jobId: "0198f2a3-0000-7000-8000-000000000abd",
       signal: new AbortController().signal,
       reportProgress: async () => undefined,

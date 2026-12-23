@@ -11,7 +11,9 @@ const receipt: PurchaseReceipt = {
   isFamilyShared: false,
 };
 
-function tokenDouble(initial: string | null): SecureTokenPort & { value: string | null } {
+function tokenDouble(
+  initial: string | null,
+): SecureTokenPort & { value: string | null } {
   return {
     value: initial,
     async get() {
@@ -27,7 +29,10 @@ function tokenDouble(initial: string | null): SecureTokenPort & { value: string 
 }
 
 function fetchDouble(
-  handler: (path: string, init: RequestInit) => { status: number; body: unknown },
+  handler: (
+    path: string,
+    init: RequestInit,
+  ) => { status: number; body: unknown },
   log: { path: string; init: RequestInit }[],
 ) {
   return (async (url: string, init: RequestInit) => {
@@ -47,20 +52,23 @@ describe("billing client", () => {
     const client = createBillingClient({
       baseUrl: "https://svc.test",
       tokens: tokenDouble(null),
-      fetchImpl: fetchDouble(() => ({
-        status: 200,
-        body: {
-          products: [
-            {
-              id: "pro-yearly",
-              kind: "yearly",
-              title: "Pro Yearly",
-              priceLabel: "$9.99/yr",
-              storeSku: "ll_pro_yearly",
-            },
-          ],
-        },
-      }), log),
+      fetchImpl: fetchDouble(
+        () => ({
+          status: 200,
+          body: {
+            products: [
+              {
+                id: "pro-yearly",
+                kind: "yearly",
+                title: "Pro Yearly",
+                priceLabel: "$9.99/yr",
+                storeSku: "ll_pro_yearly",
+              },
+            ],
+          },
+        }),
+        log,
+      ),
     });
     const products = await client.products();
     expect(products[0]?.priceLabel).toBe("$9.99/yr");
@@ -73,10 +81,13 @@ describe("billing client", () => {
     const client = createBillingClient({
       baseUrl: "https://svc.test",
       tokens: tokenDouble("session-abc"),
-      fetchImpl: fetchDouble(() => ({
-        status: 200,
-        body: { pro: true, source: "family", expiresAt: null },
-      }), log),
+      fetchImpl: fetchDouble(
+        () => ({
+          status: 200,
+          body: { pro: true, source: "family", expiresAt: null },
+        }),
+        log,
+      ),
     });
     const state = await client.entitlement();
     expect(state).toEqual({ pro: true, source: "family", expiresAt: null });
@@ -91,7 +102,14 @@ describe("billing client", () => {
       tokens: tokenDouble("t"),
       fetchImpl: fetchDouble((path) => {
         if (path === "/billing/purchase")
-          return { status: 200, body: { pro: true, source: "subscription", expiresAt: "2027-01-01T00:00:00.000Z" } };
+          return {
+            status: 200,
+            body: {
+              pro: true,
+              source: "subscription",
+              expiresAt: "2027-01-01T00:00:00.000Z",
+            },
+          };
         return { status: 404, body: { code: "nope" } };
       }, log),
     });
@@ -105,10 +123,17 @@ describe("billing client", () => {
     const client = createBillingClient({
       baseUrl: "https://svc.test",
       tokens: tokenDouble("t"),
-      fetchImpl: fetchDouble(() => ({
-        status: 200,
-        body: { pro: true, source: "subscription", expiresAt: "2027-01-01T00:00:00.000Z" },
-      }), []),
+      fetchImpl: fetchDouble(
+        () => ({
+          status: 200,
+          body: {
+            pro: true,
+            source: "subscription",
+            expiresAt: "2027-01-01T00:00:00.000Z",
+          },
+        }),
+        [],
+      ),
     });
     const state = await client.restore();
     expect(state.pro).toBe(true);
@@ -118,10 +143,13 @@ describe("billing client", () => {
     const client = createBillingClient({
       baseUrl: "https://svc.test",
       tokens: tokenDouble(null),
-      fetchImpl: fetchDouble(() => ({
-        status: 401,
-        body: { code: "no-session" },
-      }), []),
+      fetchImpl: fetchDouble(
+        () => ({
+          status: 401,
+          body: { code: "no-session" },
+        }),
+        [],
+      ),
     });
     await expect(client.entitlement()).rejects.toThrow(BillingApiError);
     await expect(client.entitlement()).rejects.toMatchObject({

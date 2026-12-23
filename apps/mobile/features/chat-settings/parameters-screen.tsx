@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  TextInput,
+  View,
+} from "react-native";
 import { Text } from "react-native-paper";
 import {
   CONTEXT_POLICY_HELP,
@@ -133,7 +140,12 @@ export function ParametersScreen(props: {
         </View>
       ) : null}
       {PARAMETER_KNOBS.map((knob) => {
-        const source = knobSource(knob.key, props.globalValues, props.modelValues, tab);
+        const source = knobSource(
+          knob.key,
+          props.globalValues,
+          props.modelValues,
+          tab,
+        );
         return (
           <KnobRow
             key={knob.key}
@@ -170,7 +182,9 @@ function KnobRow(props: {
 }) {
   const help =
     props.knob.key === "contextFullPolicy" &&
-    (props.value === "stop" || props.value === "roll" || props.value === "cut-middle")
+    (props.value === "stop" ||
+      props.value === "roll" ||
+      props.value === "cut-middle")
       ? CONTEXT_POLICY_HELP[props.value]
       : props.knob.help;
   const context =
@@ -241,7 +255,9 @@ function KnobRow(props: {
           accessibilityLabel={props.knob.label}
           value={props.value === undefined ? "" : String(props.value)}
           placeholder="Auto"
-          onChangeText={(text) => props.onChange(text.trim() === "" ? "Auto" : text)}
+          onChangeText={(text) =>
+            props.onChange(text.trim() === "" ? "Auto" : text)
+          }
           style={styles.input}
         />
       ) : null}

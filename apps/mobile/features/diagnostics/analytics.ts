@@ -107,7 +107,6 @@ export function createAnalyticsCoordinator(options: {
     });
   }
 
-
   return {
     getConsents() {
       return { ...consents };

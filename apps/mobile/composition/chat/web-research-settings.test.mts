@@ -200,11 +200,15 @@ it("persists conversation overrides across reopening", async () => {
     expect(await settings.readConversationOverride("missing")).toBeNull();
     await settings.saveConversationOverride("chat-a", "manual");
     expect(
-      await new SQLiteWebResearchSettings(sqlitePort(database)).readConversationOverride("chat-a"),
+      await new SQLiteWebResearchSettings(
+        sqlitePort(database),
+      ).readConversationOverride("chat-a"),
     ).toBe("manual");
     await settings.saveConversationOverride("chat-a", "off");
     expect(
-      await new SQLiteWebResearchSettings(sqlitePort(database)).readConversationOverride("chat-a"),
+      await new SQLiteWebResearchSettings(
+        sqlitePort(database),
+      ).readConversationOverride("chat-a"),
     ).toBe("off");
   } finally {
     database.close();
@@ -215,7 +219,11 @@ it("resolves the app-wide mode once a conversation override is removed", async (
   const database = new DatabaseSync(":memory:");
   try {
     const settings = new SQLiteWebResearchSettings(sqlitePort(database));
-    await settings.save({ provider: "public", credentialRef: null, mode: "manual" });
+    await settings.save({
+      provider: "public",
+      credentialRef: null,
+      mode: "manual",
+    });
     await settings.saveConversationOverride("chat-a", "off");
     expect(
       resolveEffectiveWebResearchMode(
@@ -231,12 +239,7 @@ it("resolves the app-wide mode once a conversation override is removed", async (
         await settings.readConversationOverride("chat-a"),
       ),
     ).toBe("manual");
-    expect(
-      resolveEffectiveWebResearchMode(
-        "auto",
-        "auto",
-      ),
-    ).toBe("auto");
+    expect(resolveEffectiveWebResearchMode("auto", "auto")).toBe("auto");
   } finally {
     database.close();
   }
@@ -246,12 +249,18 @@ it("keeps overrides isolated between conversations", async () => {
   const database = new DatabaseSync(":memory:");
   try {
     const settings = new SQLiteWebResearchSettings(sqlitePort(database));
-    await settings.save({ provider: "public", credentialRef: null, mode: "off" });
+    await settings.save({
+      provider: "public",
+      credentialRef: null,
+      mode: "off",
+    });
     await settings.saveConversationOverride("chat-a", "manual");
     await settings.saveConversationOverride("chat-b", "auto");
     expect(await settings.readConversationOverride("chat-b")).toBe("auto");
     expect(
-      await new SQLiteWebResearchSettings(sqlitePort(database)).readConversationOverride("chat-a"),
+      await new SQLiteWebResearchSettings(
+        sqlitePort(database),
+      ).readConversationOverride("chat-a"),
     ).toBe("manual");
     await settings.removeConversationOverride("chat-a");
     expect(await settings.readConversationOverride("chat-a")).toBeNull();
@@ -547,11 +556,14 @@ it("refuses to persist a SearXNG selection whose address cannot be used", async 
 });
 
 it("attributes the effective web mode to its saved scope", () => {
-  expect(describeWebResearchMode("manual", null)).toContain("Manual (app default)");
-  expect(describeWebResearchMode("manual", "auto")).toContain("Auto (this chat)");
+  expect(describeWebResearchMode("manual", null)).toContain(
+    "Manual (app default)",
+  );
+  expect(describeWebResearchMode("manual", "auto")).toContain(
+    "Auto (this chat)",
+  );
   expect(describeWebResearchMode("auto", "off")).toContain("Off (this chat)");
 });
-
 
 it("keeps the reported story prompt offline in Auto while honoring an explicit search", () => {
   const input = {
@@ -564,7 +576,9 @@ it("keeps the reported story prompt offline in Auto while honoring an explicit s
     automaticTools: false,
     intent: { search: false, fetchPages: false },
   });
-  expect(resolveWebResearchPolicy({ ...input, searchEnabled: true })).toMatchObject({
+  expect(
+    resolveWebResearchPolicy({ ...input, searchEnabled: true }),
+  ).toMatchObject({
     automaticTools: false,
     intent: { search: true },
   });

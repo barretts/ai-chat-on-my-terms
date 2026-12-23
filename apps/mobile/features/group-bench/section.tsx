@@ -235,7 +235,10 @@ export function DevBenchSection() {
           value={rounds}
           onChangeText={setRounds}
           keyboardType="number-pad"
-          style={[styles.input, { color: colors.onSurface, borderColor: colors.outline }]}
+          style={[
+            styles.input,
+            { color: colors.onSurface, borderColor: colors.outline },
+          ]}
           testID="dev-bench-rounds"
         />
         <Pressable

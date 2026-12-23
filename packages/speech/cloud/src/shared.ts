@@ -174,11 +174,7 @@ export function cloudVoiceFailureFrom(
         message: `${name} rate limit or quota was reached.\n${body}`,
         recoverable: true,
       };
-    if (
-      error.status !== undefined &&
-      error.status >= 400 &&
-      error.status < 500
-    )
+    if (error.status !== undefined && error.status >= 400 && error.status < 500)
       return {
         code: "validation",
         message: `${name} rejected the request.\n${body}`,
@@ -209,6 +205,9 @@ export function cloudVoiceResult<T>(
 ): Promise<CloudVoiceResult<T>> {
   return action().then(
     (value) => ({ ok: true, value }),
-    (error: unknown) => ({ ok: false, error: cloudVoiceFailureFrom(error, backend) }),
+    (error: unknown) => ({
+      ok: false,
+      error: cloudVoiceFailureFrom(error, backend),
+    }),
   );
 }

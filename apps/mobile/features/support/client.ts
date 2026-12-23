@@ -62,9 +62,7 @@ export interface CreateSupportClientOptions {
 
 export interface SupportClient {
   listRequests(): Promise<SupportRequestInfo[]>;
-  getRequest(
-    id: string,
-  ): Promise<{
+  getRequest(id: string): Promise<{
     request: SupportRequestInfo;
     comments: SupportCommentInfo[];
     attachments: AttachmentMeta[];
@@ -110,9 +108,9 @@ export function createSupportClient(
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
-    const json = (await response.json().catch(() => null)) as
-      | { code?: string }
-      | null;
+    const json = (await response.json().catch(() => null)) as {
+      code?: string;
+    } | null;
     if (!response.ok)
       throw new SupportApiError(
         response.status,

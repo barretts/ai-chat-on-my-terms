@@ -24,9 +24,7 @@ class FakeOutput implements NativeSystemSpeechOutput {
   speaking = false;
   stopResult: NativeResult<null> = { ok: true, value: null };
   rejectSpeak: Error | undefined;
-  private finish:
-    | ((result: NativeResult<null>) => void)
-    | undefined;
+  private finish: ((result: NativeResult<null>) => void) | undefined;
 
   async getSpeakAvailability(): Promise<
     NativeResult<{ availability: AudioAvailability }>
@@ -50,7 +48,10 @@ class FakeOutput implements NativeSystemSpeechOutput {
     if (this.speaking)
       return Promise.resolve({
         ok: false,
-        error: { code: "BUSY", message: "The system voice is already speaking." },
+        error: {
+          code: "BUSY",
+          message: "The system voice is already speaking.",
+        },
       });
     this.speaking = true;
     const { promise, resolve } = Promise.withResolvers<NativeResult<null>>();

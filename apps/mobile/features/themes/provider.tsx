@@ -309,14 +309,14 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
           globalTheme.controls,
         )}
       >
-          {children}
-          {editorChatId !== undefined && (
-            <ThemeEditorSheet
-              visible
-              onClose={() => setEditorChatId(undefined)}
-              {...(editorChatId !== null ? { conversationId: editorChatId } : {})}
-            />
-          )}
+        {children}
+        {editorChatId !== undefined && (
+          <ThemeEditorSheet
+            visible
+            onClose={() => setEditorChatId(undefined)}
+            {...(editorChatId !== null ? { conversationId: editorChatId } : {})}
+          />
+        )}
       </PaperProvider>
     </AppThemeContext.Provider>
   );

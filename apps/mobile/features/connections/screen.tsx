@@ -38,10 +38,7 @@ import {
   liveActivityEnabled,
   setLiveActivityEnabled,
 } from "../live-activity/preference";
-import {
-  loadArenaSharing,
-  saveArenaSharing,
-} from "../arena/share";
+import { loadArenaSharing, saveArenaSharing } from "../arena/share";
 import { openMobileDatabase } from "../../platform/database-open";
 import {
   defaultAdvancedKnobs,
@@ -627,11 +624,7 @@ export function ConnectionsScreen({
       }
       if (id === "live-activity") {
         void setLiveActivityEnabled(on).catch((cause: unknown) =>
-          reportFailure(
-            cause,
-            "Save Live Activity",
-            "Turn the switch again.",
-          ),
+          reportFailure(cause, "Save Live Activity", "Turn the switch again."),
         );
         return setLiveActivity(current, on);
       }

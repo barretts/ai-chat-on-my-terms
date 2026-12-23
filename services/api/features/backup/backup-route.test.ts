@@ -66,7 +66,9 @@ const entitlementGate = (pro: boolean) => {
 test("ciphertext objects round-trip byte-for-byte", async () => {
   const { app, alice } = build();
   await alice.install();
-  const payload = Buffer.from([0x4c, 0x4c, 0x42, 0x4b, 0x50, 0x31, 0x0a, 0xff, 0x00, 0x9c]);
+  const payload = Buffer.from([
+    0x4c, 0x4c, 0x42, 0x4b, 0x50, 0x31, 0x0a, 0xff, 0x00, 0x9c,
+  ]);
   const put = await app.inject({
     method: "PUT",
     url: "/backup/objects/ws-2026-10-14",
@@ -208,7 +210,10 @@ test("anonymous and other-account callers cannot touch an owner's object", async
   });
   assert.equal(put.statusCode, 200);
 
-  const anon = await app.inject({ method: "GET", url: "/backup/objects/owned-object" });
+  const anon = await app.inject({
+    method: "GET",
+    url: "/backup/objects/owned-object",
+  });
   assert.equal(anon.statusCode, 401);
   assert.equal(anon.json().code, "no-session");
 

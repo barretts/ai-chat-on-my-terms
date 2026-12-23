@@ -28,10 +28,7 @@ export function reactNativeBatterySource(): BatterySource {
       RNBatteryNativeModule | null | undefined
     >
   ).Battery;
-  if (
-    battery == null ||
-    typeof battery.getBatteryInfoAsync !== "function"
-  )
+  if (battery == null || typeof battery.getBatteryInfoAsync !== "function")
     return inertBatterySource;
   return {
     async read() {

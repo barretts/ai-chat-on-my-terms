@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildPrompt, runCreativeWorkflow, type ContextPort } from "../src/index.ts";
+import {
+  buildPrompt,
+  runCreativeWorkflow,
+  type ContextPort,
+} from "../src/index.ts";
 
 test("both recipes run against a local model (smoke 1)", async () => {
   const used: string[] = [];

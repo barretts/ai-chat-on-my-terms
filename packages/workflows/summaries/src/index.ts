@@ -59,8 +59,7 @@ const TARGET_PERCENTS = [25, 50] as const;
 export type SpeechShrinkTarget = (typeof TARGET_PERCENTS)[number];
 
 function sourceBlock(source: SummarySource): string {
-  const heading =
-    source.title === undefined ? "" : `Source: ${source.title}\n`;
+  const heading = source.title === undefined ? "" : `Source: ${source.title}\n`;
   return `${heading}"""\n${source.text}\n"""`;
 }
 
@@ -91,7 +90,10 @@ export type GenerateOutcome =
 
 export type WorkflowResult =
   | { ok: true; artifact: WorkflowArtifact }
-  | { ok: false; reason: "source-too-long" | "source-empty" | "model-unavailable" };
+  | {
+      ok: false;
+      reason: "source-too-long" | "source-empty" | "model-unavailable";
+    };
 
 /** Step 3: copy/share artifacts are plain editable text the user can
  * review before sending anywhere. */

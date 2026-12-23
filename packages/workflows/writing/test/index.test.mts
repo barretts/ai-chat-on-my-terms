@@ -7,7 +7,10 @@ import {
   type ClipboardPort,
 } from "../src/index.ts";
 
-const sel = { text: "hey can you send me the file today", origin: "selection" } as const;
+const sel = {
+  text: "hey can you send me the file today",
+  origin: "selection",
+} as const;
 
 test("the four recipes produce distinct prompts (smoke: outputs distinct)", () => {
   const prompts = (
@@ -90,8 +93,14 @@ test("clipboard write only happens on the explicit copy tap (step 2)", async () 
   });
   assert.equal(res.ok, true);
   if (!res.ok) return;
-  assert.equal(await commitPreviewToClipboard(res.artifact, clipboard, false), false);
+  assert.equal(
+    await commitPreviewToClipboard(res.artifact, clipboard, false),
+    false,
+  );
   assert.deepEqual(writes, []);
-  assert.equal(await commitPreviewToClipboard(res.artifact, clipboard, true), true);
+  assert.equal(
+    await commitPreviewToClipboard(res.artifact, clipboard, true),
+    true,
+  );
   assert.deepEqual(writes, ["rewritten"]);
 });

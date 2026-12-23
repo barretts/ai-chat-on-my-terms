@@ -35,14 +35,22 @@ function findExportDir() {
 if (isDev && existsSync(join(bundleDir, "index.html"))) {
   console.log("[build-bundle] desktop bundle present; skipping export (--dev)");
 } else {
-  console.log("[build-bundle] running pnpm --filter @locallab/mobile export:web");
-  const result = spawnSync("pnpm", ["--filter", "@locallab/mobile", "export:web"], {
-    cwd: repoRoot,
-    stdio: "inherit",
-    shell: process.platform === "win32",
-  });
+  console.log(
+    "[build-bundle] running pnpm --filter @locallab/mobile export:web",
+  );
+  const result = spawnSync(
+    "pnpm",
+    ["--filter", "@locallab/mobile", "export:web"],
+    {
+      cwd: repoRoot,
+      stdio: "inherit",
+      shell: process.platform === "win32",
+    },
+  );
   if (result.status !== 0) {
-    console.error(`[build-bundle] export:web failed (exit ${result.status ?? "signal"})`);
+    console.error(
+      `[build-bundle] export:web failed (exit ${result.status ?? "signal"})`,
+    );
     process.exit(result.status ?? 1);
   }
 }

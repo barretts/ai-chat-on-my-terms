@@ -45,7 +45,11 @@ import { ErrorNotice } from "../diagnostics/error-notice";
 import { readModelDeviceFacts } from "./device-facts";
 import { fileSizeBytes, importGgufFile, importMlxFiles } from "./import-device";
 import type { ModelsChrome } from "./language";
-import { cancelPastedLink, newPasteIdentity, queuePastedLink } from "./paste-link";
+import {
+  cancelPastedLink,
+  newPasteIdentity,
+  queuePastedLink,
+} from "./paste-link";
 
 export function OnDeviceCatalogPanel(props: {
   models: readonly CatalogModel[];
@@ -134,7 +138,9 @@ export function OnDeviceCatalogPanel(props: {
     });
     if (current) props.lifecycle.set({ ...current, loaded: false });
     setLoad(next);
-    setUnloadMessage(next.reloadOnNextSend ? chrome.nextLoad : chrome.nothingLoaded);
+    setUnloadMessage(
+      next.reloadOnNextSend ? chrome.nextLoad : chrome.nothingLoaded,
+    );
   };
 
   const rememberImport = (saved: ModelLifecycle) => {
@@ -160,7 +166,8 @@ export function OnDeviceCatalogPanel(props: {
       setError(
         describeError(cause, {
           operation: "Import a GGUF file",
-          recovery: "Choose a .gguf file and try Import again. The original file is left in place.",
+          recovery:
+            "Choose a .gguf file and try Import again. The original file is left in place.",
         }),
       );
     } finally {
@@ -220,7 +227,8 @@ export function OnDeviceCatalogPanel(props: {
       setError(
         describeError(cause, {
           operation: "Download an on-device model",
-          recovery: "Check your connection and free storage, then try Download again.",
+          recovery:
+            "Check your connection and free storage, then try Download again.",
         }),
       );
     } finally {
@@ -245,7 +253,8 @@ export function OnDeviceCatalogPanel(props: {
       setError(
         describeError(cause, {
           operation: "Paste a Hugging Face link",
-          recovery: "Paste a public huggingface.co link to a .gguf file. No API key is required.",
+          recovery:
+            "Paste a public huggingface.co link to a .gguf file. No API key is required.",
         }),
       );
     }
@@ -296,7 +305,9 @@ export function OnDeviceCatalogPanel(props: {
         {model.artifact ? (
           <NativeButton
             accessibilityLabel={`Download ${model.name}`}
-            disabled={busy || downloadingId.length > 0 || downloadedIds.has(model.id)}
+            disabled={
+              busy || downloadingId.length > 0 || downloadedIds.has(model.id)
+            }
             onPress={() => void download(model)}
           >
             {downloadedIds.has(model.id) ? chrome.downloaded : chrome.download}
@@ -356,7 +367,9 @@ export function OnDeviceCatalogPanel(props: {
             disabled={props.selectionLabel === card.name}
             onPress={() => void props.onSelect(card.id, card.name)}
           >
-            {props.selectionLabel === card.name ? chrome.inUse : chrome.useModel}
+            {props.selectionLabel === card.name
+              ? chrome.inUse
+              : chrome.useModel}
           </NativeButton>
         </NativeSurface>
       ) : null}
@@ -394,7 +407,11 @@ export function OnDeviceCatalogPanel(props: {
             setFormat(value);
         }}
         buttons={[
-          { value: "all", label: chrome.all, accessibilityLabel: `${chrome.all} formats` },
+          {
+            value: "all",
+            label: chrome.all,
+            accessibilityLabel: `${chrome.all} formats`,
+          },
           { value: "gguf", label: "GGUF", accessibilityLabel: "GGUF" },
           ...(device.appleSilicon
             ? [{ value: "mlx", label: "MLX", accessibilityLabel: "MLX" }]

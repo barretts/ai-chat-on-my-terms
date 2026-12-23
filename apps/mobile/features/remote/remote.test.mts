@@ -34,7 +34,9 @@ describe("parsePairingScanNote", () => {
   });
 
   it("rejects official LM Mini pairing payloads without claiming interop", () => {
-    const note = parsePairingScanNote(JSON.stringify({ pairingCode: "LM-MINI-4821", pin: "123456" }));
+    const note = parsePairingScanNote(
+      JSON.stringify({ pairingCode: "LM-MINI-4821", pin: "123456" }),
+    );
     expect(note.kind).toBe("invalid");
     if (note.kind !== "invalid") return;
     expect(note.message).toMatch(/not supported/i);
@@ -44,34 +46,53 @@ describe("parsePairingScanNote", () => {
   it("rejects pre-v1 and malformed payloads", () => {
     expect(parsePairingScanNote("").kind).toBe("invalid");
     expect(parsePairingScanNote("not json").kind).toBe("invalid");
-    expect(parsePairingScanNote(JSON.stringify({ version: 0, secret: "x" })).kind).toBe("invalid");
+    expect(
+      parsePairingScanNote(JSON.stringify({ version: 0, secret: "x" })).kind,
+    ).toBe("invalid");
     const staleMajor = { ...qr(ROUTE_A), protocol: { major: 2, minor: 0 } };
-    expect(parsePairingScanNote(JSON.stringify(staleMajor)).kind).toBe("invalid");
+    expect(parsePairingScanNote(JSON.stringify(staleMajor)).kind).toBe(
+      "invalid",
+    );
   });
 });
 
 describe("pairing consent gate", () => {
   it("blocks pairing until sharing is opted in", () => {
     const valid = parsePairingScanNote(JSON.stringify(qr(ROUTE_A)));
-    expect(pairingBlockedReason(false, valid)).toMatch(/opt-in|Turn on sharing/i);
+    expect(pairingBlockedReason(false, valid)).toMatch(
+      /opt-in|Turn on sharing/i,
+    );
     expect(pairingBlockedReason(true, valid)).toBe("");
   });
 
   it("surfaces scan errors ahead of consent", () => {
     const invalid = parsePairingScanNote("nope");
-    expect(pairingBlockedReason(true, invalid)).toMatch(/not our pairing code|not supported/i);
+    expect(pairingBlockedReason(true, invalid)).toMatch(
+      /not our pairing code|not supported/i,
+    );
   });
 });
 
 describe("paired device lifecycle", () => {
-  const first: StoredPairing = { ...recordFromScan(qr(ROUTE_A), "Studio Mac", "2026-10-14T10:00:00.000Z") };
-  const second: StoredPairing = { ...recordFromScan(qr(ROUTE_B), "Work Mac", "2026-10-14T11:00:00.000Z") };
+  const first: StoredPairing = {
+    ...recordFromScan(qr(ROUTE_A), "Studio Mac", "2026-10-14T10:00:00.000Z"),
+  };
+  const second: StoredPairing = {
+    ...recordFromScan(qr(ROUTE_B), "Work Mac", "2026-10-14T11:00:00.000Z"),
+  };
 
   it("stores one record per pairing route, replacing re-scans", () => {
     let records: StoredPairing[] = [];
     records = storeStoredPairing(records, first);
     records = storeStoredPairing(records, second);
-    records = storeStoredPairing(records, recordFromScan(qr(ROUTE_A), "Studio Mac (renamed)", "2026-10-14T12:00:00.000Z"));
+    records = storeStoredPairing(
+      records,
+      recordFromScan(
+        qr(ROUTE_A),
+        "Studio Mac (renamed)",
+        "2026-10-14T12:00:00.000Z",
+      ),
+    );
     expect(records).toHaveLength(2);
     const rows = pairedDeviceViews(records);
     expect(rows[0]?.routeId).toBe(ROUTE_A);
@@ -80,14 +101,28 @@ describe("paired device lifecycle", () => {
   });
 
   it("revokes a pairing without deleting history", () => {
-    const revoked = revokeStoredPairing([first, second], ROUTE_A, "2026-10-14T12:30:00.000Z");
-    expect(revoked.find((r) => r.qr.companionRouteId === ROUTE_A)?.revokedAt).toBe("2026-10-14T12:30:00.000Z");
-    expect(revoked.find((r) => r.qr.companionRouteId === ROUTE_B)?.revokedAt).toBeNull();
+    const revoked = revokeStoredPairing(
+      [first, second],
+      ROUTE_A,
+      "2026-10-14T12:30:00.000Z",
+    );
+    expect(
+      revoked.find((r) => r.qr.companionRouteId === ROUTE_A)?.revokedAt,
+    ).toBe("2026-10-14T12:30:00.000Z");
+    expect(
+      revoked.find((r) => r.qr.companionRouteId === ROUTE_B)?.revokedAt,
+    ).toBeNull();
     const rows = pairedDeviceViews(revoked);
     expect(rows.find((row) => row.routeId === ROUTE_A)?.status).toBe("revoked");
     // Revoking twice never rewrites the first stamp.
-    const twice = revokeStoredPairing(revoked, ROUTE_A, "2026-10-14T13:00:00.000Z");
-    expect(twice.find((r) => r.qr.companionRouteId === ROUTE_A)?.revokedAt).toBe("2026-10-14T12:30:00.000Z");
+    const twice = revokeStoredPairing(
+      revoked,
+      ROUTE_A,
+      "2026-10-14T13:00:00.000Z",
+    );
+    expect(
+      twice.find((r) => r.qr.companionRouteId === ROUTE_A)?.revokedAt,
+    ).toBe("2026-10-14T12:30:00.000Z");
   });
 });
 
@@ -97,7 +132,9 @@ describe("connectionNote", () => {
     expect(connectionNote("connecting", "")).toMatch(/relay/i);
     expect(connectionNote("awaiting-peer", "")).toMatch(/desktop/i);
     expect(connectionNote("ready", "")).toBe("Paired and connected.");
-    expect(connectionNote("closed", "Relay closed: bye.")).toBe("Relay closed: bye.");
+    expect(connectionNote("closed", "Relay closed: bye.")).toBe(
+      "Relay closed: bye.",
+    );
   });
 
   it("terminal failures always demand a fresh desktop QR and never promise LM Mini interop", () => {

@@ -59,11 +59,16 @@ export function widgetPageCopy(backgroundAvailable: boolean): WidgetPageCopy {
 }
 
 /** The answer the widget may show. The prompt itself is never that answer. */
-export function widgetResultText(result: string, prompt: string): string | null {
+export function widgetResultText(
+  result: string,
+  prompt: string,
+): string | null {
   const answer = result.trim();
   if (!answer || answer === prompt.trim()) return null;
   const chars = Array.from(answer);
-  return chars.length <= RESULT_MAX ? answer : chars.slice(0, RESULT_MAX).join("");
+  return chars.length <= RESULT_MAX
+    ? answer
+    : chars.slice(0, RESULT_MAX).join("");
 }
 
 export function latestWidgetValue(

@@ -41,7 +41,10 @@ export class UsbFrameError extends Error {
 /** One payload into a length-prefixed USB frame (mirror of Rust encode_frame). */
 export function encodeFrame(payload: Uint8Array): Uint8Array {
   if (payload.length > MAX_USB_PAYLOAD_BYTES) {
-    throw new UsbFrameError("oversize", `payload of ${payload.length} exceeds the ${MAX_USB_PAYLOAD_BYTES} cap`);
+    throw new UsbFrameError(
+      "oversize",
+      `payload of ${payload.length} exceeds the ${MAX_USB_PAYLOAD_BYTES} cap`,
+    );
   }
   const out = new Uint8Array(payload.length + 4);
   const view = new DataView(out.buffer);
@@ -62,10 +65,17 @@ export class FrameDecoder {
     const frames: Uint8Array[] = [];
     for (;;) {
       if (this.buffer.length < 4) break;
-      const len = new DataView(this.buffer.buffer, this.buffer.byteOffset, 4).getUint32(0, false);
+      const len = new DataView(
+        this.buffer.buffer,
+        this.buffer.byteOffset,
+        4,
+      ).getUint32(0, false);
       if (len > MAX_USB_PAYLOAD_BYTES) {
         this.buffer = new Uint8Array(0);
-        throw new UsbFrameError("oversize", `frame declares ${len} bytes, over the ${MAX_USB_PAYLOAD_BYTES} cap`);
+        throw new UsbFrameError(
+          "oversize",
+          `frame declares ${len} bytes, over the ${MAX_USB_PAYLOAD_BYTES} cap`,
+        );
       }
       if (this.buffer.length < 4 + len) break;
       frames.push(this.buffer.slice(4, 4 + len));
@@ -124,13 +134,21 @@ const ReadySchema = z
  * ephemeral, echoed in the ready) into the DATA-direction keys so two
  * sessions over one saved pairing never reuse a (key, nonce) pair.
  */
-export function buildUsbHello(record: UsbPairingRecord, mobileEphemeral: Uint8Array) {
+export function buildUsbHello(
+  record: UsbPairingRecord,
+  mobileEphemeral: Uint8Array,
+) {
   return {
     tag: "usb-hello" as const,
     side: "mobile" as const,
     protocol: USB_PROTOCOL,
     routeId: record.routeId,
-    proof: helloProof(record.pairingSecret, record.mobileSalt, record.companionSalt, record.routeId),
+    proof: helloProof(
+      record.pairingSecret,
+      record.mobileSalt,
+      record.companionSalt,
+      record.routeId,
+    ),
     sessionSalt: Buffer.from(mobileEphemeral).toString("base64url"),
   };
 }
@@ -144,20 +162,37 @@ export type UsbHelloVerdict =
 
 const SessionSaltB64 = /^[A-Za-z0-9_-]{22}$/;
 
-export function verifyUsbHello(hello: unknown, records: readonly UsbPairingRecord[]): UsbHelloVerdict {
+export function verifyUsbHello(
+  hello: unknown,
+  records: readonly UsbPairingRecord[],
+): UsbHelloVerdict {
   const parsed = HelloSchema.safeParse(hello);
   if (!parsed.success) return { status: "malformed" };
-  if (parsed.data.protocol !== USB_PROTOCOL) return { status: "version-mismatch" };
-  if (!SessionSaltB64.test(parsed.data.sessionSalt)) return { status: "malformed" };
-  const record = records.find((candidate) => candidate.routeId === parsed.data.routeId);
+  if (parsed.data.protocol !== USB_PROTOCOL)
+    return { status: "version-mismatch" };
+  if (!SessionSaltB64.test(parsed.data.sessionSalt))
+    return { status: "malformed" };
+  const record = records.find(
+    (candidate) => candidate.routeId === parsed.data.routeId,
+  );
   if (record === undefined) return { status: "unauthorized" };
-  if (!verifyHelloProof(parsed.data.proof, record.pairingSecret, record.mobileSalt, record.companionSalt, record.routeId)) {
+  if (
+    !verifyHelloProof(
+      parsed.data.proof,
+      record.pairingSecret,
+      record.mobileSalt,
+      record.companionSalt,
+      record.routeId,
+    )
+  ) {
     return { status: "unauthorized" };
   }
   return {
     status: "authenticated",
     routeId: parsed.data.routeId,
-    mobileEphemeral: new Uint8Array(Buffer.from(parsed.data.sessionSalt, "base64url")),
+    mobileEphemeral: new Uint8Array(
+      Buffer.from(parsed.data.sessionSalt, "base64url"),
+    ),
   };
 }
 
@@ -173,7 +208,12 @@ export function buildUsbReady(
   return {
     tag: "usb-ready" as const,
     protocol: USB_PROTOCOL,
-    proof: helloProof(record.pairingSecret, record.mobileSalt, record.companionSalt, record.routeId),
+    proof: helloProof(
+      record.pairingSecret,
+      record.mobileSalt,
+      record.companionSalt,
+      record.routeId,
+    ),
     sessionSalt: Buffer.from(companionEphemeral).toString("base64url"),
     routes: [...routes],
   };
@@ -188,18 +228,30 @@ export function verifyUsbReady(
   if (!parsed.success) return null;
   if (parsed.data.protocol !== USB_PROTOCOL) return null;
   if (!SessionSaltB64.test(parsed.data.sessionSalt)) return null;
-  if (!verifyHelloProof(parsed.data.proof, record.pairingSecret, record.mobileSalt, record.companionSalt, record.routeId)) {
+  if (
+    !verifyHelloProof(
+      parsed.data.proof,
+      record.pairingSecret,
+      record.mobileSalt,
+      record.companionSalt,
+      record.routeId,
+    )
+  ) {
     return null;
   }
   return {
     routes: parsed.data.routes,
-    companionEphemeral: new Uint8Array(Buffer.from(parsed.data.sessionSalt, "base64url")),
+    companionEphemeral: new Uint8Array(
+      Buffer.from(parsed.data.sessionSalt, "base64url"),
+    ),
   };
 }
 
 export type DeviceMode = "remote" | "usb";
 
-export type ModeClaim = { ok: true } | { ok: false; kind: "excluded"; message: string };
+export type ModeClaim =
+  | { ok: true }
+  | { ok: false; kind: "excluded"; message: string };
 
 /** Phone-side mirror of the companion ModeGuard: one live session per pairing. */
 export class ModeGuard {

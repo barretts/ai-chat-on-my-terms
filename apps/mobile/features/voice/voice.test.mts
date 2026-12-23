@@ -37,7 +37,8 @@ function fakeDb() {
           const projected: FakeRow = {};
           for (const part of selectList.split(",")) {
             const m = /^\s*(\w+)(?:\s+AS\s+(\w+))?\s*$/.exec(part);
-            if (!m) throw new Error(`fake getAllAsync: bad select part ${part}`);
+            if (!m)
+              throw new Error(`fake getAllAsync: bad select part ${part}`);
             const col = m[1]!;
             if (!(col in row)) throw new Error(`no such column: ${col}`);
             projected[m[2] ?? col] = row[col]!;
@@ -73,13 +74,17 @@ const prefs = (patch: Partial<VoicePreferences>): VoicePreferences => ({
 
 describe("voice preferences", () => {
   it("round-trips defaults through serialization", () => {
-    expect(parseVoicePreferences(serializeVoicePreferences(DEFAULT_VOICE_PREFERENCES))).toEqual(
-      DEFAULT_VOICE_PREFERENCES,
-    );
+    expect(
+      parseVoicePreferences(
+        serializeVoicePreferences(DEFAULT_VOICE_PREFERENCES),
+      ),
+    ).toEqual(DEFAULT_VOICE_PREFERENCES);
   });
 
   it("falls back to defaults for unusable stored text", () => {
-    expect(parseVoicePreferences("not json")).toEqual(DEFAULT_VOICE_PREFERENCES);
+    expect(parseVoicePreferences("not json")).toEqual(
+      DEFAULT_VOICE_PREFERENCES,
+    );
     expect(parseVoicePreferences("[1,2]")).toEqual(DEFAULT_VOICE_PREFERENCES);
     expect(parseVoicePreferences(JSON.stringify({ rate: "fast" }))).toEqual(
       DEFAULT_VOICE_PREFERENCES,
@@ -112,7 +117,9 @@ describe("voice preferences", () => {
     expect(
       resolveVoicePreferences({ engine: "elevenlabs", rate: 1.9 }).rate,
     ).toBe(1.2);
-    expect(resolveVoicePreferences({ engine: "xai", rate: 0.2 }).rate).toBe(0.7);
+    expect(resolveVoicePreferences({ engine: "xai", rate: 0.2 }).rate).toBe(
+      0.7,
+    );
     expect(resolveVoicePreferences({ engine: "nonsense" }).engine).toBe(
       "offline",
     );
@@ -122,16 +129,18 @@ describe("voice preferences", () => {
     const value = prefs({ engine: "offline", pitch: 1.4 });
     expect(effectiveVoiceControls(value)).toEqual({ rate: 1 });
     expect(value.pitch).toBe(1.4);
-    expect(effectiveVoiceControls(prefs({ engine: "system", pitch: 1.4 }))).toEqual(
-      { rate: 1, pitch: 1.4 },
-    );
+    expect(
+      effectiveVoiceControls(prefs({ engine: "system", pitch: 1.4 })),
+    ).toEqual({ rate: 1, pitch: 1.4 });
     expect(
       effectiveVoiceControls(
         prefs({ engine: "elevenlabs", rate: 1.8 }),
         "elevenlabs",
       ).rate,
     ).toBe(1.2);
-    expect(effectiveVoiceControls(prefs({ engine: "xai" })).pitch).toBeUndefined();
+    expect(
+      effectiveVoiceControls(prefs({ engine: "xai" })).pitch,
+    ).toBeUndefined();
   });
 
   it("persists preferences through the app SQLite port", async () => {
@@ -209,10 +218,12 @@ describe("read-aloud target resolution", () => {
     ({ profile }) as PersonaRecord;
 
   it("defaults to the offline engine and app voice", () => {
-    expect(resolveReadAloudTarget(prefs({ voiceId: "af_heart" }), undefined)).toEqual(
-      { kind: "offline", rate: 1, voiceId: "af_heart" },
-    );
-    expect(resolveReadAloudTarget(DEFAULT_VOICE_PREFERENCES, undefined)).toEqual({
+    expect(
+      resolveReadAloudTarget(prefs({ voiceId: "af_heart" }), undefined),
+    ).toEqual({ kind: "offline", rate: 1, voiceId: "af_heart" });
+    expect(
+      resolveReadAloudTarget(DEFAULT_VOICE_PREFERENCES, undefined),
+    ).toEqual({
       kind: "offline",
       rate: 1,
       voiceId: "af_bella",
@@ -256,8 +267,7 @@ describe("read-aloud target resolution", () => {
       missingConnection,
     );
     expect(unbound.kind).toBe("unbound");
-    if (unbound.kind === "unbound")
-      expect(unbound.message).toContain("xAI");
+    if (unbound.kind === "unbound") expect(unbound.message).toContain("xAI");
   });
 });
 

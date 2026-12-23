@@ -1,9 +1,5 @@
 import { errorDetails } from "@locallab/network-http";
-import {
-  whisperLanguages,
-  whisperModelById,
-  whisperModels,
-} from "./catalog";
+import { whisperLanguages, whisperModelById, whisperModels } from "./catalog";
 import type {
   ListenHandle,
   OfflineTranscription,
@@ -113,7 +109,9 @@ export class WhisperTranscriber implements OfflineTranscription {
     for (const model of whisperModels) {
       if (!(await this.deps.fs.exists(this.markerPath(model.id)))) continue;
       try {
-        const marker = (await this.deps.fs.readJson(this.markerPath(model.id))) as {
+        const marker = (await this.deps.fs.readJson(
+          this.markerPath(model.id),
+        )) as {
           totalBytes?: number;
         };
         if (marker.totalBytes !== model.totalBytes) continue;
@@ -234,7 +232,10 @@ export class WhisperTranscriber implements OfflineTranscription {
     if (!this.state.installedModelIds.includes(modelId))
       throw new Error("Download that model first.");
     if (this.loaded && this.loaded !== modelId) await this.releaseEngine();
-    this.update({ modelId, message: `${whisperModelById(modelId).name} selected.` });
+    this.update({
+      modelId,
+      message: `${whisperModelById(modelId).name} selected.`,
+    });
   }
 
   setLanguage(code: string): void {
@@ -297,7 +298,9 @@ export class WhisperTranscriber implements OfflineTranscription {
       const engine = await this.ensureEngine(this.state.modelId, language);
       const result = await engine.recognizeFromFile(path);
       if (!result.success)
-        throw new Error(`Transcription failed.\nNative response:\n${errorDetails(result)}`);
+        throw new Error(
+          `Transcription failed.\nNative response:\n${errorDetails(result)}`,
+        );
       this.update({
         phase: "idle",
         message: "Transcription finished.",
@@ -329,7 +332,8 @@ export class WhisperTranscriber implements OfflineTranscription {
       finish.resolve({
         ok: false,
         code: "permission",
-        message: "Microphone access is off. Enable it in Settings to transcribe.",
+        message:
+          "Microphone access is off. Enable it in Settings to transcribe.",
       });
       return { outcome: finish.promise, handle: { stop: () => {} } };
     }
@@ -391,4 +395,3 @@ export class WhisperTranscriber implements OfflineTranscription {
     this.engine = null;
   }
 }
-

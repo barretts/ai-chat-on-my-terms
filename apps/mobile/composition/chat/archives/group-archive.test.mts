@@ -28,8 +28,8 @@ describe("archived group room settings", () => {
       expect(
         validateArchivedRooms([room({ replyTiming })])[0]?.settings.replyTiming,
       ).toBe(replyTiming);
-    expect(() => validateArchivedRooms([room({ replyTiming: "sometimes" })])).toThrow(
-      "Invalid archived group room settings",
-    );
+    expect(() =>
+      validateArchivedRooms([room({ replyTiming: "sometimes" })]),
+    ).toThrow("Invalid archived group room settings");
   });
 });

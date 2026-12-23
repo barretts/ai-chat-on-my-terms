@@ -42,7 +42,11 @@ test("golden USB frame vectors match the companion byte-for-byte", () => {
   assert.equal(frameVectors.maxPayloadBytes, MAX_USB_PAYLOAD_BYTES);
   for (const vector of frameVectors.frames) {
     const payload = b64url(vector.payloadBase64Url);
-    assert.equal(hexOf(encodeFrame(payload)), vector.frameHex, `encode ${vector.name}`);
+    assert.equal(
+      hexOf(encodeFrame(payload)),
+      vector.frameHex,
+      `encode ${vector.name}`,
+    );
     const decoder = new FrameDecoder();
     const frames = decoder.push(hexToBytes(vector.frameHex));
     assert.equal(frames.length, 1);
@@ -72,11 +76,17 @@ test("oversize declaration kills the channel", () => {
   const header = new Uint8Array(4);
   new DataView(header.buffer).setUint32(0, MAX_USB_PAYLOAD_BYTES + 1, false);
   const decoder = new FrameDecoder();
-  assert.throws(() => decoder.push(header), (error: unknown) => error instanceof UsbFrameError && error.kind === "oversize");
+  assert.throws(
+    () => decoder.push(header),
+    (error: unknown) =>
+      error instanceof UsbFrameError && error.kind === "oversize",
+  );
   assert.equal(decoder.buffered(), 0);
 });
 
-const pairing = readJson("../../../../packages/remote/crypto/fixtures/pairing-vectors.json");
+const pairing = readJson(
+  "../../../../packages/remote/crypto/fixtures/pairing-vectors.json",
+);
 
 const record: UsbPairingRecord = {
   routeId: pairing.routeId,
@@ -102,25 +112,57 @@ test("QR pairing material authenticates the USB handshake unchanged", () => {
   });
   const routes = [{ id: "default", backend: "lmstudio", label: "LM Studio" }];
   const ready = buildUsbReady(record, routes, companionEphemeral);
-  assert.deepEqual(verifyUsbReady(ready, record), { routes, companionEphemeral });
+  assert.deepEqual(verifyUsbReady(ready, record), {
+    routes,
+    companionEphemeral,
+  });
 });
 
 test("forged proofs, unknown routes and stale protocols fail closed", () => {
-  const forged = { ...buildUsbHello(record, mobileEphemeral), proof: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" };
+  const forged = {
+    ...buildUsbHello(record, mobileEphemeral),
+    proof: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  };
   assert.equal(verifyUsbHello(forged, [record]).status, "unauthorized");
-  const unknownRoute = { ...buildUsbHello(record, mobileEphemeral), routeId: "0198f2a3-0000-7000-8000-0000000000ff" };
+  const unknownRoute = {
+    ...buildUsbHello(record, mobileEphemeral),
+    routeId: "0198f2a3-0000-7000-8000-0000000000ff",
+  };
   assert.equal(verifyUsbHello(unknownRoute, [record]).status, "unauthorized");
-  const stale = { ...buildUsbHello(record, mobileEphemeral), protocol: "locallab-usb-v0" };
+  const stale = {
+    ...buildUsbHello(record, mobileEphemeral),
+    protocol: "locallab-usb-v0",
+  };
   assert.equal(verifyUsbHello(stale, [record]).status, "version-mismatch");
   const empty = { ...buildUsbHello(record, mobileEphemeral), tag: "usb-hi" };
   assert.equal(verifyUsbHello(empty, [record]).status, "malformed");
   // R007: a hello without (or with a malformed) ephemeral is malformed —
   // there is no silent fallback to deterministic keys.
-  assert.equal(verifyUsbHello({ ...buildUsbHello(record, mobileEphemeral), sessionSalt: "short" }, [record]).status, "malformed");
+  assert.equal(
+    verifyUsbHello(
+      { ...buildUsbHello(record, mobileEphemeral), sessionSalt: "short" },
+      [record],
+    ).status,
+    "malformed",
+  );
   // A cable peer that could not verify the hello cannot fake the ready echo.
-  assert.equal(verifyUsbReady({ tag: "usb-ready", protocol: USB_PROTOCOL, proof: "nope-nope-nope-nope-nope", routes: [] }, record), null);
+  assert.equal(
+    verifyUsbReady(
+      {
+        tag: "usb-ready",
+        protocol: USB_PROTOCOL,
+        proof: "nope-nope-nope-nope-nope",
+        routes: [],
+      },
+      record,
+    ),
+    null,
+  );
   // A ready whose ephemeral is malformed is refused even with a valid proof.
-  const readyBadSalt = { ...buildUsbReady(record, [], companionEphemeral), sessionSalt: "short!" };
+  const readyBadSalt = {
+    ...buildUsbReady(record, [], companionEphemeral),
+    sessionSalt: "short!",
+  };
   assert.equal(verifyUsbReady(readyBadSalt, record), null);
 });
 

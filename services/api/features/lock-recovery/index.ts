@@ -40,9 +40,9 @@ export function registerLockRecoveryRoutes(
   const now = options.now ?? (() => new Date());
   const ttl = options.grantTtlMs ?? DEFAULT_GRANT_TTL_MS;
 
-  async function sessionUserId(
-    headers: { authorization?: string },
-  ): Promise<string | null> {
+  async function sessionUserId(headers: {
+    authorization?: string;
+  }): Promise<string | null> {
     const header = headers.authorization;
     if (header === undefined || !header.startsWith("Bearer ")) return null;
     const tokenHash = createHash("sha256")
@@ -56,7 +56,10 @@ export function registerLockRecoveryRoutes(
     const userId = await sessionUserId(request.headers);
     if (userId === null) return reply.code(401).send({ code: "no-session" });
     const body = request.body as { deviceIdHash?: string };
-    if (typeof body.deviceIdHash !== "string" || !DEVICE_ID_HASH.test(body.deviceIdHash))
+    if (
+      typeof body.deviceIdHash !== "string" ||
+      !DEVICE_ID_HASH.test(body.deviceIdHash)
+    )
       return reply.code(400).send({ code: "malformed-device-hash" });
     const enrollmentId = randomUUID();
     await options.recovery.insertEnrollment({
@@ -64,7 +67,9 @@ export function registerLockRecoveryRoutes(
       userId,
       // The enrollment belongs to the signed-in user; email is supplied
       // later at request time only to route the grant message.
-      email: (request.body as { email?: string }).email?.trim().toLowerCase() ?? userId,
+      email:
+        (request.body as { email?: string }).email?.trim().toLowerCase() ??
+        userId,
       deviceIdHash: body.deviceIdHash,
       createdAt: now().toISOString(),
     });
@@ -112,7 +117,11 @@ export function registerLockRecoveryRoutes(
     const body = request.body as { grant?: string; deviceSecret?: string };
     if (typeof body.grant !== "string" || typeof body.deviceSecret !== "string")
       return reply.code(400).send({ code: "missing-fields" });
-    const verified = verifyGrant(grantOrEmpty(body.grant), options.signingKeyHex, now().getTime());
+    const verified = verifyGrant(
+      grantOrEmpty(body.grant),
+      options.signingKeyHex,
+      now().getTime(),
+    );
     if (!verified.ok)
       return reply
         .code(verified.code === "expired" ? 410 : 400)
@@ -135,4 +144,3 @@ export function registerLockRecoveryRoutes(
 function grantOrEmpty(grant: string): string {
   return grant.trim();
 }
-

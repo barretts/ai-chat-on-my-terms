@@ -54,10 +54,12 @@ export function LibraryScreen(props: LibraryFeatureProps) {
         setError("");
       } catch (cause) {
         if (version !== requestVersion.current) return;
-        setError(describeError(cause, {
-          operation: "Load conversations and folders",
-          recovery: "Tap Reload conversations to read the library again.",
-        }));
+        setError(
+          describeError(cause, {
+            operation: "Load conversations and folders",
+            recovery: "Tap Reload conversations to read the library again.",
+          }),
+        );
       } finally {
         if (version === requestVersion.current) setLoading(false);
       }
@@ -78,10 +80,13 @@ export function LibraryScreen(props: LibraryFeatureProps) {
     try {
       await work();
     } catch (cause) {
-      setError(describeError(cause, {
-        operation,
-        recovery: "Tap Reload conversations to check the saved result, then try this action again if needed.",
-      }));
+      setError(
+        describeError(cause, {
+          operation,
+          recovery:
+            "Tap Reload conversations to check the saved result, then try this action again if needed.",
+        }),
+      );
     } finally {
       mutationActive.current = false;
       setBusy(false);
@@ -355,7 +360,7 @@ export function LibraryScreen(props: LibraryFeatureProps) {
                       })
                     }
                   >
-                    {phone ? FOLDER_COLOR_NAMES[color] ?? color : color}
+                    {phone ? (FOLDER_COLOR_NAMES[color] ?? color) : color}
                   </NativeButton>
                 ))}
               </View>

@@ -41,9 +41,13 @@ test("prompt templates are fixture-stable (golden)", () => {
     ].join("\n"),
   );
   assert.equal(
-    buildPrompt("speech-shrink", { kind: "transcript", text: "um so basically" }, {
-      targetPercent: 25,
-    }),
+    buildPrompt(
+      "speech-shrink",
+      { kind: "transcript", text: "um so basically" },
+      {
+        targetPercent: 25,
+      },
+    ),
     [
       "Compress the spoken transcript below to about 25% of its original length. Keep every distinct fact and the speaker's meaning; remove filler, repetition and restatements.",
       "",

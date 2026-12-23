@@ -42,9 +42,7 @@ const intentSchemas = {
       modelClass: modelClassSchema.optional(),
     })
     .strict(),
-  search: z
-    .object({ action: z.literal("search"), q: searchText })
-    .strict(),
+  search: z.object({ action: z.literal("search"), q: searchText }).strict(),
   voice: z.object({ action: z.literal("voice") }).strict(),
   summarize: z
     .object({
@@ -161,9 +159,7 @@ export type RunResult =
  * foreground confirmation; nothing sensitive runs from a background
  * launch.
  */
-export function createShortcutRunner(options: {
-  services: ShortcutServices;
-}) {
+export function createShortcutRunner(options: { services: ShortcutServices }) {
   const services = options.services;
   return {
     async runUrl(

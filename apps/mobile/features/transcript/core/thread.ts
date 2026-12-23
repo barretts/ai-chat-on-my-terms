@@ -42,7 +42,10 @@ export function branchFromMessage(
   return { siblings: next, selectedId: sibling.id };
 }
 
-export function selectSibling(state: BranchState, siblingId: string): BranchState {
+export function selectSibling(
+  state: BranchState,
+  siblingId: string,
+): BranchState {
   if (!state.siblings.some((item) => item.id === siblingId)) return state;
   return { ...state, selectedId: siblingId };
 }
@@ -291,7 +294,8 @@ export function searchToolPill(input: {
         active: false,
         sendsSearch: false,
         runsCode: false,
-        explanation: "Turn on web search or SearXNG before this turn can search.",
+        explanation:
+          "Turn on web search or SearXNG before this turn can search.",
       };
 }
 
@@ -339,11 +343,7 @@ export function buildToolPills(input: {
   sandbox: boolean;
   think: boolean;
 }): ToolPillModel[] {
-  return [
-    thinkToolPill(input),
-    searchToolPill(input),
-    codeToolPill(input),
-  ];
+  return [thinkToolPill(input), searchToolPill(input), codeToolPill(input)];
 }
 
 export async function annotateTranscriptFacts(
@@ -375,7 +375,9 @@ export async function annotateTranscriptFacts(
     return {
       users: transcript.users.map((user) => {
         const fact = byId.get(user.id);
-        return fact?.created_at ? { ...user, createdAt: fact.created_at } : user;
+        return fact?.created_at
+          ? { ...user, createdAt: fact.created_at }
+          : user;
       }),
       assistants: transcript.assistants.map((assistant) => {
         const fact = byId.get(assistant.id);

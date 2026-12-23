@@ -24,9 +24,7 @@ test("job validation rejects unsafe or unbounded requests", () => {
   assert.throws(() => validateSandboxJob(job({ code: "   " })), /empty/);
   assert.throws(
     () =>
-      validateSandboxJob(
-        job({ limits: { timeoutMs: 5, maxOutputBytes: 10 } }),
-      ),
+      validateSandboxJob(job({ limits: { timeoutMs: 5, maxOutputBytes: 10 } })),
     /timeout/,
   );
   assert.throws(
@@ -90,7 +88,10 @@ test("container isolation flags are present verbatim", () => {
     "ALL",
   ])
     assert.ok(flags.includes(flag), `missing flag ${flag}`);
-  assert.ok(!flags.some((a) => a.includes("bind") || a.startsWith("-v")), "no host mounts");
+  assert.ok(
+    !flags.some((a) => a.includes("bind") || a.startsWith("-v")),
+    "no host mounts",
+  );
 });
 
 test("cancellation kills the container and reports canceled", async () => {

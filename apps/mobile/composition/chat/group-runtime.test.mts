@@ -287,5 +287,8 @@ test("a runtime with capacity runs that many requests together and release waits
   await released;
   assert.equal(peak, 3);
   assert.equal(unloads, 1);
-  assert.equal(new GroupModelRuntime({ registry, hostKey: "h", modelKey: "k" }).capacity, 1);
+  assert.equal(
+    new GroupModelRuntime({ registry, hostKey: "h", modelKey: "k" }).capacity,
+    1,
+  );
 });

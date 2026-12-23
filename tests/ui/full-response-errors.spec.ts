@@ -150,7 +150,12 @@ test("phone shows and copies complete redacted HTTP and stream errors, then reco
   await button("Load endpoint models").click();
   await expect(page.getByText(/Found 1 models/)).toBeVisible();
   const save = button("Save and use provider");
-  if (!(await save.first().isVisible().catch(() => false))) {
+  if (
+    !(await save
+      .first()
+      .isVisible()
+      .catch(() => false))
+  ) {
     const more = button("More actions");
     if (await more.count()) await more.click();
   }
@@ -268,9 +273,7 @@ test("phone shows and copies complete redacted HTTP and stream errors, then reco
   await expect(page.getByRole("alert")).toContainText(
     "HTTP 422 Unprocessable Entity",
   );
-  await expect(
-    page.getByRole("alert"),
-  ).toContainText("retryAfter");
+  await expect(page.getByRole("alert")).toContainText("retryAfter");
   await expect(
     page.getByText(
       "Scroll for full details. Copy error includes the entire message.",
@@ -318,13 +321,23 @@ test("phone shows and copies complete redacted HTTP and stream errors, then reco
     name: "Provider API key",
     exact: true,
   });
-  if (!(await providerKey.first().isVisible().catch(() => false))) {
+  if (
+    !(await providerKey
+      .first()
+      .isVisible()
+      .catch(() => false))
+  ) {
     const fold = button("Connection settings");
     if (await fold.count()) await fold.click();
   }
   await providerKey.first().fill(key);
   const repair = button("Save and use provider");
-  if (!(await repair.first().isVisible().catch(() => false))) {
+  if (
+    !(await repair
+      .first()
+      .isVisible()
+      .catch(() => false))
+  ) {
     const more = button("More actions");
     if (await more.count()) await more.click();
   }

@@ -216,7 +216,10 @@ export function createLookStore(db: SQLiteDatabasePort): LookStore {
     async saveChat(conversationId, value) {
       const scope = lookChatScope(conversationId);
       if (value === null) {
-        await db.runAsync("DELETE FROM appearance_behavior WHERE scope = ?", scope);
+        await db.runAsync(
+          "DELETE FROM appearance_behavior WHERE scope = ?",
+          scope,
+        );
         return;
       }
       await db.runAsync(
@@ -231,4 +234,9 @@ export function createLookStore(db: SQLiteDatabasePort): LookStore {
 export { DEFAULT_LOOK };
 export type { ChatCustomize, GlobalLook };
 
-export type { AppearanceBehaviorV1, BatterySnapshot, EffectLevel, SendPortLike };
+export type {
+  AppearanceBehaviorV1,
+  BatterySnapshot,
+  EffectLevel,
+  SendPortLike,
+};

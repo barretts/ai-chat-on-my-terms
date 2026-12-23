@@ -72,8 +72,7 @@ export class ConversationVoiceSession {
       for (const reply of replies) {
         if (this.controller.signal.aborted) return null;
         this.setPhase("speaking", reply.speakerName);
-        if (this.options.output.isSpeaking())
-          await this.options.output.stop();
+        if (this.options.output.isSpeaking()) await this.options.output.stop();
         const spoken = await this.options.output.speak(reply.text, {
           ...(reply.voiceId ? { voiceId: reply.voiceId } : {}),
           signal: this.controller.signal,
@@ -127,4 +126,3 @@ export class ConversationVoiceSession {
     });
   }
 }
-

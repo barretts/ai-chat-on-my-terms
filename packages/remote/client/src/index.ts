@@ -75,7 +75,12 @@ const HelloBodySchema = z
   .object({
     type: z.literal("pairing-hello"),
     proof: z.string().min(16).max(256),
-    protocol: z.object({ major: z.number().int(), minor: z.number().int().nonnegative() }).strict(),
+    protocol: z
+      .object({
+        major: z.number().int(),
+        minor: z.number().int().nonnegative(),
+      })
+      .strict(),
     client: z.string().min(1).max(128),
     sessionSalt: SessionSaltSchema,
   })
@@ -86,7 +91,10 @@ const ReadyBodySchema = z
     type: z.literal("pairing-ready"),
     proof: z.string().min(16).max(256),
     protocol: z
-      .object({ major: z.number().int(), minor: z.number().int().nonnegative() })
+      .object({
+        major: z.number().int(),
+        minor: z.number().int().nonnegative(),
+      })
       .strict(),
     routes: z.array(RouteCapabilitySchema).max(64),
     sessionSalt: SessionSaltSchema,
@@ -112,7 +120,10 @@ export interface WebSocketEventLike {
 export interface WebSocketLike {
   send(data: string): void;
   close(code?: number, reason?: string): void;
-  addEventListener(type: "open" | "message" | "close" | "error", listener: (event: WebSocketEventLike) => void): void;
+  addEventListener(
+    type: "open" | "message" | "close" | "error",
+    listener: (event: WebSocketEventLike) => void,
+  ): void;
 }
 
 export type WebSocketFactory = (url: string) => WebSocketLike;
@@ -140,10 +151,16 @@ function encodeBase64Url(bytes: Uint8Array): string {
 
 export function relaySocketUrl(relayUrl: string): string {
   const trimmed = relayUrl.endsWith("/") ? relayUrl.slice(0, -1) : relayUrl;
-  if (trimmed.startsWith("wss://") || trimmed.startsWith("ws://")) return trimmed;
-  if (trimmed.startsWith("https://")) return `wss://${trimmed.slice("https://".length)}`;
-  if (trimmed.startsWith("http://")) return `ws://${trimmed.slice("http://".length)}`;
-  throw new PairingCryptoError("malformed", "relayUrl must be an http(s) or ws(s) origin");
+  if (trimmed.startsWith("wss://") || trimmed.startsWith("ws://"))
+    return trimmed;
+  if (trimmed.startsWith("https://"))
+    return `wss://${trimmed.slice("https://".length)}`;
+  if (trimmed.startsWith("http://"))
+    return `ws://${trimmed.slice("http://".length)}`;
+  throw new PairingCryptoError(
+    "malformed",
+    "relayUrl must be an http(s) or ws(s) origin",
+  );
 }
 
 export interface PairingClientOptions {
@@ -153,13 +170,23 @@ export interface PairingClientOptions {
   clientLabel?: string;
 }
 
-export function createPairingClient(options: PairingClientOptions): PairingClientHandle {
+export function createPairingClient(
+  options: PairingClientOptions,
+): PairingClientHandle {
   const qr = parsePairingQrPayload(options.qrText);
   const pairingSecret = decodeBase64Url(qr.pairingSecret);
-  const { mobileSalt, companionSalt } = deriveSessionSalts(pairingSecret, qr.companionRouteId);
+  const { mobileSalt, companionSalt } = deriveSessionSalts(
+    pairingSecret,
+    qr.companionRouteId,
+  );
   let dataToCompanion: SealingChannel | undefined;
   let dataFromCompanion: OpeningChannel | undefined;
-  const proof = helloProof(pairingSecret, mobileSalt, companionSalt, qr.companionRouteId);
+  const proof = helloProof(
+    pairingSecret,
+    mobileSalt,
+    companionSalt,
+    qr.companionRouteId,
+  );
 
   let state: PairingClientState = "idle";
   let note = "";
@@ -173,8 +200,16 @@ export function createPairingClient(options: PairingClientOptions): PairingClien
 
   function connect() {
     if (state !== "idle" && state !== "closed")
-      throw new PairingCryptoError("malformed", `pairing client is already ${state}`);
-    const handshake = createHandshakePairing(pairingSecret, mobileSalt, companionSalt, qr.companionRouteId);
+      throw new PairingCryptoError(
+        "malformed",
+        `pairing client is already ${state}`,
+      );
+    const handshake = createHandshakePairing(
+      pairingSecret,
+      mobileSalt,
+      companionSalt,
+      qr.companionRouteId,
+    );
     const mobileEphemeral = generateSessionSalt();
     dataToCompanion = undefined;
     dataFromCompanion = undefined;
@@ -200,7 +235,10 @@ export function createPairingClient(options: PairingClientOptions): PairingClien
               body: {
                 type: "pairing-hello",
                 proof,
-                protocol: { major: PAIRING_PROTOCOL.major, minor: PAIRING_PROTOCOL.minor },
+                protocol: {
+                  major: PAIRING_PROTOCOL.major,
+                  minor: PAIRING_PROTOCOL.minor,
+                },
                 client: options.clientLabel ?? "locallab-mobile",
                 sessionSalt: encodeBase64Url(mobileEphemeral),
               },
@@ -215,15 +253,21 @@ export function createPairingClient(options: PairingClientOptions): PairingClien
       if (typeof event.data !== "string") return;
       let payload: EncryptedPayload;
       try {
-        payload = (dataFromCompanion ?? handshake.mobile.fromCompanion).open(JSON.parse(event.data));
+        payload = (dataFromCompanion ?? handshake.mobile.fromCompanion).open(
+          JSON.parse(event.data),
+        );
       } catch (error) {
         const failure = error instanceof PairingCryptoError ? error : undefined;
         if (failure !== undefined && failure.message.includes("protocol")) {
           state = "version-mismatch";
-          setNote("The desktop is speaking a different pairing protocol. Show a fresh QR code from an updated desktop app.");
+          setNote(
+            "The desktop is speaking a different pairing protocol. Show a fresh QR code from an updated desktop app.",
+          );
         } else {
           state = "re-pair-required";
-          setNote("The desktop sent something this pairing cannot read. Show a fresh QR code.");
+          setNote(
+            "The desktop sent something this pairing cannot read. Show a fresh QR code.",
+          );
         }
         settled.reject(failure ?? error);
         return;
@@ -232,10 +276,14 @@ export function createPairingClient(options: PairingClientOptions): PairingClien
         const reason = payload.reason ?? "";
         if (reason.toLowerCase().includes("protocol")) {
           state = "version-mismatch";
-          setNote(`Protocol mismatch (${reason}). Update the desktop app and scan a fresh QR code.`);
+          setNote(
+            `Protocol mismatch (${reason}). Update the desktop app and scan a fresh QR code.`,
+          );
         } else {
           state = "re-pair-required";
-          setNote("This pairing was closed by the desktop. Scan a fresh QR code to re-pair.");
+          setNote(
+            "This pairing was closed by the desktop. Scan a fresh QR code to re-pair.",
+          );
         }
         settled.reject(new PairingCryptoError("unauthorized", note));
         return;
@@ -244,26 +292,41 @@ export function createPairingClient(options: PairingClientOptions): PairingClien
       const ready = ReadyBodySchema.safeParse(payload.body);
       if (!ready.success) {
         state = "re-pair-required";
-        setNote("The desktop hello response was not understood. Show a fresh QR code.");
+        setNote(
+          "The desktop hello response was not understood. Show a fresh QR code.",
+        );
         settled.reject(new PairingCryptoError("malformed", note));
         return;
       }
       try {
         assertProtocolCompatible(
           { major: PAIRING_PROTOCOL.major, minor: PAIRING_PROTOCOL.minor },
-          { major: ready.data.protocol.major, minor: ready.data.protocol.minor },
+          {
+            major: ready.data.protocol.major,
+            minor: ready.data.protocol.minor,
+          },
         );
       } catch {
         state = "version-mismatch";
-        setNote("The desktop uses a pairing protocol this app does not support. Update the desktop app and scan a fresh QR code.");
+        setNote(
+          "The desktop uses a pairing protocol this app does not support. Update the desktop app and scan a fresh QR code.",
+        );
         settled.reject(new PairingCryptoError("unauthorized", note));
         return;
       }
       if (
-        !verifyHelloProof(ready.data.proof, pairingSecret, mobileSalt, companionSalt, qr.companionRouteId)
+        !verifyHelloProof(
+          ready.data.proof,
+          pairingSecret,
+          mobileSalt,
+          companionSalt,
+          qr.companionRouteId,
+        )
       ) {
         state = "re-pair-required";
-        setNote("The desktop could not prove possession of this pairing. Scan a fresh QR code.");
+        setNote(
+          "The desktop could not prove possession of this pairing. Scan a fresh QR code.",
+        );
         settled.reject(new PairingCryptoError("unauthorized", note));
         return;
       }
@@ -272,13 +335,17 @@ export function createPairingClient(options: PairingClientOptions): PairingClien
         companionEphemeral = decodeBase64Url(ready.data.sessionSalt);
       } catch {
         state = "re-pair-required";
-        setNote("The desktop session key material was not understood. Show a fresh QR code.");
+        setNote(
+          "The desktop session key material was not understood. Show a fresh QR code.",
+        );
         settled.reject(new PairingCryptoError("malformed", note));
         return;
       }
       if (companionEphemeral.length !== 16) {
         state = "re-pair-required";
-        setNote("The desktop session key material was the wrong size. Show a fresh QR code.");
+        setNote(
+          "The desktop session key material was the wrong size. Show a fresh QR code.",
+        );
         settled.reject(new PairingCryptoError("malformed", note));
         return;
       }
@@ -298,17 +365,28 @@ export function createPairingClient(options: PairingClientOptions): PairingClien
     });
     next.addEventListener("close", (event) => {
       if (socket !== next) return;
-      if (state === "ready" || state === "closed" || state === "re-pair-required" || state === "version-mismatch") {
+      if (
+        state === "ready" ||
+        state === "closed" ||
+        state === "re-pair-required" ||
+        state === "version-mismatch"
+      ) {
         if (state === "ready") state = "closed";
         return;
       }
       const reason = event.reason ?? "";
       if (event.code === 1008) {
         state = "re-pair-required";
-        setNote("This pairing is no longer valid on this relay. Scan a fresh QR code from the desktop.");
+        setNote(
+          "This pairing is no longer valid on this relay. Scan a fresh QR code from the desktop.",
+        );
       } else {
         state = "closed";
-        setNote(reason === "" ? "The relay closed the connection." : `Relay closed: ${reason}.`);
+        setNote(
+          reason === ""
+            ? "The relay closed the connection."
+            : `Relay closed: ${reason}.`,
+        );
       }
       settled.reject(new PairingCryptoError("unauthorized", note));
     });
@@ -330,7 +408,9 @@ export function createPairingClient(options: PairingClientOptions): PairingClien
       if (dataToCompanion !== undefined) {
         try {
           current.send(
-            JSON.stringify(dataToCompanion.seal({ tag: "close", reason }, createUuidV7())),
+            JSON.stringify(
+              dataToCompanion.seal({ tag: "close", reason }, createUuidV7()),
+            ),
           );
         } catch {
           // best-effort: close below regardless
@@ -338,11 +418,21 @@ export function createPairingClient(options: PairingClientOptions): PairingClien
       }
       current.close(1000, reason);
     }
-    cancelConnect?.(new PairingCryptoError("unauthorized", "Pairing connection was canceled."));
+    cancelConnect?.(
+      new PairingCryptoError(
+        "unauthorized",
+        "Pairing connection was canceled.",
+      ),
+    );
     cancelConnect = undefined;
     dataToCompanion = undefined;
     dataFromCompanion = undefined;
-    if (state === "ready" || state === "awaiting-peer" || state === "connecting") state = "closed";
+    if (
+      state === "ready" ||
+      state === "awaiting-peer" ||
+      state === "connecting"
+    )
+      state = "closed";
   }
 
   return {
@@ -366,9 +456,14 @@ export interface PairingVault {
   save(records: readonly PairingRecord[]): Promise<void>;
 }
 
-export async function storePairedDevice(vault: PairingVault, record: PairingRecord): Promise<void> {
+export async function storePairedDevice(
+  vault: PairingVault,
+  record: PairingRecord,
+): Promise<void> {
   const records = await vault.load();
-  const kept = records.filter((entry) => entry.qr.companionRouteId !== record.qr.companionRouteId);
+  const kept = records.filter(
+    (entry) => entry.qr.companionRouteId !== record.qr.companionRouteId,
+  );
   kept.push(record);
   await vault.save(kept);
 }
@@ -382,28 +477,53 @@ export function createStoredPairing(input: {
   return createPairingRecord(input);
 }
 
-export async function revokePairedDevice(vault: PairingVault, routeId: string, now: string): Promise<PairingRecord> {
+export async function revokePairedDevice(
+  vault: PairingVault,
+  routeId: string,
+  now: string,
+): Promise<PairingRecord> {
   const records = await vault.load();
   const target = records.find((entry) => entry.qr.companionRouteId === routeId);
-  if (target === undefined) throw new PairingCryptoError("unauthorized", `unknown pairing route ${routeId}`);
+  if (target === undefined)
+    throw new PairingCryptoError(
+      "unauthorized",
+      `unknown pairing route ${routeId}`,
+    );
   target.revokedAt = now;
   await vault.save(records);
   return target;
 }
 
-export async function rotatePairedDevice(vault: PairingVault, routeId: string, now: string): Promise<{ old: PairingRecord; next: PairingRecord }> {
+export async function rotatePairedDevice(
+  vault: PairingVault,
+  routeId: string,
+  now: string,
+): Promise<{ old: PairingRecord; next: PairingRecord }> {
   const records = await vault.load();
-  const index = records.findIndex((entry) => entry.qr.companionRouteId === routeId);
-  if (index < 0) throw new PairingCryptoError("unauthorized", `unknown pairing route ${routeId}`);
+  const index = records.findIndex(
+    (entry) => entry.qr.companionRouteId === routeId,
+  );
+  if (index < 0)
+    throw new PairingCryptoError(
+      "unauthorized",
+      `unknown pairing route ${routeId}`,
+    );
   const rotation = regeneratePairing(records[index]!, now);
   records.splice(index, 1, rotation.old, rotation.next);
   await vault.save(records);
   return rotation;
 }
 
-export function usablePairing(records: readonly PairingRecord[], routeId: string): PairingRecord {
+export function usablePairing(
+  records: readonly PairingRecord[],
+  routeId: string,
+): PairingRecord {
   const target = records.find((entry) => entry.qr.companionRouteId === routeId);
-  if (target === undefined) throw new PairingCryptoError("unauthorized", `unknown pairing route ${routeId}`);
+  if (target === undefined)
+    throw new PairingCryptoError(
+      "unauthorized",
+      `unknown pairing route ${routeId}`,
+    );
   assertPairingUsable(target);
   return target;
 }

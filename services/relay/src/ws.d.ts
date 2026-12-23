@@ -14,8 +14,17 @@ declare module "ws" {
     ping(): void;
     close(code?: number, reason?: string): void;
     terminate(): void;
-    on(event: "message", listener: (data: { toString(encoding?: string): string }, isBinary: boolean) => void): void;
-    on(event: "close", listener: (code: number, reason: { toString(): string }) => void): void;
+    on(
+      event: "message",
+      listener: (
+        data: { toString(encoding?: string): string },
+        isBinary: boolean,
+      ) => void,
+    ): void;
+    on(
+      event: "close",
+      listener: (code: number, reason: { toString(): string }) => void,
+    ): void;
     on(event: "error", listener: (error: Error) => void): void;
     on(event: "pong", listener: () => void): void;
     on(event: "open", listener: () => void): void;
@@ -31,6 +40,8 @@ declare module "ws" {
     close(callback?: () => void): void;
   }
 
-  const wsModule: (new (address: string) => WebSocket) & { Server: typeof Server };
+  const wsModule: (new (address: string) => WebSocket) & {
+    Server: typeof Server;
+  };
   export default wsModule;
 }

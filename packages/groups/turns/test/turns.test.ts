@@ -431,15 +431,19 @@ test("reply at the same time streams the seats that should answer together", asy
   const plan = planGroupUserTurn(room, { userText: "go", mode: "round-robin" });
   let inFlight = 0;
   let peak = 0;
-  const entries = await runReplyAtTheSameTime(plan, {
-    generate: async () => {
-      inFlight += 1;
-      peak = Math.max(peak, inFlight);
-      await new Promise((resolve) => setTimeout(resolve, 15));
-      inFlight -= 1;
-      return "stream";
+  const entries = await runReplyAtTheSameTime(
+    plan,
+    {
+      generate: async () => {
+        inFlight += 1;
+        peak = Math.max(peak, inFlight);
+        await new Promise((resolve) => setTimeout(resolve, 15));
+        inFlight -= 1;
+        return "stream";
+      },
     },
-  }, "go");
+    "go",
+  );
   assert.equal(peak, plan.speakers.length);
   assert.equal(entries.length, plan.speakers.length);
 });

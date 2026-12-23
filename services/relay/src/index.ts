@@ -1,5 +1,10 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import {
+  createServer,
+  type IncomingMessage,
+  type Server,
+  type ServerResponse,
+} from "node:http";
 import wsModule from "ws";
 import type { WebSocket } from "ws";
 import { EntityIdSchema } from "@locallab/contracts/identity";
@@ -113,8 +118,16 @@ function sha256Hex(value: string): string {
  * @locallab/remote-crypto OpeningChannel); the relay stays stateless per frame.
  */
 export function createRelayServer(
-  options: { limits?: Partial<RelayLimits>; onAudit?: (event: RelayAuditEvent) => void } = {},
-): { server: Server; close: () => Promise<void>; metrics: () => RelayMetrics; auditEvents: () => RelayAuditEvent[] } {
+  options: {
+    limits?: Partial<RelayLimits>;
+    onAudit?: (event: RelayAuditEvent) => void;
+  } = {},
+): {
+  server: Server;
+  close: () => Promise<void>;
+  metrics: () => RelayMetrics;
+  auditEvents: () => RelayAuditEvent[];
+} {
   const limits: RelayLimits = { ...DEFAULT_RELAY_LIMITS, ...options.limits };
   if (!Number.isSafeInteger(limits.maxRoutes) || limits.maxRoutes < 1) {
     throw new RangeError("RELAY_MAX_ROUTES must be a positive safe integer");
@@ -134,58 +147,70 @@ export function createRelayServer(
   let oversizedMessages = 0;
   let backpressureEpisodes = 0;
 
-  function audit(kind: RelayAuditEvent["kind"], fields: Omit<RelayAuditEvent, "at" | "kind">): void {
+  function audit(
+    kind: RelayAuditEvent["kind"],
+    fields: Omit<RelayAuditEvent, "at" | "kind">,
+  ): void {
     auditRing.push({ at: Date.now(), kind, ...fields });
     if (auditRing.length > 512) auditRing.shift();
-    if (options.onAudit !== undefined) options.onAudit({ at: Date.now(), kind, ...fields });
+    if (options.onAudit !== undefined)
+      options.onAudit({ at: Date.now(), kind, ...fields });
   }
 
-  function reject(reason: string, fields: Omit<RelayAuditEvent, "at" | "kind">): void {
+  function reject(
+    reason: string,
+    fields: Omit<RelayAuditEvent, "at" | "kind">,
+  ): void {
     rejectionCounts[reason] = (rejectionCounts[reason] ?? 0) + 1;
     audit("rejected", { ...fields, reason });
   }
 
-  const server = createServer((request: IncomingMessage, response: ServerResponse) => {
-    const path = (request.url ?? "/").split("?")[0] ?? "/";
-    if (request.method === "GET" && path === "/healthz") {
-      response.writeHead(200, { "content-type": "application/json" });
-      response.end(
-        JSON.stringify({
-          ok: true,
-          version: RELAY_VERSION,
-          uptimeMs: Date.now() - startedMs,
-          routes: routes.size,
-          connections: peers.size,
-        }),
-      );
-      return;
-    }
-    if (request.method === "GET" && path === "/metrics") {
-      response.writeHead(200, { "content-type": "application/json" });
-      response.end(JSON.stringify(publicMetrics()));
-      return;
-    }
-    if (request.method === "GET" && path === "/release/version") {
-      response.writeHead(200, { "content-type": "application/json" });
-      response.end(
-        JSON.stringify({
-          version: RELAY_VERSION,
-          protocolMajor: PAIRING_PROTOCOL.major,
-          protocolMinor: PAIRING_PROTOCOL.minor,
-        }),
-      );
-      return;
-    }
-    response.writeHead(404, { "content-type": "application/json" });
-    response.end(JSON.stringify({ error: "not found" }));
-  });
+  const server = createServer(
+    (request: IncomingMessage, response: ServerResponse) => {
+      const path = (request.url ?? "/").split("?")[0] ?? "/";
+      if (request.method === "GET" && path === "/healthz") {
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end(
+          JSON.stringify({
+            ok: true,
+            version: RELAY_VERSION,
+            uptimeMs: Date.now() - startedMs,
+            routes: routes.size,
+            connections: peers.size,
+          }),
+        );
+        return;
+      }
+      if (request.method === "GET" && path === "/metrics") {
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end(JSON.stringify(publicMetrics()));
+        return;
+      }
+      if (request.method === "GET" && path === "/release/version") {
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end(
+          JSON.stringify({
+            version: RELAY_VERSION,
+            protocolMajor: PAIRING_PROTOCOL.major,
+            protocolMinor: PAIRING_PROTOCOL.minor,
+          }),
+        );
+        return;
+      }
+      response.writeHead(404, { "content-type": "application/json" });
+      response.end(JSON.stringify({ error: "not found" }));
+    },
+  );
 
   const wss = new wsModule.Server({ server, maxPayload: limits.maxFrameBytes });
 
   function publicMetrics(): RelayMetrics {
     return {
       version: RELAY_VERSION,
-      protocol: { major: PAIRING_PROTOCOL.major, minor: PAIRING_PROTOCOL.minor },
+      protocol: {
+        major: PAIRING_PROTOCOL.major,
+        minor: PAIRING_PROTOCOL.minor,
+      },
       uptimeMs: Date.now() - startedMs,
       activeConnections: peers.size,
       activeRoutes: routes.size,
@@ -208,7 +233,13 @@ export function createRelayServer(
     if (route.mobile === socket) route.mobile = undefined;
   }
 
-  function sendFrame(target: WebSocket, source: WebSocket, text: string, bytes: number, routeId: string): void {
+  function sendFrame(
+    target: WebSocket,
+    source: WebSocket,
+    text: string,
+    bytes: number,
+    routeId: string,
+  ): void {
     // A write can clear a low configured watermark without emitting socket drain.
     target.send(text, () => backpressure.checkDrain(source._socket, target));
     if (backpressure.pauseIfNeeded(source._socket, target)) {
@@ -220,7 +251,11 @@ export function createRelayServer(
     audit("frame-forwarded", { routeId, bytes });
   }
 
-  function handlePeerMessage(socket: WebSocket, peer: PeerState, data: unknown): void {
+  function handlePeerMessage(
+    socket: WebSocket,
+    peer: PeerState,
+    data: unknown,
+  ): void {
     const text = Buffer.isBuffer(data) ? data.toString("utf8") : String(data);
     const bytes = Buffer.byteLength(text, "utf8");
     const now = Date.now();
@@ -231,7 +266,10 @@ export function createRelayServer(
     }
     peer.windowMessages += 1;
     peer.windowBytes += bytes;
-    if (peer.windowMessages > limits.messagesPerSecond || peer.windowBytes > limits.bytesPerSecond) {
+    if (
+      peer.windowMessages > limits.messagesPerSecond ||
+      peer.windowBytes > limits.bytesPerSecond
+    ) {
       rejectedRate += 1;
       reject("rate limit", { routeId: peer.routeId, role: peer.role });
       socket.close(CLOSE_POLICY_VIOLATION, "rate limit");
@@ -275,10 +313,19 @@ export function createRelayServer(
       return;
     }
     const route = routes.get(peer.routeId);
-    const target = route === undefined ? undefined : peer.role === "mobile" ? route.companion : route.mobile;
+    const target =
+      route === undefined
+        ? undefined
+        : peer.role === "mobile"
+          ? route.companion
+          : route.mobile;
     if (target === undefined || target.readyState !== 1) {
       droppedNoTarget += 1;
-      audit("dropped-no-target", { routeId: peer.routeId, role: peer.role, bytes });
+      audit("dropped-no-target", {
+        routeId: peer.routeId,
+        role: peer.role,
+        bytes,
+      });
       return;
     }
     sendFrame(target, socket, text, bytes, peer.routeId);
@@ -286,7 +333,12 @@ export function createRelayServer(
 
   function acceptConnection(socket: WebSocket, request: IncomingMessage): void {
     const url = new URL(request.url ?? "/", "http://relay.invalid");
-    const role = url.pathname === "/companion" ? "companion" : url.pathname === "/mobile" ? "mobile" : undefined;
+    const role =
+      url.pathname === "/companion"
+        ? "companion"
+        : url.pathname === "/mobile"
+          ? "mobile"
+          : undefined;
     if (role === undefined) {
       reject("unknown path", {});
       socket.close(CLOSE_POLICY_VIOLATION, "unknown path");
@@ -364,7 +416,11 @@ export function createRelayServer(
         presented = undefined;
       }
       const expected = Buffer.from(route.mobileTicketHash, "hex");
-      if (presented === undefined || presented.length !== expected.length || !timingSafeEqual(presented, expected)) {
+      if (
+        presented === undefined ||
+        presented.length !== expected.length ||
+        !timingSafeEqual(presented, expected)
+      ) {
         rejectedAuth += 1;
         reject("ticket rejected", { routeId, role });
         socket.close(CLOSE_POLICY_VIOLATION, "ticket rejected");
@@ -466,4 +522,3 @@ export function createRelayServer(
     auditEvents: () => auditRing.slice(),
   };
 }
-

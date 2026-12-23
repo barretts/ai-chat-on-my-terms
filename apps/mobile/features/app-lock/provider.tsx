@@ -139,8 +139,7 @@ export function AppLockProvider(options: {
   const value = useMemo<AppLockValue | null>(() => {
     const session = sessionRef.current;
     if (!booted || session === null) return null;
-    const afterAttempt =
-      (result: { ok: boolean; reason?: string }) => result;
+    const afterAttempt = (result: { ok: boolean; reason?: string }) => result;
     return {
       locked,
       lockReason,

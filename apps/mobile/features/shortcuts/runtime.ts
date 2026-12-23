@@ -7,7 +7,10 @@ import {
   createRegisteredChatProvider,
   type ChatProviderKind,
 } from "../../composition/chat/providers";
-import { modelConnectionKind, SQLiteConnectionRepository } from "../connections";
+import {
+  modelConnectionKind,
+  SQLiteConnectionRepository,
+} from "../connections";
 import { addServerSheet } from "../connections/servers";
 import { resolveSearchTarget } from "../tool-settings/tool-calling";
 import { SQLiteToolSettingsStore } from "../tool-settings/settings";
@@ -37,12 +40,7 @@ export function readVoiceOpen(): ShortcutVoiceOpen | null {
   return voiceRequest;
 }
 
-const LOCAL_KINDS = new Set([
-  "local-gguf",
-  "mlx-ios",
-  "mac-gguf",
-  "mac-mlx",
-]);
+const LOCAL_KINDS = new Set(["local-gguf", "mlx-ios", "mac-gguf", "mac-mlx"]);
 
 export function createShortcutPorts(): ShortcutPorts {
   return {
@@ -101,10 +99,7 @@ async function completeLocal(blobId: string, prompt: string): Promise<string> {
   const db = await openMobileDatabase();
   const blobs = await openMobileBlobStore(db);
   const port = createLocalChatPort(blobs);
-  return readAnswer(
-    port,
-    request(createId(), `blob:${blobId}`, prompt),
-  );
+  return readAnswer(port, request(createId(), `blob:${blobId}`, prompt));
 }
 
 async function completeRemote(
@@ -125,7 +120,10 @@ async function completeRemote(
     fetch: providerFetch,
     secrets: createNativeMobileSecretStore(),
   });
-  return readAnswer(port, request(registration.id, registration.modelId, prompt));
+  return readAnswer(
+    port,
+    request(registration.id, registration.modelId, prompt),
+  );
 }
 
 async function readAnswer(

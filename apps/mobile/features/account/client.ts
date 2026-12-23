@@ -31,7 +31,10 @@ export interface AccountClient {
 
 export class AuthApiError extends Error {
   name = "AuthApiError";
-  constructor(readonly status: number, readonly code: string) {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+  ) {
     super(`auth failed: ${code} (${status})`);
   }
 }
@@ -58,7 +61,8 @@ export function createAccountClient(
   options: CreateAccountClientOptions,
 ): AccountClient {
   const base = options.baseUrl.replace(/\/+$/, "");
-  const doFetch: FetchLike = options.fetchImpl ?? ((url, init) => fetch(url, init));
+  const doFetch: FetchLike =
+    options.fetchImpl ?? ((url, init) => fetch(url, init));
   async function call(
     method: "GET" | "POST",
     path: string,

@@ -70,7 +70,10 @@ export function CustomizeChatSheet({
         }}
       >
         {wallpaper.uri ? (
-          <Image source={{ uri: wallpaper.uri }} style={{ width: "100%", height: 120 }} />
+          <Image
+            source={{ uri: wallpaper.uri }}
+            style={{ width: "100%", height: 120 }}
+          />
         ) : null}
         <View
           pointerEvents="none"
@@ -140,7 +143,9 @@ export function CustomizeChatSheet({
       />
       <AvatarRow
         label="Assistant Avatar"
-        value={draft.assistantAvatar.kind === "global" ? "Using global" : "Custom"}
+        value={
+          draft.assistantAvatar.kind === "global" ? "Using global" : "Custom"
+        }
         onPress={() => {
           void pickImage().then((uri) => {
             if (uri)
@@ -153,7 +158,10 @@ export function CustomizeChatSheet({
       <SegmentedButtons
         value={draft.font}
         onValueChange={(value) => save({ ...draft, font: value as ChatFont })}
-        buttons={FONTS.map((font) => ({ value: font, label: font === "System Default" ? "System" : font }))}
+        buttons={FONTS.map((font) => ({
+          value: font,
+          label: font === "System Default" ? "System" : font,
+        }))}
       />
       <View
         style={{

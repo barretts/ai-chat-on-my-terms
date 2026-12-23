@@ -18,8 +18,7 @@ import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import { createMobileJobScheduler } from "../../platform/jobs";
 
 /** Stable local device identity for job leases (single-user phones). */
-const MEDIA_DEVICE_ID: EntityId =
-  "00000000-0000-7000-8000-000000000159";
+const MEDIA_DEVICE_ID: EntityId = "00000000-0000-7000-8000-000000000159";
 
 /** Host-bound dev default; LAN/API-key backends arrive with T103-class sync. */
 const DEFAULT_SERVER: MediaServerConfig = {
@@ -69,8 +68,7 @@ function comfySocket(url: string): Promise<ComfySocketLike> {
         socket.addEventListener("message", (event) =>
           handler(String(event.data)),
         ),
-      onClose: (handler) =>
-        socket.addEventListener("close", () => handler()),
+      onClose: (handler) => socket.addEventListener("close", () => handler()),
       close: () => socket.close(),
     }),
   );
@@ -108,12 +106,28 @@ export async function createMediaRuntime(
     socketFactory: comfySocket,
   });
   if (!selection.ok)
-    return { settings, serverConfigs, imageForm, reviews, scheduler, selection, failure: selection.failure };
+    return {
+      settings,
+      serverConfigs,
+      imageForm,
+      reviews,
+      scheduler,
+      selection,
+      failure: selection.failure,
+    };
   const service = new MediaJobService(
     scheduler,
     settings,
     selection.backend,
     reviews,
   );
-  return { service, settings, serverConfigs, imageForm, reviews, scheduler, selection };
+  return {
+    service,
+    settings,
+    serverConfigs,
+    imageForm,
+    reviews,
+    scheduler,
+    selection,
+  };
 }

@@ -1,7 +1,4 @@
-import {
-  resolveLocalePreference,
-  type Locale,
-} from "@locallab/localization";
+import { resolveLocalePreference, type Locale } from "@locallab/localization";
 import { serverModelListState } from "@locallab/models-catalog";
 
 export const LANGUAGE_CHOICES = [
@@ -103,7 +100,10 @@ const en: ModelsChrome = {
   cancelDownload: "Cancel download",
   queuedDownload: "Download queued",
   downloadCanceled: "Download canceled",
-  noModels: unreachable.kind === "unreachable" ? unreachable.title : "No models available",
+  noModels:
+    unreachable.kind === "unreachable"
+      ? unreachable.title
+      : "No models available",
   unreachableDetail:
     unreachable.kind === "unreachable"
       ? unreachable.detail

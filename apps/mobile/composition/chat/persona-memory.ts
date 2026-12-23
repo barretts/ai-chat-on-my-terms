@@ -8,7 +8,10 @@ import {
   type MemoryPolicy,
   type MemoryPreferences,
 } from "@locallab/memory-extraction";
-import { SQLitePersonaMemoryScope, scopedMemoryPolicy } from "@locallab/memory-scope";
+import {
+  SQLitePersonaMemoryScope,
+  scopedMemoryPolicy,
+} from "@locallab/memory-scope";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 
 /** The app migration runner creates the base optional tables before these stores open. */

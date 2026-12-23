@@ -187,8 +187,8 @@ export function WebResearchSettingsPanel({
       setEndpoint(result.value.endpoint ?? "");
       setMissingKey(
         clear ||
-        (provider === "brave" && key.trim()) ||
-        (provider === "searxng" && key.trim())
+          (provider === "brave" && key.trim()) ||
+          (provider === "searxng" && key.trim())
           ? false
           : missingKey,
       );
@@ -545,7 +545,10 @@ export function WebResearchSettingsPanel({
         </Text>
         <Text variant="bodyMedium">
           This chat currently uses{" "}
-          {resolveEffectiveWebResearchMode(saved.mode ?? DEFAULT_WEB_RESEARCH_MODE, override)}{" "}
+          {resolveEffectiveWebResearchMode(
+            saved.mode ?? DEFAULT_WEB_RESEARCH_MODE,
+            override,
+          )}{" "}
           {override ? "(set for this chat)" : "(the app-wide mode)"}.
         </Text>
         <NativeDropdown

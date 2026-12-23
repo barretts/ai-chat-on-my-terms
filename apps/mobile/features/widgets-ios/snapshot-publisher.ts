@@ -59,8 +59,7 @@ export function createWidgetSnapshotPublisher(options: {
         else staleIds.push(row.id);
       }
       const plan = reconcileActivities(states, { now: now(), maxAgeMs });
-      for (const id of [...plan.end, ...staleIds])
-        await bridge.endActivity(id);
+      for (const id of [...plan.end, ...staleIds]) await bridge.endActivity(id);
       return plan.end.length + staleIds.length;
     },
   };

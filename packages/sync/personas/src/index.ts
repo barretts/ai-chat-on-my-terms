@@ -28,7 +28,11 @@
  */
 import { z } from "zod";
 import { EntityIdSchema } from "@locallab/contracts/identity";
-import { AttachmentSchema, MemoryEntrySchema, PersonaSchema } from "@locallab/contracts/entities";
+import {
+  AttachmentSchema,
+  MemoryEntrySchema,
+  PersonaSchema,
+} from "@locallab/contracts/entities";
 
 type Persona = z.infer<typeof PersonaSchema>;
 type MemoryEntry = z.infer<typeof MemoryEntrySchema>;
@@ -80,7 +84,9 @@ export function isPersonaTierType(entityType: string): boolean {
  */
 export interface PersonaGateContext {
   personaLive(personaId: string): { photoAttachmentId: string | null } | null;
-  memoryLive(memoryId: string): { scope: string; scopeId: string | null } | null;
+  memoryLive(
+    memoryId: string,
+  ): { scope: string; scopeId: string | null } | null;
   attachmentOwner(attachmentId: string): string | null;
   conversationSynced(conversationId: string): boolean;
   /** Any local row (live OR tombstone) for this persona-tier entity. */
@@ -116,14 +122,18 @@ export function personaTierGate(
       const scoped = MemoryEntrySchema.safeParse(payload ?? null);
       if (scoped.success) {
         const { scope, scopeId } = scoped.data;
-        if (scope === "persona") return scopeId !== null && selected.has(scopeId);
-        if (scope === "conversation") return scopeId !== null && ctx.conversationSynced(scopeId);
+        if (scope === "persona")
+          return scopeId !== null && selected.has(scopeId);
+        if (scope === "conversation")
+          return scopeId !== null && ctx.conversationSynced(scopeId);
         return false; // global memory is private
       }
       const view = ctx.memoryLive(entityId);
       if (view !== null) {
-        if (view.scope === "persona") return view.scopeId !== null && selected.has(view.scopeId);
-        if (view.scope === "conversation") return view.scopeId !== null && ctx.conversationSynced(view.scopeId);
+        if (view.scope === "persona")
+          return view.scopeId !== null && selected.has(view.scopeId);
+        if (view.scope === "conversation")
+          return view.scopeId !== null && ctx.conversationSynced(view.scopeId);
         return false;
       }
       return tombstone && ctx.localRowExists("memory", entityId);
@@ -155,9 +165,15 @@ export function personaTierGate(
 }
 
 /** Parse persisted selection rows, fail-closed. */
-export function parsePersonaSelectionRecords(raw: unknown): PersonaSyncSelection[] {
+export function parsePersonaSelectionRecords(
+  raw: unknown,
+): PersonaSyncSelection[] {
   const parsed = z.array(PersonaSyncSelectionSchema).safeParse(raw);
-  if (!parsed.success) throw new SyncPersonaError("malformed", "persona selection rows failed validation");
+  if (!parsed.success)
+    throw new SyncPersonaError(
+      "malformed",
+      "persona selection rows failed validation",
+    );
   return parsed.data;
 }
 
@@ -187,7 +203,11 @@ export function selectPersonas(
     memories: opts.memories,
     updatedAt: now,
   });
-  if (!parsed.success) throw new SyncPersonaError("malformed", "persona selection failed validation");
+  if (!parsed.success)
+    throw new SyncPersonaError(
+      "malformed",
+      "persona selection failed validation",
+    );
   return [...rows.filter((row) => row.routeId !== routeId), parsed.data];
 }
 
@@ -196,7 +216,10 @@ export function clearPersonaSelection(
   routeId: string,
 ): PersonaSyncSelection[] {
   if (findPersonaSelection(rows, routeId) === null) {
-    throw new SyncPersonaError("state", "persona sync was never opted in for this route");
+    throw new SyncPersonaError(
+      "state",
+      "persona sync was never opted in for this route",
+    );
   }
   return rows.filter((row) => row.routeId !== routeId);
 }
@@ -224,21 +247,42 @@ export interface PersonaBindingIndex {
  * user, and nothing device-local (voice/provider/key/model binaries)
  * crosses with it.
  */
-export function resolvePersonaBindings(persona: Persona, index: PersonaBindingIndex): PersonaBindings {
-  const decide = (idValue: string | null, has: (id: string) => boolean): BindingStatus =>
+export function resolvePersonaBindings(
+  persona: Persona,
+  index: PersonaBindingIndex,
+): PersonaBindings {
+  const decide = (
+    idValue: string | null,
+    has: (id: string) => boolean,
+  ): BindingStatus =>
     idValue === null ? "not-needed" : has(idValue) ? "resolved" : "unavailable";
   return {
-    photoAttachmentId: decide(persona.photoAttachmentId, (idValue) => index.hasAttachment(idValue)),
+    photoAttachmentId: decide(persona.photoAttachmentId, (idValue) =>
+      index.hasAttachment(idValue),
+    ),
     modelId: decide(persona.modelId, (idValue) => index.hasModel(idValue)),
-    parameterPresetId: decide(persona.parameterPresetId, (idValue) => index.hasPreset(idValue)),
+    parameterPresetId: decide(persona.parameterPresetId, (idValue) =>
+      index.hasPreset(idValue),
+    ),
   };
 }
 
 /** Validate persona-tier payloads (used on the receive side). */
-export function parsePersonaTierPayload(entityType: string, payload: unknown): Persona | MemoryEntry | Attachment {
+export function parsePersonaTierPayload(
+  entityType: string,
+  payload: unknown,
+): Persona | MemoryEntry | Attachment {
   const schema = PERSONA_TIER_TYPES[entityType];
-  if (schema === undefined) throw new SyncPersonaError("state", `unknown persona tier type ${entityType}`);
+  if (schema === undefined)
+    throw new SyncPersonaError(
+      "state",
+      `unknown persona tier type ${entityType}`,
+    );
   const parsed = schema.safeParse(payload);
-  if (!parsed.success) throw new SyncPersonaError("malformed", `${entityType} payload failed validation`);
+  if (!parsed.success)
+    throw new SyncPersonaError(
+      "malformed",
+      `${entityType} payload failed validation`,
+    );
   return parsed.data as Persona | MemoryEntry | Attachment;
 }

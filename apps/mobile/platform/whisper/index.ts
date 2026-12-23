@@ -69,8 +69,8 @@ const fs: ModelFs = {
     return Paths.availableDiskSpace;
   },
 };
-  // Lazy like the voice-pack module: a static import would eagerly load the
-  // iPhone-only native bridge; only iPhone builds reach this code.
+// Lazy like the voice-pack module: a static import would eagerly load the
+// iPhone-only native bridge; only iPhone builds reach this code.
 async function engine(): Promise<AsrEngine> {
   let sherpa: Sherpa;
   try {

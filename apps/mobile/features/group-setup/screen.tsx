@@ -82,7 +82,9 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
-  const [choices, setChoices] = useState<GroupTalkChoices>(defaultGroupTalkChoices);
+  const [choices, setChoices] = useState<GroupTalkChoices>(
+    defaultGroupTalkChoices,
+  );
   const [editingSeat, setEditingSeat] = useState<number | null>(null);
   const modelChoices = props.modelChoices ?? [];
   const sharedModelDefaulted = useRef(false);
@@ -197,10 +199,7 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
         if (!persona) return current;
         return {
           ...current,
-          participants: [
-            ...current.participants,
-            personaSeat(persona),
-          ],
+          participants: [...current.participants, personaSeat(persona)],
         };
       }
       const connection = props.connections.find(
@@ -263,20 +262,22 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
     setBusy(true);
     setError("");
     try {
-      const problems = optionalDisplayNameErrors(await validateGroupRoom(draft, {
-        findConnection: async (connectionId) => {
-          const connection = props.connections.find(
-            (record) => record.id === connectionId,
-          );
-          return connection
-            ? { id: connection.id, modelId: connection.modelId }
-            : undefined;
-        },
-        findPersona: async (personaId) => {
-          const record = await props.library.get(personaId);
-          return record ? { id: record.id } : undefined;
-        },
-      }));
+      const problems = optionalDisplayNameErrors(
+        await validateGroupRoom(draft, {
+          findConnection: async (connectionId) => {
+            const connection = props.connections.find(
+              (record) => record.id === connectionId,
+            );
+            return connection
+              ? { id: connection.id, modelId: connection.modelId }
+              : undefined;
+          },
+          findPersona: async (personaId) => {
+            const record = await props.library.get(personaId);
+            return record ? { id: record.id } : undefined;
+          },
+        }),
+      );
       if (problems.length) {
         setErrors(problems);
         setSavedNote("");
@@ -349,8 +350,19 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
             ))}
           </View>
         ) : null}
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-          <Text accessibilityRole="header" variant="titleLarge" style={{ flex: 1 }}>
+        <View
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: 8,
+          }}
+        >
+          <Text
+            accessibilityRole="header"
+            variant="titleLarge"
+            style={{ flex: 1 }}
+          >
             {GROUP_SETUP_CHROME.title}
           </Text>
           <NativeButton
@@ -389,7 +401,9 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
               <NativeButton
                 key={persona.id}
                 accessibilityLabel={
-                  seated >= 0 ? `Edit ${persona.name}` : `Invite ${persona.name}`
+                  seated >= 0
+                    ? `Edit ${persona.name}`
+                    : `Invite ${persona.name}`
                 }
                 disabled={busy}
                 onPress={() =>
@@ -405,7 +419,9 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
           <NativeDropdown
             label="Add a direct model"
             value=""
-            options={seatChoices.filter((choice) => choice.value.startsWith("connection:"))}
+            options={seatChoices.filter((choice) =>
+              choice.value.startsWith("connection:"),
+            )}
             emptyText="Save a connection first."
             disabled={busy}
             onChange={addSeat}
@@ -430,7 +446,8 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
         ))}
         <Text variant="titleMedium">How they talk</Text>
         {GROUP_TALK_CARDS.map((card) => {
-          const selected = choices.primary === card.id && choices.extraOrder === null;
+          const selected =
+            choices.primary === card.id && choices.extraOrder === null;
           return (
             <View key={card.id} style={{ gap: 4 }}>
               <NativeButton
@@ -438,7 +455,9 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
                 accessibilityState={{ selected }}
                 mode={selected ? "contained" : "outlined"}
                 disabled={busy}
-                onPress={() => applyChoices(selectPrimaryTalk(choices, card.id))}
+                onPress={() =>
+                  applyChoices(selectPrimaryTalk(choices, card.id))
+                }
               >
                 {card.title}
               </NativeButton>
@@ -473,7 +492,9 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
           );
           return (
             <View key={option.id} style={{ gap: 4 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <View
+                style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+              >
                 <Text style={{ flex: 1 }}>{option.title}</Text>
                 <Switch
                   accessibilityLabel={option.title}
@@ -563,19 +584,26 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
             </Dialog.Actions>
           </Dialog>
           <Dialog
-            visible={editingSeat !== null && !!draft.participants[editingSeat ?? -1]}
+            visible={
+              editingSeat !== null && !!draft.participants[editingSeat ?? -1]
+            }
             onDismiss={() => setEditingSeat(null)}
           >
             <Dialog.Title>
-              {draft.participants[editingSeat ?? -1]?.displayName || "Participant"}
+              {draft.participants[editingSeat ?? -1]?.displayName ||
+                "Participant"}
             </Dialog.Title>
             <Dialog.ScrollArea>
-              <ScrollView contentContainerStyle={{ gap: 12, paddingVertical: 12 }}>
+              <ScrollView
+                contentContainerStyle={{ gap: 12, paddingVertical: 12 }}
+              >
                 {editingSeat !== null && draft.participants[editingSeat] ? (
                   <>
                     <NativeDropdown
                       label="Provider"
-                      value={seatProviderId(draft.participants[editingSeat]) ?? ""}
+                      value={
+                        seatProviderId(draft.participants[editingSeat]) ?? ""
+                      }
                       options={props.connections.map((connection) => ({
                         value: connection.id,
                         label: connection.label,
@@ -590,10 +618,14 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
                         if (!connection || editingSeat === null) return;
                         setDraft((current) => ({
                           ...current,
-                          participants: changeSeatModel(current.participants, editingSeat, {
-                            modelId: connection.modelId,
-                            providerConnectionId: connection.id,
-                          }),
+                          participants: changeSeatModel(
+                            current.participants,
+                            editingSeat,
+                            {
+                              modelId: connection.modelId,
+                              providerConnectionId: connection.id,
+                            },
+                          ),
                         }));
                       }}
                     />
@@ -617,10 +649,14 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
                         if (!seat) return;
                         setDraft((current) => ({
                           ...current,
-                          participants: changeSeatModel(current.participants, editingSeat, {
-                            modelId,
-                            providerConnectionId: seatProviderId(seat),
-                          }),
+                          participants: changeSeatModel(
+                            current.participants,
+                            editingSeat,
+                            {
+                              modelId,
+                              providerConnectionId: seatProviderId(seat),
+                            },
+                          ),
                         }));
                       }}
                     />
@@ -632,7 +668,8 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
                           draft.participants[editingSeat].systemPrompt ||
                           personas.find(
                             (persona) =>
-                              persona.id === draft.participants[editingSeat]?.personaId,
+                              persona.id ===
+                              draft.participants[editingSeat]?.personaId,
                           )?.prompt ||
                           ""
                         }
@@ -644,16 +681,24 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
                         }}
                       />
                     ) : null}
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 8,
+                      }}
+                    >
                       <Text variant="bodySmall" style={{ flex: 1 }}>
-                        Drunk - only remembers the last few messages in this room
+                        Drunk - only remembers the last few messages in this
+                        room
                       </Text>
                       <Switch
                         accessibilityLabel="Drunk switch"
                         value={draft.participants[editingSeat].drunk}
                         disabled={busy}
                         onValueChange={(drunk) => {
-                          if (editingSeat !== null) patchSeat(editingSeat, { drunk });
+                          if (editingSeat !== null)
+                            patchSeat(editingSeat, { drunk });
                         }}
                       />
                     </View>

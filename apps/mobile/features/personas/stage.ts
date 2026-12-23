@@ -244,7 +244,8 @@ export function readPersonaStage(profile: unknown): PersonaStageData {
     sprites: cleanSprites(row.sprites),
     outfits: cleanOutfits(row.outfits),
     scenePictureUri:
-      typeof row.scenePictureUri === "string" && row.scenePictureUri.trim() !== ""
+      typeof row.scenePictureUri === "string" &&
+      row.scenePictureUri.trim() !== ""
         ? row.scenePictureUri
         : null,
     faceCrop: cleanCrop(row.faceCrop),
@@ -254,11 +255,15 @@ export function readPersonaStage(profile: unknown): PersonaStageData {
 
 function cleanIds(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
-  return value.filter((id): id is string => typeof id === "string" && id.trim() !== "");
+  return value.filter(
+    (id): id is string => typeof id === "string" && id.trim() !== "",
+  );
 }
 
 /** Stored voice is a name. A guessed voice id is never written. */
-export function voiceRecord(selection: PersonaVoiceSelection): PersonaVoiceSelection {
+export function voiceRecord(
+  selection: PersonaVoiceSelection,
+): PersonaVoiceSelection {
   return {
     providerName: selection.providerName,
     name: selection.name,
@@ -302,7 +307,9 @@ export function formatVoiceSpeed(rate: number): string {
   return `${rate}x`;
 }
 
-export function editorFieldsFromDraft(draft: PersonaEditorDraft): PersonaEditorFields {
+export function editorFieldsFromDraft(
+  draft: PersonaEditorDraft,
+): PersonaEditorFields {
   const stage = readPersonaStage(draft.profile);
   return {
     name: draft.name,
@@ -378,7 +385,9 @@ export function modelOfferedInGroup(
   connections: readonly { id: string; modelId: string }[],
 ): ModelOffer {
   if (!connectionId) return { status: "any" };
-  const found = connections.find((connection) => connection.id === connectionId);
+  const found = connections.find(
+    (connection) => connection.id === connectionId,
+  );
   if (!found) return { status: "missing", connectionId };
   return {
     status: "chosen",
