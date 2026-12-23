@@ -1,0 +1,5 @@
+# Commits to skip in git blame: mechanical changes with no behaviour change.
+# Use with: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Format the repository with prettier (2026-12-23)
+4309cc292fbfd49cea1994cb2c80e7af6a46c401
