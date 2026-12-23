@@ -393,10 +393,19 @@ export function visionTokensFromBytes(byteLength: number): number {
   return Math.ceil(byteLength / 1024);
 }
 
+/** Shown in the thread when a photo is over the batch and is sent as it is. */
+export const OVER_BATCH_NOTE =
+  "This photo is larger than the model's 512-token batch. It was sent at full size; shrinking photos is not built yet.";
+
 /**
- * When resize is on, a photo over the 512-token physical batch is reduced
- * under that batch. The note is what the thread shows. Resize off keeps the
- * photo as it was.
+ * When the resize setting is on, says whether a photo is over the 512-token
+ * physical batch. The photo is never changed: `scale` is how much it would
+ * have to shrink, and the note tells the person it went out at full size.
+ *
+ * TODO(image-resampling): actually resample the bytes by `scale` through
+ * ImageCompressionPort before sending, then return the smaller photo and a
+ * note that says so. Blocked on a native image module and a device check;
+ * see "Blocked: image resampling" in STATUS.md.
  */
 export function fitPhotoToPhysicalBatch(
   photo: PhotoForBatch,
@@ -405,13 +414,10 @@ export function fitPhotoToPhysicalBatch(
   if (!resizeImages || photo.visionTokens <= PHYSICAL_BATCH_TOKENS) {
     return { photo };
   }
-  const limit = PHYSICAL_BATCH_TOKENS - 1;
-  const scale = limit / photo.visionTokens;
-  const visionTokens = Math.max(1, Math.floor(photo.visionTokens * scale));
   return {
-    photo: { ...photo, visionTokens },
-    scale,
-    note: "This photo was shrunk to fit the physical batch.",
+    photo,
+    scale: (PHYSICAL_BATCH_TOKENS - 1) / photo.visionTokens,
+    note: OVER_BATCH_NOTE,
   };
 }
 

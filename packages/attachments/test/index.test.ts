@@ -223,12 +223,21 @@ describe("attachments", () => {
     ).rejects.toMatchObject({ code: "too-large" });
   });
 
-  it("shrinks a photo over the physical batch only when resize is on", () => {
+  it("flags a photo over the physical batch without claiming it was shrunk", () => {
     const photo = { id: "photo-1", visionTokens: 560 };
-    const shrunk = fitPhotoToPhysicalBatch(photo, true);
-    expect(shrunk.note).toMatch(/shrunk/i);
-    expect(shrunk.photo.visionTokens).toBeLessThan(512);
-    expect(shrunk.photo.id).toBe("photo-1");
+    const flagged = fitPhotoToPhysicalBatch(photo, true);
+    // Nothing resamples the bytes yet, so the photo and its size are unchanged
+    // and the note must say it went out at full size.
+    expect(flagged.photo).toBe(photo);
+    expect(flagged.note).toMatch(/sent at full size/);
+    expect(flagged.note).not.toMatch(/was shrunk/i);
+    expect(flagged.scale).toBeCloseTo(511 / 560);
+    const fits = fitPhotoToPhysicalBatch(
+      { id: "photo-2", visionTokens: 512 },
+      true,
+    );
+    expect(fits.note).toBeUndefined();
+    expect(fits.scale).toBeUndefined();
     const left = fitPhotoToPhysicalBatch(photo, false);
     expect(left.note).toBeUndefined();
     expect(left.photo).toBe(photo);

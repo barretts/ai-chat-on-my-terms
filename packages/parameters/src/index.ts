@@ -135,7 +135,7 @@ export const CONTEXT_LENGTH_HELP =
   "How much context the model can use for chat and when loaded in LM Studio. Higher uses more memory / VRAM.";
 
 export const RESIZE_IMAGES_HELP =
-  "Local models keep a physical batch of 512 tokens. A full-size photo can take 560 or more vision tokens. When this is on, the photo is measured and shrunk so it stays under that batch.";
+  "Local models keep a physical batch of 512 tokens. A full-size photo can take 560 or more vision tokens. When this is on, a photo over that batch is flagged in the thread. It is still sent at full size: shrinking photos is not built yet.";
 
 /** Every knob on the parameters screen, with the sentence a person can read. */
 export const PARAMETER_KNOBS: readonly ParameterKnob[] = [
@@ -282,7 +282,7 @@ export const PARAMETER_KNOBS: readonly ParameterKnob[] = [
   },
   {
     key: "resize_images",
-    label: "Resize images for physical batch",
+    label: "Flag images over the physical batch",
     help: RESIZE_IMAGES_HELP,
     kind: "boolean",
     defaultValue: false,
