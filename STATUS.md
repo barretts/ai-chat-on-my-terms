@@ -193,16 +193,23 @@ One entry per item, oldest first. "Gap" is what the item leaves open.
 - **What:** Whole repo formatted once with prettier 3.6.2 (332 files, reflow only). `.claude/` and `submission/` added to `.prettierignore` so Apple readbacks and screenshot manifests stay as recorded. `.git-blame-ignore-revs` lists the formatting commit.
 - **Files:** 332 files in `4309cc2`; then `.git-blame-ignore-revs`, `.prettierignore`
 - **Checks run:** `prettier --check .`: all files pass (was 338 failing). After formatting: every package `test` script, 110 of 114 pass; `vitest` over `apps/mobile`, `tools`, `tests/smoke/iphone-*`: 935 pass, 1 todo; `node --test tests/release` 6 pass, `tests/local-preview` 4 pass; `check:embedded` exit 0; every package `typecheck` script, 94 of 100 pass.
-- **Commit:** `4309cc2` (format) + this commit
+- **Commit:** `4309cc2` (format) and `54719c4` (blame-ignore file, this record)
 - **Gap:** The 4 test and 6 typecheck failures are not from formatting; see item 13.
+
+#### 13
+
+- **What:** CI now runs formatting, a typecheck of every workspace package (116, was 59), the whole mobile fixture suite, the offline and OpenAI smoke fixtures, the tools tests, the store-configuration tests and every package's own tests (115). To get there: four packages declared workspace dependencies they imported without declaring (`65ace15`); the relay's `ws` type declaration is referenced from its entry file (`b5d8f7c`); fifteen packages gained a `typecheck` script; `services/api` gained a tsconfig, `typecheck` and `test` scripts and declared five workspace packages it imported.
+- **Files:** `.github/workflows/initial-checks.yml`, `package.json` (`typecheck` is now `pnpm -r run typecheck`; new `test:mobile`, `test:release`, `test:packages`), `services/api/{package.json,tsconfig.json}`, 15 package manifests, `pnpm-lock.yaml`, `CLAUDE.md`
+- **Checks run:** Run as written through `npx -y pnpm@8.15.9`: `typecheck` exit 0 (116 packages), `test:packages` exit 0 (115 packages), `lint` exit 0, `test:mobile` exit 0 (111 files, 825 pass, 1 todo), `test:release` exit 0 (10 pass). `vitest` over `tests/smoke/iphone-openai` and `iphone-offline`: 3 files, 6 pass; `tools/fake-model-server.test.mts` and `tools/avatar-goldens`: 4 pass. Workflow parses as YAML with 27 steps.
+- **Commit:** this commit
+- **Gap:** The workflow has not run on GitHub: nothing is pushed. First run on Linux may surface platform differences these macOS runs cannot. Local workspace links for the newly declared dependencies were made by hand on this Mac. Playwright, desktop UI, Rust and live-model lanes stay out of CI.
 
 ### Next item
 
-13 — Widen CI.
+14 — Build records: `docs/builds/ios-production-34.md` and a `docs/builds/README.md`.
 
 ### Remaining, in order
 
-13. Widen CI: lint, more fixture lanes, typecheck for the ungated packages.
 14. Build records: `docs/builds/ios-production-34.md` and a `docs/builds/README.md`.
 15. Move `patches/ninfer-*.patch` out of `patches/`.
 

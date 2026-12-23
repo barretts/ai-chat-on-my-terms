@@ -2515,6 +2515,18 @@ importers:
 
   services/api:
     dependencies:
+      '@locallab/billing':
+        specifier: workspace:*
+        version: link:../../modules/billing
+      '@locallab/diagnostics':
+        specifier: workspace:*
+        version: link:../../packages/diagnostics
+      '@locallab/security-recovery':
+        specifier: workspace:*
+        version: link:../../packages/security/recovery
+      '@locallab/themes-schema':
+        specifier: workspace:*
+        version: link:../../packages/themes/schema
       '@locallab/tools-hosted-search':
         specifier: workspace:*
         version: link:../../packages/tools/hosted-search
@@ -2525,6 +2537,9 @@ importers:
         specifier: 4.28.1
         version: 4.28.1
     devDependencies:
+      '@locallab/entitlements':
+        specifier: workspace:*
+        version: link:../../packages/entitlements
       '@types/node':
         specifier: 24.0.10
         version: 24.0.10

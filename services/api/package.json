@@ -6,14 +6,21 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext --strict --skipLibCheck src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test features/*/*-route.test.ts",
     "start": "tsx src/index.ts"
   },
   "dependencies": {
+    "@locallab/billing": "workspace:*",
+    "@locallab/diagnostics": "workspace:*",
+    "@locallab/security-recovery": "workspace:*",
+    "@locallab/themes-schema": "workspace:*",
     "@locallab/tools-hosted-search": "workspace:*",
     "@locallab/tools-sandbox": "workspace:*",
     "fastify": "4.28.1"
   },
   "devDependencies": {
+    "@locallab/entitlements": "workspace:*",
     "@types/node": "24.0.10",
     "tsx": "4.16.2",
     "typescript": "5.9.3"
