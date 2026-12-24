@@ -21,7 +21,6 @@ test("store config rejects injected developer credentials and endpoints", () => 
       "EXPO_PUBLIC_STRATA_API_KEY",
       "EXPO_PUBLIC_STRATA_BASE_URL",
       "EXPO_PUBLIC_STRATA_MODEL_ID",
-      "EXPO_PUBLIC_STRATA_THIS_PC_URL",
       "EXPO_PUBLIC_DEV_GROUP_HTTP",
     ]) {
       process.env[key] = "fixture-value";

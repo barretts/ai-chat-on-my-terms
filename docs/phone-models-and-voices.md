@@ -11,7 +11,7 @@ The current preview is at **http://localhost:8085**. For a fresh preview, run:
 
 Open the returned URL. Models, Voices, and Connections are available from the phone chat menu (both phone and desktop show the same **Connections** label). If you also connect a local model server, include its exact origin in `-ProviderOrigin`, for example `@('https://openrouter.ai', 'http://192.168.1.213:35961')`. The server must already be running.
 
-The **This PC** preset exists only when the build was started with `EXPO_PUBLIC_STRATA_THIS_PC_URL` set to your PC's address (the internal preview profile in `apps/mobile/eas.json` sets it to **http://192.168.1.213:35961/v1**; store builds never carry it). With it set, open **Connections** and choose **This PC**. This fills that address, the connection name, and authorization for this local HTTP origin. Without it, choose **Other** and type the address, or use **More actions** to check an address you enter. **Connection settings** exposes the saved address when you need to change it. Open **Chat model** or **Load models** to discover the currently loaded model, then choose **Save & chat**. The endpoint last checked listed **qwen3.8-27b-sm89**; the preset discovers the model instead of hardcoding that ID. On your iPhone, use this LAN address and the same private network as the PC. Local compatible-server generation can run for up to five minutes before its transport timeout. On desktop, the preset (when configured) is under **Connections → Provider type → This PC · local coder**.
+To use a model server on your PC, open **Connections**, choose **+ Add Server**, and pick the program you run (LM Studio, Ollama, oMLX, JAN AI or Unsloth). Enter the PC's address without a path, for example **http://192.168.1.213:35961**, add an API key only if the server asks for one, and choose **Save connection**. Back in Settings, check that server's row, then open **Model Selection**. For an **http://** address, choose **Allow unencrypted HTTP** there first; the list then shows the models the server reports, and the one you pick is used for the chat. **More servers** edits, reorders and deletes saved servers and can check addresses you type for a running server. On your iPhone, use the PC's LAN address and the same private network as the PC. Local compatible-server generation can run for up to five minutes before its transport timeout.
 
 ## Phone models
 
@@ -73,9 +73,9 @@ The [LJ Speech dataset source](https://keithito.com/LJ-Speech-Dataset/) identifi
 
 ## OpenRouter
 
-Open **Connections**, choose **OpenRouter**, and open **Chat model** or tap **Load models**. The list comes from the public OpenRouter catalog and does not need an API key. Search and choose an exact model ID. Saved providers can be edited, favorited, and removed; removing a connection preserves conversations.
+Open **Connections**, choose **+ Add Server**, then **OpenRouter**. Enter your own OpenRouter key in the **API key** field and choose **Save connection**. **Test** checks the authenticated key endpoint; the public model list alone cannot validate a key. Native keys use secure storage. Browser keys last for the current tab, while the provider and model selection are saved, so the key must be entered again after a reload.
 
-Enter your own OpenRouter key in the app and choose **Save & chat**. **More actions → Test connection** checks the authenticated key endpoint; the public model list alone cannot validate a key. Native keys use secure storage. Browser keys last for the current tab, while the provider and model selection are saved.
+Check the OpenRouter row in Settings and open **Model Selection** to search the catalog and choose an exact model ID. **More servers** edits, reorders and deletes saved servers; deleting one preserves conversations.
 
 Generation prices and available free models depend on OpenRouter's selected model and account. Apple Developer membership does not pay for cloud inference. This feature makes no generation request when loading the catalog or checking a key.
 
