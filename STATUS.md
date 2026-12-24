@@ -6,6 +6,8 @@ Last updated: 2026-12-23.
 
 ## Release state
 
+Paid readiness, reviewed 2026-12-24 by reading only: nothing in the app can take money and no paid product is decided. See [docs/paid-readiness-review-2026-12-24.md](docs/paid-readiness-review-2026-12-24.md) for the evidence, the ranked list and the three paths.
+
 | Item                              | Value                                                                                                                                                                                                        | Source                                                          |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
 | App                               | AI Chat on My Terms, `app.locallab.mobile`, EAS `barrett/locallab`                                                                                                                                           | `apps/mobile/app.json`                                          |
