@@ -29,6 +29,7 @@ import {
   settingsSupportDestination,
   speakRequest,
   titleCardContent,
+  formatMessageTimestamp,
   visibleModelLabel,
   voiceEntry,
 } from "./thread";
@@ -120,8 +121,33 @@ describe("thread chrome", () => {
     parts: [{ type: "text" as const, text: "First answer" }],
   };
 
+  it("writes message times in the given locale and time zone", () => {
+    const at = "2026-09-28T15:05:00Z";
+    // Some ICU versions put a narrow no-break space before AM/PM.
+    const format = (locale: string, timeZone: string) =>
+      formatMessageTimestamp(at, { locale, timeZone }).replace(/\u202f/g, " ");
+    expect(format("en-US", "UTC")).toBe("9/28/26, 3:05 PM");
+    expect(format("en-GB", "UTC")).toBe("28/09/2026, 15:05");
+    expect(format("de-DE", "Europe/Berlin")).toBe("28.09.26, 17:05");
+    expect(format("en-US", "Asia/Tokyo")).toBe("9/29/26, 12:05 AM");
+    expect(formatMessageTimestamp(undefined)).toBe("");
+    expect(formatMessageTimestamp("not a date")).toBe("");
+    // Without a locale the device's own is used; the result is still a date.
+    expect(formatMessageTimestamp(at)).toMatch(/2026/);
+  });
+
   it("shows the fixture model id on the assistant row only", () => {
     expect(visibleModelLabel(assistant)).toBe("fixture-model");
+    // The label is not cut by a character count; the row truncates by width.
+    const long = "qwen3.8-flash-next-iq3_s-128k";
+    expect(visibleModelLabel({ role: "assistant", modelId: long })).toBe(long);
+    expect(
+      visibleModelLabel(
+        { role: "assistant" },
+        { modelName: "  Qwen 3.8 Flash Next 128k  " },
+      ),
+    ).toBe("Qwen 3.8 Flash Next 128k");
+    expect(visibleModelLabel({ role: "assistant", modelId: "  " })).toBeNull();
     expect(
       visibleModelLabel({ role: "user", modelId: "fixture-model" }),
     ).toBeNull();

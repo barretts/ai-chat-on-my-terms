@@ -214,12 +214,30 @@ describe("home list", () => {
     assert.equal(archiveStaysOutsideSelect("select"), false);
   });
 
-  it("shows a day/month/year date and a group mark without a shared picture", () => {
+  it("shows the date in the given locale and a group mark without a shared picture", () => {
+    const at = "2026-09-28T09:05:00Z";
+    const gb = { locale: "en-GB", timeZone: "UTC" };
+    assert.equal(formatHistoryDayMonthYear(at, gb), "28/09/2026");
     assert.equal(
-      formatHistoryDayMonthYear(iso(2026, 8, 28, 9, 5)),
-      "28/09/2026",
+      formatHistoryDayMonthYear("2025-01-05T12:00:00Z", gb),
+      "05/01/2025",
     );
-    assert.equal(formatHistoryDayMonthYear(iso(2025, 0, 5)), "05/01/2025");
+    // The order follows the locale, and the day follows the time zone.
+    assert.equal(
+      formatHistoryDayMonthYear(at, { locale: "en-US", timeZone: "UTC" }),
+      "9/28/26",
+    );
+    assert.equal(
+      formatHistoryDayMonthYear(at, { locale: "de-DE", timeZone: "UTC" }),
+      "28.09.26",
+    );
+    assert.equal(
+      formatHistoryDayMonthYear("2026-09-28T23:30:00Z", {
+        locale: "en-US",
+        timeZone: "Asia/Tokyo",
+      }),
+      "9/29/26",
+    );
     assert.equal(formatHistoryDayMonthYear("not a date"), "");
     assert.equal(
       groupRowMark(
