@@ -45,6 +45,7 @@ import {
   newMessageStatus,
   newMessageTargetLabel,
   savedServerNextStep,
+  sendBlockedReason,
   serverForNewMessage,
 } from "./servers";
 import {
@@ -342,6 +343,63 @@ describe("next step after saving a server", () => {
       expect(
         savedServerNextStep({ connection: { ...cloud, key }, readiness }),
       ).toBeNull();
+  });
+});
+
+describe("why the composer cannot send", () => {
+  const home = { id: id(1), name: "Home", kind: "lm-studio" };
+  const none = { withoutServer: "none", serverModels: {} } as const;
+
+  it("uses the Settings status wording, pointed at Settings", () => {
+    expect(
+      sendBlockedReason({
+        connections: [],
+        checkedTarget: ON_DEVICE_TARGET,
+        readiness: none,
+      }),
+    ).toBe(
+      "Nothing can answer yet. Download a model in Model Selection, or add a server.",
+    );
+    expect(
+      sendBlockedReason({
+        connections: [home],
+        checkedTarget: ON_DEVICE_TARGET,
+        readiness: none,
+      }),
+    ).toBe(
+      "Nothing can answer yet. Download a model in Model Selection, or check a server in Settings.",
+    );
+    expect(
+      sendBlockedReason({
+        connections: [home],
+        checkedTarget: home.id,
+        readiness: none,
+      }),
+    ).toBe("Choose a model for Home in Model Selection.");
+    expect(
+      sendBlockedReason({
+        connections: [{ ...home, kind: "openrouter", key: "none" }],
+        checkedTarget: home.id,
+        readiness: none,
+      }),
+    ).toBe("Home needs an API key. Enter it in Settings.");
+  });
+
+  it("says nothing when something can answer", () => {
+    expect(
+      sendBlockedReason({
+        connections: [home],
+        checkedTarget: home.id,
+        readiness: { withoutServer: "none", serverModels: { [home.id]: "m" } },
+      }),
+    ).toBeNull();
+    expect(
+      sendBlockedReason({
+        connections: [],
+        checkedTarget: ON_DEVICE_TARGET,
+        readiness: { withoutServer: "device", serverModels: {} },
+      }),
+    ).toBeNull();
   });
 });
 

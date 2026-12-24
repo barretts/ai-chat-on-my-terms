@@ -344,6 +344,10 @@ import {
   type ChatProviderRegistration,
 } from "./providers";
 import { answerReadiness, applyMessageServer } from "./checked-server";
+import {
+  ON_DEVICE_TARGET,
+  sendBlockedReason,
+} from "../../features/connections/servers";
 import { HistoryScreen } from "../../features/history/screen";
 import {
   DraftShelf,
@@ -1719,6 +1723,48 @@ export default function CompleteChatScreen() {
   useEffect(() => {
     if (panel === "providers") refreshServerFacts();
   }, [panel, refreshServerFacts]);
+  // A phone chat with nothing to answer it says why under the composer, in
+  // the words of the Settings status line. Read again on each return to the
+  // chat, since Settings and Model Selection are where the answer changes.
+  const sendBlocked =
+    layout.phone &&
+    !registration &&
+    !(mode === "local" ? selectedModel : configured);
+  const [savedServers, setSavedServers] = useState<
+    { id: string; name: string; kind: string }[] | null
+  >(null);
+  useEffect(() => {
+    if (!runtime || !sendBlocked || panel) return;
+    let live = true;
+    refreshServerFacts();
+    void runtime.connectionRepo
+      .list()
+      .then((items) => {
+        if (live)
+          setSavedServers(
+            items.map(({ id, name, kind }) => ({ id, name, kind })),
+          );
+      })
+      .catch(() => {
+        if (live) setSavedServers(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [runtime, sendBlocked, panel, refreshServerFacts]);
+  const sendBlockedText = !sendBlocked
+    ? null
+    : ((serverFacts && savedServers
+        ? sendBlockedReason({
+            connections: savedServers,
+            checkedTarget: serverFacts.storedTarget ?? ON_DEVICE_TARGET,
+            readiness: answerReadiness({
+              ...serverFacts,
+              conversation: registration,
+              deviceModelReady: false,
+            }),
+          })
+        : null) ?? "Connect a model to send this message.");
 
   useFocusEffect(
     useCallback(() => {
@@ -5496,10 +5542,8 @@ export default function CompleteChatScreen() {
         />
         <AdvancedComposer
           chatEmpty={users.length === 0 && assistants.length === 0}
-          {...(layout.phone &&
-          !registration &&
-          !(mode === "local" ? selectedModel : configured)
-            ? { sendUnavailableReason: "Connect a model to send this message." }
+          {...(sendBlockedText
+            ? { sendUnavailableReason: sendBlockedText }
             : {})}
           key={runtime.conversationId}
           initialDraft={drafts.get(runtime.conversationId)}

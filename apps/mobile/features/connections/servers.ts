@@ -252,7 +252,13 @@ export function newMessageStatus(input: {
   checkedTarget: string;
   /** Left out by callers that cannot know; the line then only names the target. */
   readiness?: AnswerReadiness;
+  /**
+   * Where the line is shown. Settings has the server rows right under it;
+   * the chat composer does not, so its wording names Settings instead.
+   */
+  place?: "settings" | "chat";
 }): { status: ServerStatus; detail: string } {
+  const inChat = input.place === "chat";
   const label = newMessageTargetLabel(input.connections, input.checkedTarget);
   const readiness = input.readiness;
   if (!readiness) return { status: input.tested, detail: label };
@@ -276,8 +282,14 @@ export function newMessageStatus(input: {
         status: "Action Required",
         detail:
           checked.key === "none"
-            ? `${name} needs an API key. Tap Edit to enter it.`
-            : `The API key for ${name} is not available. Tap Edit to enter it again.`,
+            ? `${name} needs an API key. ${
+                inChat ? "Enter it in Settings." : "Tap Edit to enter it."
+              }`
+            : `The API key for ${name} is not available. ${
+                inChat
+                  ? "Enter it again in Settings."
+                  : "Tap Edit to enter it again."
+              }`,
       };
     if (readiness.serverModels[target.id])
       return { status: input.tested, detail: label };
@@ -296,9 +308,24 @@ export function newMessageStatus(input: {
   return {
     status: "Action Required",
     detail: `Nothing can answer yet. Download a model in Model Selection, or ${
-      input.connections.length ? "check a server below" : "add a server"
+      input.connections.length
+        ? inChat
+          ? "check a server in Settings"
+          : "check a server below"
+        : "add a server"
     }.`,
   };
+}
+
+/**
+ * Why the composer cannot send, in the words Settings uses for the same
+ * state, or null when something can answer.
+ */
+export function sendBlockedReason(
+  input: Omit<Parameters<typeof newMessageStatus>[0], "tested" | "place">,
+): string | null {
+  const line = newMessageStatus({ ...input, tested: "Ready", place: "chat" });
+  return line.status === "Action Required" ? line.detail : null;
 }
 
 /**
