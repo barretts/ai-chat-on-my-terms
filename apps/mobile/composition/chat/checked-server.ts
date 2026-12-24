@@ -46,6 +46,31 @@ export function applyMessageServer(input: {
   return { registrationId: null, useOnDevicePath: !alreadyOnDevice };
 }
 
+/**
+ * Which saved server Model Selection opens on. A server asked for by name
+ * (the editor's "Choose a model") comes first; then the server checked in
+ * Settings, because its status line is what sends people here; then the
+ * open chat's server, the one opened last time, and the first saved.
+ */
+export function modelsOpeningServer(input: {
+  saved: readonly { id: string }[];
+  requested?: string | null | undefined;
+  checkedTarget: string | null;
+  chatServerId?: string | undefined;
+  lastOpenedId?: string | undefined;
+}): string | undefined {
+  const has = (id: string | null | undefined): id is string =>
+    !!id && input.saved.some((item) => item.id === id);
+  if (has(input.requested)) return input.requested;
+  if (input.checkedTarget !== null) {
+    const checked = serverForNewMessage(input.saved, input.checkedTarget);
+    if (checked.route === "server") return checked.id;
+  }
+  if (has(input.chatServerId)) return input.chatServerId;
+  if (has(input.lastOpenedId)) return input.lastOpenedId;
+  return input.saved[0]?.id;
+}
+
 /** A saved server is listed before any model has been chosen for it. */
 const NO_MODEL_CHOSEN = "model-discovery";
 

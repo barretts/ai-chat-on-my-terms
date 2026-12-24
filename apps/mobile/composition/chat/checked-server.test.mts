@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { answerReadiness, applyMessageServer } from "./checked-server";
+import {
+  answerReadiness,
+  applyMessageServer,
+  modelsOpeningServer,
+} from "./checked-server";
 
 const HOME = "0195c000-0000-7000-8000-0000000000aa";
 const OFFICE = "0195c000-0000-7000-8000-0000000000bb";
@@ -162,5 +166,60 @@ describe("what can answer the next message", () => {
         deviceModelReady: true,
       }).withoutServer,
     ).toBe("none");
+  });
+});
+
+describe("the server Model Selection opens on", () => {
+  const saved = [{ id: HOME }, { id: OFFICE }];
+
+  it("opens on the server checked in Settings, not the last one opened", () => {
+    expect(
+      modelsOpeningServer({
+        saved,
+        checkedTarget: HOME,
+        chatServerId: OFFICE,
+        lastOpenedId: OFFICE,
+      }),
+    ).toBe(HOME);
+  });
+
+  it("lets a server asked for by name win over the checked one", () => {
+    expect(
+      modelsOpeningServer({ saved, requested: OFFICE, checkedTarget: HOME }),
+    ).toBe(OFFICE);
+    // A name that is no longer saved is ignored.
+    expect(
+      modelsOpeningServer({ saved, requested: "gone", checkedTarget: HOME }),
+    ).toBe(HOME);
+  });
+
+  it("falls back to the chat's server, then the last opened, then the first", () => {
+    const onDevice = { saved, checkedTarget: "on-device" };
+    expect(
+      modelsOpeningServer({
+        ...onDevice,
+        chatServerId: OFFICE,
+        lastOpenedId: HOME,
+      }),
+    ).toBe(OFFICE);
+    expect(modelsOpeningServer({ ...onDevice, lastOpenedId: OFFICE })).toBe(
+      OFFICE,
+    );
+    expect(modelsOpeningServer(onDevice)).toBe(HOME);
+    // A checked id that was deleted counts as this device.
+    expect(
+      modelsOpeningServer({
+        saved,
+        checkedTarget: "gone",
+        lastOpenedId: OFFICE,
+      }),
+    ).toBe(OFFICE);
+    expect(modelsOpeningServer({ saved, checkedTarget: null })).toBe(HOME);
+  });
+
+  it("opens on nothing when no server is saved", () => {
+    expect(
+      modelsOpeningServer({ saved: [], requested: HOME, checkedTarget: HOME }),
+    ).toBeUndefined();
   });
 });
