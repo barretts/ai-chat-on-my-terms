@@ -1,6 +1,7 @@
 import {
   ON_DEVICE_TARGET,
   serverForNewMessage,
+  type AnswerReadiness,
 } from "../../features/connections/servers";
 
 const ON_DEVICE_KINDS = new Set([
@@ -43,4 +44,37 @@ export function applyMessageServer(input: {
     input.conversationKind !== undefined &&
     ON_DEVICE_KINDS.has(input.conversationKind);
   return { registrationId: null, useOnDevicePath: !alreadyOnDevice };
+}
+
+/** A saved server is listed before any model has been chosen for it. */
+const NO_MODEL_CHOSEN = "model-discovery";
+
+/**
+ * What Settings may say can answer the next message. It follows the send
+ * path: a checked server needs a chosen model; otherwise the open chat keeps
+ * its own model until the person checks "Run AI on this device".
+ */
+export function answerReadiness(input: {
+  storedTarget: string | null;
+  registrations: readonly { id: string; modelId: string }[];
+  /** The registration the open chat is bound to, when there is one. */
+  conversation: { label: string; kind: string; modelId: string } | undefined;
+  /** The chat can answer with no registration: a downloaded model is selected. */
+  deviceModelReady: boolean;
+}): AnswerReadiness {
+  const serverModels: Record<string, string> = {};
+  for (const item of input.registrations)
+    if (item.modelId.trim() && item.modelId !== NO_MODEL_CHOSEN)
+      serverModels[item.id] = item.modelId;
+  const chat = input.conversation;
+  if (chat && ON_DEVICE_KINDS.has(chat.kind))
+    return { withoutServer: "device", serverModels };
+  if (chat && input.storedTarget !== ON_DEVICE_TARGET)
+    return chat.modelId.trim() && chat.modelId !== NO_MODEL_CHOSEN
+      ? { withoutServer: "chat", chatModelName: chat.label, serverModels }
+      : { withoutServer: "none", serverModels };
+  return {
+    withoutServer: input.deviceModelReady ? "device" : "none",
+    serverModels,
+  };
 }

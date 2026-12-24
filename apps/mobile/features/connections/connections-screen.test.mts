@@ -33,6 +33,7 @@ import {
   applyServerTests,
   draftForSheetRow,
   hostEditedByPencil,
+  newMessageStatus,
   newMessageTargetLabel,
   serverForNewMessage,
 } from "./servers";
@@ -285,6 +286,116 @@ describe("servers", () => {
       }
       await rm(directory, { recursive: true, force: true });
     }
+  });
+});
+
+describe("server status line", () => {
+  const home = { id: id(1), name: "Home", host: "http://192.0.2.10:1234" };
+  const nothing = { withoutServer: "none", serverModels: {} } as const;
+
+  it("does not claim readiness on a fresh install with no model", () => {
+    expect(
+      newMessageStatus({
+        tested: "Ready",
+        connections: [],
+        checkedTarget: ON_DEVICE_TARGET,
+        readiness: nothing,
+      }),
+    ).toEqual({
+      status: "Action Required",
+      detail:
+        "Nothing can answer yet. Download a model in Model Selection, or add a server.",
+    });
+    const row = settingsRows({ ...baseInput(false), readiness: nothing }).find(
+      (item) => item.id === "server-status",
+    );
+    expect(row?.title).toBe("Action Required");
+    expect(row?.subtitle).toMatch(/^Nothing can answer yet\./);
+    expect(row?.subtitle).not.toMatch(/New messages use/);
+  });
+
+  it("points at a saved server when one exists but this device is checked", () => {
+    expect(
+      newMessageStatus({
+        tested: "Ready",
+        connections: [home],
+        checkedTarget: ON_DEVICE_TARGET,
+        readiness: nothing,
+      }).detail,
+    ).toBe(
+      "Nothing can answer yet. Download a model in Model Selection, or check a server below.",
+    );
+  });
+
+  it("asks for a model when the checked server has none chosen", () => {
+    expect(
+      newMessageStatus({
+        tested: "Ready",
+        connections: [home],
+        checkedTarget: home.id,
+        readiness: { withoutServer: "device", serverModels: {} },
+      }),
+    ).toEqual({
+      status: "Action Required",
+      detail: "Choose a model for Home in Model Selection.",
+    });
+  });
+
+  it("is ready once the checked server has a model, and keeps a failed test visible", () => {
+    const readiness = {
+      withoutServer: "none",
+      serverModels: { [home.id]: "fake-fast" },
+    } as const;
+    expect(
+      newMessageStatus({
+        tested: "Ready",
+        connections: [home],
+        checkedTarget: home.id,
+        readiness,
+      }),
+    ).toEqual({ status: "Ready", detail: "New messages use Home." });
+    expect(
+      newMessageStatus({
+        tested: "Action Required",
+        connections: [home],
+        checkedTarget: home.id,
+        readiness,
+      }),
+    ).toEqual({ status: "Action Required", detail: "New messages use Home." });
+  });
+
+  it("names what answers when no server is checked", () => {
+    expect(
+      newMessageStatus({
+        tested: "Ready",
+        connections: [home],
+        checkedTarget: ON_DEVICE_TARGET,
+        readiness: { withoutServer: "device", serverModels: {} },
+      }),
+    ).toEqual({ status: "Ready", detail: "New messages use this device." });
+    expect(
+      newMessageStatus({
+        tested: "Ready",
+        connections: [home],
+        checkedTarget: ON_DEVICE_TARGET,
+        readiness: {
+          withoutServer: "chat",
+          chatModelName: "Home",
+          serverModels: { [home.id]: "fake-fast" },
+        },
+      }),
+    ).toEqual({ status: "Ready", detail: "This chat uses Home." });
+  });
+
+  it("treats a checked server that was deleted as this device", () => {
+    expect(
+      newMessageStatus({
+        tested: "Ready",
+        connections: [],
+        checkedTarget: home.id,
+        readiness: { withoutServer: "none", serverModels: { [home.id]: "m" } },
+      }).status,
+    ).toBe("Action Required");
   });
 });
 

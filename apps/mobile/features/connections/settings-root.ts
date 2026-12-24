@@ -6,7 +6,8 @@ import {
 import {
   ON_DEVICE_ENGINE_LABEL,
   ON_DEVICE_TARGET,
-  newMessageTargetLabel,
+  newMessageStatus,
+  type AnswerReadiness,
   type ServerStatus,
 } from "./servers";
 
@@ -48,6 +49,7 @@ export interface SettingsModelInput {
   status: ServerStatus;
   connections: readonly { id: string; name: string; host: string }[];
   checkedTarget: string;
+  readiness?: AnswerReadiness;
   knobs: AdvancedKnobs;
   modelSelectionLabel?: string;
   personaName?: string;
@@ -139,12 +141,18 @@ export function settingsRows(input: SettingsModelInput): SettingsRow[] {
   });
 
   header("server", "SERVER");
+  const answering = newMessageStatus({
+    tested: input.status,
+    connections: input.connections,
+    checkedTarget: input.checkedTarget,
+    ...(input.readiness ? { readiness: input.readiness } : {}),
+  });
   push({
     id: "server-status",
     section: "server",
     role: "status",
-    title: input.status,
-    subtitle: newMessageTargetLabel(input.connections, input.checkedTarget),
+    title: answering.status,
+    subtitle: answering.detail,
   });
   push({
     id: "test-servers",

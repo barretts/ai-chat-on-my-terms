@@ -338,7 +338,7 @@ import {
   selectedCapabilities,
   type ChatProviderRegistration,
 } from "./providers";
-import { applyMessageServer } from "./checked-server";
+import { answerReadiness, applyMessageServer } from "./checked-server";
 import { HistoryScreen } from "../../features/history/screen";
 import {
   DraftShelf,
@@ -680,6 +680,10 @@ export default function CompleteChatScreen() {
   } | null>(null);
   const [showSetup, setShowSetup] = useState(false);
   const [configured, setConfigured] = useState(false);
+  const [serverFacts, setServerFacts] = useState<{
+    storedTarget: string | null;
+    registrations: ChatProviderRegistration[];
+  } | null>(null);
   const [configuredModel, setConfiguredModel] = useState("");
   const [error, setError] = useState("");
   const [serverContext, setServerContext] = useState<{
@@ -1677,10 +1681,33 @@ export default function CompleteChatScreen() {
     };
   }, [runtime, users.length, assistants.length]);
 
+  // Settings reads these to say what can answer; a failed read leaves the
+  // status line naming only the checked row.
+  const refreshServerFacts = useCallback(() => {
+    if (!runtime) return;
+    void (async () => {
+      const registrations = await runtime.registry.list();
+      let storedTarget: string | null = null;
+      try {
+        const row = await runtime.db.getFirstAsync<{ target: string }>(
+          "SELECT target FROM connection_active_target_local WHERE singleton = 1",
+        );
+        storedTarget = row?.target ?? null;
+      } catch {
+        storedTarget = null;
+      }
+      setServerFacts({ storedTarget, registrations });
+    })().catch(() => setServerFacts(null));
+  }, [runtime]);
+  useEffect(() => {
+    if (panel === "providers") refreshServerFacts();
+  }, [panel, refreshServerFacts]);
+
   useFocusEffect(
     useCallback(() => {
       if (runtime) {
         void loadModels();
+        refreshServerFacts();
         void runtime.registry
           .selected(runtime.conversationId)
           .then(setRegistration)
@@ -1695,7 +1722,7 @@ export default function CompleteChatScreen() {
           );
       }
       return undefined;
-    }, [loadModels, runtime]),
+    }, [loadModels, refreshServerFacts, runtime]),
   );
 
   useEffect(() => {
@@ -4348,6 +4375,17 @@ export default function CompleteChatScreen() {
             }
             setPanel(destination.panel);
           }}
+          {...(serverFacts
+            ? {
+                readiness: answerReadiness({
+                  ...serverFacts,
+                  conversation: registration,
+                  deviceModelReady:
+                    mode === "local" ? !!selectedModel : configured,
+                }),
+              }
+            : {})}
+          onServersChanged={refreshServerFacts}
           {...(registration?.label
             ? { modelSelectionLabel: registration.label }
             : {})}

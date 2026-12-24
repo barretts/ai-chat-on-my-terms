@@ -215,6 +215,59 @@ export function newMessageTargetLabel(
   return `New messages use ${name}.`;
 }
 
+/** What the chat can answer the next message with, as the chat itself decides it. */
+export interface AnswerReadiness {
+  /**
+   * What answers when no saved server is checked: a model on this device, the
+   * server model the open chat already uses, or nothing.
+   */
+  withoutServer: "device" | "chat" | "none";
+  chatModelName?: string;
+  /** Model chosen in Model Selection, by saved server id. */
+  serverModels: Readonly<Record<string, string>>;
+}
+
+/**
+ * The status line at the top of SERVER. Ready is claimed only when something
+ * can answer; otherwise the line says what to do next.
+ */
+export function newMessageStatus(input: {
+  tested: ServerStatus;
+  connections: readonly { id: string; name: string }[];
+  checkedTarget: string;
+  /** Left out by callers that cannot know; the line then only names the target. */
+  readiness?: AnswerReadiness;
+}): { status: ServerStatus; detail: string } {
+  const label = newMessageTargetLabel(input.connections, input.checkedTarget);
+  const readiness = input.readiness;
+  if (!readiness) return { status: input.tested, detail: label };
+  const target = serverForNewMessage(input.connections, input.checkedTarget);
+  if (target.route === "server") {
+    if (readiness.serverModels[target.id])
+      return { status: input.tested, detail: label };
+    const name =
+      input.connections.find((item) => item.id === target.id)?.name ??
+      "the checked server";
+    return {
+      status: "Action Required",
+      detail: `Choose a model for ${name} in Model Selection.`,
+    };
+  }
+  if (readiness.withoutServer === "device")
+    return { status: input.tested, detail: label };
+  if (readiness.withoutServer === "chat")
+    return {
+      status: input.tested,
+      detail: `This chat uses ${readiness.chatModelName ?? "a saved server"}.`,
+    };
+  return {
+    status: "Action Required",
+    detail: `Nothing can answer yet. Download a model in Model Selection, or ${
+      input.connections.length ? "check a server below" : "add a server"
+    }.`,
+  };
+}
+
 export function applyServerTests(input: {
   checkedTarget: string;
   results: readonly { id: string; ok: boolean }[];
