@@ -16,7 +16,14 @@ import {
   View,
 } from "react-native";
 import { SecretStoreError } from "@locallab/security-secrets";
-import { Icon, Switch, Text, useTheme } from "react-native-paper";
+import {
+  Dialog,
+  Icon,
+  Portal,
+  Switch,
+  Text,
+  useTheme,
+} from "react-native-paper";
 import type { SecretRef } from "@locallab/security-secrets";
 import {
   NativeButton,
@@ -61,6 +68,7 @@ import {
   addServerSheet,
   applyServerTests,
   canAnswerChats,
+  deleteServerConfirmation,
   savedServerNextStep,
   draftForSheetRow,
   hostEditedByPencil,
@@ -164,6 +172,7 @@ export function ConnectionsScreen({
     "root" | "add" | "edit" | "more" | "pairing"
   >(startMode ?? "root");
   const [draftNote, setDraftNote] = useState("");
+  const [deleting, setDeleting] = useState<SavedConnection | null>(null);
   const [pairingOpen, setPairingOpen] = useState(false);
   const scroll = useRef<ScrollView>(null);
   const pendingCleanup = useRef(new Map<SecretRef, string>());
@@ -891,6 +900,14 @@ export function ConnectionsScreen({
           readiness,
         })
       : null;
+  const deleteCopy = deleting
+    ? deleteServerConfirmation({
+        name: deleting.name,
+        hasKey: deleting.credentialRef !== null,
+        hasHeaders: deleting.headerRefs.length > 0,
+        modelId: readiness?.serverModels[deleting.id],
+      })
+    : null;
   const guest = rows.find((row) => row.id === "guest");
   const footer = rows.filter((row) => row.section === "footer");
   const sheet = addServerSheet(deviceLink);
@@ -1375,7 +1392,7 @@ export function ConnectionsScreen({
                     compact
                     accessibilityLabel={`Delete ${item.name}`}
                     disabled={busy}
-                    onPress={() => void remove(item)}
+                    onPress={() => setDeleting(item)}
                   >
                     Delete
                   </NativeButton>
@@ -1461,6 +1478,40 @@ export function ConnectionsScreen({
         </Text>
       ))}
       {message ? <Text accessibilityLiveRegion="polite">{message}</Text> : null}
+      <Portal>
+        <Dialog
+          visible={deleting !== null}
+          dismissable={!busy}
+          onDismiss={() => setDeleting(null)}
+        >
+          <Dialog.Title>{deleteCopy?.title ?? "Delete server?"}</Dialog.Title>
+          <Dialog.Content>
+            <Text>{deleteCopy?.body ?? ""}</Text>
+          </Dialog.Content>
+          <Dialog.Actions>
+            <NativeButton
+              accessibilityLabel="Cancel server deletion"
+              disabled={busy}
+              onPress={() => setDeleting(null)}
+            >
+              Cancel
+            </NativeButton>
+            <NativeButton
+              accessibilityLabel="Confirm server deletion"
+              textColor={theme.colors.error}
+              disabled={busy || !deleting}
+              onPress={() => {
+                if (!deleting) return;
+                const item = deleting;
+                setDeleting(null);
+                void remove(item);
+              }}
+            >
+              Delete
+            </NativeButton>
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
     </ScrollView>
   );
 }

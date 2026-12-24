@@ -55,6 +55,18 @@ export async function backToSettings(page: Page): Promise<void> {
   ).toBeVisible();
 }
 
+/** From More servers: deletes a saved server through its confirmation. */
+export async function deleteServer(page: Page, name: string): Promise<void> {
+  await button(page, `Delete ${name}`).click();
+  await expect(
+    page.getByRole("heading", { name: `Delete ${name}?`, exact: true }),
+  ).toBeVisible();
+  await button(page, "Confirm server deletion").click();
+  await expect(
+    page.getByText(`${name} deleted.`, { exact: true }),
+  ).toBeVisible();
+}
+
 /** The two lines under SERVER: "Ready" or "Action Required", and what to do. */
 export function serverStatus(page: Page) {
   return page.getByRole("region", { name: "server", exact: true });
