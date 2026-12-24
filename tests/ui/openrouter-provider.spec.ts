@@ -1,8 +1,19 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { expectChatOpen } from "./first-run";
+import {
+  backToSettings,
+  checkServer,
+  chooseServerModel,
+  openChat,
+  openSettings,
+  saveServer,
+  send,
+  serverStatus,
+  startServer,
+} from "./settings-servers";
 
-// All OpenRouter requests use labeled fixtures. No real keys, cloud requests,
-// account access, or paid generation are used by these rendered UI checks.
+// All OpenRouter requests are answered by labeled fixtures. No real keys,
+// cloud requests, account access, or paid generation are used by these
+// rendered UI checks.
 const apiBase = "https://openrouter.ai/api/v1";
 const fixtureKey = "sk-or-ui-fixture-only";
 const fixtureModel = "fixture-vendor/fixture-coder:free";
@@ -11,145 +22,13 @@ const fixtureModels = [
   "fixture-vendor/fixture-general",
   "another-fixture/fixture-chat",
 ];
+const cors = { "access-control-allow-origin": "*" };
 type SeenRequest = {
   url: string;
   method: string;
   authorization?: string;
   body?: Record<string, unknown>;
 };
-
-async function expandSetupPreferences(page: Page) {
-  const controls = page.getByRole("button", {
-    name: /^Choose power user setup/,
-  });
-  if (await controls.count()) return;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const disclosure = page.getByRole("button", {
-      name: "Show setup preferences",
-    });
-    if (await disclosure.count()) await disclosure.click();
-    try {
-      await controls.waitFor({ state: "visible", timeout: 3000 });
-      return;
-    } catch {
-      // The disclosure can re-render while hydration finishes; retry.
-    }
-  }
-  await controls.waitFor({ state: "visible" });
-}
-
-async function openConnectionsFromChat(page: Page) {
-  const heading = page.getByRole("heading", {
-    name: "Your connections",
-    exact: true,
-  });
-  try {
-    await heading.first().waitFor({ state: "visible", timeout: 4000 });
-    return;
-  } catch {
-    // The panel starts closed; open it via the rail/appbar trigger.
-  }
-  const appbar = page.getByRole("button", {
-    name: "Choose chat connection",
-  });
-  if (await appbar.count()) await appbar.click();
-  else
-    await page
-      .getByRole("button", { name: /^(Providers|Connections)$/ })
-      .click();
-  await expect(heading.first()).toBeVisible();
-}
-
-async function openProviders(page: Page) {
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-  const welcome = page.getByRole("heading", {
-    name: "Welcome to AI Chat",
-  });
-  try {
-    await welcome.first().waitFor({ state: "visible", timeout: 5000 });
-  } catch {
-    // Onboarding is already complete, so the app opens the chat directly.
-    await expectChatOpen(page);
-    await openConnectionsFromChat(page);
-    await page.getByRole("button", { name: "Add provider" }).click();
-    const other = page.getByRole("button", { name: "Other", exact: true });
-    if (await other.count()) await other.click();
-    const name = page.getByRole("textbox", {
-      name: "Provider name",
-      exact: true,
-    });
-    if (!(await name.count()))
-      await page.getByRole("button", { name: "Connection settings" }).click();
-    await expect(name).toBeVisible();
-    return;
-  }
-  await expandSetupPreferences(page);
-  await page.getByRole("button", { name: /^Choose power user setup/ }).click();
-  await page
-    .getByRole("button", { name: "Continue without a model", exact: true })
-    .click();
-  await expectChatOpen(page);
-  await openConnectionsFromChat(page);
-  await page.getByRole("button", { name: "Add provider" }).click();
-  const other = page.getByRole("button", { name: "Other", exact: true });
-  if (await other.count()) await other.click();
-  const name = page.getByRole("textbox", {
-    name: "Provider name",
-    exact: true,
-  });
-  if (!(await name.count()))
-    await page.getByRole("button", { name: "Connection settings" }).click();
-  await expect(name).toBeVisible();
-}
-
-async function revealIfNeeded(page: Page, name: string) {
-  // Phone folds model loading, testing, and saving into a "More actions"
-  // accordion inside the connection editor.
-  const target = page.getByRole("button", { name, exact: true });
-  if (await target.count()) return;
-  await page.getByRole("button", { name: "More actions" }).click();
-  await expect(target).toBeVisible();
-}
-
-async function chooseKind(page: Page, label: string, phoneLabel?: string) {
-  // Desktop switches kinds through the "Provider type" dropdown; the phone
-  // editor exposes the preset buttons ("OpenRouter", "Other", and "This PC"
-  // only when EXPO_PUBLIC_STRATA_THIS_PC_URL is set).
-  const type = page.getByRole("button", { name: "Provider type", exact: true });
-  if (await type.count()) {
-    await type.click();
-    await page
-      .getByRole("button", { name: `Choose ${label}`, exact: true })
-      .click();
-    await page
-      .getByRole("button", { name: "Close Provider type", exact: true })
-      .waitFor({ state: "hidden" });
-    return;
-  }
-  await page
-    .getByRole("button", { name: phoneLabel ?? label, exact: true })
-    .click();
-  // The phone editor keeps its fields folded behind "Connection settings".
-  const fields = page.getByRole("textbox", {
-    name: "Provider name",
-    exact: true,
-  });
-  const settings = page.getByRole("button", { name: "Connection settings" });
-  if (!(await fields.count()) && (await settings.count()))
-    await settings.click();
-}
-
-async function customModel(page: Page, model: string) {
-  const field = page.getByRole("textbox", {
-    name: "Exact chat model ID",
-    exact: true,
-  });
-  if (!(await field.count()))
-    await page
-      .getByRole("button", { name: "Enter custom model ID", exact: true })
-      .click();
-  await field.fill(model);
-}
 
 async function fixtureOpenRouter(
   page: Page,
@@ -177,7 +56,12 @@ function recordRequest(route: Route, url: string): SeenRequest {
   };
 }
 
-test("OpenRouter preset discovers, selects and saves an exact model using fixture authentication", async ({
+const apiKey = (page: Page) =>
+  page.getByRole("textbox", { name: "API key", exact: true });
+const testButton = (page: Page) =>
+  page.getByRole("button", { name: "Test selected connection", exact: true });
+
+test("OpenRouter is added from Settings, tested, given a model and answers with fixture authentication", async ({
   page,
 }, testInfo) => {
   const errors: string[] = [];
@@ -187,15 +71,18 @@ test("OpenRouter preset discovers, selects and saves an exact model using fixtur
     requests.push(recordRequest(route, url));
     if (url === `${apiBase}/models`) {
       await route.fulfill({
+        headers: cors,
         json: { data: fixtureModels.map((id) => ({ id })) },
       });
     } else if (url === `${apiBase}/key`) {
       await route.fulfill({
+        headers: cors,
         json: { data: { label: "fixture-key-check", limit_remaining: 1 } },
       });
     } else if (url === `${apiBase}/chat/completions`) {
       const frame = (value: unknown) => `data: ${JSON.stringify(value)}\n\n`;
       await route.fulfill({
+        headers: cors,
         contentType: "text/event-stream",
         body:
           frame({
@@ -211,151 +98,92 @@ test("OpenRouter preset discovers, selects and saves an exact model using fixtur
       await route.abort();
     }
   });
-  await openProviders(page);
-  await chooseKind(page, "OpenRouter");
-  // The phone OpenRouter editor hides the (fixed) name/endpoint fields that
-  // the desktop editor shows in a locked state.
-  if (testInfo.project.name !== "phone") {
-    await expect(
-      page.getByRole("textbox", { name: "Provider name", exact: true }),
-    ).toHaveValue("OpenRouter");
-    const endpoint = page.getByRole("textbox", {
-      name: "Provider endpoint URL",
-      exact: true,
-    });
-    await expect(endpoint).toHaveValue(apiBase);
-    await expect(endpoint).not.toBeEditable();
-  }
+
+  await openSettings(page);
+  await startServer(page, "OpenRouter");
   await expect(
-    page.getByRole("link", {
-      name: "Create an OpenRouter API key",
-      exact: true,
+    page.getByRole("textbox", { name: "Connection name", exact: true }),
+  ).toHaveValue("OpenRouter");
+  await expect(
+    page.getByRole("textbox", { name: "Server host", exact: true }),
+  ).toHaveValue("https://openrouter.ai");
+  // A cloud provider takes an API key, not a custom header.
+  await expect(
+    page.getByRole("textbox", { name: "Custom header value", exact: true }),
+  ).toHaveCount(0);
+  await apiKey(page).fill(fixtureKey);
+  await saveServer(page);
+  await expect(apiKey(page)).toHaveValue("");
+  await expect(
+    page.getByText("An API key is saved for this connection.", {
+      exact: false,
     }),
   ).toBeVisible();
+
+  await testButton(page).click();
   await expect(
-    page.getByRole("switch", {
-      name: "Authorize local HTTP origin",
-      exact: true,
-    }),
-  ).toHaveCount(0);
-  await page.getByLabel("Provider API key", { exact: true }).fill(fixtureKey);
-  await revealIfNeeded(page, "Load OpenRouter models");
-  await page
-    .getByRole("button", { name: "Load OpenRouter models", exact: true })
-    .click();
-  await expect(
-    page.getByText(/^Found 3 models on your endpoint\./),
+    page.getByText("Connection succeeded.", { exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Chat model", exact: true }).click();
-  await page
-    .getByRole("textbox", { name: "Search chat model", exact: true })
-    .fill("fixture-coder");
-  await expect(
-    page.getByRole("button", { name: /^Choose fixture-vendor\/fixture-coder/ }),
-  ).toHaveCount(1);
-  await page
-    .getByRole("button", {
-      name: `Choose ${fixtureModel}`,
-      exact: true,
-    })
-    .click();
-  await expect(
-    page.getByRole("button", { name: "Chat model", exact: true }),
-  ).toContainText(fixtureModel);
-  await page
-    .getByRole("button", { name: "Close Chat model", exact: true })
-    .waitFor({ state: "hidden" });
-  await revealIfNeeded(page, "Test connection");
-  await page
-    .getByRole("button", { name: "Test connection", exact: true })
-    .click();
-  await expect(
-    page.getByText(`Connected: ${fixtureModel} is available.`, { exact: true }),
-  ).toBeVisible();
-  await page.screenshot({
-    path: `${testInfo.outputDir}/openrouter-fixture-model-picker.png`,
-    fullPage: true,
-  });
-  await revealIfNeeded(page, "Save and use provider");
-  await page
-    .getByRole("button", { name: "Save and use provider", exact: true })
-    .click();
-  if (testInfo.project.name === "phone") {
-    // Phone's app bar shows the provider label; the model is folded away.
-    await expect(
-      page.getByRole("button", { name: "Choose chat connection" }),
-    ).toContainText("OpenRouter");
-  } else {
-    await expect(
-      page.getByText(`OpenRouter - ${fixtureModel}`, { exact: true }),
-    ).toBeVisible();
-  }
-  await expect(
-    page.getByRole("heading", { name: "Your connections", exact: true }),
-  ).toHaveCount(0);
-  await page
-    .getByRole("textbox", { name: "Message", exact: true })
-    .fill("This is an intercepted UI fixture, not a real cloud request.");
-  await page.getByTestId("advanced-composer-send").click();
+  // Test checks the key itself, then the model list, both with the key.
+  expect(requests.map((request) => request.url)).toEqual([
+    `${apiBase}/key`,
+    `${apiBase}/models`,
+  ]);
+  for (const request of requests)
+    expect(request.authorization).toBe(`Bearer ${fixtureKey}`);
+
+  await backToSettings(page);
+  await checkServer(page, "OpenRouter");
+  await expect(serverStatus(page)).toContainText(
+    "Choose a model for OpenRouter in Model Selection.",
+  );
+  await chooseServerModel(page, fixtureModel);
+  await openChat(page);
+  await send(page, "OpenRouter fixture question");
   await expect(page.getByTestId("assistant-response-text")).toContainText(
     "OpenRouter UI fixture response.",
   );
-  const generation = requests.filter((request) => request.method === "POST");
-  expect(generation).toHaveLength(1);
-  expect(generation[0]).toMatchObject({
-    url: `${apiBase}/chat/completions`,
-    authorization: `Bearer ${fixtureKey}`,
-    body: {
-      model: fixtureModel,
-      provider: { allow_fallbacks: false },
-      stream: true,
-    },
-  });
-  // The current UI refreshes the OpenRouter catalogue whenever the key is
-  // validated, the model list is (re)opened, and the provider is saved.
-  expect(requests.filter((request) => request.method === "GET")).toHaveLength(
-    5,
+  const chat = requests.find(
+    (request) => request.url === `${apiBase}/chat/completions`,
   );
-  expect(requests[0]).toMatchObject({
-    url: `${apiBase}/models`,
-    method: "GET",
-  });
-  expect(requests[0].authorization).toBeUndefined();
-  expect(
-    requests
-      .slice(1)
-      .every((request) => request.authorization === `Bearer ${fixtureKey}`),
-  ).toBe(true);
-  await page.reload({ waitUntil: "domcontentloaded" });
-  if (testInfo.project.name === "phone") {
-    await expect(
-      page.getByRole("button", { name: "Choose chat connection" }),
-    ).toContainText("OpenRouter");
-  } else {
-    await expect(
-      page.getByText(`OpenRouter - ${fixtureModel}`, { exact: true }),
-    ).toBeVisible();
-  }
-  await expect(page.getByTestId("assistant-response-text")).toContainText(
-    "OpenRouter UI fixture response.",
+  expect(chat?.method).toBe("POST");
+  expect(chat?.authorization).toBe(`Bearer ${fixtureKey}`);
+  expect(chat?.body?.model).toBe(fixtureModel);
+  // Cross-provider fallback stays off unless the connection opts in.
+  expect(chat?.body?.provider).toEqual({ allow_fallbacks: false });
+  expect(JSON.stringify(chat?.body)).toContain("OpenRouter fixture question");
+
+  // The key is sent only to OpenRouter and is not kept in browser storage.
+  for (const request of requests)
+    expect(new URL(request.url).origin).toBe("https://openrouter.ai");
+  const stored = await page.evaluate(() =>
+    JSON.stringify([
+      Object.entries(localStorage),
+      Object.entries(sessionStorage),
+    ]),
   );
-  await openConnectionsFromChat(page);
+  expect(stored).not.toContain(fixtureKey);
+
+  // A browser tab forgets the key on reload; Settings says so and the model
+  // choice is kept.
+  await page.goto("/connections");
+  await expect(serverStatus(page)).toContainText(
+    "The API key for OpenRouter is not available. Tap Edit to enter it again.",
+  );
+  await page
+    .getByRole("button", { name: "Edit OpenRouter", exact: true })
+    .click();
   await expect(
-    page.getByRole("button", {
-      name: "Use saved provider OpenRouter",
+    page.getByText("The API key is no longer in this tab. Enter it again.", {
       exact: true,
     }),
   ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Edit provider OpenRouter", exact: true })
-    .click();
-  const savedKey = page.getByRole("textbox", {
-    name: "Provider API key",
-    exact: true,
-  });
-  if (!(await savedKey.count()))
-    await page.getByRole("button", { name: "Connection settings" }).click();
-  await expect(savedKey).toHaveValue("");
+  await apiKey(page).fill(fixtureKey);
+  await saveServer(page);
+  await backToSettings(page);
+  await expect(serverStatus(page)).toContainText(
+    "New messages use OpenRouter.",
+  );
   await testInfo.attach("openrouter-fixture-requests.json", {
     body: JSON.stringify(requests, null, 2),
     contentType: "application/json",
@@ -363,169 +191,115 @@ test("OpenRouter preset discovers, selects and saves an exact model using fixtur
   expect(errors).toEqual([]);
 });
 
-test("OpenRouter key, authentication, missing-model and empty discovery errors remain actionable", async ({
+test("OpenRouter missing key, rejected key, removed key and non-https address stay actionable", async ({
   page,
-}, testInfo) => {
-  let response: "unauthorized" | "models" | "empty" = "unauthorized";
+}) => {
   const requests: SeenRequest[] = [];
+  let keyAccepted = false;
   await fixtureOpenRouter(page, async (route, url) => {
     requests.push(recordRequest(route, url));
-    if (url === `${apiBase}/key` && response === "unauthorized") {
+    if (url === `${apiBase}/key` && !keyAccepted) {
       await route.fulfill({
         status: 401,
-        json: {
-          error: { code: 401, message: `Invalid fixture key ${fixtureKey}` },
-        },
+        headers: cors,
+        json: { error: { message: "Fixture key rejected.", code: 401 } },
       });
     } else if (url === `${apiBase}/key`) {
-      await route.fulfill({ json: { data: { label: "fixture-key-check" } } });
-    } else {
-      expect(url).toBe(`${apiBase}/models`);
+      await route.fulfill({ headers: cors, json: { data: { label: "ok" } } });
+    } else if (url === `${apiBase}/models`) {
       await route.fulfill({
-        json: {
-          data: (response === "empty" ? [] : fixtureModels).map((id) => ({
-            id,
-          })),
-        },
+        headers: cors,
+        json: { data: fixtureModels.map((id) => ({ id })) },
       });
+    } else {
+      await route.abort();
     }
   });
-  await openProviders(page);
-  await chooseKind(page, "OpenRouter");
-  for (const name of ["Save and use provider", "Test connection"]) {
-    await customModel(page, fixtureModel);
-    await revealIfNeeded(page, name);
-    await page.getByRole("button", { name, exact: true }).click();
-    // The current UI validates the key before save/test; the alert wraps the
-    // missing-key reason ("...before saving.") instead of throwing it verbatim.
-    await expect(page.getByRole("alert")).toContainText(
-      "Enter your OpenRouter API key",
-    );
-  }
-  expect(requests).toHaveLength(0);
-  await page
-    .getByRole("button", { name: "Load OpenRouter models", exact: true })
-    .click();
-  await expect(
-    page.getByText(/^Found 3 models on your endpoint\./),
-  ).toBeVisible();
-  expect(requests[0].authorization).toBeUndefined();
-  await page.getByLabel("Provider API key", { exact: true }).fill(fixtureKey);
-  await page
-    .getByRole("button", { name: "Test connection", exact: true })
-    .click();
-  await expect(page.getByRole("alert")).toContainText(
-    "OpenRouter rejected this API key",
-  );
-  await expect(page.getByRole("alert")).toContainText(
-    "Check the key and try again.",
-  );
-  await expect(page.getByRole("alert")).not.toContainText(fixtureKey);
-  response = "models";
-  await page
-    .getByLabel("Provider API key", { exact: true })
-    .fill(`${fixtureKey}-retry`);
-  await page
-    .getByRole("button", { name: "Load OpenRouter models", exact: true })
-    .click();
-  await expect(
-    page.getByText(/^Found 3 models on your endpoint\./),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Chat model", exact: true }).click();
-  await page
-    .getByRole("textbox", { name: "Search chat model", exact: true })
-    .fill("no-such-fixture");
-  await expect(
-    page.getByText("No matches. Try another search.", { exact: true }),
-  ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Close Chat model", exact: true })
-    .click();
-  await page
-    .getByRole("textbox", { name: "Exact chat model ID", exact: true })
-    .fill("fixture-vendor/unlisted");
-  await page
-    .getByRole("button", { name: "Test connection", exact: true })
-    .click();
-  await expect(page.getByRole("alert")).toContainText(
-    "does not list fixture-vendor/unlisted",
-  );
-  response = "empty";
-  await page
-    .getByRole("button", { name: "Load OpenRouter models", exact: true })
-    .click();
-  await expect(
-    page.getByText(/^Found 0 models on your endpoint\./),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: /^Choose fixture-vendor\/fixture-coder/ }),
-  ).toHaveCount(0);
-  expect(requests.every((request) => request.method === "GET")).toBe(true);
-  await page.screenshot({
-    path: `${testInfo.outputDir}/openrouter-fixture-empty-models.png`,
-    fullPage: true,
-  });
-});
 
-test("leaving the OpenRouter preset clears its key and preserves compatible local setup", async ({
-  page,
-}, testInfo) => {
-  const headers: Record<string, string>[] = [];
-  await fixtureOpenRouter(page, (route) => route.abort());
-  await page.route(
-    "https://compatible-openrouter-ui-fixture.test/v1/models",
-    async (route) => {
-      headers.push(route.request().headers());
-      await route.fulfill({
-        json: { data: [{ id: "compatible-ui-fixture-model" }] },
-      });
-    },
-  );
-  await openProviders(page);
-  await chooseKind(page, "OpenRouter");
-  await page.getByLabel("Provider API key", { exact: true }).fill(fixtureKey);
-  await chooseKind(page, "Local server · llama.cpp", "Other");
+  await openSettings(page);
+  await startServer(page, "OpenRouter");
+  // Saved without a key: nothing is sent, and Settings asks for the key.
+  await saveServer(page);
   await expect(
-    page.getByLabel("Provider API key", { exact: true }),
-  ).toHaveValue("");
-  const endpoint = page.getByRole("textbox", {
-    name: "Provider endpoint URL",
-    exact: true,
-  });
-  await expect(endpoint).toBeEditable();
-  // No preset address ships by default, so both layouts start empty.
-  await expect(endpoint).toHaveValue("");
-  await page
-    .getByRole("textbox", { name: "Provider name", exact: true })
-    .fill("Compatible UI fixture");
-  await endpoint.fill("https://compatible-openrouter-ui-fixture.test/v1");
-  await customModel(page, "compatible-ui-fixture-model");
-  await revealIfNeeded(page, "Test connection");
-  await page
-    .getByRole("button", { name: "Test connection", exact: true })
-    .click();
-  await expect(
-    page.getByText("Connected: compatible-ui-fixture-model is available.", {
-      exact: true,
-    }),
+    page.getByText(
+      "Connection saved on this device. Enter an API key before chatting with it.",
+      { exact: true },
+    ),
   ).toBeVisible();
-  expect(headers).toHaveLength(1);
-  expect(headers[0].authorization).toBeUndefined();
-  await revealIfNeeded(page, "Save and use provider");
+  await testButton(page).click();
+  await expect(page.getByRole("alert").first()).toContainText(
+    "Enter an API key for OpenRouter and save it.",
+  );
+  expect(requests).toEqual([]);
+  await backToSettings(page);
+  await checkServer(page, "OpenRouter");
+  await expect(serverStatus(page)).toContainText(
+    "OpenRouter needs an API key. Tap Edit to enter it.",
+  );
+
+  // A rejected key is reported with the provider's answer and without the key.
   await page
-    .getByRole("button", { name: "Save and use provider", exact: true })
+    .getByRole("button", { name: "Edit OpenRouter", exact: true })
     .click();
-  if (testInfo.project.name === "phone") {
-    // The phone app bar shows the provider label alone; the model is folded
-    // behind the connection picker.
-    await expect(
-      page.getByText("Compatible UI fixture", { exact: true }),
-    ).toBeVisible();
-  } else {
-    await expect(
-      page.getByText("Compatible UI fixture - compatible-ui-fixture-model", {
-        exact: true,
-      }),
-    ).toBeVisible();
-  }
+  await apiKey(page).fill(fixtureKey);
+  await saveServer(page);
+  await testButton(page).click();
+  const alert = page.getByRole("alert").first();
+  await expect(alert).toContainText(
+    "OpenRouter rejected this API key (HTTP 401 from https://openrouter.ai/api/v1/key).",
+  );
+  await expect(alert).toContainText("Fixture key rejected.");
+  await expect(alert).not.toContainText(fixtureKey);
+  expect(requests.map((request) => request.url)).toEqual([`${apiBase}/key`]);
+
+  // The same key then passes once the provider accepts it.
+  keyAccepted = true;
+  await testButton(page).click();
+  await expect(
+    page.getByText("Connection succeeded.", { exact: true }),
+  ).toBeVisible();
+
+  // The provider cannot be pointed at another host or at http while it
+  // holds a key, and a fixed-address provider not at all.
+  const host = page.getByRole("textbox", { name: "Server host", exact: true });
+  await host.fill("https://example.com");
+  await page
+    .getByRole("button", { name: "Save connection", exact: true })
+    .click();
+  await expect(page.getByRole("alert").first()).toContainText(
+    "This provider is only reached at https://openrouter.ai.",
+  );
+  await host.fill("https://openrouter.ai");
+
+  // Removing the key takes it off the device and Settings asks again.
+  await page
+    .getByRole("button", { name: "Remove saved API key", exact: true })
+    .click();
+  await expect(
+    page.getByText("API key removed from this device.", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Remove saved API key", exact: true }),
+  ).toHaveCount(0);
+  await backToSettings(page);
+  await expect(serverStatus(page)).toContainText(
+    "OpenRouter needs an API key. Tap Edit to enter it.",
+  );
+
+  // A cloud provider over http is refused before any key is stored.
+  await startServer(page, "OpenAI");
+  await page
+    .getByRole("textbox", { name: "Server host", exact: true })
+    .fill("http://192.0.2.10:1234");
+  await apiKey(page).fill(fixtureKey);
+  await page
+    .getByRole("button", { name: "Save connection", exact: true })
+    .click();
+  await expect(page.getByRole("alert").first()).toContainText(
+    "A cloud provider needs an https:// address.",
+  );
+  await backToSettings(page);
+  await expect(
+    page.getByRole("radio", { name: "Use OpenAI", exact: true }),
+  ).toHaveCount(0);
 });
