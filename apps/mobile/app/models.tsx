@@ -15,6 +15,11 @@ import { ModelsScreen } from "../features/models/screen";
 import type { ModelFeatureDependencies } from "../features/models";
 import { SQLiteModelSelectionRepository } from "../features/models/selection";
 import { createRegisteredConnectionModels } from "../features/models/registered-connections";
+import {
+  allowLocalHttp,
+  localHttpNotice,
+  localHttpPermissionNeeded,
+} from "../features/models/local-http";
 import { createNativeMobileSecretStore } from "../platform/secrets";
 import {
   SQLiteChatProviderRegistry,
@@ -125,6 +130,7 @@ export default function ModelsRoute() {
               ? connection.modelId
               : await selection.modelForConnection(connection.id);
           if (!mounted) return;
+          const httpOrigin = localHttpPermissionNeeded(connection);
           setDependencies({
             catalog: curatedCatalog.models,
             lifecycle: new ModelLifecycleRegistry(),
@@ -138,6 +144,27 @@ export default function ModelsRoute() {
             onBusyChange: setModelBusy,
             onReturnToChat: returnToChat,
             onOpenConnections: openConnections,
+            ...(httpOrigin
+              ? {
+                  localHttp: {
+                    notice: localHttpNotice(connection.label, httpOrigin),
+                    allow: async () => {
+                      const allowed = await allowLocalHttp(
+                        registry,
+                        connection.id,
+                        httpOrigin,
+                      );
+                      if (!mounted) return;
+                      setConnections((items) =>
+                        items.map((item) =>
+                          item.id === allowed.id ? allowed : item,
+                        ),
+                      );
+                      await open(allowed);
+                    },
+                  },
+                }
+              : {}),
             ...(selected ? { initialSelectedModelId: selected } : {}),
             onSelectModel: async (modelId) => {
               await db.withTransactionAsync(async (transaction) => {

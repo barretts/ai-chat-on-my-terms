@@ -122,9 +122,10 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
       inventoryController.current?.abort();
       const controller = new AbortController();
       inventoryController.current = controller;
-      if (!props.remote || !props.connectionId) {
+      if (!props.remote || !props.connectionId || props.localHttp) {
         setRemoteModels([]);
         setServerUnreachable(false);
+        setInventoryError("");
         return;
       }
       setInventoryBusy(true);
@@ -160,7 +161,7 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
           setInventoryBusy(false);
       }
     },
-    [props.remote, props.connectionId, selectedId],
+    [props.remote, props.connectionId, props.localHttp, selectedId],
   );
   useEffect(() => {
     if (!phone || section === "connected") void reload();
@@ -485,6 +486,44 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
             ? `Server: ${props.connectionName}`
             : "Choose a server in Connections to manage remote models."}
         </Text>
+        {props.localHttp ? (
+          <View style={{ gap: 8 }}>
+            <Text
+              variant="bodyMedium"
+              style={{ color: theme.colors.onSurface }}
+            >
+              {props.localHttp.notice}
+            </Text>
+            <NativeButton
+              accessibilityLabel="Allow unencrypted HTTP for this server"
+              mode="contained"
+              disabled={busy}
+              onPress={() => {
+                const permission = props.localHttp;
+                if (!permission) return;
+                setBusy(true);
+                setActionError("");
+                void permission
+                  .allow()
+                  .catch((cause: unknown) => {
+                    if (mounted.current)
+                      setActionError(
+                        describeError(cause, {
+                          operation: "Allow unencrypted HTTP for this server",
+                          recovery:
+                            "Open Connections to check the server address, then try again.",
+                        }),
+                      );
+                  })
+                  .finally(() => {
+                    if (mounted.current) setBusy(false);
+                  });
+              }}
+            >
+              Allow unencrypted HTTP
+            </NativeButton>
+          </View>
+        ) : null}
         {!props.connectionId && props.onOpenConnections ? (
           <NativeButton
             accessibilityLabel="Connect a model provider"
