@@ -3,6 +3,7 @@ import { Image, Pressable, StyleSheet, View } from "react-native";
 import {
   Button,
   Dialog,
+  Menu,
   Portal,
   Text,
   TextInput,
@@ -183,38 +184,37 @@ export function ThreadChrome(props: ThreadChromeProps) {
             <Text>Voice</Text>
           </Pressable>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Thread menu"
-          onPress={() => setMenu((open) => !open)}
-          style={styles.hit}
-          testID="thread-overflow"
-        >
-          <Text style={styles.hitText}>…</Text>
-          {threadOverflowShowsDot(!!props.hasOverride) ? (
-            <View
-              style={styles.dot}
-              accessibilityLabel="This chat overrides a global setting"
-            />
-          ) : null}
-        </Pressable>
-      </View>
-      {menu ? (
-        <View
-          style={[
-            styles.menu,
-            {
-              backgroundColor: theme.colors.surface,
-              borderColor: theme.colors.outlineVariant,
-            },
-          ]}
+        <Menu
+          visible={menu}
+          onDismiss={() => setMenu(false)}
+          anchorPosition="bottom"
           testID="thread-overflow-menu"
+          anchor={
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Thread menu"
+              accessibilityState={{ expanded: menu }}
+              onPress={() => setMenu((open) => !open)}
+              style={styles.hit}
+              testID="thread-overflow"
+            >
+              <Text style={styles.hitText}>…</Text>
+              {threadOverflowShowsDot(!!props.hasOverride) ? (
+                <View
+                  style={styles.dot}
+                  accessibilityLabel="This chat overrides a global setting"
+                />
+              ) : null}
+            </Pressable>
+          }
         >
           {threadOverflowItems().map((item) => (
-            <Pressable
+            <Menu.Item
               key={item.id}
-              accessibilityRole="menuitem"
               accessibilityLabel={item.label}
+              title={`${item.label}${
+                item.id === "chat-settings" && props.hasOverride ? " ●" : ""
+              }`}
               onPress={() => {
                 setMenu(false);
                 if (item.id === "appearance" && props.onCustomizeChat) {
@@ -225,29 +225,20 @@ export function ThreadChrome(props: ThreadChromeProps) {
                   if (destination.panel === "settings") props.onOpenSupport();
                 } else if (item.panel) props.onOpenPanel(item.panel);
               }}
-              style={styles.menuItem}
-            >
-              <Text>
-                {item.label}
-                {item.id === "chat-settings" && props.hasOverride ? " ●" : ""}
-              </Text>
-            </Pressable>
+            />
           ))}
           {props.onOpenMenu ? (
-            <Pressable
-              accessibilityRole="menuitem"
+            <Menu.Item
               accessibilityLabel="More tools"
+              title="More tools"
               onPress={() => {
                 setMenu(false);
                 props.onOpenMenu?.();
               }}
-              style={styles.menuItem}
-            >
-              <Text>More tools</Text>
-            </Pressable>
+            />
           ) : null}
-        </View>
-      ) : null}
+        </Menu>
+      </View>
       {banner ? (
         <View
           accessibilityRole="alert"
@@ -451,13 +442,6 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 4,
     backgroundColor: "#6750a4",
-  },
-  menu: {
-    alignSelf: "flex-end",
-    marginRight: 8,
-    minWidth: 200,
-    borderWidth: 1,
-    borderRadius: 12,
   },
   menuItem: { minHeight: 44, justifyContent: "center", paddingHorizontal: 12 },
   banner: {
