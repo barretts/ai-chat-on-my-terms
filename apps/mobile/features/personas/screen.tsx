@@ -32,9 +32,13 @@ import {
 } from "../persona-generator";
 import { PersonaGeneratorForm } from "../persona-generator/screen";
 import { readPersonaMemorySettings } from "@locallab/memory-scope";
-import { DEFAULT_PERSONA_APPEARANCE } from "@locallab/personas-library";
 import { personaModelChoices } from "../persona-bindings";
 import { moveFaceCrop, type FaceCrop } from "./avatar";
+import {
+  chosenAccentColor,
+  chosenCardColor,
+  contrastText,
+} from "./card-colors";
 import {
   PersonaEditorExtras,
   PersonaExpressionPanel,
@@ -569,9 +573,11 @@ export function PersonaScreen(props: PersonaFeatureProps) {
     shape: "circle" | "square",
     color: string,
   ) => {
+    // The stock accent is nobody's choice, so it takes the app's accent.
+    const picked = chosenAccentColor(color);
     const style = {
       borderRadius: shape === "circle" ? 36 : 10,
-      backgroundColor: color,
+      backgroundColor: picked ?? appTheme.colors.primary,
     };
     return photoId && avatarUris[photoId] ? (
       <Image
@@ -586,7 +592,7 @@ export function PersonaScreen(props: PersonaFeatureProps) {
         size={72}
         label={personaInitials(name)}
         style={style}
-        color={contrastText(color)}
+        color={picked ? contrastText(picked) : appTheme.colors.onPrimary}
       />
     );
   };
@@ -673,11 +679,10 @@ export function PersonaScreen(props: PersonaFeatureProps) {
             style={[
               styles.card,
               {
-                backgroundColor: /^#[\da-f]{6}$/i.test(
+                backgroundColor: profileCardColor(
+                  appTheme,
                   draft.appearance.backgroundColor,
-                )
-                  ? draft.appearance.backgroundColor
-                  : DEFAULT_PERSONA_APPEARANCE.backgroundColor,
+                ),
               },
             ]}
           >
@@ -1202,7 +1207,12 @@ export function PersonaScreen(props: PersonaFeatureProps) {
                   <NativeSurface
                     style={[
                       styles.card,
-                      { backgroundColor: record.appearance.backgroundColor },
+                      {
+                        backgroundColor: profileCardColor(
+                          appTheme,
+                          record.appearance.backgroundColor,
+                        ),
+                      },
                     ]}
                     accessibilityLabel={`Persona profile ${record.name}`}
                   >
@@ -1475,25 +1485,17 @@ function PersonaEditorOptions({
   );
 }
 
-function contrastText(color: string): string {
-  const valid = /^#[\da-f]{6}$/i.test(color)
-    ? color
-    : DEFAULT_PERSONA_APPEARANCE.backgroundColor;
-  const components = [1, 3, 5].map((offset) => {
-    const value = Number.parseInt(valid.slice(offset, offset + 2), 16) / 255;
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  const luminance =
-    0.2126 * components[0]! + 0.7152 * components[1]! + 0.0722 * components[2]!;
-  return luminance > 0.179 ? "#171717" : "#FFFFFF";
-}
-
+/**
+ * The theme inside one persona card. A persona still on the stock default
+ * colour gets the app theme untouched. A colour someone picked is kept, on a
+ * light or dark base that suits it, and its buttons use the card's own text
+ * colour instead of the stock purple that base would bring.
+ */
 function profileTheme(appTheme: MD3Theme, color: string): MD3Theme {
-  const background = /^#[\da-f]{6}$/i.test(color)
-    ? color
-    : DEFAULT_PERSONA_APPEARANCE.backgroundColor;
-  const palette =
-    contrastText(background) === "#FFFFFF" ? MD3DarkTheme : MD3LightTheme;
+  const background = chosenCardColor(color);
+  if (background === null) return appTheme;
+  const ink = contrastText(background);
+  const palette = ink === "#FFFFFF" ? MD3DarkTheme : MD3LightTheme;
   return {
     ...appTheme,
     dark: palette.dark,
@@ -1501,9 +1503,16 @@ function profileTheme(appTheme: MD3Theme, color: string): MD3Theme {
       ...palette.colors,
       background,
       surface: background,
-      onSurface: contrastText(background),
+      onSurface: ink,
+      primary: ink,
+      onPrimary: background,
     },
   };
+}
+
+/** The card's fill: the picked colour, or the app's surface for the default. */
+function profileCardColor(appTheme: MD3Theme, color: string): string {
+  return chosenCardColor(color) ?? appTheme.colors.surface;
 }
 
 const styles = StyleSheet.create({
