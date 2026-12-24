@@ -132,8 +132,9 @@ describe("thread chrome", () => {
     expect(format("en-US", "Asia/Tokyo")).toBe("9/29/26, 12:05 AM");
     expect(formatMessageTimestamp(undefined)).toBe("");
     expect(formatMessageTimestamp("not a date")).toBe("");
-    // Without a locale the device's own is used; the result is still a date.
-    expect(formatMessageTimestamp(at)).toMatch(/2026/);
+    // Without a locale the machine's own is used, so only the year's last
+    // two digits are certain (en-US writes "26", en-GB "2026").
+    expect(formatMessageTimestamp(at)).toMatch(/26/);
   });
 
   it("shows the fixture model id on the assistant row only", () => {
