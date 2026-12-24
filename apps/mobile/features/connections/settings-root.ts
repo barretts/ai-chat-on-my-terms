@@ -47,7 +47,12 @@ export interface SettingsRow {
 export interface SettingsModelInput {
   advanced: boolean;
   status: ServerStatus;
-  connections: readonly { id: string; name: string; host: string }[];
+  connections: readonly {
+    id: string;
+    name: string;
+    host: string;
+    kind?: string;
+  }[];
   checkedTarget: string;
   readiness?: AnswerReadiness;
   knobs: AdvancedKnobs;

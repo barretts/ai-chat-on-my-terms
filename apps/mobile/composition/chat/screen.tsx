@@ -3685,7 +3685,7 @@ export default function CompleteChatScreen() {
                 description={
                   registration
                     ? `${registration.label} · ${registration.modelId}`
-                    : "Your PC, LM Studio, Ollama, and cloud providers"
+                    : "Your PC, LM Studio, Ollama, and other local servers"
                 }
                 descriptionNumberOfLines={2}
                 left={(props) => <List.Icon {...props} icon="lan-connect" />}

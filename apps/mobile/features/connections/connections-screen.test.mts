@@ -31,6 +31,7 @@ import {
   ON_DEVICE_TARGET,
   addServerSheet,
   applyServerTests,
+  canAnswerChats,
   draftForSheetRow,
   hostEditedByPencil,
   newMessageStatus,
@@ -341,6 +342,37 @@ describe("server status line", () => {
     });
   });
 
+  it("says a checked cloud server cannot answer instead of sending the person to Model Selection", () => {
+    const cloud = { ...home, name: "OpenRouter", kind: "openrouter" };
+    expect(
+      newMessageStatus({
+        tested: "Ready",
+        connections: [cloud],
+        checkedTarget: cloud.id,
+        readiness: { withoutServer: "device", serverModels: {} },
+      }),
+    ).toEqual({
+      status: "Action Required",
+      detail:
+        "OpenRouter cannot answer chats in this version. Check another server or this device.",
+    });
+    expect(
+      newMessageStatus({
+        tested: "Ready",
+        connections: [{ ...home, kind: "lm-studio" }],
+        checkedTarget: home.id,
+        readiness: { withoutServer: "device", serverModels: {} },
+      }).detail,
+    ).toBe("Choose a model for Home in Model Selection.");
+    const row = settingsRows({
+      ...baseInput(false),
+      connections: [{ ...cloud, host: "https://openrouter.ai" }],
+      checkedTarget: cloud.id,
+      readiness: { withoutServer: "device", serverModels: {} },
+    }).find((item) => item.id === "server-status");
+    expect(row?.subtitle).toMatch(/^OpenRouter cannot answer chats/);
+  });
+
   it("is ready once the checked server has a model, and keeps a failed test visible", () => {
     const readiness = {
       withoutServer: "none",
@@ -430,6 +462,16 @@ describe("add server", () => {
     ]);
     expect(sheet.local.at(-1)?.id).toBe("unsloth");
     expect(sheet.cloud[0]?.kind).toBe("openai");
+    // No cloud kind has a chat adapter behind Settings, so the sheet says so
+    // rather than offering them or promising a place for an API key.
+    for (const row of sheet.cloud) {
+      expect(canAnswerChats(row.kind)).toBe(false);
+      expect(sheet.cloudUnavailable).toContain(row.title);
+    }
+    for (const row of sheet.local) expect(canAnswerChats(row.kind)).toBe(true);
+    expect(sheet.cloudUnavailable).toMatch(/cannot answer chats/);
+    expect(sheet.title).toBe("Local Wi-Fi or USB.");
+    expect(texts(sheet).join("\n")).not.toMatch(/API key|cloud provider/i);
     expect(sheet.usbExplanation).toMatch(/Cable to a Mac/);
     expect(sheet.remoteExplanation).toMatch(/AI Chat Connect/);
     expect(sheet.remoteExplanation).not.toMatch(/Get Pro|\$|Blocked/);

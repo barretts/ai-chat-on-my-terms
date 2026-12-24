@@ -56,6 +56,7 @@ import {
   ON_DEVICE_TARGET,
   addServerSheet,
   applyServerTests,
+  canAnswerChats,
   draftForSheetRow,
   hostEditedByPencil,
   targetForRow,
@@ -600,13 +601,7 @@ export function ConnectionsScreen({
     setName(draft.name);
     setKind(draft.kind);
     setHost(draft.host);
-    setDraftNote(
-      draft.transport === "usb"
-        ? sheet.usbExplanation
-        : draft.transport === "cloud"
-          ? "Your API key stays on this device. Add it below when you have one."
-          : "",
-    );
+    setDraftNote(draft.transport === "usb" ? sheet.usbExplanation : "");
     setMode("edit");
   };
 
@@ -720,6 +715,7 @@ export function ConnectionsScreen({
       id: item.id,
       name: item.name,
       host: item.host,
+      kind: item.kind,
     })),
     checkedTarget: activeTarget,
     ...(readiness ? { readiness } : {}),
@@ -947,7 +943,7 @@ export function ConnectionsScreen({
           <Text accessibilityRole="header" variant="titleMedium">
             {sheet.cloudHeading}
           </Text>
-          {sheet.cloud.map((row) => addRow(row.id, row.title, row.detail))}
+          <Text style={quiet}>{sheet.cloudUnavailable}</Text>
         </NativeSurface>
       ) : null}
       {mode === "pairing" ? (
@@ -1006,6 +1002,13 @@ export function ConnectionsScreen({
             {selected ? "Edit connection" : "New connection"}
           </Text>
           {draftNote ? <Text>{draftNote}</Text> : null}
+          {kind.trim() && !canAnswerChats(kind) ? (
+            <Text>
+              A “{kind.trim()}” server cannot answer chats in this version.
+              Provider types that can: lm-studio, ollama, omlx, jan, unsloth,
+              llama.cpp, openai-compatible.
+            </Text>
+          ) : null}
           <NativeInput
             accessibilityLabel="Connection name"
             label="Name"
@@ -1015,7 +1018,7 @@ export function ConnectionsScreen({
           />
           <NativeInput
             accessibilityLabel="Provider type"
-            label="Provider (e.g. lm-studio, ollama, openai)"
+            label="Provider (e.g. lm-studio, ollama, llama.cpp)"
             value={kind}
             onChangeText={setKind}
             editable={!busy}
@@ -1090,12 +1093,16 @@ export function ConnectionsScreen({
               </NativeButton>
             ) : null}
           </View>
-          <Text accessibilityRole="header" variant="titleMedium">
-            {help.title}
-          </Text>
-          {help.steps.map((step) => (
-            <Text key={step}>• {step}</Text>
-          ))}
+          {canAnswerChats(kind) ? (
+            <>
+              <Text accessibilityRole="header" variant="titleMedium">
+                {help.title}
+              </Text>
+              {help.steps.map((step) => (
+                <Text key={step}>• {step}</Text>
+              ))}
+            </>
+          ) : null}
         </NativeSurface>
       ) : null}
       {mode === "more" ? (
