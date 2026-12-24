@@ -1,6 +1,7 @@
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import { EntityIdSchema } from "@locallab/contracts/identity";
 import type { SecretRef, SecretStore } from "@locallab/security-secrets";
+import { CLOUD_COMPATIBLE_PRESETS } from "@locallab/provider-cloud-compatible";
 import { normalizeHost } from "@locallab/security-secrets";
 import type {
   LanDiscoveryPermissionPort,
@@ -37,6 +38,52 @@ export function modelConnectionKind(
   )
     return "compatible";
   return undefined;
+}
+
+export const CLOUD_CONNECTION_KINDS = [
+  "openai",
+  "anthropic",
+  "gemini",
+  "mistral",
+  "openrouter",
+  "deepseek",
+  "zai",
+  "vercel-gateway",
+] as const;
+export type CloudConnectionKind = (typeof CLOUD_CONNECTION_KINDS)[number];
+
+export function cloudConnectionKind(
+  kind: string,
+): CloudConnectionKind | undefined {
+  const normalized = kind.trim().toLowerCase();
+  return CLOUD_CONNECTION_KINDS.find((value) => value === normalized);
+}
+
+/** The chat adapter a saved server is answered by, local or cloud. */
+export function chatConnectionKind(kind: string) {
+  return modelConnectionKind(kind) ?? cloudConnectionKind(kind);
+}
+
+/**
+ * The endpoint the chat adapter expects, from the origin saved in Settings.
+ * A cloud provider must be https, and one with a fixed address must keep it:
+ * its adapter ignores any other host, and the key is bound to the saved one.
+ */
+export function chatEndpoint(kind: string, host: string): string {
+  const cloud = cloudConnectionKind(kind);
+  if (!cloud) return host;
+  const url = new URL(host);
+  if (url.protocol !== "https:")
+    throw new Error("A cloud provider needs an https:// address.");
+  if (cloud === "openai") return `${url.origin}/v1/responses`;
+  if (cloud === "anthropic") return `${url.origin}/v1/messages`;
+  if (cloud === "gemini" || cloud === "mistral") return url.origin;
+  // The rest have one API base, path included (OpenRouter's is /api/v1).
+  const base = CLOUD_COMPATIBLE_PRESETS[cloud];
+  const fixed = new URL(base).origin;
+  if (url.origin !== fixed)
+    throw new Error(`This provider is only reached at ${fixed}.`);
+  return base;
 }
 
 export interface SavedConnection {
@@ -129,6 +176,8 @@ export class SQLiteConnectionRepository implements ConnectionRepository {
     if (!name || !kind)
       throw new Error("Connection name and provider are required");
     const host = normalizeConnectionHost(input.host);
+    // Refuses a cloud provider over http or away from its fixed address.
+    chatEndpoint(kind, host);
     let result: SavedConnection | null = null;
     await this.db.withTransactionAsync(async (transaction) => {
       const db = transaction ?? this.db;
@@ -289,7 +338,7 @@ export class SQLiteConnectionRepository implements ConnectionRepository {
       string,
       unknown
     >;
-    const kind = modelConnectionKind(connection.kind);
+    const kind = chatConnectionKind(connection.kind);
     if (!kind || kind !== registration.kind) {
       await this.removeLinkedProvider(db, connection.id);
       if (await this.hasTable(db, "model_manager_selections_local"))
@@ -311,7 +360,7 @@ export class SQLiteConnectionRepository implements ConnectionRepository {
       label: connection.name,
       kind,
       modelId: registration.modelId,
-      endpoint: connection.host,
+      endpoint: chatEndpoint(connection.kind, connection.host),
       ...(connection.credentialRef
         ? { credentialRef: connection.credentialRef }
         : {}),
