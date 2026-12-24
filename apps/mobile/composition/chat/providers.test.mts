@@ -23,10 +23,7 @@ import {
   SQLiteChatProviderRegistry,
   type ChatProviderRegistration,
 } from "./providers";
-import {
-  putProviderCredential,
-  requireListedProviderModel,
-} from "./provider-setup-helpers";
+import { putProviderCredential } from "./provider-setup-helpers";
 
 const timestamp = "2026-09-26T12:00:00.000Z";
 const secret = "fixture-credential-never-persist";
@@ -285,7 +282,7 @@ describe("saved chat provider composition", () => {
     "compatible",
     "cloud-compatible",
   ] as const) {
-    it(`uses the setup form's ${kind} key through the real adapter with one correct vendor header`, async () => {
+    it(`uses an entered ${kind} key through the real adapter with one correct vendor header`, async () => {
       const store = secrets();
       const origin = "https://fixture.example";
       const descriptor = await putProviderCredential(
@@ -342,52 +339,15 @@ describe("saved chat provider composition", () => {
           },
         },
       );
-      await requireListedProviderModel(port, "listed-exact-model");
+      assert.deepEqual(await port.listModels(undefined), {
+        ok: true,
+        value: ["listed-exact-model"],
+      });
       assert.equal(calls, 1);
       await assert.rejects(
         store.resolveHeaders("https://another.example", [descriptor.ref]),
         { code: "host-mismatch" },
       );
-      await port.dispose?.();
-    });
-  }
-
-  for (const kind of ["gemini", "mistral"] as const) {
-    it(`rejects a ${kind} setup test when the entered model is absent from actual server inventory`, async () => {
-      const store = secrets();
-      const credential = await putProviderCredential(
-        store,
-        kind,
-        "https://fixture.example",
-        secret,
-      );
-      let calls = 0;
-      const port = createRegisteredChatProvider(
-        {
-          id: createChatId(),
-          label: "Catalog miss fixture",
-          kind,
-          endpoint: "https://fixture.example",
-          modelId: "nonexistent-configured-model",
-          credentialRef: credential.ref,
-        },
-        {
-          secrets: store,
-          fetch: async () => {
-            calls++;
-            return Response.json(
-              kind === "gemini"
-                ? { models: [{ name: "models/server-reported-model" }] }
-                : { data: [{ id: "server-reported-model" }] },
-            );
-          },
-        },
-      );
-      await assert.rejects(
-        requireListedProviderModel(port, "nonexistent-configured-model"),
-        /does not list nonexistent-configured-model.*server-reported-model/,
-      );
-      assert.equal(calls, 1);
       await port.dispose?.();
     });
   }

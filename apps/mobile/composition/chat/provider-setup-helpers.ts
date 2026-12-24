@@ -4,7 +4,6 @@ import type {
   SecretStore,
 } from "@locallab/security-secrets";
 import type { ChatProviderKind } from "./providers";
-import type { ProviderPort } from "@locallab/contracts/ports";
 import {
   createHttpTransport,
   HttpTransportError,
@@ -13,90 +12,7 @@ import {
 } from "@locallab/network-http";
 import { CLOUD_COMPATIBLE_PRESETS } from "@locallab/provider-cloud-compatible";
 
-export const OPENAI_RESPONSES_ENDPOINT = "https://api.openai.com/v1/responses";
-
-/** A made-up private address for placeholders and messages. Never a real host. */
-export const EXAMPLE_LOCAL_ENDPOINT = "http://192.168.1.20:1234/v1";
-
-/**
- * The "This PC" preset address from a dev build's environment, normalized.
- * Empty when unset or not an HTTP(S) URL, which turns the preset off.
- */
-export function thisPcPresetEndpoint(value: string | undefined): string {
-  const trimmed = (value ?? "").trim().replace(/\/$/, "");
-  if (!trimmed) return "";
-  try {
-    const url = new URL(trimmed);
-    if (!["http:", "https:"].includes(url.protocol)) return "";
-    if (url.username || url.password) return "";
-  } catch {
-    return "";
-  }
-  return trimmed;
-}
-
-/** Whether the form currently holds the "This PC" preset. Never true without one. */
-export function isThisPcEndpoint(
-  kind: string,
-  endpoint: string,
-  preset: string,
-): boolean {
-  return (
-    preset !== "" &&
-    kind === "compatible" &&
-    endpoint.trim().replace(/\/$/, "") === preset
-  );
-}
-
-/** Check the selected adapter's protocol before saving keys or making requests. */
-export function validateProviderEndpoint(
-  kind: ChatProviderKind,
-  endpoint: string,
-  cleartextAuthorized: boolean,
-): URL {
-  let url: URL;
-  try {
-    url = new URL(endpoint.trim());
-  } catch {
-    throw new Error(
-      kind === "openai"
-        ? `Enter a complete OpenAI Responses endpoint, such as ${OPENAI_RESPONSES_ENDPOINT}.`
-        : `Enter a complete endpoint, such as ${EXAMPLE_LOCAL_ENDPOINT}.`,
-    );
-  }
-  if (kind === "openai") {
-    if (
-      url.protocol !== "https:" ||
-      url.username ||
-      url.password ||
-      url.search ||
-      url.hash ||
-      !/\/responses\/?$/i.test(url.pathname)
-    )
-      throw new Error(
-        `OpenAI uses the Responses API. Enter an HTTPS /responses endpoint without credentials, a query, or a fragment, such as ${OPENAI_RESPONSES_ENDPOINT}. For a /v1 or /chat/completions server, choose Local server or Custom cloud API.`,
-      );
-    return url;
-  }
-  if (
-    !["http:", "https:"].includes(url.protocol) ||
-    url.username ||
-    url.password
-  )
-    throw new Error(
-      "Use an HTTP or HTTPS endpoint without credentials in the URL.",
-    );
-  if (
-    ["jan", "omlx", "unsloth", "compatible"].includes(kind) &&
-    !["/", "/v1", "/v1/"].includes(url.pathname)
-  )
-    throw new Error("Use the compatible server origin or its /v1 API base.");
-  if (url.protocol === "http:" && !cleartextAuthorized)
-    throw new Error("Allow this local HTTP origin before connecting.");
-  return url;
-}
-
-/** Store the form's API key in the shape consumed by the selected adapter. */
+/** Store an entered API key in the shape consumed by the selected adapter. */
 export function putProviderCredential(
   secrets: SecretStore,
   kind: ChatProviderKind,
@@ -110,20 +26,6 @@ export function putProviderCredential(
   if (kind === "gemini") return secrets.put(origin, "x-goog-api-key", key);
   if (kind === "openai") return secrets.put(origin, "authorization", key);
   return secrets.put(origin, "authorization", `Bearer ${key}`);
-}
-
-/** A configured model ID is verified only when the server actually lists it. */
-export async function requireListedProviderModel(
-  port: ProviderPort,
-  modelId: string,
-  signal?: AbortSignal,
-): Promise<void> {
-  const models = await port.listModels(undefined, signal);
-  if (!models.ok) throw models.error;
-  if (!models.value.includes(modelId))
-    throw new Error(
-      `Server responded, but it does not list ${modelId}. Available models: ${models.value.join(", ") || "none"}.`,
-    );
 }
 
 /** OpenRouter's public catalog does not prove that a supplied key is valid. */
