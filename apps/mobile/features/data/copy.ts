@@ -1,5 +1,12 @@
 /** User-facing data-screen copy. No price, account, or cloud-backup pitch. */
 
+/**
+ * What Import Chats reads (features/data/transfer.ts): this app's own Export
+ * All Chats ZIP, and LM Studio chats as markdown, JSON, or a ZIP of either.
+ */
+export const IMPORT_CHATS_INTRO =
+  "Bring back a ZIP exported here, or import LM Studio chats (.md, .json or .zip).";
+
 export const DATA_COPY = {
   aboutIntro:
     "Saved on this device and sent with every new chat, so you don't have to introduce yourself each time.",
@@ -16,7 +23,7 @@ export const DATA_COPY = {
   cancel: "Cancel",
   exportIntro: "Download all conversations as a ZIP file.",
   exportAll: "Export all chats",
-  importIntro: "Import LM Studio chat exports (.md or .zip).",
+  importIntro: IMPORT_CHATS_INTRO,
   importChats: "Import chats",
   analyticsIntro:
     "Speed, first-token time, and how many messages each model answered.",

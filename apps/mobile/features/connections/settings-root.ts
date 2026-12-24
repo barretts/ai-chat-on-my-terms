@@ -11,6 +11,8 @@ import {
   type ServerStatus,
 } from "./servers";
 
+import { IMPORT_CHATS_INTRO } from "../data/copy";
+
 export const ADVANCED_DEFAULT = false;
 
 export const PRODUCT_NAME = "AI Chat on My Terms";
@@ -205,7 +207,7 @@ export function settingsRows(input: SettingsModelInput): SettingsRow[] {
     section: "remote",
     role: "button",
     title: "Remote Access",
-    subtitle: "LM Studio from anywhere.",
+    subtitle: "Reach your home servers from anywhere.",
   });
 
   header("models", "MODELS");
@@ -323,13 +325,7 @@ export function settingsRows(input: SettingsModelInput): SettingsRow[] {
       "Download all conversations as a ZIP file.",
     ),
   );
-  push(
-    dataButton(
-      "import-chats",
-      "Import Chats",
-      "Import LM Studio chat exports (.md or .zip).",
-    ),
-  );
+  push(dataButton("import-chats", "Import Chats", IMPORT_CHATS_INTRO));
 
   header("advanced", "ADVANCED FEATURES", true);
   // Not listed until something uses them: "Show Runtime Info" is read by no
