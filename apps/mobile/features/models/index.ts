@@ -49,6 +49,11 @@ export interface ModelFeatureDependencies {
   readonly onContextReload?: (modelId: string) => void | Promise<void>;
   readonly onImageHostUpdate?: (modelId: string) => void | Promise<void>;
   readonly onOpenConnections?: () => void;
+  /** Present while the selected http:// server still needs the person's permission. */
+  readonly localHttp?: {
+    readonly notice: string;
+    allow(): Promise<void>;
+  };
   readonly onReturnToChat?: () => void;
   readonly onTestServer?: () => void | Promise<void>;
   /** Shown as written. Chrome language does not translate it. */
