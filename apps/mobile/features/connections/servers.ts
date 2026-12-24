@@ -301,6 +301,32 @@ export function newMessageStatus(input: {
   };
 }
 
+/**
+ * What the editor offers after a server is saved: the one step left before
+ * it can answer. Nothing when a model is already chosen, when the server
+ * cannot answer chats, or when a cloud provider still needs its key (the
+ * save message already asks for that).
+ */
+export function savedServerNextStep(input: {
+  connection: {
+    id: string;
+    name: string;
+    kind: string;
+    key: "saved" | "none" | "unreadable";
+  };
+  readiness: AnswerReadiness | undefined;
+}): { sentence: string; action: string } | null {
+  const { connection, readiness } = input;
+  if (!readiness || !canAnswerChats(connection.kind)) return null;
+  if (cloudConnectionKind(connection.kind) && connection.key !== "saved")
+    return null;
+  if (readiness.serverModels[connection.id]) return null;
+  return {
+    sentence: `One step left: choose a model for ${connection.name}.`,
+    action: "Choose a model",
+  };
+}
+
 export function applyServerTests(input: {
   checkedTarget: string;
   results: readonly { id: string; ok: boolean }[];

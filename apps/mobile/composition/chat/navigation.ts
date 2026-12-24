@@ -28,6 +28,17 @@ export function readChatPage(
     ? (name as ChatPage)
     : null;
 }
+/**
+ * `start=add-server` beside `panel=connections` opens Settings on the Add
+ * Server list. It is how "Connect a model" skips the Settings root.
+ */
+export function readSettingsStart(
+  value: string | string[] | undefined,
+): "add" | null {
+  return (Array.isArray(value) ? value[0] : value) === "add-server"
+    ? "add"
+    : null;
+}
 export function chatPageParam(page: ChatPage | null): string {
   return page === "providers"
     ? "connections"

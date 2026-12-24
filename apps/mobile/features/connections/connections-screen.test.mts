@@ -43,6 +43,7 @@ import {
   hostEditedByPencil,
   newMessageStatus,
   newMessageTargetLabel,
+  savedServerNextStep,
   serverForNewMessage,
 } from "./servers";
 import {
@@ -295,6 +296,51 @@ describe("servers", () => {
       }
       await rm(directory, { recursive: true, force: true });
     }
+  });
+});
+
+describe("next step after saving a server", () => {
+  const readiness = { withoutServer: "none", serverModels: {} } as const;
+  const local = {
+    id: id(1),
+    name: "Home",
+    kind: "lm-studio",
+    key: "none",
+  } as const;
+  const cloud = {
+    id: id(2),
+    name: "OpenRouter",
+    kind: "openrouter",
+    key: "saved",
+  } as const;
+
+  it("offers the model choice for a server that has none", () => {
+    expect(savedServerNextStep({ connection: local, readiness })).toEqual({
+      sentence: "One step left: choose a model for Home.",
+      action: "Choose a model",
+    });
+    expect(savedServerNextStep({ connection: cloud, readiness })?.action).toBe(
+      "Choose a model",
+    );
+  });
+
+  it("offers nothing once a model is chosen, or when it cannot be known", () => {
+    expect(
+      savedServerNextStep({
+        connection: local,
+        readiness: { ...readiness, serverModels: { [local.id]: "qwen" } },
+      }),
+    ).toBeNull();
+    expect(
+      savedServerNextStep({ connection: local, readiness: undefined }),
+    ).toBeNull();
+  });
+
+  it("leaves a cloud provider without a readable key to the key message", () => {
+    for (const key of ["none", "unreadable"] as const)
+      expect(
+        savedServerNextStep({ connection: { ...cloud, key }, readiness }),
+      ).toBeNull();
   });
 });
 

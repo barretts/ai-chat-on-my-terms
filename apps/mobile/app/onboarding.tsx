@@ -105,7 +105,10 @@ export default function OnboardingRoute() {
     await setThemePreference(input.theme);
     await repository.save(input);
     if (destination === "connections")
-      router.replace({ pathname: "/chat", params: { panel: "connections" } });
+      router.replace({
+        pathname: "/chat",
+        params: { panel: "connections", start: "add-server" },
+      });
     else
       router.replace(
         destination === "models" ? "/models?section=phone" : "/chat",

@@ -35,6 +35,7 @@ import {
 import {
   chatPageLabels,
   chatPageParam,
+  readSettingsStart,
   readChatPage,
   type ChatPage,
 } from "./navigation";
@@ -513,7 +514,10 @@ export default function CompleteChatScreen() {
   appearanceLookRef.current = appearanceBehavior.look;
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const router = useRouter();
-  const params = useLocalSearchParams<{ panel?: string | string[] }>();
+  const params = useLocalSearchParams<{
+    panel?: string | string[];
+    start?: string | string[];
+  }>();
   const panelParam = params.panel;
   const panelName = Array.isArray(panelParam) ? panelParam[0] : panelParam;
   const panel: ChatPage | null =
@@ -530,6 +534,14 @@ export default function CompleteChatScreen() {
   );
   const [phoneMenuOpen, setPhoneMenuOpen] = useState(false);
   const [settingsPage, setSettingsPage] = useState<SettingsPage | null>(null);
+  // "Connect a model" opens Settings on Add Server; any other way in opens
+  // the root, so the request is dropped once Settings is left.
+  const [settingsStart, setSettingsStart] = useState(() =>
+    readSettingsStart(params.start),
+  );
+  useEffect(() => {
+    if (panel !== "providers") setSettingsStart(null);
+  }, [panel]);
   useEffect(() => {
     // react-native-web throws on BackHandler ("not supported on web");
     // browser history is the back affordance there.
@@ -4373,6 +4385,7 @@ export default function CompleteChatScreen() {
           }
           onPage={setSettingsPage}
           appBar={layout.phone}
+          {...(settingsStart ? { startMode: settingsStart } : {})}
           {...(!layout.phone
             ? {
                 onBack: () =>
@@ -5309,7 +5322,10 @@ export default function CompleteChatScreen() {
                             mode="contained"
                             contentStyle={{ minHeight: 48 }}
                             accessibilityLabel="Connect a model"
-                            onPress={() => setPanel("providers")}
+                            onPress={() => {
+                              setSettingsStart("add");
+                              setPanel("providers");
+                            }}
                           >
                             Connect a model
                           </Button>

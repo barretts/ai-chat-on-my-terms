@@ -61,6 +61,7 @@ import {
   addServerSheet,
   applyServerTests,
   canAnswerChats,
+  savedServerNextStep,
   draftForSheetRow,
   hostEditedByPencil,
   targetForRow,
@@ -98,6 +99,7 @@ export function ConnectionsScreen({
   onBack,
   onPage,
   appBar = false,
+  startMode,
   onOpenRow,
   modelSelectionLabel,
   personaName,
@@ -121,6 +123,8 @@ export function ConnectionsScreen({
   onPage?: (page: SettingsPage | null) => void;
   /** The host draws the title and a back arrow from onPage, so the page draws neither. */
   appBar?: boolean;
+  /** Opens on the Add Server list instead of the Settings root. */
+  startMode?: "add";
   onOpenRow?: (id: string) => void;
   modelSelectionLabel?: string;
   personaName?: string;
@@ -155,7 +159,7 @@ export function ConnectionsScreen({
   );
   const [mode, setMode] = useState<
     "root" | "add" | "edit" | "more" | "pairing"
-  >("root");
+  >(startMode ?? "root");
   const [draftNote, setDraftNote] = useState("");
   const [pairingOpen, setPairingOpen] = useState(false);
   const scroll = useRef<ScrollView>(null);
@@ -870,6 +874,20 @@ export function ConnectionsScreen({
     ...(personaName ? { personaName } : {}),
     ...(imageGeneration ? { imageGeneration } : {}),
   });
+  const nextStep =
+    mode === "edit" && selected && onOpenRow
+      ? savedServerNextStep({
+          connection: {
+            id: selected.id,
+            name: selected.name,
+            kind: selected.kind,
+            key: selected.credentialRef
+              ? (keyStates[selected.id] ?? "saved")
+              : "none",
+          },
+          readiness,
+        })
+      : null;
   const guest = rows.find((row) => row.id === "guest");
   const footer = rows.filter((row) => row.section === "footer");
   const sheet = addServerSheet(deviceLink);
@@ -1265,6 +1283,27 @@ export function ConnectionsScreen({
               </NativeButton>
             ) : null}
           </View>
+          {nextStep ? (
+            <View
+              accessibilityRole="summary"
+              style={[
+                styles.nextStep,
+                { backgroundColor: theme.colors.primaryContainer },
+              ]}
+            >
+              <Text style={{ color: theme.colors.onPrimaryContainer }}>
+                {nextStep.sentence}
+              </Text>
+              <NativeButton
+                accessibilityLabel={`${nextStep.action} for ${selected?.name ?? "this server"}`}
+                mode="contained"
+                disabled={busy}
+                onPress={() => onOpenRow?.("model-selection")}
+              >
+                {nextStep.action}
+              </NativeButton>
+            </View>
+          ) : null}
           {canAnswerChats(kind) ? (
             <>
               <Text accessibilityRole="header" variant="titleMedium">
@@ -1433,4 +1472,5 @@ const styles = StyleSheet.create({
   },
   navRow: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8 },
   dimmed: { opacity: 0.55 },
+  nextStep: { padding: 12, borderRadius: 12, gap: 8 },
 });
