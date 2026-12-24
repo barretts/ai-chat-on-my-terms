@@ -80,6 +80,16 @@ export async function deleteSelectedStorage(
   return deleted;
 }
 
+/**
+ * Starter persona pictures ship with the app and are stored like picked
+ * photos. They belong to their persona, so they are not offered for deletion.
+ */
+const NOT_BUILT_IN = ` AND NOT EXISTS (
+  SELECT 1 FROM chat_attachments a
+  WHERE json_extract(a.descriptor_json, '$.metadata.source') = 'bundled-avatar'
+    AND (a.blob_ref = b.id OR json_extract(a.descriptor_json, '$.previewRef') = b.id)
+)`;
+
 async function tableExists(
   db: SQLiteDatabasePort,
   name: string,
@@ -139,7 +149,9 @@ export async function loadStorageInventory(
       byte_length: number;
       mime_type: string;
     }>(
-      "SELECT id, byte_length, mime_type FROM managed_blobs WHERE mime_type LIKE 'image/%'",
+      `SELECT id, byte_length, mime_type FROM managed_blobs b WHERE mime_type LIKE 'image/%'${
+        (await tableExists(db, "chat_attachments")) ? NOT_BUILT_IN : ""
+      }`,
     );
     for (const image of images)
       items.push({

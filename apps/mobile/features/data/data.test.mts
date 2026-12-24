@@ -256,6 +256,65 @@ describe("storage", () => {
   });
 });
 
+describe("storage inventory", () => {
+  it("lists a picked photo and leaves the starter persona pictures out", async () => {
+    const { native, db } = database();
+    native.exec(`
+      CREATE TABLE managed_blobs (
+        id TEXT PRIMARY KEY NOT NULL, sha256 TEXT NOT NULL, mime_type TEXT NOT NULL,
+        byte_length INTEGER NOT NULL, managed_path TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL
+      );
+      CREATE TABLE chat_attachments (
+        id TEXT PRIMARY KEY NOT NULL,
+        blob_ref TEXT NOT NULL REFERENCES managed_blobs(id) ON DELETE CASCADE,
+        descriptor_json TEXT NOT NULL CHECK(json_valid(descriptor_json))
+      );
+    `);
+    const blob = native.prepare(
+      "INSERT INTO managed_blobs VALUES (?, ?, ?, ?, ?, '2026-01-01T00:00:00Z')",
+    );
+    const attachment = native.prepare(
+      "INSERT INTO chat_attachments VALUES (?, ?, ?)",
+    );
+    blob.run("avatar", "a", "image/png", 6_300, "blobs/avatar");
+    blob.run("avatar-preview", "b", "image/png", 900, "blobs/avatar-preview");
+    blob.run("photo", "c", "image/jpeg", 2_000, "blobs/photo");
+    blob.run("loose", "d", "image/png", 100, "blobs/loose");
+    blob.run("notes", "e", "text/plain", 50, "blobs/notes");
+    attachment.run(
+      "att-avatar",
+      "avatar",
+      JSON.stringify({
+        name: "sunbeam.png",
+        previewRef: "avatar-preview",
+        metadata: { source: "bundled-avatar" },
+      }),
+    );
+    attachment.run(
+      "att-photo",
+      "photo",
+      JSON.stringify({ name: "holiday.jpg", metadata: {} }),
+    );
+    const images = (await loadStorageInventory(db)).filter(
+      (item) => item.kind === "image",
+    );
+    expect(images.map((item) => item.blobId).sort()).toEqual([
+      "loose",
+      "photo",
+    ]);
+    expect(images.find((item) => item.blobId === "photo")?.bytes).toBe(2_000);
+
+    // Without the attachments table every image blob is still listed.
+    native.exec("DROP TABLE chat_attachments");
+    expect(
+      (await loadStorageInventory(db))
+        .filter((item) => item.kind === "image")
+        .map((item) => item.blobId)
+        .sort(),
+    ).toEqual(["avatar", "avatar-preview", "loose", "photo"]);
+  });
+});
+
 describe("export and import", () => {
   it("exports two chats as a readable ZIP and names one bad file without dropping the good chats", async () => {
     const { native, db } = database();
