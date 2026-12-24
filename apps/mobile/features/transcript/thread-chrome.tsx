@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { Image, Pressable, StyleSheet, View } from "react-native";
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import {
   Button,
   Dialog,
@@ -66,6 +72,8 @@ function frostedSurface(surface: string): string {
 
 export function ThreadChrome(props: ThreadChromeProps) {
   const theme = useTheme();
+  // Phone widths: the bar has room for the title only if the rest is lean.
+  const compact = useWindowDimensions().width < COMPACT_BAR_WIDTH;
   const chip = { backgroundColor: theme.colors.surfaceVariant };
   const link = { color: theme.colors.primary };
   const [menu, setMenu] = useState(false);
@@ -115,6 +123,7 @@ export function ThreadChrome(props: ThreadChromeProps) {
       <View
         style={[
           styles.bar,
+          compact && styles.barCompact,
           props.frosted
             ? { backgroundColor: frostedSurface(theme.colors.surface) }
             : null,
@@ -162,28 +171,44 @@ export function ThreadChrome(props: ThreadChromeProps) {
             {props.title}
           </Text>
         </Pressable>
-        <View style={styles.pill} accessibilityRole="tablist">
+        {compact ? (
+          // On a phone the Chat half only marked the mode already on screen;
+          // dropping it gives the title its width back. Voice stays.
           <Pressable
-            accessibilityRole="tab"
-            accessibilityState={{ selected: true }}
-            accessibilityLabel="Chat"
-            hitSlop={pillSlop}
-            style={[styles.pillSide, chip]}
-          >
-            <Text>Chat</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="tab"
-            accessibilityState={{ selected: false }}
+            accessibilityRole="button"
             accessibilityLabel="Voice"
+            accessibilityHint="Switches this chat to voice"
             onPress={props.onVoice}
             hitSlop={pillSlop}
-            style={styles.pillSide}
+            style={[styles.pillSide, styles.voiceChip, chip]}
             testID="thread-voice-pill"
           >
             <Text>Voice</Text>
           </Pressable>
-        </View>
+        ) : (
+          <View style={styles.pill} accessibilityRole="tablist">
+            <Pressable
+              accessibilityRole="tab"
+              accessibilityState={{ selected: true }}
+              accessibilityLabel="Chat"
+              hitSlop={pillSlop}
+              style={[styles.pillSide, chip]}
+            >
+              <Text>Chat</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="tab"
+              accessibilityState={{ selected: false }}
+              accessibilityLabel="Voice"
+              onPress={props.onVoice}
+              hitSlop={pillSlop}
+              style={styles.pillSide}
+              testID="thread-voice-pill"
+            >
+              <Text>Voice</Text>
+            </Pressable>
+          </View>
+        )}
         <Menu
           visible={menu}
           onDismiss={() => setMenu(false)}
@@ -403,6 +428,9 @@ export function ThreadChrome(props: ThreadChromeProps) {
   );
 }
 
+/** Below this window width the header drops the Chat half of the mode pill. */
+const COMPACT_BAR_WIDTH = 600;
+
 /** The 36pt Chat/Voice pill reaches a 44pt touch height without growing. */
 const pillSlop = { top: 4, bottom: 4 };
 
@@ -414,6 +442,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     minHeight: 56,
   },
+  barCompact: { gap: 4 },
+  voiceChip: { borderRadius: 18, paddingHorizontal: 12 },
   hit: { minWidth: 44, minHeight: 44, justifyContent: "center" },
   hitText: { textAlign: "center" },
   titleHit: {
