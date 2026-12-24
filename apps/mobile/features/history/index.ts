@@ -285,16 +285,18 @@ export function filterHomeQuery<
   });
 }
 
-/** Day/month/year in local time, for example 28/09/2026. */
+/** The date in the device's locale, for example 9/28/26 or 28/09/2026. */
 export function formatHistoryDayMonthYear(
   iso: string | null | undefined,
+  display: { locale?: string; timeZone?: string } = {},
 ): string {
   if (!iso) return "";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  const day = String(date.getDate()).padStart(2, "0");
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  return `${day}/${month}/${date.getFullYear()}`;
+  return date.toLocaleDateString(display.locale, {
+    dateStyle: "short",
+    ...(display.timeZone ? { timeZone: display.timeZone } : {}),
+  });
 }
 
 export function enterHomeMode(mode: HomeHeaderMode): {

@@ -108,12 +108,6 @@ export function replaceAssistantText(
   return { ...message, parts: [...kept, { type: "text", text: next }] };
 }
 
-export function truncateModelLabel(label: string, max = 18): string {
-  const trimmed = label.trim();
-  if (trimmed.length <= max) return trimmed;
-  return `${trimmed.slice(0, Math.max(1, max - 1))}…`;
-}
-
 export function visibleModelLabel(
   message: { role: "user" | "assistant"; modelId?: string; modelName?: string },
   fallback?: { modelId?: string; modelName?: string },
@@ -121,19 +115,29 @@ export function visibleModelLabel(
   if (message.role !== "assistant") return null;
   const name = message.modelName || fallback?.modelName || "";
   const id = message.modelId || fallback?.modelId || "";
-  const label = name || id;
-  return label ? truncateModelLabel(label) : null;
+  // The whole label; the row is one line and truncates to the width it has.
+  return (name || id).trim() || null;
 }
 
-export function formatMessageTimestamp(iso: string | undefined): string {
+/** Where and how a date is written. Left out, the device's own settings apply. */
+export interface DateDisplay {
+  locale?: string;
+  timeZone?: string;
+}
+
+/** Date and time in the device's locale, for example 9/28/26, 3:05 PM. */
+export function formatMessageTimestamp(
+  iso: string | undefined,
+  display: DateDisplay = {},
+): string {
   if (!iso) return "";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  const day = String(date.getDate()).padStart(2, "0");
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const hours = date.getHours();
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  return `${day}/${month}/${date.getFullYear()} ${hours % 12 || 12}:${minutes} ${hours < 12 ? "AM" : "PM"}`;
+  return date.toLocaleString(display.locale, {
+    dateStyle: "short",
+    timeStyle: "short",
+    ...(display.timeZone ? { timeZone: display.timeZone } : {}),
+  });
 }
 
 export interface ConnectionFailure {
