@@ -227,7 +227,10 @@ import {
   createManualRedirectConnectionRequest,
   SQLiteConnectionRepository,
 } from "../../features/connections";
-import { ConnectionsScreen } from "../../features/connections/screen";
+import {
+  ConnectionsScreen,
+  type SettingsPage,
+} from "../../features/connections/screen";
 import { createUnauthenticatedHttpProbe } from "../../../../modules/lan-discovery/src";
 import * as FileSystem from "expo-file-system/legacy";
 import {
@@ -525,6 +528,7 @@ export default function CompleteChatScreen() {
     [router, panel],
   );
   const [phoneMenuOpen, setPhoneMenuOpen] = useState(false);
+  const [settingsPage, setSettingsPage] = useState<SettingsPage | null>(null);
   useEffect(() => {
     // react-native-web throws on BackHandler ("not supported on web");
     // browser history is the back affordance there.
@@ -3283,8 +3287,12 @@ export default function CompleteChatScreen() {
       return null;
     }
   };
+  // The page reached through "Connections" is Settings and its sub-pages.
+  const settingsTitle = settingsPage?.title ?? "Settings";
   const chatTitle = panel
-    ? chatPageLabels[panel]
+    ? panel === "providers"
+      ? settingsTitle
+      : chatPageLabels[panel]
     : historyDisplayTitle({ title: conversationTitle });
   const phoneTitle =
     !panel && ["Offline chat", "OpenAI chat"].includes(chatTitle)
@@ -3375,8 +3383,16 @@ export default function CompleteChatScreen() {
             {panel ? (
               <Appbar.BackAction
                 style={{ width: 44, height: 44, margin: 4 }}
-                accessibilityLabel="Return to conversation"
-                onPress={() => setPanel(null)}
+                accessibilityLabel={
+                  panel === "providers" && settingsPage?.back
+                    ? "Back to settings"
+                    : "Return to conversation"
+                }
+                onPress={() => {
+                  if (panel === "providers" && settingsPage?.back)
+                    settingsPage.back();
+                  else setPanel(null);
+                }}
               />
             ) : (
               <Appbar.Action
@@ -3424,11 +3440,7 @@ export default function CompleteChatScreen() {
                       ? { accessible: false }
                       : { accessibilityRole: "header" as const })}
                   >
-                    {panel === "history"
-                      ? ""
-                      : panel
-                        ? chatPageLabels[panel]
-                        : phoneTitle}
+                    {panel === "history" ? "" : panel ? chatTitle : phoneTitle}
                   </Text>
                   {!panel ? (
                     <View
@@ -3583,9 +3595,11 @@ export default function CompleteChatScreen() {
             >
               {panel === "history"
                 ? ""
-                : panel
-                  ? `${panel[0]!.toUpperCase()}${panel.slice(1)}`
-                  : historyDisplayTitle({ title: conversationTitle })}
+                : panel === "providers"
+                  ? settingsTitle
+                  : panel
+                    ? `${panel[0]!.toUpperCase()}${panel.slice(1)}`
+                    : historyDisplayTitle({ title: conversationTitle })}
             </Text>
             <HeaderButton
               glyph="☰"
@@ -4353,9 +4367,16 @@ export default function CompleteChatScreen() {
           discoveryAvailable={
             Platform.OS === "ios" || Platform.OS === "android"
           }
-          onBack={() =>
-            setPanel((current) => (current === "providers" ? null : current))
-          }
+          onPage={setSettingsPage}
+          appBar={layout.phone}
+          {...(!layout.phone
+            ? {
+                onBack: () =>
+                  setPanel((current) =>
+                    current === "providers" ? null : current,
+                  ),
+              }
+            : {})}
           onOpenRow={(id) => {
             const destination = settingsRootDestination(id);
             if (!destination) return;

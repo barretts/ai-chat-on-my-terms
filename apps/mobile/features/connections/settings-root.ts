@@ -476,3 +476,16 @@ export function groupSettingsRows(
   }
   return groups;
 }
+
+/** The name of the page showing, for the app bar and the page heading. */
+export function settingsPageTitle(
+  mode: "root" | "add" | "edit" | "more" | "pairing",
+  editingSaved: boolean,
+): string {
+  if (mode === "add") return "Add Server";
+  if (mode === "edit")
+    return editingSaved ? "Edit connection" : "New connection";
+  if (mode === "more") return "More servers";
+  if (mode === "pairing") return "Remote Access";
+  return "Settings";
+}
