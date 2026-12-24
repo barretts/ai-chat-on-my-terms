@@ -4386,6 +4386,12 @@ export default function CompleteChatScreen() {
           onPage={setSettingsPage}
           appBar={layout.phone}
           {...(settingsStart ? { startMode: settingsStart } : {})}
+          onChooseModel={(connectionId) =>
+            router.push({
+              pathname: "/models",
+              params: { connection: connectionId },
+            } as unknown as Parameters<typeof router.push>[0])
+          }
           {...(!layout.phone
             ? {
                 onBack: () =>

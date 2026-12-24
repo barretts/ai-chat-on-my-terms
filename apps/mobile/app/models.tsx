@@ -26,6 +26,8 @@ import {
   type ChatProviderRegistration,
 } from "../composition/chat/providers";
 import { openConnectionCatalog } from "../composition/chat/connection-catalog";
+import { modelsOpeningServer } from "../composition/chat/checked-server";
+import { SQLiteConnectionRepository } from "../features/connections";
 import { LocalModelsSection } from "../features/models/local-models";
 import { readActiveChat } from "../composition/chat/selection";
 import type { InstalledLocalModel } from "../platform/model-download";
@@ -41,9 +43,14 @@ function isNetworkConnection(connection: ChatProviderRegistration): boolean {
 export default function ModelsRoute() {
   const theme = useTheme();
   const { phone } = useWorkspaceLayout();
-  const { section: sectionParam } = useLocalSearchParams<{
-    section?: string | string[];
-  }>();
+  const { section: sectionParam, connection: connectionParam } =
+    useLocalSearchParams<{
+      section?: string | string[];
+      connection?: string | string[];
+    }>();
+  const requestedConnection = Array.isArray(connectionParam)
+    ? connectionParam[0]
+    : connectionParam;
   const requestedSection = Array.isArray(sectionParam)
     ? sectionParam[0]
     : sectionParam;
@@ -198,10 +205,17 @@ export default function ModelsRoute() {
         if (!mounted) return;
         setConnections(saved);
         setOpenConnection(() => open);
-        const connection =
-          saved.find((item) => item.id === activeProvider?.id) ??
-          saved.find((item) => item.id === active?.connectionId) ??
-          saved[0];
+        const checkedTarget = await new SQLiteConnectionRepository(db)
+          .readActiveTarget()
+          .catch(() => null);
+        const openingId = modelsOpeningServer({
+          saved,
+          requested: requestedConnection,
+          checkedTarget,
+          chatServerId: activeProvider?.id,
+          lastOpenedId: active?.connectionId,
+        });
+        const connection = saved.find((item) => item.id === openingId);
         if (connection) await open(connection);
         else
           setDependencies({
@@ -224,7 +238,7 @@ export default function ModelsRoute() {
     return () => {
       mounted = false;
     };
-  }, [reloadRevision]);
+  }, [reloadRevision, requestedConnection]);
 
   const connectionSelector =
     connections.length > 0 ? (

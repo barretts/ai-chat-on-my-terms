@@ -73,8 +73,8 @@ export async function chooseServerModel(
   options: { allowHttp?: boolean; server?: string } = {},
 ): Promise<void> {
   await button(page, /^Model Selection/).click();
-  // Models opens on the most recently saved server, which is not always the
-  // one checked in Settings; name the server when more than one is saved.
+  // Models opens on the server checked in Settings, else the chat's own, the
+  // last one opened, or the first saved. Name the server to pick another.
   if (options.server) {
     const shown = page.getByText(`Server: ${options.server}`, { exact: true });
     await expect(button(page, "Model connection")).toBeVisible();

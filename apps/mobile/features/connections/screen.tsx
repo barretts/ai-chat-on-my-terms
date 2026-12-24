@@ -101,6 +101,7 @@ export function ConnectionsScreen({
   appBar = false,
   startMode,
   onOpenRow,
+  onChooseModel,
   modelSelectionLabel,
   personaName,
   imageGeneration,
@@ -126,6 +127,8 @@ export function ConnectionsScreen({
   /** Opens on the Add Server list instead of the Settings root. */
   startMode?: "add";
   onOpenRow?: (id: string) => void;
+  /** Opens Model Selection on one saved server; falls back to onOpenRow. */
+  onChooseModel?: (connectionId: string) => void;
   modelSelectionLabel?: string;
   personaName?: string;
   imageGeneration?: string;
@@ -1298,7 +1301,11 @@ export function ConnectionsScreen({
                 accessibilityLabel={`${nextStep.action} for ${selected?.name ?? "this server"}`}
                 mode="contained"
                 disabled={busy}
-                onPress={() => onOpenRow?.("model-selection")}
+                onPress={() =>
+                  selected && onChooseModel
+                    ? onChooseModel(selected.id)
+                    : onOpenRow?.("model-selection")
+                }
               >
                 {nextStep.action}
               </NativeButton>
