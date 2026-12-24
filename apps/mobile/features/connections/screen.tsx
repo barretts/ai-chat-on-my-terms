@@ -60,6 +60,7 @@ import {
   hostEditedByPencil,
   targetForRow,
   visibleTarget,
+  type AnswerReadiness,
   type DeviceLink,
 } from "./servers";
 import {
@@ -87,7 +88,13 @@ export function ConnectionsScreen({
   modelSelectionLabel,
   personaName,
   imageGeneration,
+  readiness,
+  onServersChanged,
 }: ConnectionFeatureDependencies & {
+  /** What the chat can answer with; without it the status line only names the checked row. */
+  readiness?: AnswerReadiness;
+  /** Called after the saved servers or the checked row change. */
+  onServersChanged?: () => void;
   deviceLink?: DeviceLink;
   pairing?: { paired: boolean; relayReachable: boolean };
   embeddingModelId?: string | null;
@@ -221,7 +228,8 @@ export function ConnectionsScreen({
     if (visible !== stored) await repository.writeActiveTarget(visible);
     setItems(saved);
     setActiveTarget(visible);
-  }, [repository]);
+    onServersChanged?.();
+  }, [repository, onServersChanged]);
   useEffect(() => {
     void reload().catch((cause: unknown) =>
       reportFailure(
@@ -557,6 +565,7 @@ export function ConnectionsScreen({
     try {
       await repository.writeActiveTarget(target);
       setActiveTarget(target);
+      onServersChanged?.();
     } catch (cause) {
       reportFailure(
         cause,
@@ -713,6 +722,7 @@ export function ConnectionsScreen({
       host: item.host,
     })),
     checkedTarget: activeTarget,
+    ...(readiness ? { readiness } : {}),
     knobs,
     ...(modelSelectionLabel ? { modelSelectionLabel } : {}),
     ...(personaName ? { personaName } : {}),
