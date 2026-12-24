@@ -99,6 +99,18 @@ export async function playGroupSpeakQueue(
   }
 }
 
+/**
+ * The per-person Tools switch in a room. The group driver does not read a
+ * seat's tools flag, and the switch is not saved with the room, so the copy
+ * says it does nothing yet instead of implying it gives that person tools.
+ */
+export const SEAT_TOOLS = {
+  title: "Tools",
+  note: "Tools: group replies do not use tools yet, so these switches change nothing for now.",
+  label: (name: string) =>
+    `Tools for ${name.trim() || "this person"}, not used yet`,
+} as const;
+
 /** Toggle a seat's tools without touching any global tool settings. */
 export function seatWithTools(
   participants: readonly GroupParticipantDraft[],
