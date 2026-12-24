@@ -52,6 +52,7 @@ export interface SettingsModelInput {
     name: string;
     host: string;
     kind?: string;
+    key?: "saved" | "none" | "unreadable";
   }[];
   checkedTarget: string;
   readiness?: AnswerReadiness;

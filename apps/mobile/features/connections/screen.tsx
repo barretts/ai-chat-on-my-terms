@@ -27,11 +27,14 @@ import {
   getProviderHelp,
   type ConnectionFeatureDependencies,
   type SavedConnection,
+  chatConnectionKind,
+  chatEndpoint,
+  cloudConnectionKind,
   discoverConnections,
   normalizeConnectionHost,
-  modelConnectionKind,
   testConnection,
 } from "./index";
+import { putProviderCredential } from "../../composition/chat/provider-setup-helpers";
 import { describeError } from "../diagnostics/errors";
 import { ErrorNotice } from "../diagnostics/error-notice";
 import {
@@ -40,6 +43,7 @@ import {
 } from "../live-activity/preference";
 import { loadArenaSharing, saveArenaSharing } from "../arena/share";
 import { openMobileDatabase } from "../../platform/database-open";
+import { isDesktopBridge } from "../../platform/desktop/bridge";
 import {
   defaultAdvancedKnobs,
   openRemoteAccess,
@@ -100,7 +104,10 @@ export function ConnectionsScreen({
   imageGeneration,
   readiness,
   onServersChanged,
+  testCloud,
 }: ConnectionFeatureDependencies & {
+  /** Tests a cloud provider through its own adapter; resolves when it answers. */
+  testCloud?: (item: SavedConnection) => Promise<void>;
   /** What the chat can answer with; without it the status line only names the checked row. */
   readiness?: AnswerReadiness;
   /** Called after the saved servers or the checked row change. */
@@ -128,6 +135,10 @@ export function ConnectionsScreen({
   const [headerName, setHeaderName] = useState("Authorization");
   const [headerValue, setHeaderValue] = useState("");
   const [headersEnabled, setHeadersEnabled] = useState(false);
+  const [apiKey, setApiKey] = useState("");
+  const [keyStates, setKeyStates] = useState<
+    Record<string, "saved" | "unreadable">
+  >({});
   const [discoveryHosts, setDiscoveryHosts] = useState("");
   const [results, setResults] = useState<
     Array<{ status: string; host: string; provider?: string }>
@@ -240,10 +251,24 @@ export function ConnectionsScreen({
     const stored = await repository.readActiveTarget();
     const visible = visibleTarget(saved, stored);
     if (visible !== stored) await repository.writeActiveTarget(visible);
+    // A saved reference can outlive its value: a browser tab forgets keys on reload.
+    const keys: Record<string, "saved" | "unreadable"> = {};
+    for (const item of saved) {
+      if (!item.credentialRef) continue;
+      try {
+        await secrets.resolveHeaders(item.host, [
+          item.credentialRef as SecretRef,
+        ]);
+        keys[item.id] = "saved";
+      } catch {
+        keys[item.id] = "unreadable";
+      }
+    }
     setItems(saved);
+    setKeyStates(keys);
     setActiveTarget(visible);
     onServersChanged?.();
-  }, [repository, onServersChanged]);
+  }, [repository, secrets, onServersChanged]);
   useEffect(() => {
     void reload().catch((cause: unknown) =>
       reportFailure(
@@ -275,6 +300,7 @@ export function ConnectionsScreen({
     setHeaderName("Authorization");
     setHeaderValue("");
     setHeadersEnabled(false);
+    setApiKey("");
   };
   const edit = (item: SavedConnection) => {
     setSelectedId(item.id);
@@ -284,6 +310,7 @@ export function ConnectionsScreen({
     setHeaderName("Authorization");
     setHeaderValue("");
     setHeadersEnabled(item.customHeadersEnabled);
+    setApiKey("");
   };
 
   const save = async () => {
@@ -291,10 +318,14 @@ export function ConnectionsScreen({
     setMessage("");
     setError("");
     let addedRef: SecretRef | null = null;
+    let addedKey: SecretRef | null = null;
     const replacedRefs: SecretRef[] = [];
     let saved = false;
     try {
       const cleanHost = normalizeConnectionHost(host);
+      // Refuse a cloud address the adapter will not use before storing a key for it.
+      chatEndpoint(kind, cleanHost);
+      const chatKind = chatConnectionKind(kind);
       let refs = selected?.headerRefs ?? [];
       if (
         selected &&
@@ -330,18 +361,35 @@ export function ConnectionsScreen({
         ).ref;
       }
       const nextRefs = addedRef ? [...refs, addedRef] : refs;
+      if (apiKey.trim()) {
+        if (!chatKind)
+          throw new Error("This provider type cannot use an API key.");
+        addedKey = (
+          await putProviderCredential(secrets, chatKind, cleanHost, apiKey)
+        ).ref;
+      } else if (
+        selected?.credentialRef &&
+        chatConnectionKind(selected.kind) !== chatKind
+      )
+        throw new Error(
+          "Enter the API key again for the changed provider type. Each provider keeps its key in its own form.",
+        );
       const connection = await repository.save({
         ...(selected ? { id: selected.id } : {}),
         name,
         kind,
         host: cleanHost,
+        ...(addedKey ? { credentialRef: addedKey } : {}),
         headerRefs: nextRefs,
         customHeadersEnabled: headersEnabled,
       });
       saved = true;
+      if (addedKey && selected?.credentialRef)
+        replacedRefs.push(selected.credentialRef as SecretRef);
       setSelectedId(connection.id);
       setHost(connection.host);
       setHeaderValue("");
+      setApiKey("");
       const cleanup = await Promise.allSettled(
         replacedRefs.map((ref) => secrets.remove(ref)),
       );
@@ -352,32 +400,34 @@ export function ConnectionsScreen({
       );
       await reload();
       setMessage(
-        selected &&
-          modelConnectionKind(selected.kind) !== modelConnectionKind(kind)
+        selected && chatConnectionKind(selected.kind) !== chatKind
           ? "Connection saved on this device. Choose a model again in Models for the changed provider type."
-          : selected &&
-              selected.host !== connection.host &&
-              connection.host.startsWith("http://")
-            ? "Connection saved. Use the selected model in Models to authorize the new local HTTP origin for chat."
-            : "Connection saved on this device.",
+          : cloudConnectionKind(kind) && !connection.credentialRef
+            ? "Connection saved on this device. Enter an API key before chatting with it."
+            : selected &&
+                selected.host !== connection.host &&
+                connection.host.startsWith("http://")
+              ? "Connection saved. Use the selected model in Models to authorize the new local HTTP origin for chat."
+              : "Connection saved on this device.",
       );
     } catch (cause) {
-      if (addedRef && !saved)
-        await secrets.remove(addedRef).catch((cleanupCause: unknown) => {
-          pendingCleanup.current.set(
-            addedRef!,
-            "Remove unsaved connection credential",
-          );
-          reportFailure(
-            cleanupCause,
-            "Remove unsaved connection credential",
-            "The connection was not saved. Use Retry secure cleanup to remove the pending value.",
-          );
-        });
+      for (const ref of [addedRef, addedKey])
+        if (ref && !saved)
+          await secrets.remove(ref).catch((cleanupCause: unknown) => {
+            pendingCleanup.current.set(
+              ref,
+              "Remove unsaved connection credential",
+            );
+            reportFailure(
+              cleanupCause,
+              "Remove unsaved connection credential",
+              "The connection was not saved. Use Retry secure cleanup to remove the pending value.",
+            );
+          });
       reportFailure(
         cause,
         "Save connection",
-        "Check the server address, provider and secure header values, then save again.",
+        "Check the server address, provider, API key and secure header values, then save again.",
       );
     } finally {
       setBusy(false);
@@ -406,6 +456,38 @@ export function ConnectionsScreen({
         cause,
         "Delete connection",
         "Check the saved connection list before retrying. Conversations are kept.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeKey = async (item: SavedConnection) => {
+    if (!item.credentialRef) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await repository.save({
+        id: item.id,
+        name: item.name,
+        kind: item.kind,
+        host: item.host,
+        credentialRef: null,
+      });
+      const refs = [item.credentialRef];
+      const cleanup = await Promise.allSettled(
+        refs.map((ref) => secrets.remove(ref as SecretRef)),
+      );
+      reportCleanup(cleanup, refs, "Remove saved API key");
+      await reload();
+      setApiKey("");
+      setMessage("API key removed from this device.");
+    } catch (cause) {
+      reportFailure(
+        cause,
+        "Remove saved API key",
+        "Try removing the API key again.",
       );
     } finally {
       setBusy(false);
@@ -509,22 +591,34 @@ export function ConnectionsScreen({
     }
   };
 
+  /** A cloud provider is tested through its own adapter; a failure throws with the reason. */
+  const testCloudProvider = async (
+    item: SavedConnection,
+  ): Promise<"connected"> => {
+    if (!testCloud)
+      throw new Error("Cloud providers cannot be tested from this screen.");
+    await testCloud(item);
+    return "connected";
+  };
+
   const check = async (item: SavedConnection) => {
     setBusy(true);
     setError("");
     setMessage("Testing connection…");
     try {
       let observed: { status: number; finalUrl: string } | undefined;
-      const result = await testConnection({
-        connection: item,
-        secrets,
-        request: {
-          request: async (url, headers, signal) => {
-            observed = await connectivity.request(url, headers, signal);
-            return observed;
-          },
-        },
-      });
+      const result = cloudConnectionKind(item.kind)
+        ? await testCloudProvider(item)
+        : await testConnection({
+            connection: item,
+            secrets,
+            request: {
+              request: async (url, headers, signal) => {
+                observed = await connectivity.request(url, headers, signal);
+                return observed;
+              },
+            },
+          });
       if (result === "connected") {
         setMessage("Connection succeeded.");
         if (item.id === activeTarget) setServerStatus("Ready");
@@ -545,7 +639,9 @@ export function ConnectionsScreen({
       reportFailure(
         cause,
         "Test saved connection",
-        "Check the host, secure credentials and network permission, then test again.",
+        cloudConnectionKind(item.kind)
+          ? "Check the API key and your network, then test again."
+          : "Check the host, secure credentials and network permission, then test again.",
       );
     } finally {
       setBusy(false);
@@ -560,14 +656,16 @@ export function ConnectionsScreen({
       const probed: { id: string; ok: boolean }[] = [];
       for (const item of items) {
         try {
-          const result = await testConnection({
-            connection: item,
-            secrets,
-            request: {
-              request: async (url, headers, signal) =>
-                connectivity.request(url, headers, signal),
-            },
-          });
+          const result = cloudConnectionKind(item.kind)
+            ? await testCloudProvider(item)
+            : await testConnection({
+                connection: item,
+                secrets,
+                request: {
+                  request: async (url, headers, signal) =>
+                    connectivity.request(url, headers, signal),
+                },
+              });
           probed.push({ id: item.id, ok: result === "connected" });
         } catch {
           probed.push({ id: item.id, ok: false });
@@ -626,7 +724,13 @@ export function ConnectionsScreen({
     setName(draft.name);
     setKind(draft.kind);
     setHost(draft.host);
-    setDraftNote(draft.transport === "usb" ? sheet.usbExplanation : "");
+    setDraftNote(
+      draft.transport === "usb"
+        ? sheet.usbExplanation
+        : draft.transport === "cloud"
+          ? "Enter your API key below. It stays on this device and is sent only to this provider."
+          : "",
+    );
     setMode("edit");
   };
 
@@ -733,6 +837,22 @@ export function ConnectionsScreen({
     }
   };
   const help = getProviderHelp(kind);
+  const tabOnlyKeys = Platform.OS === "web" && !isDesktopBridge();
+  const keyState = selected?.credentialRef
+    ? (keyStates[selected.id] ?? "saved")
+    : "none";
+  const keyNote =
+    keyState === "saved"
+      ? "An API key is saved for this connection. Enter a new one to replace it."
+      : keyState === "unreadable"
+        ? tabOnlyKeys
+          ? "The API key is no longer in this tab. Enter it again."
+          : "The saved API key could not be read from secure storage. Enter it again."
+        : `${cloudConnectionKind(kind) ? "Required." : "Only if your server asks for one."} ${
+            tabOnlyKeys
+              ? "In a browser the key is kept in memory for this tab only; enter it again after reloading."
+              : "The key is kept in this device's secure storage, not in the app's database."
+          }`;
   const rows = settingsRows({
     advanced,
     status: serverStatus,
@@ -741,6 +861,7 @@ export function ConnectionsScreen({
       name: item.name,
       host: item.host,
       kind: item.kind,
+      key: item.credentialRef ? (keyStates[item.id] ?? "saved") : "none",
     })),
     checkedTarget: activeTarget,
     ...(readiness ? { readiness } : {}),
@@ -969,7 +1090,7 @@ export function ConnectionsScreen({
           <Text accessibilityRole="header" variant="titleMedium">
             {sheet.cloudHeading}
           </Text>
-          <Text style={quiet}>{sheet.cloudUnavailable}</Text>
+          {sheet.cloud.map((row) => addRow(row.id, row.title, row.detail))}
         </NativeSurface>
       ) : null}
       {mode === "pairing" ? (
@@ -1026,7 +1147,8 @@ export function ConnectionsScreen({
             <Text>
               A “{kind.trim()}” server cannot answer chats in this version.
               Provider types that can: lm-studio, ollama, omlx, jan, unsloth,
-              llama.cpp, openai-compatible.
+              llama.cpp, openai-compatible, openai, anthropic, gemini, mistral,
+              openrouter, deepseek, zai, vercel-gateway.
             </Text>
           ) : null}
           <NativeInput
@@ -1038,7 +1160,7 @@ export function ConnectionsScreen({
           />
           <NativeInput
             accessibilityLabel="Provider type"
-            label="Provider (e.g. lm-studio, ollama, llama.cpp)"
+            label="Provider (e.g. lm-studio, ollama, openrouter)"
             value={kind}
             onChangeText={setKind}
             editable={!busy}
@@ -1054,38 +1176,68 @@ export function ConnectionsScreen({
             keyboardType="url"
             placeholder="http://192.168.1.20:1234"
           />
-          <NativeInput
-            accessibilityLabel="Custom header name"
-            label="Custom header name"
-            value={headerName}
-            onChangeText={setHeaderName}
-            editable={!busy}
-            autoCapitalize="none"
-          />
-          <NativeInput
-            accessibilityLabel="Custom header value"
-            label="Custom header value"
-            value={headerValue}
-            onChangeText={setHeaderValue}
-            editable={!busy}
-            secureTextEntry
-          />
-          <View style={styles.row}>
-            <Text style={styles.grow}>
-              Enable custom headers when connecting
-            </Text>
-            <Switch
-              accessibilityLabel="Enable custom headers"
-              value={headersEnabled}
-              onValueChange={setHeadersEnabled}
-              disabled={busy}
-            />
-          </View>
-          <Text>
-            {Platform.OS === "web"
-              ? "Header values stay in memory for this tab. Only opaque references are saved with this connection. Re-enter values after reloading. Discovery never reads or sends them."
-              : "Header values are written to secure storage and only their opaque references are saved with this connection. Discovery never reads or sends them."}
-          </Text>
+          {canAnswerChats(kind) ? (
+            <>
+              <NativeInput
+                accessibilityLabel="API key"
+                label="API key"
+                value={apiKey}
+                onChangeText={setApiKey}
+                editable={!busy}
+                autoCapitalize="none"
+                secureTextEntry
+              />
+              <Text style={quiet}>{keyNote}</Text>
+              {selected?.credentialRef ? (
+                <NativeButton
+                  accessibilityLabel="Remove saved API key"
+                  disabled={busy}
+                  onPress={() => void removeKey(selected)}
+                >
+                  Remove saved API key
+                </NativeButton>
+              ) : null}
+            </>
+          ) : null}
+          {cloudConnectionKind(kind) ? null : (
+            <>
+              <Text style={quiet}>
+                Advanced: a custom header, for a server that needs one.
+              </Text>
+              <NativeInput
+                accessibilityLabel="Custom header name"
+                label="Custom header name"
+                value={headerName}
+                onChangeText={setHeaderName}
+                editable={!busy}
+                autoCapitalize="none"
+              />
+              <NativeInput
+                accessibilityLabel="Custom header value"
+                label="Custom header value"
+                value={headerValue}
+                onChangeText={setHeaderValue}
+                editable={!busy}
+                secureTextEntry
+              />
+              <View style={styles.row}>
+                <Text style={styles.grow}>
+                  Enable custom headers when connecting
+                </Text>
+                <Switch
+                  accessibilityLabel="Enable custom headers"
+                  value={headersEnabled}
+                  onValueChange={setHeadersEnabled}
+                  disabled={busy}
+                />
+              </View>
+              <Text>
+                {Platform.OS === "web"
+                  ? "Header values stay in memory for this tab. Only opaque references are saved with this connection. Re-enter values after reloading. Discovery never reads or sends them."
+                  : "Header values are written to secure storage and only their opaque references are saved with this connection. Discovery never reads or sends them."}
+              </Text>
+            </>
+          )}
           {selected && selected.headerRefs.length > 0 ? (
             <NativeButton
               accessibilityLabel="Remove custom headers from selected connection"

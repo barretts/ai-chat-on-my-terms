@@ -12,7 +12,14 @@ import type {
   SQLiteDatabasePort,
   SqliteBindValue,
 } from "@locallab/storage-sqlite-core";
-import { SQLiteConnectionRepository, modelConnectionKind } from "./index";
+import {
+  CLOUD_CONNECTION_KINDS,
+  SQLiteConnectionRepository,
+  chatConnectionKind,
+  chatEndpoint,
+  cloudConnectionKind,
+  modelConnectionKind,
+} from "./index";
 import {
   IDLE_TTL_VALUE,
   defaultAdvancedKnobs,
@@ -343,35 +350,64 @@ describe("server status line", () => {
     });
   });
 
-  it("says a checked cloud server cannot answer instead of sending the person to Model Selection", () => {
+  it("asks a checked cloud server for its key, then its model, and says when a kind cannot answer", () => {
     const cloud = { ...home, name: "OpenRouter", kind: "openrouter" };
-    expect(
+    const status = (
+      key: "saved" | "none" | "unreadable",
+      serverModels: Record<string, string> = {},
+    ) =>
       newMessageStatus({
         tested: "Ready",
-        connections: [cloud],
+        connections: [{ ...cloud, key }],
         checkedTarget: cloud.id,
-        readiness: { withoutServer: "device", serverModels: {} },
-      }),
-    ).toEqual({
+        readiness: { withoutServer: "device", serverModels },
+      });
+    expect(status("none")).toEqual({
+      status: "Action Required",
+      detail: "OpenRouter needs an API key. Tap Edit to enter it.",
+    });
+    // A model chosen earlier does not help while the key cannot be read.
+    expect(status("unreadable", { [cloud.id]: "vendor/model:free" })).toEqual({
       status: "Action Required",
       detail:
-        "OpenRouter cannot answer chats in this version. Check another server or this device.",
+        "The API key for OpenRouter is not available. Tap Edit to enter it again.",
     });
+    expect(status("saved")).toEqual({
+      status: "Action Required",
+      detail: "Choose a model for OpenRouter in Model Selection.",
+    });
+    expect(status("saved", { [cloud.id]: "vendor/model:free" })).toEqual({
+      status: "Ready",
+      detail: "New messages use OpenRouter.",
+    });
+    // A local server is never asked for a key.
     expect(
       newMessageStatus({
         tested: "Ready",
-        connections: [{ ...home, kind: "lm-studio" }],
+        connections: [{ ...home, kind: "lm-studio", key: "none" }],
         checkedTarget: home.id,
         readiness: { withoutServer: "device", serverModels: {} },
       }).detail,
     ).toBe("Choose a model for Home in Model Selection.");
+    expect(
+      newMessageStatus({
+        tested: "Ready",
+        connections: [{ ...home, name: "Mystery", kind: "elevenlabs" }],
+        checkedTarget: home.id,
+        readiness: { withoutServer: "device", serverModels: {} },
+      }).detail,
+    ).toBe(
+      "Mystery cannot answer chats in this version. Check another server or this device.",
+    );
     const row = settingsRows({
       ...baseInput(false),
-      connections: [{ ...cloud, host: "https://openrouter.ai" }],
+      connections: [
+        { ...cloud, host: "https://openrouter.ai", key: "none" as const },
+      ],
       checkedTarget: cloud.id,
       readiness: { withoutServer: "device", serverModels: {} },
     }).find((item) => item.id === "server-status");
-    expect(row?.subtitle).toMatch(/^OpenRouter cannot answer chats/);
+    expect(row?.subtitle).toMatch(/^OpenRouter needs an API key/);
   });
 
   it("is ready once the checked server has a model, and keeps a failed test visible", () => {
@@ -432,6 +468,80 @@ describe("server status line", () => {
   });
 });
 
+describe("cloud provider kinds and endpoints", () => {
+  it("maps each saved kind to the adapter that answers it", () => {
+    for (const kind of CLOUD_CONNECTION_KINDS) {
+      expect(cloudConnectionKind(kind)).toBe(kind);
+      expect(chatConnectionKind(` ${kind.toUpperCase()} `)).toBe(kind);
+      // Cloud kinds stay out of the local model inventory mapping.
+      expect(modelConnectionKind(kind)).toBeUndefined();
+    }
+    expect(chatConnectionKind("lm-studio")).toBe("lmstudio");
+    expect(chatConnectionKind("llama.cpp")).toBe("compatible");
+    expect(cloudConnectionKind("ollama")).toBeUndefined();
+    expect(chatConnectionKind("elevenlabs")).toBeUndefined();
+    expect(chatConnectionKind("")).toBeUndefined();
+  });
+
+  it("derives the adapter's endpoint from the saved origin and refuses http", () => {
+    expect(chatEndpoint("openai", "https://api.openai.com")).toBe(
+      "https://api.openai.com/v1/responses",
+    );
+    expect(chatEndpoint("anthropic", "https://api.anthropic.com")).toBe(
+      "https://api.anthropic.com/v1/messages",
+    );
+    expect(
+      chatEndpoint("gemini", "https://generativelanguage.googleapis.com"),
+    ).toBe("https://generativelanguage.googleapis.com");
+    expect(chatEndpoint("mistral", "https://api.mistral.ai")).toBe(
+      "https://api.mistral.ai",
+    );
+    expect(chatEndpoint("openrouter", "https://openrouter.ai")).toBe(
+      "https://openrouter.ai/api/v1",
+    );
+    for (const [kind, base] of Object.entries(CLOUD_COMPATIBLE_PRESETS))
+      expect(chatEndpoint(kind, new URL(base).origin)).toBe(base);
+    // Local kinds keep the address as saved, http included.
+    expect(chatEndpoint("lm-studio", "http://192.0.2.10:1234")).toBe(
+      "http://192.0.2.10:1234",
+    );
+    for (const kind of CLOUD_CONNECTION_KINDS) {
+      const host = draftForSheetRow(kind).host;
+      expect(new URL(chatEndpoint(kind, host)).origin).toBe(host);
+      expect(() => chatEndpoint(kind, host.replace("https:", "http:"))).toThrow(
+        /https/,
+      );
+    }
+    // A provider with a fixed address cannot be pointed somewhere else.
+    for (const kind of ["openrouter", "deepseek", "zai", "vercel-gateway"])
+      expect(() => chatEndpoint(kind, "https://example.com")).toThrow(
+        /only reached at/,
+      );
+  });
+
+  it("refuses to save a cloud provider over http", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "locallab-cloud-save-"));
+    const db = new DatabaseSync(join(directory, "connections.sqlite"));
+    try {
+      const repo = new SQLiteConnectionRepository(sqlitePort(db));
+      await expect(
+        repo.save({ name: "OpenAI", kind: "openai", host: "http://192.0.2.9" }),
+      ).rejects.toThrow(/https/);
+      await expect(
+        repo.save({
+          name: "OpenRouter",
+          kind: "openrouter",
+          host: "https://example.com",
+        }),
+      ).rejects.toThrow(/only reached at/);
+      expect(await repo.list()).toEqual([]);
+    } finally {
+      db.close();
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("page titles", () => {
   it("names the page the person is on", () => {
     expect(settingsPageTitle("root", false)).toBe("Settings");
@@ -474,16 +584,13 @@ describe("add server", () => {
     ]);
     expect(sheet.local.at(-1)?.id).toBe("unsloth");
     expect(sheet.cloud[0]?.kind).toBe("openai");
-    // No cloud kind has a chat adapter behind Settings, so the sheet says so
-    // rather than offering them or promising a place for an API key.
-    for (const row of sheet.cloud) {
-      expect(canAnswerChats(row.kind)).toBe(false);
-      expect(sheet.cloudUnavailable).toContain(row.title);
-    }
-    for (const row of sheet.local) expect(canAnswerChats(row.kind)).toBe(true);
-    expect(sheet.cloudUnavailable).toMatch(/cannot answer chats/);
-    expect(sheet.title).toBe("Local Wi-Fi or USB.");
-    expect(texts(sheet).join("\n")).not.toMatch(/API key|cloud provider/i);
+    // Every row on the sheet is a kind that has a chat adapter.
+    for (const row of [...sheet.local, ...sheet.cloud])
+      expect(canAnswerChats(row.kind)).toBe(true);
+    expect(sheet.cloud.map((row) => row.kind)).toEqual([
+      ...CLOUD_CONNECTION_KINDS,
+    ]);
+    expect(sheet.title).toBe("Local Wi-Fi, USB, or a cloud provider.");
     expect(sheet.usbExplanation).toMatch(/Cable to a Mac/);
     expect(sheet.remoteExplanation).toMatch(/AI Chat Connect/);
     expect(sheet.remoteExplanation).not.toMatch(/Get Pro|\$|Blocked/);
