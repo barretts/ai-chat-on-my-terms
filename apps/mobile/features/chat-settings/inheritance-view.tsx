@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Switch, TextInput, View } from "react-native";
-import { Text } from "react-native-paper";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Button, Switch, Text, useTheme } from "react-native-paper";
 import {
   blankInheritanceDraft,
   cancelInheritanceDraft,
@@ -25,7 +25,7 @@ export interface SavedPersona {
 function formatValue(value: unknown): string {
   if (value === true) return "On";
   if (value === false) return "Off";
-  if (value === undefined || value === null || value === "") return "—";
+  if (value === undefined || value === null || value === "") return "Not set";
   return String(value);
 }
 
@@ -56,6 +56,14 @@ export function ChatInheritanceView(props: {
     (circle) => circle.id === draft.selectedPersonaId,
   );
 
+  const theme = useTheme();
+  const quiet = { color: theme.colors.onSurfaceVariant };
+  const field = {
+    borderColor: theme.colors.outline,
+    color: theme.colors.onSurface,
+    backgroundColor: theme.colors.surface,
+  };
+
   const commit = (next: InheritanceDraft) => {
     const result = saveInheritance(props.savedChat, next);
     if (
@@ -76,54 +84,63 @@ export function ChatInheritanceView(props: {
       <Text accessibilityRole="header" style={styles.title}>
         Chat Settings
       </Text>
-      <Text style={styles.subtitle}>
-        Override global settings for this chat only.
+      <Text style={[styles.subtitle, quiet]}>
+        Override global settings for this chat only. Turn a row on to set its
+        value here.
       </Text>
       <View style={styles.actions}>
-        <Pressable
-          accessibilityRole="button"
+        <Button
+          mode="outlined"
+          compact
           accessibilityLabel="Reset All"
+          contentStyle={styles.buttonContent}
           onPress={() => {
             const cleared = resetAllInheritance(draft);
             setDraft(cleared);
             commit(cleared);
           }}
         >
-          <Text>Reset All</Text>
-        </Pressable>
+          Reset All
+        </Button>
       </View>
       {rows.map((row) => (
-        <View key={row.key} style={styles.row}>
-          <View style={styles.heading}>
-            <Text>{row.label}</Text>
-            <Text>
-              {row.source === "global" || row.source === "chat"
-                ? formatValue(row.shown)
-                : `${formatValue(row.shown)} · ${row.source}`}
-            </Text>
+        <View
+          key={row.key}
+          style={[styles.row, { borderTopColor: theme.colors.outlineVariant }]}
+        >
+          <View style={styles.rowLine}>
+            <View style={styles.heading}>
+              <Text variant="titleMedium">{row.label}</Text>
+              <Text style={quiet}>
+                {row.source === "global" || row.source === "chat"
+                  ? formatValue(row.shown)
+                  : `${formatValue(row.shown)} · ${row.source}`}
+              </Text>
+            </View>
+            <Switch
+              accessibilityLabel={`${row.label} override`}
+              value={row.on}
+              onValueChange={(on) => {
+                const inherited = inheritanceRows(
+                  props.sources,
+                  blankInheritanceDraft(),
+                ).find((item) => item.key === row.key);
+                setDraft((current) =>
+                  setInheritanceToggle(
+                    current,
+                    row.key,
+                    on,
+                    on
+                      ? (current.values[row.key] ?? inherited?.shown)
+                      : undefined,
+                  ),
+                );
+              }}
+            />
           </View>
-          <Switch
-            accessibilityLabel={`${row.label} override`}
-            value={row.on}
-            onValueChange={(on) => {
-              const inherited = inheritanceRows(
-                props.sources,
-                blankInheritanceDraft(),
-              ).find((item) => item.key === row.key);
-              setDraft((current) =>
-                setInheritanceToggle(
-                  current,
-                  row.key,
-                  on,
-                  on
-                    ? (current.values[row.key] ?? inherited?.shown)
-                    : undefined,
-                ),
-              );
-            }}
-          />
           {row.on && row.key !== "persona" ? (
             <ValueField
+              style={field}
               label={row.label}
               value={draft.values[row.key]}
               onChange={(value) =>
@@ -137,19 +154,25 @@ export function ChatInheritanceView(props: {
             <View style={styles.persona}>
               <View style={styles.actions}>
                 {(["saved", "custom"] as const).map((mode) => (
-                  <Pressable
+                  <Button
                     key={mode}
-                    accessibilityRole="button"
+                    compact
+                    mode={
+                      draft.personaMode === mode
+                        ? "contained-tonal"
+                        : "outlined"
+                    }
                     accessibilityLabel={mode === "saved" ? "Saved" : "Custom"}
                     accessibilityState={{
                       selected: draft.personaMode === mode,
                     }}
+                    contentStyle={styles.buttonContent}
                     onPress={() =>
                       setDraft((current) => ({ ...current, personaMode: mode }))
                     }
                   >
-                    <Text>{mode === "saved" ? "Saved" : "Custom"}</Text>
-                  </Pressable>
+                    {mode === "saved" ? "Saved" : "Custom"}
+                  </Button>
                 ))}
               </View>
               {draft.personaMode === "saved" ? (
@@ -173,8 +196,12 @@ export function ChatInheritanceView(props: {
                       }}
                       style={[
                         styles.circle,
-                        draft.selectedPersonaId === circle.id &&
-                          styles.selected,
+                        { borderColor: theme.colors.outline },
+                        draft.selectedPersonaId === circle.id && {
+                          borderWidth: 2,
+                          borderColor: theme.colors.primary,
+                          backgroundColor: theme.colors.primaryContainer,
+                        },
                       ]}
                     >
                       <Text>{circle.initial}</Text>
@@ -188,49 +215,62 @@ export function ChatInheritanceView(props: {
                   onChangeText={(text) =>
                     setDraft((current) => customPersonaForChat(current, text))
                   }
-                  style={styles.input}
+                  style={[styles.input, field]}
                 />
               )}
               {selected && draft.personaMode === "saved" ? (
-                <Text>{selected.promptPreview}</Text>
+                <Text style={quiet}>{selected.promptPreview}</Text>
               ) : null}
               {draft.personaMode === "custom" &&
               props.onSavePersonaToLibrary ? (
-                <Pressable
-                  accessibilityRole="button"
+                <Button
+                  mode="outlined"
+                  compact
                   accessibilityLabel="Save persona to library"
+                  contentStyle={styles.buttonContent}
+                  style={styles.start}
                   onPress={() =>
                     props.onSavePersonaToLibrary?.(draft.customPersona ?? "")
                   }
                 >
-                  <Text>Save to library</Text>
-                </Pressable>
+                  Save to library
+                </Button>
               ) : null}
             </View>
           ) : null}
         </View>
       ))}
-      <View style={styles.actions}>
-        <Pressable
-          accessibilityRole="button"
+      <View
+        style={[
+          styles.actions,
+          styles.footer,
+          { borderTopColor: theme.colors.outlineVariant },
+        ]}
+      >
+        <Button
+          mode="outlined"
           accessibilityLabel="Cancel"
+          contentStyle={styles.buttonContent}
           onPress={() => setDraft(cancelInheritanceDraft(baseline))}
         >
-          <Text>Cancel</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
+          Cancel
+        </Button>
+        <Button
+          mode="contained"
           accessibilityLabel="Save"
+          contentStyle={styles.buttonContent}
+          style={styles.grow}
           onPress={() => commit(draft)}
         >
-          <Text>Save</Text>
-        </Pressable>
+          Save
+        </Button>
       </View>
     </View>
   );
 }
 
 function ValueField(props: {
+  style: { borderColor: string; color: string; backgroundColor: string };
   label: string;
   value: unknown;
   onChange: (value: unknown) => void;
@@ -250,7 +290,7 @@ function ValueField(props: {
           }
           props.onChange(text);
         }}
-        style={styles.input}
+        style={[styles.input, props.style]}
       />
     );
   }
@@ -269,7 +309,7 @@ function ValueField(props: {
         const value = Number(text);
         props.onChange(Number.isFinite(value) ? value : text);
       }}
-      style={styles.input}
+      style={[styles.input, props.style]}
     />
   );
 }
@@ -278,19 +318,33 @@ const styles = StyleSheet.create({
   card: { gap: 12 },
   title: { fontSize: 22, fontWeight: "700" },
   subtitle: { fontSize: 14 },
-  row: { gap: 6, paddingVertical: 8 },
-  heading: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
-  actions: { flexDirection: "row", gap: 12 },
+  row: {
+    gap: 8,
+    paddingVertical: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  // Label and current value on the left, the override switch on the right.
+  rowLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 44,
+  },
+  heading: { flex: 1, gap: 2 },
+  actions: { flexDirection: "row", gap: 12, alignItems: "center" },
+  footer: { paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  buttonContent: { minHeight: 44 },
+  grow: { flex: 1 },
+  start: { alignSelf: "flex-start" },
   persona: { gap: 8 },
-  circles: { flexDirection: "row", gap: 8 },
+  circles: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   circle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
   },
-  selected: { borderWidth: 2 },
   input: { borderWidth: 1, borderRadius: 8, padding: 8, minHeight: 44 },
 });
