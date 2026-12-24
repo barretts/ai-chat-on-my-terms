@@ -547,84 +547,74 @@ function TranscriptRowView({
           {formatMessageTimestamp(item.createdAt)}
         </Text>
       ) : null}
-      <View style={styles.phoneMessageActions}>
+      <View
+        style={[
+          styles.phoneMessageActions,
+          phone && styles.phoneMessageActionsRow,
+        ]}
+      >
         {messageActionIds("assistant").includes("copy") &&
         hasResponseText &&
         onCopyMarkdown ? (
-          <Button
+          <MessageAction
             icon="content-copy"
-            mode="text"
-            compact
-            textColor={theme.colors.onSurfaceVariant}
-            contentStyle={{ minHeight: 44 }}
+            label="Copy"
             accessibilityLabel="Copy"
+            iconOnly={phone}
+            color={theme.colors.onSurfaceVariant}
             onPress={() =>
               onCopyMarkdown(markdownCopyPayload(responseText), item.id)
             }
-          >
-            Copy
-          </Button>
+          />
         ) : null}
         {messageActionIds("assistant").includes("speak") &&
         hasResponseText &&
         onReadAloud &&
         item.status !== "running" ? (
-          <Button
+          <MessageAction
             icon="volume-high"
-            mode="text"
-            compact
-            textColor={theme.colors.onSurfaceVariant}
-            contentStyle={{ minHeight: 44 }}
+            label="Speak"
             accessibilityLabel="Speak"
+            iconOnly={phone}
+            color={theme.colors.onSurfaceVariant}
             onPress={() =>
               onReadAloud(speakRequest(responseText).text, item.id)
             }
-          >
-            Speak
-          </Button>
+          />
         ) : null}
         {messageActionIds("assistant").includes("regenerate") &&
         onRegenerate ? (
-          <Button
+          <MessageAction
             icon="refresh"
-            mode="text"
-            compact
-            textColor={theme.colors.onSurfaceVariant}
-            contentStyle={{ minHeight: 44 }}
+            label="Regenerate"
             accessibilityLabel="Regenerate"
+            iconOnly={phone}
+            color={theme.colors.onSurfaceVariant}
             onPress={onRegenerate}
-          >
-            Regenerate
-          </Button>
+          />
         ) : null}
         {messageActionIds("assistant").includes("branch") && onBranch ? (
-          <Button
+          <MessageAction
             icon="source-branch"
-            mode="text"
-            compact
-            textColor={theme.colors.onSurfaceVariant}
-            contentStyle={{ minHeight: 44 }}
+            label="Branch"
             accessibilityLabel="Branch"
+            iconOnly={phone}
+            color={theme.colors.onSurfaceVariant}
             onPress={onBranch}
-          >
-            Branch
-          </Button>
+          />
         ) : null}
         {branch && onSelectSibling ? (
           <SiblingDots dots={siblingDots(branch)} onSelect={onSelectSibling} />
         ) : null}
         {messageActionIds("assistant").includes("delete") && onDelete ? (
-          <Button
+          <MessageAction
             icon="delete-outline"
-            mode="text"
-            compact
-            textColor={theme.colors.onSurfaceVariant}
-            contentStyle={{ minHeight: 44 }}
+            label="Delete"
             accessibilityLabel="Delete message"
+            iconOnly={phone}
+            color={theme.colors.onSurfaceVariant}
             onPress={onDelete}
-          >
-            Delete
-          </Button>
+          />
         ) : null}
       </View>
     </View>
@@ -677,6 +667,43 @@ function TranscriptRowView({
         />
       ) : null}
     </View>
+  );
+}
+
+/**
+ * One action under a reply. A phone shows the icon alone in a 44pt target so
+ * the five actions fit one row; wider layouts keep the word beside it. The
+ * accessibility label is the same either way.
+ */
+function MessageAction(props: {
+  icon: string;
+  label: string;
+  accessibilityLabel: string;
+  iconOnly: boolean;
+  color: string;
+  onPress: () => void;
+}) {
+  return props.iconOnly ? (
+    <IconButton
+      icon={props.icon}
+      size={20}
+      iconColor={props.color}
+      accessibilityLabel={props.accessibilityLabel}
+      style={{ width: 44, height: 44, margin: 0 }}
+      onPress={props.onPress}
+    />
+  ) : (
+    <Button
+      icon={props.icon}
+      mode="text"
+      compact
+      textColor={props.color}
+      contentStyle={{ minHeight: 44 }}
+      accessibilityLabel={props.accessibilityLabel}
+      onPress={props.onPress}
+    >
+      {props.label}
+    </Button>
   );
 }
 
@@ -1123,6 +1150,8 @@ const createStyles = (colors: MD3Theme["colors"]) =>
       height: 44,
       margin: 0,
     },
+    // Icon-only actions never need a second line on a phone.
+    phoneMessageActionsRow: { flexWrap: "nowrap", gap: 0 },
     phoneMessageActions: {
       flexDirection: "row",
       flexWrap: "wrap",
