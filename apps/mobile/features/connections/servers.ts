@@ -327,6 +327,34 @@ export function savedServerNextStep(input: {
   };
 }
 
+/**
+ * What the delete confirmation says: the server by name, and what goes with
+ * it. Only what this server actually has saved is listed.
+ */
+export function deleteServerConfirmation(server: {
+  name: string;
+  hasKey: boolean;
+  hasHeaders: boolean;
+  modelId?: string | undefined;
+}): { title: string; body: string } {
+  const name = server.name.trim() || "this server";
+  const lost = [
+    ...(server.hasKey ? ["its saved API key"] : []),
+    ...(server.hasHeaders ? ["its custom header values"] : []),
+    server.modelId
+      ? `the model chosen for it (${server.modelId})`
+      : "any model chosen for it",
+  ];
+  const list =
+    lost.length > 1
+      ? `${lost.slice(0, -1).join(", ")} and ${lost.at(-1)}`
+      : lost[0];
+  return {
+    title: `Delete ${name}?`,
+    body: `This removes ${name} from this device, along with ${list}. Your chats are kept. This cannot be undone.`,
+  };
+}
+
 export function applyServerTests(input: {
   checkedTarget: string;
   results: readonly { id: string; ok: boolean }[];

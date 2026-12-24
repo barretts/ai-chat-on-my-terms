@@ -39,6 +39,7 @@ import {
   addServerSheet,
   applyServerTests,
   canAnswerChats,
+  deleteServerConfirmation,
   draftForSheetRow,
   hostEditedByPencil,
   newMessageStatus,
@@ -341,6 +342,40 @@ describe("next step after saving a server", () => {
       expect(
         savedServerNextStep({ connection: { ...cloud, key }, readiness }),
       ).toBeNull();
+  });
+});
+
+describe("delete server confirmation", () => {
+  it("names the server and lists only what it has saved", () => {
+    expect(
+      deleteServerConfirmation({
+        name: "OpenRouter",
+        hasKey: true,
+        hasHeaders: false,
+        modelId: "qwen/qwen3",
+      }),
+    ).toEqual({
+      title: "Delete OpenRouter?",
+      body: "This removes OpenRouter from this device, along with its saved API key and the model chosen for it (qwen/qwen3). Your chats are kept. This cannot be undone.",
+    });
+    expect(
+      deleteServerConfirmation({
+        name: "Home",
+        hasKey: true,
+        hasHeaders: true,
+      }).body,
+    ).toBe(
+      "This removes Home from this device, along with its saved API key, its custom header values and any model chosen for it. Your chats are kept. This cannot be undone.",
+    );
+  });
+
+  it("still reads as a sentence for a server with nothing else saved", () => {
+    expect(
+      deleteServerConfirmation({ name: " ", hasKey: false, hasHeaders: false }),
+    ).toEqual({
+      title: "Delete this server?",
+      body: "This removes this server from this device, along with any model chosen for it. Your chats are kept. This cannot be undone.",
+    });
   });
 });
 

@@ -5,6 +5,7 @@ import {
   backToSettings,
   checkServer,
   chooseServerModel,
+  deleteServer,
   openChat,
   openSettings,
   saveServer,
@@ -204,10 +205,7 @@ test("servers saved in Settings: re-save, Test, header and key replacement, orde
 
   // Deleting a server persists across a reload.
   await press(page, "More servers");
-  await press(page, "Delete Server B");
-  await expect(
-    page.getByText("Server B deleted.", { exact: true }),
-  ).toBeVisible();
+  await deleteServer(page, "Server B");
   await page.goto("/connections");
   await expect(
     page.getByRole("radio", { name: "Use Server A renamed", exact: true }),
@@ -330,10 +328,7 @@ test("model inventory, model choice, server switch, rename and chat use of a cha
   // Deleting the server takes it out of Settings and Models; the other stays.
   await page.goto("/connections");
   await press(page, "More servers");
-  await press(page, "Delete Server A2");
-  await expect(
-    page.getByText("Server A2 deleted.", { exact: true }),
-  ).toBeVisible();
+  await deleteServer(page, "Server A2");
   await page.goto("/models?section=connected");
   await expect(
     page.getByText("Server: Server B", { exact: true }),
