@@ -44,6 +44,7 @@ import {
   PRODUCT_NAME,
   PRODUCT_VERSION,
   closedLinkMessage,
+  settingsPageTitle,
   settingsRows,
   settingsSectionHeaders,
   type SettingsModelInput,
@@ -428,6 +429,17 @@ describe("server status line", () => {
         readiness: { withoutServer: "none", serverModels: { [home.id]: "m" } },
       }).status,
     ).toBe("Action Required");
+  });
+});
+
+describe("page titles", () => {
+  it("names the page the person is on", () => {
+    expect(settingsPageTitle("root", false)).toBe("Settings");
+    expect(settingsPageTitle("add", false)).toBe("Add Server");
+    expect(settingsPageTitle("edit", false)).toBe("New connection");
+    expect(settingsPageTitle("edit", true)).toBe("Edit connection");
+    expect(settingsPageTitle("more", false)).toBe("More servers");
+    expect(settingsPageTitle("pairing", false)).toBe("Remote Access");
   });
 });
 

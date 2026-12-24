@@ -68,9 +68,16 @@ import {
   ADVANCED_DEFAULT,
   closedLinkMessage,
   groupSettingsRows,
+  settingsPageTitle,
   settingsRows,
   type SettingsRow,
 } from "./settings-root";
+
+export interface SettingsPage {
+  title: string;
+  /** Present on every page but the root. */
+  back?: () => void;
+}
 
 /** Settings root. There is no separate settings screen, so this list is the map. */
 export function ConnectionsScreen({
@@ -85,6 +92,8 @@ export function ConnectionsScreen({
   embeddingModelId,
   pairingPanel,
   onBack,
+  onPage,
+  appBar = false,
   onOpenRow,
   modelSelectionLabel,
   personaName,
@@ -101,6 +110,10 @@ export function ConnectionsScreen({
   embeddingModelId?: string | null;
   pairingPanel?: ReactNode;
   onBack?: () => void;
+  /** Told which page is showing, and how to step back to the root from it. */
+  onPage?: (page: SettingsPage | null) => void;
+  /** The host draws the title and a back arrow from onPage, so the page draws neither. */
+  appBar?: boolean;
   onOpenRow?: (id: string) => void;
   modelSelectionLabel?: string;
   personaName?: string;
@@ -242,6 +255,18 @@ export function ConnectionsScreen({
   }, [reload]);
 
   const selected = items.find((item) => item.id === selectedId) ?? null;
+  const pageTitle = settingsPageTitle(mode, selected !== null);
+  const toRoot = useCallback(() => {
+    setPairingOpen(false);
+    setMode("root");
+  }, []);
+  useEffect(() => {
+    onPage?.({
+      title: pageTitle,
+      ...(mode === "root" ? {} : { back: toRoot }),
+    });
+    return () => onPage?.(null);
+  }, [onPage, pageTitle, mode, toRoot]);
   const beginNew = () => {
     setSelectedId(null);
     setName("");
@@ -888,39 +913,40 @@ export function ConnectionsScreen({
           Retry secure cleanup
         </NativeButton>
       ) : null}
-      {mode !== "root" || onBack ? (
+      {!appBar && (mode !== "root" || onBack) ? (
         <NativeButton
           accessibilityLabel={mode === "root" ? "Back" : "Back to settings"}
           disabled={busy}
           onPress={() => {
             if (mode === "root") onBack?.();
-            else {
-              setPairingOpen(false);
-              setMode("root");
-            }
+            else toRoot();
           }}
         >
           {mode === "root" ? "Back" : "Back to settings"}
         </NativeButton>
       ) : null}
-      <Text accessibilityRole="header" variant="headlineMedium">
-        Settings
-      </Text>
-      {guest ? (
+      {!appBar ? (
+        <Text accessibilityRole="header" variant="headlineMedium">
+          {pageTitle}
+        </Text>
+      ) : null}
+      {mode === "root" && guest ? (
         <View accessibilityLabel="Guest, Not signed in">
           <Text>{guest.title}</Text>
           {guest.subtitle ? <Text style={quiet}>{guest.subtitle}</Text> : null}
         </View>
       ) : null}
-      <View style={styles.row}>
-        <Text style={styles.grow}>Advanced</Text>
-        <Switch
-          accessibilityLabel="Advanced"
-          value={advanced}
-          onValueChange={changeAdvanced}
-          disabled={busy}
-        />
-      </View>
+      {mode === "root" ? (
+        <View style={styles.row}>
+          <Text style={styles.grow}>Advanced</Text>
+          <Switch
+            accessibilityLabel="Advanced"
+            value={advanced}
+            onValueChange={changeAdvanced}
+            disabled={busy}
+          />
+        </View>
+      ) : null}
       {mode === "add" ? (
         <NativeSurface accessibilityLabel="Add server" style={styles.card}>
           <Text accessibilityRole="header" variant="titleLarge">
@@ -948,9 +974,6 @@ export function ConnectionsScreen({
       ) : null}
       {mode === "pairing" ? (
         <NativeSurface accessibilityLabel="Remote pairing" style={styles.card}>
-          <Text accessibilityRole="header" variant="titleLarge">
-            Remote Access
-          </Text>
           <Text
             accessibilityLabel={`Pairing ${pairingStateLabel(pairingView.state)}`}
           >
@@ -998,9 +1021,6 @@ export function ConnectionsScreen({
           accessibilityLabel="Connection editor and provider setup help"
           style={styles.card}
         >
-          <Text accessibilityRole="header" variant="titleLarge">
-            {selected ? "Edit connection" : "New connection"}
-          </Text>
           {draftNote ? <Text>{draftNote}</Text> : null}
           {kind.trim() && !canAnswerChats(kind) ? (
             <Text>
