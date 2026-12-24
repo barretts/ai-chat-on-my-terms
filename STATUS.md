@@ -343,6 +343,30 @@ Found, not fixed (behaviour or navigation, outside the pass):
 
 Not seen: safe areas, keyboard, native switches and pickers, VoiceOver, Dynamic Type, on-device models, voice, App Lock; rich replies (the fake model returns one line); Arena, model download, Remote Access pairing, desktop layout.
 
+### Second pass (2026-12-23): navigation and layout
+
+Items 2, 4 (superseded by the API key field), 6 and 7 of the list above, plus two found while retiring the old form. Web preview only, 390x844.
+
+| Commit    | Item                             | Change                                                                                                                                                                                                 |
+| --------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `8ed345d` | "Connect a model"                | Opens Add Server directly (`start=add-server`); after saving, the editor shows "One step left: choose a model for <name>." with a "Choose a model" button                                              |
+| `c99b745` | Models opens on the wrong server | `modelsOpeningServer` (`composition/chat/checked-server.ts`, tested): server asked for by id, then the checked one, then the chat's, last opened, first saved                                          |
+| `00fc746` | Delete a server                  | Confirmation naming the server and what is lost (key, header values, chosen model); follows the persona delete dialog                                                                                  |
+| `c4cf550` | Thread menu                      | Overlays the chat instead of pushing it down (react-native-paper `Menu`)                                                                                                                               |
+| `054c615` | Chat title                       | Under 600pt the inert "Chat" half of the Chat/Voice pill is gone, "Voice" stays as its own chip; title gets about 140pt instead of 80                                                                  |
+| `99def1f` | Reply actions                    | Icon-only 44pt targets on one row on the phone layout; labels kept for accessibility; wide layout unchanged                                                                                            |
+| `c64f02d` | Personas in dark mode            | Cards on the library default colour follow the app theme; picked colours kept, but their buttons now use the card's text colour instead of stock purple                                                |
+| `9bd96c8` | Chat Settings panel              | Rows read as rows ("Not set" instead of a dash), Save filled, Cancel and Reset All outlined; typed values no longer vanish in dark mode                                                                |
+| `ddfa1fb` | "Drunk" and "Tools" in seats     | Drunk explained (looser, shorter replies; sees only the newest ~512 tokens of the room). **Tools does nothing:** the driver never reads the flag; labelled "not used yet", not wired, not hidden       |
+| `4150c78` | Stale copy                       | "Reach your home servers from anywhere."; import line names this app's ZIP and LM Studio formats. `locallab://` and "Engine: GGUF" left (the scheme is real; GGUF not fully proven against MLX import) |
+| `1414830` | Composer reason                  | The line under the composer uses the same source as the Settings status line                                                                                                                           |
+
+Checks, through `npx -y pnpm@8.15.9`: `lint` exit 0; `apps/mobile` typecheck exit 0; `test:mobile` 115 files, 872 pass, 1 todo. Playwright on Chromium, phone and desktop: `group-chat-stream` 1, `library-connections` 4, `openrouter-provider` 2 passed on each; `live-chat` skipped (no env).
+
+Gaps: the overlay menu's position under the status bar and the back gesture need the phone; items 5 and 6 not screenshotted at wide widths; after onboarding the web URL keeps `start=add-server`, so a web reload reopens Add Server; the composer cannot show "needs an API key" because the chat does not know whether a key is readable; Chat Settings still says "Changes save automatically" above a Save button; `onboarding.spec.ts` and `web-research.spec.ts` click "Connect a model" and were not updated (already failing); `features/diagnostics/trace-log.ts` still writes `format: "LocalLab trace v1"` (left as a file-format identifier).
+
+Open decisions: hide the per-person "Tools" switch until it works, or wire it; migrate or delete the 18 UI specs listed above; which of the old form's lost abilities to bring back.
+
 ## T179 device proof (P12, persona group chat)
 
 Card `plans/tasks/P12/T179.md`. Evidence `docs/implementation/evidence/parity/t179/README.md`. No evidence commits since 2026-10-22.
