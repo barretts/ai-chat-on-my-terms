@@ -35,6 +35,7 @@ import {
   GROUP_INFO_PARAGRAPHS,
   GROUP_INFO_TITLE,
   GROUP_NO_SHARED_MODEL,
+  GROUP_SEAT_DRUNK,
   GROUP_SEAT_MODEL_NOTE,
   GROUP_MORE_ORDERS,
   groupMoreSwitches,
@@ -702,12 +703,18 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
                         gap: 8,
                       }}
                     >
-                      <Text variant="bodySmall" style={{ flex: 1 }}>
-                        Drunk - only remembers the last few messages in this
-                        room
-                      </Text>
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <Text variant="bodyLarge">
+                          {GROUP_SEAT_DRUNK.title}
+                        </Text>
+                        <Text variant="bodySmall">
+                          {GROUP_SEAT_DRUNK.sentence}
+                        </Text>
+                      </View>
                       <Switch
-                        accessibilityLabel="Drunk switch"
+                        accessibilityLabel={GROUP_SEAT_DRUNK.label(
+                          draft.participants[editingSeat].displayName,
+                        )}
                         value={draft.participants[editingSeat].drunk}
                         disabled={busy}
                         onValueChange={(drunk) => {

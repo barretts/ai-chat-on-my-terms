@@ -14,6 +14,7 @@ import type { StudioPaperTheme } from "../themes";
 import {
   groupSpeakQueue,
   playGroupSpeakQueue,
+  SEAT_TOOLS,
   seatWithTools,
   type GroupSpeakStatus,
   type GroupTranscriptEntry,
@@ -333,12 +334,10 @@ export function GroupChatScreen(props: GroupChatScreenProps) {
                   Ask {seat.displayName || `Participant ${seatIndex + 1}`}
                 </NativeButton>
                 <Text variant="bodySmall" style={{ flex: 1 }}>
-                  Tools
+                  {SEAT_TOOLS.title}
                 </Text>
                 <Switch
-                  accessibilityLabel={`${
-                    seat.displayName || "Participant"
-                  } tools switch`}
+                  accessibilityLabel={SEAT_TOOLS.label(seat.displayName)}
                   value={seat.toolsEnabled}
                   disabled={locked || playing}
                   onValueChange={(value) => toggleSeatTools(seatIndex, value)}
@@ -346,6 +345,12 @@ export function GroupChatScreen(props: GroupChatScreenProps) {
               </View>
             ))}
           </View>
+          <Text
+            variant="bodySmall"
+            style={{ color: theme.colors.onSurfaceVariant }}
+          >
+            {SEAT_TOOLS.note}
+          </Text>
           {participants.map((seat, seatIndex) => {
             const status = statuses.get(seatIndex);
             if (!status || status.kind === "idle") return null;

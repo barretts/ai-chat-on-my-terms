@@ -8,6 +8,7 @@ import type { GroupParticipantDraft } from "@locallab/groups-config";
 import {
   groupSpeakQueue,
   playGroupSpeakQueue,
+  SEAT_TOOLS,
   seatWithTools,
   type GroupSpeakStatus,
   type GroupTranscriptEntry,
@@ -119,6 +120,14 @@ describe("group speech queue", () => {
       message: "Grace: voice engine offline. Other replies continue.",
     });
     expect(statuses.get(0)).toEqual({ kind: "idle" });
+  });
+
+  it("says the per-person Tools switch is not used yet", () => {
+    expect(SEAT_TOOLS.note).toMatch(/do not use tools yet/);
+    expect(SEAT_TOOLS.label("Sable Nyx")).toBe(
+      "Tools for Sable Nyx, not used yet",
+    );
+    expect(SEAT_TOOLS.label("")).toBe("Tools for this person, not used yet");
   });
 
   it("toggling one participant's tools leaves every other seat untouched", () => {

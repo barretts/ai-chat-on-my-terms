@@ -22,6 +22,7 @@ import {
   GROUP_INFO_PARAGRAPHS,
   GROUP_INFO_TITLE,
   GROUP_NO_SHARED_MODEL,
+  GROUP_SEAT_DRUNK,
   GROUP_SEAT_MODEL_NOTE,
   GROUP_MORE_ORDERS,
   groupMoreSwitches,
@@ -233,6 +234,15 @@ describe("group room in the reference's words", () => {
     expect(GROUP_NO_SHARED_MODEL).not.toMatch(/each seat/i);
     expect(GROUP_SEAT_MODEL_NOTE).toMatch(/shared model answers for everyone/);
     expect(GROUP_SEAT_MODEL_NOTE).toMatch(/not used yet/);
+    // The Drunk switch says both things it does, and that it can be undone.
+    expect(GROUP_SEAT_DRUNK.title).toBe("Drunk");
+    expect(GROUP_SEAT_DRUNK.sentence).toMatch(/Looser, funnier, shorter/);
+    expect(GROUP_SEAT_DRUNK.sentence).toMatch(/last few messages/);
+    expect(GROUP_SEAT_DRUNK.sentence).toMatch(/remember everything again/);
+    expect(GROUP_SEAT_DRUNK.label("Aldric Vane")).toBe(
+      "Drunk mode for Aldric Vane",
+    );
+    expect(GROUP_SEAT_DRUNK.label(" ")).toBe("Drunk mode for this person");
     expect(GROUP_INFO_DISMISS).toBe("Got it");
     expect(GROUP_INFO_PARAGRAPHS.join("\n\n")).toContain(
       "Take turns: every AI answers your message in order.",

@@ -136,6 +136,19 @@ export const GROUP_NO_SHARED_MODEL = "No shared model";
 export const GROUP_SEAT_MODEL_NOTE =
   "The room's shared model answers for everyone. This person's own provider and model are saved, but are not used yet.";
 
+/**
+ * The seat editor's Drunk switch. It does two things in the group driver:
+ * adds a looser, funnier, shorter-replies instruction for that person, and
+ * limits what they are sent of the room to its newest messages (about 512
+ * tokens). Stored history is untouched, so turning it off restores the rest.
+ */
+export const GROUP_SEAT_DRUNK = {
+  title: "Drunk",
+  sentence:
+    "Looser, funnier, shorter replies, and this person only remembers the last few messages in the room. Turn it off and they remember everything again.",
+  label: (name: string) => `Drunk mode for ${name.trim() || "this person"}`,
+} as const;
+
 export const GROUP_START_HINT = "Add at least 2 to start";
 
 /** No purchase badge. Start wakes up only because two people are in the room. */
