@@ -2,7 +2,7 @@ import { CLOUD_COMPATIBLE_PRESETS } from "@locallab/provider-cloud-compatible";
 import { GEMINI_ORIGIN } from "@locallab/provider-gemini";
 import { MISTRAL_ORIGIN } from "@locallab/provider-mistral";
 import { DEFAULT_RESPONSES_ENDPOINT } from "@locallab/provider-openai-first-run";
-import { modelConnectionKind } from "./index";
+import { chatConnectionKind, cloudConnectionKind } from "./index";
 import { REMOTE_EXPLANATION } from "./remote-knobs";
 
 export const ON_DEVICE_TARGET = "on-device";
@@ -42,9 +42,7 @@ export interface AddServerSheet {
   localHeading: string;
   local: readonly AddServerRow[];
   cloudHeading: string;
-  /** Known cloud kinds. Not offered for adding while {@link cloudUnavailable} holds. */
   cloud: readonly AddServerRow[];
-  cloudUnavailable: string;
   usbExplanation: string;
   remoteExplanation: string;
   activeLink: string | null;
@@ -128,11 +126,9 @@ const CLOUD_ENDPOINTS = [
   },
 ] as const;
 
-const CANNOT_ANSWER = "Cannot answer chats in this version.";
-
-/** Only kinds with a chat adapter behind Settings can answer; cloud kinds have none yet. */
+/** Only kinds with a chat adapter can answer. */
 export function canAnswerChats(kind: string): boolean {
-  return modelConnectionKind(kind) !== undefined;
+  return chatConnectionKind(kind) !== undefined;
 }
 
 function originOf(endpoint: string): string {
@@ -142,7 +138,7 @@ function originOf(endpoint: string): string {
 const CLOUD_ROWS: readonly AddServerRow[] = CLOUD_ENDPOINTS.map((row) => ({
   id: row.id,
   title: row.title,
-  detail: CANNOT_ANSWER,
+  detail: "Your API key stays on this device.",
   kind: row.id,
   host: originOf(row.endpoint),
   transport: "cloud" as const,
@@ -161,12 +157,11 @@ export function addServerSheet(
   link: DeviceLink = NO_DEVICE_LINK,
 ): AddServerSheet {
   return {
-    title: "Local Wi-Fi or USB.",
+    title: "Local Wi-Fi, USB, or a cloud provider.",
     localHeading: "On your network",
     local: LOCAL_ROWS,
     cloudHeading: "Your cloud accounts",
     cloud: CLOUD_ROWS,
-    cloudUnavailable: `${CLOUD_ROWS.map((row) => row.title).join(", ")} cannot answer chats in this version, so they cannot be added here yet.`,
     usbExplanation: USB_EXPLANATION,
     remoteExplanation: REMOTE_EXPLANATION,
     activeLink: activeLinkNote(link),
@@ -244,8 +239,16 @@ export interface AnswerReadiness {
  */
 export function newMessageStatus(input: {
   tested: ServerStatus;
-  /** With a kind, a server that has no chat adapter is reported as unable to answer. */
-  connections: readonly { id: string; name: string; kind?: string }[];
+  /**
+   * With a kind, a server that has no chat adapter is reported as unable to
+   * answer. key says whether a cloud provider's API key is saved and readable.
+   */
+  connections: readonly {
+    id: string;
+    name: string;
+    kind?: string;
+    key?: "saved" | "none" | "unreadable";
+  }[];
   checkedTarget: string;
   /** Left out by callers that cannot know; the line then only names the target. */
   readiness?: AnswerReadiness;
@@ -255,8 +258,6 @@ export function newMessageStatus(input: {
   if (!readiness) return { status: input.tested, detail: label };
   const target = serverForNewMessage(input.connections, input.checkedTarget);
   if (target.route === "server") {
-    if (readiness.serverModels[target.id])
-      return { status: input.tested, detail: label };
     const checked = input.connections.find((item) => item.id === target.id);
     const name = checked?.name ?? "the checked server";
     if (checked?.kind !== undefined && !canAnswerChats(checked.kind))
@@ -264,6 +265,22 @@ export function newMessageStatus(input: {
         status: "Action Required",
         detail: `${name} cannot answer chats in this version. Check another server or this device.`,
       };
+    // A cloud provider answers nothing without its key, model or not.
+    if (
+      checked?.kind !== undefined &&
+      cloudConnectionKind(checked.kind) &&
+      checked.key !== undefined &&
+      checked.key !== "saved"
+    )
+      return {
+        status: "Action Required",
+        detail:
+          checked.key === "none"
+            ? `${name} needs an API key. Tap Edit to enter it.`
+            : `The API key for ${name} is not available. Tap Edit to enter it again.`,
+      };
+    if (readiness.serverModels[target.id])
+      return { status: input.tested, detail: label };
     return {
       status: "Action Required",
       detail: `Choose a model for ${name} in Model Selection.`,

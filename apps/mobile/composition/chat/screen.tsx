@@ -40,6 +40,7 @@ import {
 } from "./navigation";
 import { isDesktopBridge } from "../../platform/desktop/bridge";
 import { openConnectionCatalog } from "./connection-catalog";
+import { testSavedCloudConnection } from "./cloud-connection-test";
 import { seedDefaultChatConnection } from "./default-chat-connection";
 import { devGroupLabBaseUrl, devGroupLabChoice } from "./dev-group-lab";
 import {
@@ -3699,7 +3700,7 @@ export default function CompleteChatScreen() {
                 description={
                   registration
                     ? `${registration.label} · ${registration.modelId}`
-                    : "Your PC, LM Studio, Ollama, and other local servers"
+                    : "Your PC, LM Studio, Ollama, and cloud providers"
                 }
                 descriptionNumberOfLines={2}
                 left={(props) => <List.Icon {...props} icon="lan-connect" />}
@@ -4366,6 +4367,9 @@ export default function CompleteChatScreen() {
           )}
           discoveryAvailable={
             Platform.OS === "ios" || Platform.OS === "android"
+          }
+          testCloud={(item) =>
+            testSavedCloudConnection(item, runtime.secrets, providerFetch)
           }
           onPage={setSettingsPage}
           appBar={layout.phone}
