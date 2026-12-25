@@ -8,7 +8,6 @@ import {
 } from "react";
 import {
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Switch,
@@ -27,6 +26,7 @@ import {
 import {
   NativeButton,
   useWorkspaceLayout,
+  Tappable,
 } from "@locallab/ui-native-primitives";
 import { GGUF_SAMPLING_DEFAULTS } from "@locallab/gguf-ios";
 import { AppearanceBehaviorSection } from "../appearance-behavior/section";
@@ -62,6 +62,7 @@ import type {
 import type { PersonaAvatarPort } from "../personas";
 import { ChatInheritanceView } from "./inheritance-view";
 import { ParametersScreen } from "./parameters-screen";
+import { useAnnouncedState, notifyFailure } from "../feedback/notice";
 
 const SCOPES: readonly { id: SettingsScope; label: string }[] = [
   { id: "global", label: "Global" },
@@ -138,9 +139,9 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
   const [presets, setPresets] = useState<SettingsPresets>(EMPTY_PRESETS);
   const [appearance, setAppearance] = useState<ChatAppearance>({});
   const [scope, setScope] = useState<SettingsScope>("chat");
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-  const [loadError, setLoadError] = useState("");
+  const [message, setMessage] = useAnnouncedState("");
+  const [error, setError] = useAnnouncedState("", "error");
+  const [loadError, setLoadError] = useAnnouncedState("", "error");
   const [loadFailed, setLoadFailed] = useState(false);
   const [loadRevision, setLoadRevision] = useState(0);
   const [hasSavedChanges, setHasSavedChanges] = useState(false);
@@ -295,7 +296,10 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
       pendingWrites.current -= 1;
       if (mounted.current && !pendingWrites.current) setSaving(false);
     });
-    writes.current = completion.catch(() => undefined);
+    // A failed save is never silent, even when the caller reports nothing.
+    writes.current = completion.catch((cause: unknown) =>
+      notifyFailure("Saving chat settings", cause),
+    );
     props.onPendingWrites?.(writes.current);
   };
 
@@ -628,13 +632,13 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
           ? "Make this chat your own. Changes save automatically."
           : "Choose which settings apply here. Chat overrides take priority over Persona, Model, and Global values."}
       </Text>
-      <Pressable
+      <Tappable
         accessibilityRole="button"
         accessibilityLabel="Model Parameters"
         onPress={() => setParametersOpen(true)}
       >
         <Text>Model Parameters</Text>
-      </Pressable>
+      </Tappable>
       <ChatInheritanceView
         savedChat={presets.chat.explicitlySet}
         sources={{
@@ -755,7 +759,7 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
         </Text>
         <View style={styles.row}>
           {SCOPES.map((item) => (
-            <Pressable
+            <Tappable
               key={item.id}
               accessibilityRole="tab"
               aria-selected={scope === item.id}
@@ -789,7 +793,7 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
               >
                 {item.label}
               </Text>
-            </Pressable>
+            </Tappable>
           ))}
         </View>
         {props.personaEnabled === false ? (
@@ -799,14 +803,14 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
           </Text>
         ) : null}
         {scope === "model" && (
-          <Pressable
+          <Tappable
             accessibilityRole="button"
             onPress={() => void resetModel()}
             disabled={!props.modelId || busy || settingsUnavailable}
             style={styles.secondary}
           >
             <Text>Use Global params</Text>
-          </Pressable>
+          </Tappable>
         )}
       </SettingsSection>
       {parameterGroups.map((group) => (
@@ -985,7 +989,7 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
                           {choice}
                         </NativeButton>
                       ) : (
-                        <Pressable
+                        <Tappable
                           key={choice}
                           accessibilityRole="button"
                           accessibilityLabel={`${control.label}: ${choice}${value === choice ? ", selected" : ""}`}
@@ -1005,7 +1009,7 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
                           >
                             {choice}
                           </Text>
-                        </Pressable>
+                        </Tappable>
                       ),
                     )}
                   </View>
@@ -1025,7 +1029,7 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
                     </NativeButton>
                   ) : null
                 ) : (
-                  <Pressable
+                  <Tappable
                     accessibilityRole="button"
                     accessibilityLabel={`${control.label}: Reset this value`}
                     disabled={settingsUnavailable || !active}
@@ -1034,7 +1038,7 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
                     <Text style={[styles.reset, !active && styles.disabled]}>
                       Reset this value
                     </Text>
-                  </Pressable>
+                  </Tappable>
                 )}
               </View>
             );
@@ -1067,7 +1071,7 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
           <Text style={styles.label}>Background color</Text>
           <View style={styles.row}>
             {["#FAF9F6", "#EAF2F0", "#F4EAE3", "#EAEFFA"].map((color) => (
-              <Pressable
+              <Tappable
                 key={color}
                 accessibilityRole="button"
                 accessibilityLabel={`Background ${color}`}
@@ -1157,6 +1161,7 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
                 </NativeButton>
                 {appearance.avatarAttachmentId ? (
                   <NativeButton
+                    tone="danger"
                     mode="text"
                     accessibilityLabel="Remove conversation avatar photo"
                     disabled={settingsUnavailable || busy}
@@ -1196,9 +1201,16 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
           </Text>
           <View style={styles.row}>
             {(["roll", "cut-middle", "summarize"] as const).map((policy) => (
-              <Pressable
+              <Tappable
                 key={policy}
                 accessibilityRole="button"
+                accessibilityLabel={`Context policy: ${policy}`}
+                disabledReason={
+                  busy
+                    ? "Still working on the last action. Try again in a moment."
+                    : (props.summaryUnavailableReason ??
+                      "This policy is not available for this chat.")
+                }
                 aria-pressed={contextPolicy === policy}
                 accessibilityState={{ selected: contextPolicy === policy }}
                 disabled={
@@ -1220,13 +1232,18 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
                     ? "Cut middle"
                     : policy[0]!.toUpperCase() + policy.slice(1)}
                 </Text>
-              </Pressable>
+              </Tappable>
             ))}
           </View>
           <View style={styles.row}>
-            <Pressable
+            <Tappable
               accessibilityRole="button"
               disabled={busy || !props.onCompact}
+              disabledReason={
+                busy
+                  ? "Still working on the last action. Try again in a moment."
+                  : "Compacting is not available for this chat."
+              }
               onPress={() =>
                 void runAction(
                   () => props.onCompact?.(contextPolicy),
@@ -1237,10 +1254,15 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
               style={styles.secondary}
             >
               <Text>{props.compactActionLabel ?? "Compact and retry"}</Text>
-            </Pressable>
-            <Pressable
+            </Tappable>
+            <Tappable
               accessibilityRole="button"
               disabled={busy || !props.onContextReload}
+              disabledReason={
+                busy
+                  ? "Still working on the last action. Try again in a moment."
+                  : "Reloading context is not available for this chat."
+              }
               onPress={() =>
                 void runAction(
                   () => props.onContextReload?.(),
@@ -1251,11 +1273,17 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
               style={styles.secondary}
             >
               <Text>Reload context</Text>
-            </Pressable>
-            <Pressable
+            </Tappable>
+            <Tappable
               accessibilityRole="button"
               disabled={
                 busy || !props.onRetry || !!props.retryUnavailableReason
+              }
+              disabledReason={
+                busy
+                  ? "Still working on the last action. Try again in a moment."
+                  : (props.retryUnavailableReason ??
+                    "There is no failed request to retry.")
               }
               onPress={() =>
                 void runAction(
@@ -1267,7 +1295,7 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
               style={styles.secondary}
             >
               <Text>Retry request</Text>
-            </Pressable>
+            </Tappable>
           </View>
           {props.summaryUnavailableReason ? (
             <Text style={styles.hint}>{props.summaryUnavailableReason}</Text>

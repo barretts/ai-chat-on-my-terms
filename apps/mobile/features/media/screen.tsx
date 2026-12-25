@@ -38,6 +38,7 @@ import {
   type MediaJobView,
   type ReviewRow,
 } from ".";
+import { useAnnouncedState } from "../feedback/notice";
 
 export interface MediaPanelProps {
   service: MediaJobService;
@@ -75,7 +76,7 @@ export function MediaPanel(props: MediaPanelProps) {
   const [reviewDraft, setReviewDraft] = useState<string | null>(null);
   const [hiddenIds, setHiddenIds] = useState<readonly string[]>([]);
   const [note, setNote] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useAnnouncedState("", "error");
 
   const refresh = useCallback(async () => {
     const [loaded, draftsNow] = await Promise.all([
@@ -276,6 +277,7 @@ export function MediaPanel(props: MediaPanelProps) {
                     Approve
                   </NativeButton>
                   <NativeButton
+                    tone="danger"
                     accessibilityLabel={`Discard draft ${draft.prompt}`}
                     onPress={() => void discard(draft.draftId)}
                   >

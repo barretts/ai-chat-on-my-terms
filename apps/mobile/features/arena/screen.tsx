@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { Text, TextInput } from "react-native-paper";
-import { NativeButton } from "@locallab/ui-native-primitives";
+import { NativeButton, Tappable } from "@locallab/ui-native-primitives";
 import { describeError } from "../diagnostics/errors";
 import {
   ADD_MODEL_LABEL,
@@ -38,6 +38,7 @@ import {
 } from "./board";
 import { historyLines, type ArenaHistoryEntry } from "./race";
 import { publishArenaShares, type ArenaSpeedShare } from "./share";
+import { useAnnouncedState, notifyTodo } from "../feedback/notice";
 
 export function ArenaScreen(props: {
   places: readonly ArenaPlace[];
@@ -58,7 +59,7 @@ export function ArenaScreen(props: {
   const [past, setPast] = useState<readonly ArenaHistoryEntry[]>(props.history);
   const [latest, setLatest] = useState<ArenaHistoryEntry | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useAnnouncedState("", "error");
   const ready = canStart(board);
 
   useEffect(() => {
@@ -134,26 +135,26 @@ export function ArenaScreen(props: {
       contentContainerStyle={styles.page}
     >
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" onPress={props.onClose}>
+        <Tappable accessibilityRole="button" onPress={props.onClose}>
           <Text>Back</Text>
-        </Pressable>
+        </Tappable>
         <Text accessibilityRole="header" variant="titleLarge">
           Arena
         </Text>
-        <Pressable
+        <Tappable
           accessibilityRole="button"
           accessibilityLabel="Arena history"
           onPress={() => setHistoryOpen((open) => !open)}
         >
           <Text>History</Text>
-        </Pressable>
-        <Pressable
+        </Tappable>
+        <Tappable
           accessibilityRole="button"
           accessibilityLabel={HOW_ARENA_WORKS}
           onPress={() => setBoard((current) => setInfo(current, true))}
         >
           <Text>Info</Text>
-        </Pressable>
+        </Tappable>
       </View>
 
       {error ? <Text accessibilityRole="alert">{error}</Text> : null}
@@ -164,7 +165,7 @@ export function ArenaScreen(props: {
       <Text>{WHO_MIX}</Text>
 
       {board.lanes.map((lane) => (
-        <Pressable
+        <Tappable
           key={lane.letter}
           accessibilityRole="button"
           accessibilityLabel={
@@ -181,10 +182,10 @@ export function ArenaScreen(props: {
               ? `${lane.model.placeTitle} · ${lane.model.label}`
               : ADD_MODEL_LABEL}
           </Text>
-        </Pressable>
+        </Tappable>
       ))}
 
-      <Pressable
+      <Tappable
         accessibilityRole="button"
         accessibilityLabel={SUGGEST_LABEL}
         onPress={() =>
@@ -192,7 +193,7 @@ export function ArenaScreen(props: {
         }
       >
         <Text>{SUGGEST_LABEL}</Text>
-      </Pressable>
+      </Tappable>
       {board.notice ? (
         <Text accessibilityLiveRegion="polite">{board.notice}</Text>
       ) : null}
@@ -204,7 +205,7 @@ export function ArenaScreen(props: {
             ["prompt", YOUR_PROMPT],
           ] as const
         ).map(([mode, label]) => (
-          <Pressable
+          <Tappable
             key={mode}
             accessibilityRole="radio"
             accessibilityLabel={label}
@@ -213,11 +214,11 @@ export function ArenaScreen(props: {
             style={styles.card}
           >
             <Text>{label}</Text>
-          </Pressable>
+          </Tappable>
         ))}
       </View>
       <View style={styles.row}>
-        <Pressable
+        <Tappable
           accessibilityRole="radio"
           accessibilityLabel={QUICK_LABEL}
           accessibilityState={{ selected: board.length === "quick" }}
@@ -227,16 +228,19 @@ export function ArenaScreen(props: {
           style={styles.card}
         >
           <Text>{QUICK_LABEL}</Text>
-        </Pressable>
-        <Pressable
+        </Tappable>
+        <Tappable
           accessibilityRole="button"
           accessibilityLabel={FULL_SUITE.label}
-          accessibilityState={{ disabled: true }}
-          disabled={!FULL_SUITE.selectable}
+          onPress={() =>
+            notifyTodo(
+              "Full suite cannot be chosen yet. Needed: define its prompts and how long it runs, then make this option selectable.",
+            )
+          }
           style={styles.card}
         >
           <Text>{FULL_SUITE.label}</Text>
-        </Pressable>
+        </Tappable>
       </View>
 
       {board.mode === "prompt" ? (
@@ -252,7 +256,7 @@ export function ArenaScreen(props: {
             }
           />
           {PROMPT_CHIPS.map((sentence) => (
-            <Pressable
+            <Tappable
               key={sentence}
               accessibilityRole="button"
               accessibilityLabel={sentence}
@@ -261,7 +265,7 @@ export function ArenaScreen(props: {
               }
             >
               <Text>{sentence}</Text>
-            </Pressable>
+            </Tappable>
           ))}
         </View>
       ) : null}
@@ -293,13 +297,13 @@ export function ArenaScreen(props: {
           {ARENA_INFO_STEPS.map((step, index) => (
             <Text key={step}>{`${index + 1}. ${step}`}</Text>
           ))}
-          <Pressable
+          <Tappable
             accessibilityRole="button"
             accessibilityLabel={GOT_IT}
             onPress={() => setBoard((current) => setInfo(current, false))}
           >
             <Text>{GOT_IT}</Text>
-          </Pressable>
+          </Tappable>
         </View>
       ) : null}
 
@@ -327,27 +331,27 @@ export function ArenaScreen(props: {
           <Text accessibilityRole="header">{ADD_STEP}</Text>
           {picked ? (
             <>
-              <Pressable
+              <Tappable
                 accessibilityRole="button"
                 accessibilityLabel="Back to where it runs"
                 onPress={() => setPicked(null)}
               >
                 <Text>Back</Text>
-              </Pressable>
+              </Tappable>
               {picked.models.map((model) => (
-                <Pressable
+                <Tappable
                   key={`${picked.id}:${model.modelId}`}
                   accessibilityRole="button"
                   accessibilityLabel={model.label}
                   onPress={() => chooseModel(picked, model)}
                 >
                   <Text>{model.label}</Text>
-                </Pressable>
+                </Tappable>
               ))}
             </>
           ) : (
             props.places.map((place) => (
-              <Pressable
+              <Tappable
                 key={place.id}
                 accessibilityRole="button"
                 accessibilityLabel={place.title}
@@ -357,10 +361,10 @@ export function ArenaScreen(props: {
               >
                 <Text>{place.title}</Text>
                 {place.detail ? <Text>{place.detail}</Text> : null}
-              </Pressable>
+              </Tappable>
             ))
           )}
-          <Pressable
+          <Tappable
             accessibilityRole="button"
             accessibilityLabel="Close add model"
             onPress={() => {
@@ -369,7 +373,7 @@ export function ArenaScreen(props: {
             }}
           >
             <Text>Close</Text>
-          </Pressable>
+          </Tappable>
         </View>
       ) : null}
     </ScrollView>

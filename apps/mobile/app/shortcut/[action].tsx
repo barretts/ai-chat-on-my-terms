@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 import { Text } from "react-native-paper";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Linking from "expo-linking";
@@ -14,6 +14,8 @@ import {
   createShortcutPorts,
   readVoiceOpen,
 } from "../../features/shortcuts/runtime";
+import { useAnnouncedState } from "../../features/feedback/notice";
+import { Tappable } from "@locallab/ui-native-primitives";
 
 export default function ShortcutActionRoute() {
   const params = useLocalSearchParams() as Record<
@@ -26,7 +28,7 @@ export default function ShortcutActionRoute() {
     : null;
   const paramKey = JSON.stringify(params);
   const [outcome, setOutcome] = useState<ShortcutOutcome | null>(null);
-  const [failure, setFailure] = useState("");
+  const [failure, setFailure] = useAnnouncedState("", "error");
   const [voicePrompt, setVoicePrompt] = useState("");
 
   useEffect(() => {
@@ -86,9 +88,9 @@ export default function ShortcutActionRoute() {
 
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      <Pressable accessibilityRole="button" onPress={() => router.back()}>
+      <Tappable accessibilityRole="button" onPress={() => router.back()}>
         <Text>Back</Text>
-      </Pressable>
+      </Tappable>
       <Text accessibilityRole="header" variant="headlineSmall">
         Shortcut
       </Text>

@@ -7,12 +7,16 @@ import {
   useRef,
   useState,
 } from "react";
-import { AppState, Pressable, StyleSheet, View } from "react-native";
+import { AppState, StyleSheet, View } from "react-native";
 import type { AppStateStatus } from "react-native";
-import { Button, Text, useTheme } from "react-native-paper";
+import { Text, useTheme } from "react-native-paper";
+import {
+  VisibleButton as Button,
+  useWorkspaceLayout,
+  Tappable,
+} from "@locallab/ui-native-primitives";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { MD3Theme } from "react-native-paper";
-import { useWorkspaceLayout } from "@locallab/ui-native-primitives";
 import type {
   BiometricPort,
   EntitlementPort,
@@ -30,6 +34,7 @@ import {
 } from "./index";
 import { ErrorNotice } from "../diagnostics/error-notice";
 import { describeError } from "../diagnostics/errors";
+import { useAnnouncedState } from "../feedback/notice";
 
 export interface AppLockValue {
   locked: boolean;
@@ -62,14 +67,19 @@ export function AppLockProvider(options: {
   const sessionRef = useRef<LockSession | null>(null);
   const prefsRef = useRef<ReturnType<typeof createLockPrefsStore> | null>(null);
   const [booted, setBooted] = useState(false);
-  const [bootError, setBootError] = useState<string | null>(null);
+  const [bootError, setBootError] = useAnnouncedState<string | null>(
+    null,
+    "error",
+  );
   const [bootAttempt, setBootAttempt] = useState(0);
   const [locked, setLocked] = useState(false);
   const [lockReason, setLockReason] = useState<string | null>(null);
   const [hasLock, setHasLock] = useState(false);
   const [grace, setGraceState] = useState<GracePeriod>("oneMinute");
   const [biometricAvailable, setBiometricAvailable] = useState(false);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useAnnouncedState<string | null>(
+    null,
+  );
 
   const syncGate = useCallback((session: LockSession) => {
     const state = session.status();
@@ -264,7 +274,7 @@ function LockGate(options: {
       <View style={styles.keypad}>
         {["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "<"].map(
           (key) => (
-            <Pressable
+            <Tappable
               key={key}
               testID={`app-lock-key-${key}`}
               onPress={() => {
@@ -277,7 +287,7 @@ function LockGate(options: {
               accessibilityLabel={`Key ${key}`}
             >
               <Text style={styles.keyText}>{key}</Text>
-            </Pressable>
+            </Tappable>
           ),
         )}
       </View>

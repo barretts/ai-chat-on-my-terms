@@ -10,6 +10,7 @@ import { describeError } from "../diagnostics/errors";
 import { ErrorNotice } from "../diagnostics/error-notice";
 import type { ArchiveFeaturePorts } from "./index";
 import { importLMStudioFile } from "./index";
+import { useAnnouncedState } from "../feedback/notice";
 
 export function ArchivesScreen(props: {
   ports: ArchiveFeaturePorts;
@@ -18,7 +19,7 @@ export function ArchivesScreen(props: {
   const theme = useTheme();
   const { phone } = useWorkspaceLayout();
   const scroll = useRef<ScrollView>(null);
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useAnnouncedState("");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [importedCount, setImportedCount] = useState(0);

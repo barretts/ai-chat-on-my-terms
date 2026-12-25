@@ -9,12 +9,13 @@ import { NativeButton } from "@locallab/ui-native-primitives";
 import { chatStartupError } from "../composition/chat/startup-errors";
 import { ErrorNotice } from "../features/diagnostics/error-notice";
 import { describeError } from "../features/diagnostics/errors";
+import { useAnnouncedState } from "../features/feedback/notice";
 
 export default function IndexRoute() {
   const [destination, setDestination] = useState<
     "/onboarding" | "/chat" | null
   >(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useAnnouncedState("", "error");
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let mounted = true;

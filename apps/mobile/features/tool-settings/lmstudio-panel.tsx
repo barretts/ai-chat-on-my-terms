@@ -7,6 +7,7 @@ import {
 } from "@locallab/ui-native-primitives";
 import type { LmStudioIntegration } from "@locallab/tools-mcp-lmstudio";
 import type { SQLiteLmStudioIntegrationStore } from "./lmstudio-integrations";
+import { useAnnouncedState } from "../feedback/notice";
 
 /**
  * LM Studio integrated-MCP names only. The host runs the servers; this app
@@ -24,7 +25,7 @@ export function LmStudioIntegrationsSection({
   const [rows, setRows] = useState<LmStudioIntegration[]>([]);
   const [nameDraft, setNameDraft] = useState("");
   const [labelDraft, setLabelDraft] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useAnnouncedState("");
   useEffect(() => {
     let active = true;
     void integrations
@@ -145,6 +146,7 @@ export function LmStudioIntegrationsSection({
             <Text style={styles.rowTitle}>Allow for new messages</Text>
           </View>
           <NativeButton
+            tone="danger"
             mode="text"
             onPress={() => void removeRow(row)}
             accessibilityLabel={`Remove LM Studio integration ${row.name}`}

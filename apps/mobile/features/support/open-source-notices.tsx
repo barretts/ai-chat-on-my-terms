@@ -1,14 +1,11 @@
 import { useMemo, useState } from "react";
 import { FlatList, ScrollView, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Dialog, List, Portal, Searchbar, Text } from "react-native-paper";
 import {
-  Button,
-  Dialog,
-  List,
-  Portal,
-  Searchbar,
-  Text,
-} from "react-native-paper";
+  VisibleButton as Button,
+  VisibleListItem,
+} from "@locallab/ui-native-primitives";
 import notices from "../../assets/open-source-notices.json";
 
 export function OpenSourceNotices() {
@@ -68,7 +65,7 @@ export function OpenSourceNotices() {
                   data={matches}
                   keyExtractor={(item) => `${item.name}@${item.version}`}
                   renderItem={({ item }) => (
-                    <List.Item
+                    <VisibleListItem
                       title={item.name}
                       description={`${item.version} · ${item.license}`}
                       onPress={() => setSelected(item)}

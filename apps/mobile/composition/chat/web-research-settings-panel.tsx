@@ -25,6 +25,7 @@ import { BRAVE_SEARCH_ORIGIN } from "./brave-web-search";
 import { stopForResearchConsent } from "./web-research";
 import { describeError } from "../../features/diagnostics/errors";
 import { ErrorNotice } from "../../features/diagnostics/error-notice";
+import { useAnnouncedState } from "../../features/feedback/notice";
 
 export function WebResearchSettingsPanel({
   settings,
@@ -48,8 +49,8 @@ export function WebResearchSettingsPanel({
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [status, setStatus] = useState("");
+  const [error, setError] = useAnnouncedState("", "error");
+  const [status, setStatus] = useAnnouncedState("");
   const [missingKey, setMissingKey] = useState(false);
   const [mode, setMode] = useState<WebResearchMode>(DEFAULT_WEB_RESEARCH_MODE);
   const [override, setOverride] = useState<WebResearchMode | null>(null);
@@ -509,6 +510,7 @@ export function WebResearchSettingsPanel({
           ) : null}
           {saved.credentialRef ? (
             <NativeButton
+              tone="danger"
               accessibilityLabel={
                 saved.provider === "searxng"
                   ? "Remove saved SearXNG key"

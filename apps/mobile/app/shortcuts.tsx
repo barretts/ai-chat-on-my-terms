@@ -3,9 +3,10 @@ import { Linking } from "react-native";
 import { router } from "expo-router";
 import { ShortcutsScreen } from "../features/shortcuts/screen";
 import { writeClipboardMarkdown } from "../platform/clipboard";
+import { useAnnouncedState } from "../features/feedback/notice";
 
 export default function ShortcutsRoute() {
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useAnnouncedState("");
   return (
     <ShortcutsScreen
       notice={notice}

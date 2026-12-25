@@ -15,6 +15,7 @@ import {
   saveOpenAIEndpointSetup,
   SQLiteOpenAIEndpointSetupRepository,
 } from "./index";
+import { useAnnouncedState } from "../feedback/notice";
 
 /** A mountable compact BYOK surface. It has no account or onboarding dependency. */
 export function OpenAIEndpointSetupScreen(props: {
@@ -32,8 +33,8 @@ export function OpenAIEndpointSetupScreen(props: {
   );
   const [key, setKey] = useState("");
   const [savedKey, setSavedKey] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [message, setMessage] = useAnnouncedState("");
+  const [error, setError] = useAnnouncedState("", "error");
   const scroll = useRef<ScrollView>(null);
   const pendingCleanup = useRef(new Set<SecretRef>());
   useEffect(() => {

@@ -54,6 +54,7 @@ import {
   seatProviderId,
   type GroupTalkChoices,
 } from "./talk";
+import { useAnnouncedState, notifyUnwired } from "../feedback/notice";
 
 export interface GroupSetupPanelProps {
   store: SQLiteGroupConfigStore;
@@ -82,7 +83,7 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
   >([]);
   const [errors, setErrors] = useState<GroupValidationError[]>([]);
   const [savedNote, setSavedNote] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useAnnouncedState("", "error");
   const [busy, setBusy] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [choices, setChoices] = useState<GroupTalkChoices>(
@@ -346,7 +347,11 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
                 key={room.value}
                 accessibilityLabel={`Open group ${room.label}`}
                 disabled={busy}
-                onPress={() => props.onOpenRoom?.(room.value)}
+                onPress={() =>
+                  props.onOpenRoom
+                    ? props.onOpenRoom(room.value)
+                    : notifyUnwired("Open room")
+                }
               >
                 Open {room.label}
               </NativeButton>
@@ -379,6 +384,11 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
             accessibilityLabel={start.enabled ? "Start" : "Start, locked"}
             mode="contained"
             disabled={busy || !start.enabled}
+            disabledReason={
+              busy
+                ? "Still working on the last action. Try again in a moment."
+                : (start.hint ?? "Add people to the group before starting.")
+            }
             onPress={() => void save()}
           >
             {start.enabled ? "Start" : "Start"}
@@ -729,6 +739,7 @@ export function GroupSetupPanel(props: GroupSetupPanelProps) {
             </Dialog.ScrollArea>
             <Dialog.Actions>
               <NativeButton
+                tone="danger"
                 accessibilityLabel="Remove participant"
                 disabled={busy || editingSeat === null}
                 onPress={() => {

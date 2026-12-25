@@ -1,13 +1,17 @@
 import { Stack, type ErrorBoundaryProps } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useWebVisualViewportInset } from "@locallab/ui-native-primitives";
+import {
+  useWebVisualViewportInset,
+  VisibleButton as Button,
+} from "@locallab/ui-native-primitives";
 import { KeyboardAvoidingView, Platform, ScrollView } from "react-native";
-import { useTheme, PaperProvider, Button } from "react-native-paper";
+import { useTheme, PaperProvider } from "react-native-paper";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { AppThemeProvider } from "../features/themes/provider";
 import type { StudioPaperTheme } from "../features/themes";
 import { MessengerDesktop } from "../features/themes/messenger-desktop";
 import { installNativeAbortCompatibility } from "../platform/abort-compatibility";
+import { installCryptoGlobal } from "../platform/crypto-global";
 import { AppLockProvider } from "../features/app-lock/provider";
 import { BackupProvider } from "../features/backup/provider";
 import { NetworkSharingDialog } from "../platform/network-sharing";
@@ -21,8 +25,10 @@ import { AppearanceBehaviorProvider } from "../features/appearance-behavior/prov
 import { reactNativeBatterySource } from "../features/appearance-behavior/battery-rn";
 import { ErrorNotice } from "../features/diagnostics/error-notice";
 import { describeError } from "../features/diagnostics/errors";
+import { NoticeHost } from "../features/feedback/notice";
 
 installNativeAbortCompatibility();
+installCryptoGlobal();
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const message = describeError(error, {
@@ -97,6 +103,7 @@ function RootNavigator() {
           />
         </MessengerDesktop>
       </KeyboardAvoidingView>
+      <NoticeHost />
     </SafeAreaView>
   );
 }

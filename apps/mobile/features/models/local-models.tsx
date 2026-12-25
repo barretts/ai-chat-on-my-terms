@@ -21,6 +21,7 @@ import {
 import { describeError } from "../diagnostics/errors";
 import { ErrorNotice } from "../diagnostics/error-notice";
 import { traceLog } from "../diagnostics/trace-log";
+import { useAnnouncedState } from "../feedback/notice";
 
 export function LocalModelsSection({
   onSelect,
@@ -39,8 +40,8 @@ export function LocalModelsSection({
   const theme = useTheme();
   const [installed, setInstalled] = useState<InstalledLocalModel[]>([]);
   const [busy, setBusy] = useState("");
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [message, setMessage] = useAnnouncedState("");
+  const [error, setError] = useAnnouncedState("", "error");
   const [modelChosen, setModelChosen] = useState(false);
   const [progress, setProgress] = useState("");
   const [remove, setRemove] = useState<InstalledLocalModel | null>(null);
@@ -223,6 +224,7 @@ export function LocalModelsSection({
                 {selectedBlobId === local.blobId ? "Selected" : "Use in chat"}
               </NativeButton>
               <NativeButton
+                tone="danger"
                 accessibilityLabel={`Remove ${model.name} download`}
                 mode="text"
                 textColor={theme.colors.error}
@@ -431,6 +433,7 @@ export function LocalModelsSection({
                         : "Use in chat"}
                     </NativeButton>
                     <NativeButton
+                      tone="danger"
                       accessibilityLabel={`Remove ${model.name} download`}
                       disabled={!!busy}
                       onPress={() => setRemove(local)}
@@ -477,6 +480,7 @@ export function LocalModelsSection({
                   Use in chat
                 </NativeButton>
                 <NativeButton
+                  tone="danger"
                   accessibilityLabel={`Remove existing ${item.name} download`}
                   disabled={!!busy}
                   onPress={() => setRemove(item)}
@@ -506,6 +510,7 @@ export function LocalModelsSection({
             continuing chat.
           </Text>
           <NativeButton
+            tone="danger"
             accessibilityLabel="Confirm remove phone model"
             {...(phone
               ? {

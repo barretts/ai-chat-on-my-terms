@@ -1,11 +1,15 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Button, Switch, Text, TextInput, useTheme } from "react-native-paper";
+import { Switch, Text, TextInput, useTheme } from "react-native-paper";
+import {
+  VisibleButton as Button,
+  useWorkspaceLayout,
+} from "@locallab/ui-native-primitives";
 import type { MD3Theme } from "react-native-paper";
-import { useWorkspaceLayout } from "@locallab/ui-native-primitives";
 import { GRACE_PERIODS, validatePin } from "@locallab/app-lock";
 import { GRACE_LABELS, PIN_STAYS_ON_DEVICE } from "./index";
 import { useAppLock } from "./provider";
+import { useAnnouncedState, notifyTodo } from "../feedback/notice";
 
 /** Enable/disable App Lock, choose the grace period, change the PIN. */
 export function AppLockSection() {
@@ -18,7 +22,7 @@ export function AppLockSection() {
   const [currentPin, setCurrentPin] = useState("");
   const [nextPin, setNextPin] = useState("");
   const [changePin, setChangePin] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useAnnouncedState<string | null>(null);
 
   const enable = async () => {
     const a = validatePin(newPin);
@@ -79,7 +83,11 @@ export function AppLockSection() {
           value={lock.hasLock}
           disabled={lock.hasLock}
           accessibilityLabel="Enable App Lock"
-          onValueChange={() => undefined}
+          onValueChange={() =>
+            notifyTodo(
+              "this switch does not turn App Lock on by itself. For now, enter a new PIN below and save it. Needed: make the switch reveal and focus the PIN fields, and turn the lock off when switched off.",
+            )
+          }
         />
       </View>
 

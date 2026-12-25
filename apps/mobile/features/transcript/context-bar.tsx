@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Text, useTheme } from "react-native-paper";
 import { contextMeter } from "@locallab/context";
+import { Tappable } from "@locallab/ui-native-primitives";
 
 export function ContextBar(props: {
   used: number;
@@ -30,17 +31,18 @@ export function ContextBar(props: {
           ]}
         />
       </View>
-      <Pressable
+      <Tappable
         accessibilityRole="button"
         accessibilityLabel="Compact"
         accessibilityState={{ disabled: quiet }}
         disabled={quiet}
+        disabledReason="There is nothing to compact yet. Compact frees space once the context is fuller."
         onPress={props.onCompact}
         hitSlop={compactSlop}
         style={{ opacity: quiet ? 0.35 : 1 }}
       >
         <Text>Compact</Text>
-      </Pressable>
+      </Tappable>
     </View>
   );
 }

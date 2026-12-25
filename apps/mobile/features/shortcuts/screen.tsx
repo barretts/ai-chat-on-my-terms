@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "react-native-paper";
 import {
   BUILD_IN_SHORTCUTS,
@@ -12,6 +12,7 @@ import {
   SHORTCUTS_DOCUMENTATION_URL,
   VOICE_COMMANDS,
 } from "./catalog";
+import { Tappable } from "@locallab/ui-native-primitives";
 
 export function ShortcutsScreen(props: {
   notice: string;
@@ -21,9 +22,9 @@ export function ShortcutsScreen(props: {
 }) {
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      <Pressable accessibilityRole="button" onPress={props.onClose}>
+      <Tappable accessibilityRole="button" onPress={props.onClose}>
         <Text>Back</Text>
-      </Pressable>
+      </Tappable>
       <Text accessibilityRole="header" variant="headlineSmall">
         Siri & Shortcuts
       </Text>
@@ -63,29 +64,29 @@ export function ShortcutsScreen(props: {
           <Text>{sample.path}</Text>
           <Text selectable>{sample.url}</Text>
           <Text>{sample.blurb}</Text>
-          <Pressable
+          <Tappable
             accessibilityRole="button"
             accessibilityLabel={`Copy ${sample.title}`}
             onPress={() => void props.onCopy(sample.url)}
           >
             <Text>Copy</Text>
-          </Pressable>
+          </Tappable>
         </View>
       ))}
-      <Pressable
+      <Tappable
         accessibilityRole="link"
         accessibilityLabel={SHORTCUTS_DOCUMENTATION_LABEL}
         onPress={() => props.onOpen(SHORTCUTS_DOCUMENTATION_URL)}
       >
         <Text>{SHORTCUTS_DOCUMENTATION_LABEL}</Text>
-      </Pressable>
-      <Pressable
+      </Tappable>
+      <Tappable
         accessibilityRole="link"
         accessibilityLabel={SHORTCUTS_APP_LABEL}
         onPress={() => props.onOpen(SHORTCUTS_APP_URL)}
       >
         <Text>{SHORTCUTS_APP_LABEL}</Text>
-      </Pressable>
+      </Tappable>
     </ScrollView>
   );
 }

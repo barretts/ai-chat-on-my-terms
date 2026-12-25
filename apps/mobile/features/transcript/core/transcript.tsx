@@ -13,7 +13,6 @@ import {
   FlatList,
   Image,
   Linking,
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -21,15 +20,20 @@ import {
   type NativeSyntheticEvent,
 } from "react-native";
 import {
-  Button,
   Dialog,
   Icon,
-  IconButton,
   Portal,
   TextInput,
   useTheme,
   type MD3Theme,
 } from "react-native-paper";
+import {
+  VisibleIconButton as IconButton,
+  VisibleButton as Button,
+  NativeActivity,
+  useWorkspaceLayout,
+  Tappable,
+} from "@locallab/ui-native-primitives";
 import {
   mergeTranscriptRows,
   assistantStatusLabel,
@@ -51,10 +55,7 @@ import {
 import { RichMarkdown } from "../rich/renderer";
 import type { StudioPaperTheme } from "../../themes";
 import { markdownCopyPayload } from "../rich/markdown";
-import {
-  NativeActivity,
-  useWorkspaceLayout,
-} from "@locallab/ui-native-primitives";
+import { notify, notifyFailure, notifyUnwired } from "../../feedback/notice";
 
 export interface TranscriptProps {
   users: readonly UserTranscriptMessage[];
@@ -299,7 +300,7 @@ function TranscriptRowView({
         </Text>
       ) : null}
       {activity.length ? (
-        <Pressable
+        <Tappable
           accessibilityRole="button"
           accessibilityLabel={
             hasFileActivity
@@ -319,7 +320,7 @@ function TranscriptRowView({
             {hasFileActivity ? "File activity" : "Research activity"}
             {item.status === "running" ? " · working" : ""}
           </Text>
-        </Pressable>
+        </Tappable>
       ) : null}
       {researchSkipReason ? (
         <Text accessibilityLiveRegion="polite" style={styles.detail}>
@@ -374,7 +375,7 @@ function TranscriptRowView({
             case "reasoning":
               return (
                 <View key={`reasoning-${index}`} style={styles.reasoning}>
-                  <Pressable
+                  <Tappable
                     accessibilityRole="button"
                     accessibilityLabel={
                       expandedReasoning[index]
@@ -395,7 +396,7 @@ function TranscriptRowView({
                     <Text style={styles.reasoningLabel}>
                       {expandedReasoning[index] ? "▾" : "▸"} Model reasoning
                     </Text>
-                  </Pressable>
+                  </Tappable>
                   {expandedReasoning[index] ? (
                     <RichMarkdown
                       markdown={part.text}
@@ -457,12 +458,14 @@ function TranscriptRowView({
               );
             case "source":
               return /^https?:\/\//i.test(part.url) ? (
-                <Pressable
+                <Tappable
                   key={`source-${index}`}
                   accessibilityRole="link"
                   accessibilityLabel={`Open source: ${part.title || part.url}`}
                   onPress={() => {
-                    void Linking.openURL(part.url).catch(() => {});
+                    void Linking.openURL(part.url).catch(() =>
+                      notify(`Could not open this link: ${part.url}`, "error"),
+                    );
                   }}
                   style={{ minHeight: 44, justifyContent: "center" }}
                 >
@@ -475,7 +478,7 @@ function TranscriptRowView({
                   <Text style={styles.detail} numberOfLines={1}>
                     {part.url}
                   </Text>
-                </Pressable>
+                </Tappable>
               ) : null;
             case "media":
               return (
@@ -486,7 +489,7 @@ function TranscriptRowView({
           }
         })}
       {sources.length ? (
-        <Pressable
+        <Tappable
           accessibilityRole="button"
           accessibilityLabel={sourcesExpanded ? "Hide sources" : "Show sources"}
           accessibilityState={{ expanded: sourcesExpanded }}
@@ -496,17 +499,19 @@ function TranscriptRowView({
           <Text style={{ color: theme.colors.primary }}>
             {sourcesExpanded ? "−" : "+"} Sources ({sources.length})
           </Text>
-        </Pressable>
+        </Tappable>
       ) : null}
       {sourcesExpanded
         ? sources.map((part, index) =>
             /^https?:\/\//i.test(part.url) ? (
-              <Pressable
+              <Tappable
                 key={`source-${index}`}
                 accessibilityRole="link"
                 accessibilityLabel={`Open source: ${part.title || part.url}`}
                 onPress={() => {
-                  void Linking.openURL(part.url).catch(() => {});
+                  void Linking.openURL(part.url).catch(() =>
+                    notify(`Could not open this link: ${part.url}`, "error"),
+                  );
                 }}
                 style={{ minHeight: 44, justifyContent: "center" }}
               >
@@ -516,7 +521,7 @@ function TranscriptRowView({
                 <Text style={styles.detail} numberOfLines={1}>
                   {part.url}
                 </Text>
-              </Pressable>
+              </Tappable>
             ) : null,
           )
         : null}
@@ -717,7 +722,7 @@ function SiblingDots(props: {
       style={{ flexDirection: "row", gap: 6, alignItems: "center" }}
     >
       {props.dots.map((dot, index) => (
-        <Pressable
+        <Tappable
           key={dot.id}
           accessibilityRole="button"
           accessibilityLabel={`Sibling ${index + 1}`}
@@ -897,14 +902,14 @@ export function Transcript({
         <View style={styles.liveBar}>
           <NativeActivity label="Generating response" />
           {onStop ? (
-            <Pressable
+            <Tappable
               accessibilityRole="button"
               accessibilityLabel="Stop response"
               onPress={onStop}
               style={styles.stopButton}
             >
               <Text style={styles.stopText}>Stop</Text>
-            </Pressable>
+            </Tappable>
           ) : null}
         </View>
       ) : null}
@@ -959,7 +964,10 @@ export function Transcript({
                     if (onCommitEdit) {
                       setEditing(message);
                       setEditText(message.text);
-                    } else onEditPrompt?.(message);
+                    } else {
+                      if (onEditPrompt) onEditPrompt(message);
+                      else notifyUnwired("Edit message");
+                    }
                   },
                 }
               : {})}
@@ -1038,7 +1046,7 @@ export function Transcript({
             ]}
           />
         ) : (
-          <Pressable
+          <Tappable
             accessibilityRole="button"
             accessibilityLabel="Scroll to latest message"
             onPress={scrollLatest}
@@ -1048,7 +1056,7 @@ export function Transcript({
             ]}
           >
             <Text style={styles.latestText}>Latest message ↓</Text>
-          </Pressable>
+          </Tappable>
         )
       ) : null}
       <Portal>
@@ -1088,13 +1096,16 @@ export function Transcript({
           <Dialog.Actions>
             <Button onPress={() => setDeletingId(null)}>Cancel</Button>
             <Button
+              tone="danger"
               textColor={theme.colors.error}
               onPress={() => {
                 const id = deletingId;
                 if (!id || !onDeleteMessage) return;
                 void Promise.resolve(onDeleteMessage(id))
                   .then(() => setDeletingId(null))
-                  .catch(() => undefined);
+                  .catch((cause: unknown) =>
+                    notifyFailure("Deleting the message", cause),
+                  );
               }}
             >
               Delete

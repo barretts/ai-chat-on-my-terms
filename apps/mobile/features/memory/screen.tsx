@@ -33,6 +33,7 @@ import {
   memorySourceLabel,
   type MemoryFeatureProps,
 } from "./index";
+import { useAnnouncedState, notify } from "../feedback/notice";
 
 /** Data > Memory. The composition root supplies its live, shared SQLite store. */
 export function MemoryScreen(props: MemoryFeatureProps) {
@@ -55,9 +56,9 @@ export function MemoryScreen(props: MemoryFeatureProps) {
   const [editing, setEditing] = useState<string | null>(null);
   const [editedText, setEditedText] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useAnnouncedState("", "error");
   const [loaded, setLoaded] = useState(false);
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useAnnouncedState("");
   const [hasMore, setHasMore] = useState(false);
   const [deleting, setDeleting] = useState<{
     id: string;
@@ -178,7 +179,12 @@ export function MemoryScreen(props: MemoryFeatureProps) {
         <NativeButton
           accessibilityLabel="Refresh saved memory"
           disabled={busy}
-          onPress={() => void run("Reload saved facts", reload)}
+          onPress={() =>
+            void run("Reload saved facts", async () => {
+              await reload();
+              notify("Saved facts refreshed.", "success");
+            })
+          }
         >
           Refresh
         </NativeButton>
@@ -202,7 +208,12 @@ export function MemoryScreen(props: MemoryFeatureProps) {
             accessibilityLabel="Reload saved memory"
             mode="outlined"
             disabled={busy}
-            onPress={() => void run("Reload saved facts", reload)}
+            onPress={() =>
+              void run("Reload saved facts", async () => {
+                await reload();
+                notify("Saved facts refreshed.", "success");
+              })
+            }
           >
             Reload saved facts
           </NativeButton>
@@ -399,6 +410,7 @@ export function MemoryScreen(props: MemoryFeatureProps) {
                   </NativeButton>
                 )}
                 <NativeButton
+                  tone="danger"
                   accessibilityLabel="Delete old memory entry"
                   disabled={busy}
                   onPress={() => setDeleting({ id: memory.id, legacy: true })}
@@ -527,6 +539,7 @@ export function MemoryScreen(props: MemoryFeatureProps) {
                 Edit
               </NativeButton>
               <NativeButton
+                tone="danger"
                 accessibilityLabel="Delete saved memory"
                 disabled={busy}
                 onPress={() =>
@@ -587,6 +600,7 @@ export function MemoryScreen(props: MemoryFeatureProps) {
               Cancel
             </NativeButton>
             <NativeButton
+              tone="danger"
               accessibilityLabel="Confirm memory deletion"
               disabled={busy || !deleting}
               onPress={remove}

@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { View } from "react-native";
 import {
-  Button,
   Menu,
   SegmentedButtons,
   Switch,
   Text,
   TextInput,
 } from "react-native-paper";
+import { VisibleButton as Button } from "@locallab/ui-native-primitives";
 import {
   BUILTIN_THEMES,
   isHexColor,
@@ -25,6 +25,7 @@ import {
 import { useAppTheme } from "./provider";
 import { PhoneSheet } from "./phone-sheet";
 import { ThemeStudio } from "./theme-creator";
+import { useAnnouncedState } from "../feedback/notice";
 
 /** Sample avatar diameters for the live preview, keyed by the schema enum. */
 const AVATAR_DIAMETERS: Record<AvatarSize, number> = {
@@ -148,7 +149,7 @@ export function ThemeEditorSheet({
     avatarPlacement: "leading",
     fontChoice: "system",
   }));
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useAnnouncedState("");
   const [importText, setImportText] = useState("");
   const selected =
     allThemes.find((candidate) => candidate.id === selectedId) ?? allThemes[0];

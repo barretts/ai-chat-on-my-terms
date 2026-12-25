@@ -6,7 +6,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, TextInput, View } from "react-native";
 import { Text, useTheme } from "react-native-paper";
 import { setStringAsync } from "expo-clipboard";
 import { shareAsync } from "expo-sharing";
@@ -23,6 +23,8 @@ import {
   createBenchSession,
   type BenchSession,
 } from "./runner";
+import { Tappable } from "@locallab/ui-native-primitives";
+import { notifyFailure } from "../feedback/notice";
 
 const LIMIT_CHOICES = [64, 128, 256] as const;
 
@@ -189,7 +191,7 @@ export function DevBenchSection() {
         </Text>
       ) : (
         models.map((model) => (
-          <Pressable
+          <Tappable
             key={model.blobId}
             onPress={() => toggleModel(model.blobId)}
             testID={`dev-bench-model-${model.catalogId.replace(/[^a-z0-9]/gi, "-")}`}
@@ -198,7 +200,7 @@ export function DevBenchSection() {
               {selectedBlobIds.includes(model.blobId) ? "[x] " : "[ ] "}
               {model.name}
             </Text>
-          </Pressable>
+          </Tappable>
         ))
       )}
       {quarantine.length > 0 ? (
@@ -210,22 +212,28 @@ export function DevBenchSection() {
             them and they never request JSON grammar again:
           </Text>
           {quarantine.map((entry) => (
-            <Text key={entry.modelId} style={styles.model}>
-              •{" "}
-              {models.find((model) => `blob:${model.blobId}` === entry.modelId)
-                ?.name ?? entry.modelId}{" "}
-              (since {entry.since.slice(0, 10)}){"  "}
-              <Text
-                style={styles.action}
+            <View key={entry.modelId} style={{ gap: 4 }}>
+              <Text style={styles.model}>
+                •{" "}
+                {models.find(
+                  (model) => `blob:${model.blobId}` === entry.modelId,
+                )?.name ?? entry.modelId}{" "}
+                (since {entry.since.slice(0, 10)})
+              </Text>
+              <Tappable
+                accessibilityLabel={`Re-enable JSON for ${entry.modelId} (unsafe)`}
                 onPress={() =>
                   void getGrammarGuard()
                     .resetQuarantine(entry.modelId)
                     .then(refreshQuarantine)
+                    .catch((cause: unknown) =>
+                      notifyFailure("Re-enabling JSON", cause),
+                    )
                 }
               >
-                Re-enable JSON (unsafe)
-              </Text>
-            </Text>
+                <Text style={styles.action}>Re-enable JSON (unsafe)</Text>
+              </Tappable>
+            </View>
           ))}
         </View>
       ) : null}
@@ -241,32 +249,32 @@ export function DevBenchSection() {
           ]}
           testID="dev-bench-rounds"
         />
-        <Pressable
+        <Tappable
           onPress={() => setLimit(nextLimit(limit))}
           testID="dev-bench-limit"
         >
           <Text style={styles.model}>Reply cap: {limit} tokens</Text>
-        </Pressable>
+        </Tappable>
       </View>
       <View style={styles.controls}>
         {status === "running" ? (
-          <Pressable onPress={() => void stop()} testID="dev-bench-stop">
+          <Tappable onPress={() => void stop()} testID="dev-bench-stop">
             <Text style={styles.action}>Stop</Text>
-          </Pressable>
+          </Tappable>
         ) : (
-          <Pressable onPress={() => void run()} testID="dev-bench-run">
+          <Tappable onPress={() => void run()} testID="dev-bench-run">
             <Text style={styles.action}>Run matrix</Text>
-          </Pressable>
+          </Tappable>
         )}
         {lastFile !== null ? (
           <>
-            <Pressable
+            <Tappable
               onPress={() => void shareAsync(lastFile.uri)}
               testID="dev-bench-share"
             >
               <Text style={styles.action}>Share {lastFile.fileName}</Text>
-            </Pressable>
-            <Pressable
+            </Tappable>
+            <Tappable
               onPress={() =>
                 void setStringAsync(
                   JSON.stringify(lastManifestRef.current ?? {}, null, 2),
@@ -275,16 +283,16 @@ export function DevBenchSection() {
               testID="dev-bench-copy"
             >
               <Text style={styles.action}>Copy manifest</Text>
-            </Pressable>
+            </Tappable>
           </>
         ) : null}
         {lastFile === null && existingFile !== null ? (
-          <Pressable
+          <Tappable
             onPress={() => void shareAsync(existingFile.uri)}
             testID="dev-bench-share-last"
           >
             <Text style={styles.action}>Share {existingFile.fileName}</Text>
-          </Pressable>
+          </Tappable>
         ) : null}
       </View>
       {progress !== "" ? (

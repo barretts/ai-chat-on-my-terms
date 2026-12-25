@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import {
-  Button,
   Dialog,
   Portal,
   SegmentedButtons,
@@ -10,8 +9,12 @@ import {
   Text,
   useTheme,
 } from "react-native-paper";
+import {
+  VisibleButton as Button,
+  useWorkspaceLayout,
+  Tappable,
+} from "@locallab/ui-native-primitives";
 import type { MD3Theme } from "react-native-paper";
-import { useWorkspaceLayout } from "@locallab/ui-native-primitives";
 import { useAppTheme } from "../themes/provider";
 import { useAppearanceBehavior } from "./provider";
 import {
@@ -78,7 +81,7 @@ export function AppearanceBehaviorSection() {
       {APPEARANCE_SCROLL_IDS.map((id) => {
         if (id === "look-and-feel") {
           return (
-            <Pressable
+            <Tappable
               key={id}
               accessibilityRole="button"
               accessibilityLabel="Look and feel"
@@ -91,7 +94,7 @@ export function AppearanceBehaviorSection() {
                 <Text style={styles.hint}>{feel.subtitle}</Text>
               </View>
               <Text>{feel.value}</Text>
-            </Pressable>
+            </Tappable>
           );
         }
         if (id === "theme") {

@@ -1,12 +1,5 @@
 import { useState } from "react";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  TextInput,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, Switch, TextInput, View } from "react-native";
 import { Text } from "react-native-paper";
 import {
   CONTEXT_POLICY_HELP,
@@ -21,6 +14,7 @@ import {
   reasoningStorage,
   type ParameterKnob,
 } from "@locallab/parameters";
+import { Tappable } from "@locallab/ui-native-primitives";
 
 export function ParametersScreen(props: {
   modelLabel?: string | undefined;
@@ -71,7 +65,7 @@ export function ParametersScreen(props: {
         <Text accessibilityRole="header" style={styles.title}>
           Model Parameters
         </Text>
-        <Pressable
+        <Tappable
           accessibilityRole="button"
           accessibilityLabel="Quick guide"
           onPress={() => {
@@ -80,21 +74,21 @@ export function ParametersScreen(props: {
           }}
         >
           <Text>Info</Text>
-        </Pressable>
+        </Tappable>
         {props.onClose ? (
-          <Pressable
+          <Tappable
             accessibilityRole="button"
             accessibilityLabel="Close parameters"
             onPress={props.onClose}
           >
             <Text>Close</Text>
-          </Pressable>
+          </Tappable>
         ) : null}
       </View>
       <Text>Set params for</Text>
       <View style={styles.row}>
         {tabs.map((item) => (
-          <Pressable
+          <Tappable
             key={item.id}
             accessibilityRole="tab"
             accessibilityLabel={item.label}
@@ -102,19 +96,19 @@ export function ParametersScreen(props: {
             onPress={() => setTab(item.id)}
           >
             <Text>{item.label}</Text>
-          </Pressable>
+          </Tappable>
         ))}
       </View>
       {tab === "model" ? (
-        <Pressable
+        <Tappable
           accessibilityRole="button"
           accessibilityLabel="Use Global params"
           onPress={props.onUseGlobal}
         >
           <Text>Use Global params</Text>
-        </Pressable>
+        </Tappable>
       ) : null}
-      <Pressable
+      <Tappable
         accessibilityRole="button"
         accessibilityLabel="How params apply"
         onPress={() => {
@@ -124,7 +118,7 @@ export function ParametersScreen(props: {
         }}
       >
         <Text>How params apply</Text>
-      </Pressable>
+      </Tappable>
       {howOpen ? (
         <View accessibilityLabel="How params apply sheet">
           {openHowParamsSheet().layers.map((layer) => (
@@ -221,7 +215,7 @@ function KnobRow(props: {
       {props.knob.kind === "choice" ? (
         <View style={styles.row}>
           {props.knob.choices?.map((choice) => (
-            <Pressable
+            <Tappable
               key={choice}
               accessibilityRole="button"
               accessibilityLabel={`${props.knob.label} ${choice}`}
@@ -229,7 +223,7 @@ function KnobRow(props: {
               onPress={() => props.onChange(choice)}
             >
               <Text>{choiceLabel(choice)}</Text>
-            </Pressable>
+            </Tappable>
           ))}
         </View>
       ) : null}

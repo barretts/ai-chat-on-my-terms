@@ -11,12 +11,13 @@ import {
   type WatchSettings,
 } from "../features/watch/settings";
 import { openMobileDatabase } from "../platform/database-open";
+import { useAnnouncedState } from "../features/feedback/notice";
 
 export default function WatchRoute() {
   const [settings, setSettings] = useState<WatchSettings>(defaultWatchSettings);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useAnnouncedState("", "error");
 
   useEffect(() => {
     let mounted = true;

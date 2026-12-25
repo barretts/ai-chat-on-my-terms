@@ -1,18 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
-import {
-  Button,
   Searchbar,
   SegmentedButtons,
   Text,
   useTheme,
 } from "react-native-paper";
+import {
+  VisibleButton as Button,
+  Tappable,
+} from "@locallab/ui-native-primitives";
 import type { CapabilityMap } from "@locallab/contracts/ports";
 import { ErrorNotice } from "../../features/diagnostics/error-notice";
 import { describeError } from "../../features/diagnostics/errors";
@@ -56,6 +53,7 @@ import {
   describeWebResearchMode,
   type WebResearchSettingsStore,
 } from "./web-research-settings";
+import { useAnnouncedState } from "../../features/feedback/notice";
 
 export type ChatPanel = "library" | "settings" | "search";
 export type { ChatSearchSource, ChatSemanticQueryPort } from "./panels/search";
@@ -117,7 +115,7 @@ export interface ChatPanelsProps {
 /** Library, settings and search use the same connection as the chat engine. */
 export function ChatPanels(props: ChatPanelsProps) {
   const theme = useTheme();
-  const [error, setError] = useState("");
+  const [error, setError] = useAnnouncedState("", "error");
   const [webResearchStatus, setWebResearchStatus] = useState<string>();
   const [savedPersonas, setSavedPersonas] = useState<
     { id: string; name: string; prompt: string }[]
@@ -358,14 +356,14 @@ export function ChatPanels(props: ChatPanelsProps) {
     <View style={[styles.host, { backgroundColor: theme.colors.background }]}>
       {props.onClose && !props.hideBackButton ? (
         <View style={styles.topBar}>
-          <Pressable
+          <Tappable
             accessibilityRole="button"
             accessibilityLabel="Back to conversation"
             onPress={props.onClose}
             style={styles.button}
           >
             <Text>Back to chat</Text>
-          </Pressable>
+          </Tappable>
         </View>
       ) : null}
       {error ? <ErrorNotice message={error} /> : null}
@@ -506,7 +504,7 @@ export function ChatSearchPanel(props: ChatSearchPanelProps) {
   const [results, setResults] = useState<ChatSearchResult[]>([]);
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useAnnouncedState("", "error");
   const [retryKey, setRetryKey] = useState(0);
   const live = useRef(true);
   useEffect(() => {
@@ -679,13 +677,13 @@ export function ChatSearchPanel(props: ChatSearchPanelProps) {
       {error ? (
         <View style={{ gap: 12 }}>
           <ErrorNotice message={error} />
-          <Pressable
+          <Tappable
             accessibilityRole="button"
             onPress={() => setRetryKey((key) => key + 1)}
             style={styles.button}
           >
             <Text>Retry search</Text>
-          </Pressable>
+          </Tappable>
         </View>
       ) : null}
       {!busy && !error ? (
@@ -698,7 +696,7 @@ export function ChatSearchPanel(props: ChatSearchPanelProps) {
         </Text>
       ) : null}
       {results.map((result, index) => (
-        <Pressable
+        <Tappable
           key={`${result.conversationId}:${result.source?.messageId ?? "title"}:${result.source?.variantId ?? ""}:${index}`}
           accessibilityRole="button"
           accessibilityLabel={`Open ${result.title}${result.role === "title" ? "" : `, ${result.role} message`}`}
@@ -718,7 +716,7 @@ export function ChatSearchPanel(props: ChatSearchPanelProps) {
           <Text numberOfLines={4}>
             {searchResultSnippet(result.text, query)}
           </Text>
-        </Pressable>
+        </Tappable>
       ))}
     </ScrollView>
   );

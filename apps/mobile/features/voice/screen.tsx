@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { List, ProgressBar, Switch, Text, useTheme } from "react-native-paper";
 import {
   NativeButton,
@@ -7,6 +7,8 @@ import {
   NativeInput,
   NativeSurface,
   useWorkspaceLayout,
+  Tappable,
+  VisibleListItem,
 } from "@locallab/ui-native-primitives";
 import { mobileSpeech } from "../../platform/speech";
 import { whisperTranscription } from "../../platform/whisper";
@@ -35,6 +37,7 @@ import {
   type VoiceEngineId,
   type VoicePreferences,
 } from "./index";
+import { useAnnouncedState } from "../feedback/notice";
 
 export interface VoiceStudioPersona {
   readonly id: string;
@@ -161,7 +164,7 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
     TIMING_SECTION.expanded,
   );
   const [keyDraft, setKeyDraft] = useState({ elevenlabs: "", xai: "" });
-  const [localError, setLocalError] = useState("");
+  const [localError, setLocalError] = useAnnouncedState("", "error");
   const home = voiceHome({
     prefs,
     installedModelIds: speech.installedModelIds,
@@ -240,7 +243,7 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
             How I speak
           </Text>
           {speakOptions().map((option) => (
-            <Pressable
+            <Tappable
               key={option.id}
               accessibilityRole="button"
               accessibilityLabel={option.label}
@@ -253,7 +256,7 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
                 {prefs.engine === option.id ? " · Selected" : ""}
               </Text>
               <Text variant="bodySmall">{option.detail}</Text>
-            </Pressable>
+            </Tappable>
           ))}
           <NativeInput
             label="ElevenLabs API key"
@@ -305,6 +308,7 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
               ) : null}
               {row.ready ? (
                 <NativeButton
+                  tone="danger"
                   accessibilityLabel={`Delete ${row.label} voice pack`}
                   textColor={theme.colors.error}
                   onPress={() => {
@@ -359,7 +363,7 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
             </Text>
           ) : (
             languages.map((language) => (
-              <Pressable
+              <Tappable
                 key={language.code}
                 accessibilityRole="button"
                 accessibilityLabel={language.label}
@@ -377,7 +381,7 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
                     ? " · Selected"
                     : ""}
                 </Text>
-              </Pressable>
+              </Tappable>
             ))
           )}
         </NativeSurface>
@@ -386,7 +390,7 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
       {sheet === "hearing" ? (
         <NativeSurface accessibilityLabel="How I hear you" style={styles.card}>
           {home.hearingOptions.map((option) => (
-            <Pressable
+            <Tappable
               key={option.id}
               accessibilityRole="button"
               accessibilityLabel={option.label}
@@ -399,7 +403,7 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
                 {prefs.hearing === option.id ? " · Selected" : ""}
               </Text>
               <Text variant="bodySmall">{option.detail}</Text>
-            </Pressable>
+            </Tappable>
           ))}
           <Text variant="bodySmall">{home.fallbackNote}</Text>
         </NativeSurface>
@@ -449,7 +453,7 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
                 <Text variant="bodySmall">{home.autoReadDetail}</Text>
               </View>
             </View>
-            <Pressable
+            <Tappable
               accessibilityRole="button"
               accessibilityLabel="How I speak"
               onPress={() => setSheet("speak")}
@@ -458,15 +462,15 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
               <Text variant="bodySmall">
                 {home.howISpeak.label}. {home.howISpeak.detail}
               </Text>
-            </Pressable>
-            <Pressable
+            </Tappable>
+            <Tappable
               accessibilityRole="button"
               accessibilityLabel="Voice packs"
               onPress={() => setSheet("packs")}
             >
               <Text variant="titleSmall">Voice packs</Text>
               <Text variant="bodySmall">{home.packs.summary}</Text>
-            </Pressable>
+            </Tappable>
             <NativeDropdown
               label="Kokoro Voice"
               value={prefs.voiceId || "af_bella"}
@@ -497,7 +501,7 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
             <Text accessibilityRole="header" variant="titleMedium">
               Listening
             </Text>
-            <Pressable
+            <Tappable
               accessibilityRole="button"
               accessibilityLabel="Recognition language"
               onPress={() => setSheet("recognition")}
@@ -509,8 +513,8 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
                 )?.label || "System default"}
                 . {home.recognitionDetail}
               </Text>
-            </Pressable>
-            <Pressable
+            </Tappable>
+            <Tappable
               accessibilityRole="button"
               accessibilityLabel="How I hear you"
               onPress={() => setSheet("hearing")}
@@ -521,7 +525,7 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
                   ? "On-device Whisper"
                   : "On this device"}
               </Text>
-            </Pressable>
+            </Tappable>
             <Text variant="titleSmall">Listening model</Text>
             <Text variant="bodySmall">{home.listening.modelLine}</Text>
             <Text variant="bodySmall">{home.fallbackNote}</Text>
@@ -551,14 +555,14 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
                 </Text>
               </View>
             </View>
-            <Pressable
+            <Tappable
               accessibilityRole="button"
               accessibilityLabel={home.timingTitle}
               onPress={() => setTimingOpen((open) => !open)}
             >
               <Text variant="titleSmall">{home.timingTitle}</Text>
               <Text variant="bodySmall">{TIMING_SECTION.hint}</Text>
-            </Pressable>
+            </Tappable>
             {timingOpen ? (
               <View style={styles.choice}>
                 <NativeDropdown
@@ -591,6 +595,7 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
                   {deleteSharedPackWarning().warning}
                 </Text>
                 <NativeButton
+                  tone="danger"
                   accessibilityLabel="Delete Kokoro model"
                   textColor={theme.colors.error}
                   onPress={() => {
@@ -638,6 +643,7 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
                     : "No Whisper model is downloaded."}
                 </Text>
                 <NativeButton
+                  tone="danger"
                   accessibilityLabel="Delete selected Whisper model"
                   disabled={!whisperId}
                   textColor={theme.colors.error}
@@ -705,7 +711,7 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
           </Text>
         ) : null}
         {props.imports.map((item) => (
-          <List.Item
+          <VisibleListItem
             key={item.id}
             testID={`voice-import-row-${item.id}`}
             title={item.name}
@@ -741,6 +747,7 @@ export function VoiceSettingsPanel(props: VoiceSettingsPanelProps) {
                   {props.playingId === item.id ? "Stop" : "Play"}
                 </NativeButton>
                 <NativeButton
+                  tone="danger"
                   compact
                   mode="text"
                   icon="trash-can-outline"

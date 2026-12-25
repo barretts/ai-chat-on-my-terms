@@ -21,7 +21,6 @@ import {
   Keyboard,
   Linking,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -101,11 +100,9 @@ import {
 import { recoverInterruptedChatRuns } from "./recovery";
 import {
   Appbar,
-  Button,
   Dialog,
   Divider,
   Icon,
-  IconButton,
   List,
   Modal,
   Portal,
@@ -115,8 +112,12 @@ import {
   type MD3Theme,
 } from "react-native-paper";
 import {
+  VisibleIconButton as IconButton,
+  VisibleButton as Button,
   NativeButton,
   useWorkspaceLayout,
+  Tappable,
+  VisibleListItem,
 } from "@locallab/ui-native-primitives";
 import { SQLiteOnboardingRepository } from "../../features/onboarding";
 import type { CapabilityMap, ProviderPort } from "@locallab/contracts/ports";
@@ -400,6 +401,11 @@ import {
   resolveSettings,
   type ChatAppearance,
 } from "../../features/chat-settings";
+import {
+  notify,
+  notifyTodo,
+  useAnnouncedState,
+} from "../../features/feedback/notice";
 
 type ChatRuntime = {
   generationSession: GenerationSession;
@@ -716,7 +722,7 @@ export default function CompleteChatScreen() {
     registrations: ChatProviderRegistration[];
   } | null>(null);
   const [configuredModel, setConfiguredModel] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useAnnouncedState("", "error");
   const [serverContext, setServerContext] = useState<{
     key: string;
     status: "checking" | "available" | "unavailable";
@@ -727,7 +733,7 @@ export default function CompleteChatScreen() {
   useEffect(() => {
     if (error) Keyboard.dismiss();
   }, [error]);
-  const [attachmentNotice, setAttachmentNotice] = useState("");
+  const [attachmentNotice, setAttachmentNotice] = useAnnouncedState("");
   const [clipboardResult, setClipboardResult] = useState<{
     message: string;
     failed: boolean;
@@ -739,7 +745,7 @@ export default function CompleteChatScreen() {
     null,
   );
   const [pendingLeave, setPendingLeave] = useState<PendingLeave | null>(null);
-  const [headerNotice, setHeaderNotice] = useState("");
+  const [headerNotice, setHeaderNotice] = useAnnouncedState("");
   const drafts = useRef(new DraftShelf()).current;
   const [persona, setPersona] = useState<PersonaRecord | null>(null);
   const [personaOpen, setPersonaOpen] = useState<
@@ -1254,8 +1260,8 @@ export default function CompleteChatScreen() {
   const [voiceImports, setVoiceImports] = useState<ImportedTranscription[]>([]);
   const [voiceImportBusy, setVoiceImportBusy] = useState(false);
   const [voicePlaybackId, setVoicePlaybackId] = useState<string | null>(null);
-  const [voiceError, setVoiceError] = useState("");
-  const [voiceNotice, setVoiceNotice] = useState("");
+  const [voiceError, setVoiceError] = useAnnouncedState("", "error");
+  const [voiceNotice, setVoiceNotice] = useAnnouncedState("");
   const [voicePersonas, setVoicePersonas] = useState<VoiceStudioPersona[]>([]);
   const [voiceConnections, setVoiceConnections] = useState<
     readonly { id: string; name: string; kind: string }[]
@@ -3278,7 +3284,7 @@ export default function CompleteChatScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <ErrorNotice message={error} />
-        <Pressable
+        <Tappable
           accessibilityRole="button"
           onPress={() =>
             retryMobileDatabaseOpen(() =>
@@ -3289,7 +3295,7 @@ export default function CompleteChatScreen() {
           <Text style={{ color: theme.colors.primary }}>
             Try opening chat again
           </Text>
-        </Pressable>
+        </Tappable>
         <Link href="/onboarding" style={{ color: theme.colors.primary }}>
           Return to setup
         </Link>
@@ -3434,7 +3440,15 @@ export default function CompleteChatScreen() {
       <View
         style={[
           styles.header,
-          layout.phone && { padding: 0, borderBottomWidth: 1 },
+          layout.phone && {
+            // `padding: 0` alone left the 8pt top and bottom padding in place.
+            paddingTop: 0,
+            paddingBottom: 0,
+            borderBottomWidth: 1,
+          },
+          // In the thread the app bar is hidden, but Paper's outer layer kept
+          // its 64pt height, leaving an empty band above the thread header.
+          layout.phone && !panel ? { display: "none" as const } : null,
           { backgroundColor: theme.colors.background },
         ]}
       >
@@ -3448,6 +3462,7 @@ export default function CompleteChatScreen() {
           >
             {panel ? (
               <Appbar.BackAction
+                mode="outlined"
                 style={{ width: 44, height: 44, margin: 4 }}
                 accessibilityLabel={
                   panel === "providers" && settingsPage?.back
@@ -3462,6 +3477,7 @@ export default function CompleteChatScreen() {
               />
             ) : (
               <Appbar.Action
+                mode="outlined"
                 icon="menu"
                 style={{ width: 44, height: 44, margin: 4 }}
                 accessibilityLabel="Open chat menu"
@@ -3544,6 +3560,7 @@ export default function CompleteChatScreen() {
             {!panel ? (
               <>
                 <Appbar.Action
+                  mode="outlined"
                   icon="history"
                   style={{ width: 44, height: 44, margin: 4 }}
                   accessibilityLabel={
@@ -3557,6 +3574,7 @@ export default function CompleteChatScreen() {
                   testID="header-history"
                 />
                 <Appbar.Action
+                  mode="outlined"
                   icon="square-edit-outline"
                   style={{ width: 44, height: 44, margin: 4 }}
                   accessibilityLabel="Start a new chat"
@@ -3566,6 +3584,7 @@ export default function CompleteChatScreen() {
               </>
             ) : (
               <Appbar.Action
+                mode="outlined"
                 icon="menu"
                 accessibilityLabel="Open chat menu"
                 onPress={() => {
@@ -3577,7 +3596,7 @@ export default function CompleteChatScreen() {
           </Appbar>
         ) : (
           <View style={[styles.titleRow, !panel ? { display: "none" } : null]}>
-            <Pressable
+            <Tappable
               accessibilityRole="button"
               accessibilityLabel={
                 workspace.layout.chatCollapsed
@@ -3610,7 +3629,7 @@ export default function CompleteChatScreen() {
               <Text style={{ color: theme.colors.primary, fontSize: 18 }}>
                 {workspace.layout.chatCollapsed ? "▸" : "▾"}
               </Text>
-            </Pressable>
+            </Tappable>
             {threadFace ? (
               threadFace.crop ? (
                 <View
@@ -3760,7 +3779,7 @@ export default function CompleteChatScreen() {
         >
           {layout.phone ? (
             <View style={{ gap: 4 }}>
-              <List.Item
+              <VisibleListItem
                 title="Connections"
                 description={
                   registration
@@ -3778,7 +3797,7 @@ export default function CompleteChatScreen() {
                   setPhoneMenuOpen(false);
                 }}
               />
-              <List.Item
+              <VisibleListItem
                 title="Models"
                 description="Download a model for your iPhone"
                 left={(props) => <List.Icon {...props} icon="cellphone" />}
@@ -3789,7 +3808,7 @@ export default function CompleteChatScreen() {
                   router.navigate("/models");
                 }}
               />
-              <List.Item
+              <VisibleListItem
                 title="Voices"
                 description="Offline voices and read aloud"
                 left={(props) => <List.Icon {...props} icon="volume-high" />}
@@ -3826,7 +3845,7 @@ export default function CompleteChatScreen() {
                     ["library", "files", "settings", "tools"].includes(value),
                 )
                 .map((value) => (
-                  <List.Item
+                  <VisibleListItem
                     key={value}
                     title={chatPageLabels[value]}
                     left={(props) => (
@@ -3863,8 +3882,9 @@ export default function CompleteChatScreen() {
                   />
                 ))}
               {setupStyle === "beginner" ? (
-                <List.Item
+                <VisibleListItem
                   title={showAdvancedTools ? "Fewer tools" : "More tools"}
+                  right={() => null}
                   left={(props) => (
                     <List.Icon
                       {...props}
@@ -4074,14 +4094,14 @@ export default function CompleteChatScreen() {
                         {chatPageLabels[value]}
                       </Button>
                     ) : (
-                      <Pressable
+                      <Tappable
                         key={value}
                         accessibilityRole="button"
                         disabled={working}
                         onPress={() => setPanel(panel === value ? null : value)}
                       >
                         <Text style={styles.link}>{chatPageLabels[value]}</Text>
-                      </Pressable>
+                      </Tappable>
                     ),
                   )}
                 {layout.phone ? (
@@ -4108,14 +4128,14 @@ export default function CompleteChatScreen() {
                       {showAdvancedTools ? "Fewer tools" : "More tools"}
                     </Button>
                   ) : (
-                    <Pressable
+                    <Tappable
                       accessibilityRole="button"
                       onPress={() => setShowAdvancedTools((value) => !value)}
                     >
                       <Text style={styles.link}>
                         {showAdvancedTools ? "Fewer tools" : "More tools"}
                       </Text>
-                    </Pressable>
+                    </Tappable>
                   )
                 ) : null}
               </ScrollView>
@@ -4262,7 +4282,7 @@ export default function CompleteChatScreen() {
                 </Text>
               ) : null}
               {!sourceMessageId && !registration && mode === "openai" ? (
-                <Pressable
+                <Tappable
                   accessibilityRole="button"
                   disabled={working}
                   onPress={() => setShowSetup((value) => !value)}
@@ -4274,7 +4294,7 @@ export default function CompleteChatScreen() {
                         ? "Edit OpenAI setup"
                         : "Set up OpenAI"}
                   </Text>
-                </Pressable>
+                </Tappable>
               ) : null}
             </View>
           )}
@@ -4456,7 +4476,19 @@ export default function CompleteChatScreen() {
             : {})}
           onOpenRow={(id) => {
             const destination = settingsRootDestination(id);
-            if (!destination) return;
+            if (!destination) {
+              if (id === "app-lock") {
+                setPanel("settings");
+                notify(
+                  "App Lock is the last section of this page. Scroll down to it.",
+                  "info",
+                );
+              } else
+                notifyTodo(
+                  `the “${id}” row does not open anything yet. Needed: a screen for it, or remove the row.`,
+                );
+              return;
+            }
             if ("href" in destination) {
               if ("section" in destination)
                 router.push({
@@ -4811,12 +4843,9 @@ export default function CompleteChatScreen() {
             onOpenLibrary={() => setPanel("library")}
           />
           {!layout.phone ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setPanel(null)}
-            >
+            <Tappable accessibilityRole="button" onPress={() => setPanel(null)}>
               <Text>Back to chat</Text>
-            </Pressable>
+            </Tappable>
           ) : null}
         </View>
       ) : panel === "tools" ? (
@@ -5444,6 +5473,9 @@ export default function CompleteChatScreen() {
             {...(omissionNote ? { omissionNote } : {})}
             branches={branches}
             onBranch={(messageId, text) => {
+              notifyTodo(
+                "Branch only makes a temporary copy of this message, shown as dots beside it. It is not saved and replies do not continue from it. Needed: save branches with the chat and send the selected one as context.",
+              );
               const siblingId = createChatId();
               setBranches((current) => ({
                 ...current,
@@ -5477,13 +5509,13 @@ export default function CompleteChatScreen() {
       {!panel && !["idle", "error"].includes(speechState.phase) ? (
         <View>
           <Text accessibilityLiveRegion="polite">{speechState.message}</Text>
-          <Pressable
+          <Tappable
             accessibilityRole="button"
             accessibilityLabel="Stop reading aloud"
             onPress={() => void mobileSpeech.stop()}
           >
             <Text style={styles.link}>Stop reading aloud</Text>
-          </Pressable>
+          </Tappable>
         </View>
       ) : null}
       <View
@@ -5758,7 +5790,7 @@ function HeaderButton(props: {
     [theme.colors, theme.dark],
   );
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="button"
       accessibilityLabel={props.accessibilityLabel}
       {...(props.selected !== undefined
@@ -5776,7 +5808,7 @@ function HeaderButton(props: {
         {props.glyph}
       </Text>
       <Text style={styles.headerButtonText}>{props.label}</Text>
-    </Pressable>
+    </Tappable>
   );
 }
 
@@ -5792,7 +5824,7 @@ function ModeButton(props: {
     [theme.colors, theme.dark],
   );
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="button"
       accessibilityState={{
         selected: props.selected,
@@ -5805,7 +5837,7 @@ function ModeButton(props: {
       <Text style={props.selected ? styles.modeSelectedText : undefined}>
         {props.label}
       </Text>
-    </Pressable>
+    </Tappable>
   );
 }
 

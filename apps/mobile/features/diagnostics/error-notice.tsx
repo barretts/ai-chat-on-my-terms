@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
-import { Button, Text, useTheme } from "react-native-paper";
+import { Text, useTheme } from "react-native-paper";
+import { VisibleButton as Button } from "@locallab/ui-native-primitives";
 import { writeClipboardMarkdown } from "../../platform/clipboard";
 import { sanitizeDiagnosticText } from "./sanitization";
 import { useDiagnostics } from "./context";

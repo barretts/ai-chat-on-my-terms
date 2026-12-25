@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Linking, View } from "react-native";
-import { Button, Text } from "react-native-paper";
+import { Text } from "react-native-paper";
+import { VisibleButton as Button } from "@locallab/ui-native-primitives";
 import { resetNetworkSharingPermissions } from "../../platform/network-sharing-state";
 import { OpenSourceNotices } from "./open-source-notices";
+import { useAnnouncedState } from "../feedback/notice";
 
 export function PublicSupportLinks() {
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [error, setError] = useAnnouncedState("", "error");
+  const [notice, setNotice] = useAnnouncedState("");
   const open = async (path: string) => {
     setError("");
     try {

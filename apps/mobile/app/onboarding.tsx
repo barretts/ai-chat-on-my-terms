@@ -20,11 +20,12 @@ import { NativeButton } from "@locallab/ui-native-primitives";
 import { chatStartupError } from "../composition/chat/startup-errors";
 import { describeError } from "../features/diagnostics/errors";
 import { ErrorNotice } from "../features/diagnostics/error-notice";
+import { useAnnouncedState } from "../features/feedback/notice";
 
 export default function OnboardingRoute() {
   const [repository, setRepository] =
     useState<SQLiteOnboardingRepository | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useAnnouncedState("", "error");
   const [attempt, setAttempt] = useState(0);
   const [initialState, setInitialState] = useState<OnboardingState | null>(
     null,

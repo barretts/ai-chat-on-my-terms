@@ -1,7 +1,11 @@
 import { useState, useSyncExternalStore } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Text, useTheme } from "react-native-paper";
-import { NativeButton, NativeSurface } from "@locallab/ui-native-primitives";
+import {
+  NativeButton,
+  NativeSurface,
+  Tappable,
+} from "@locallab/ui-native-primitives";
 import { whisperTranscription } from "../../platform/whisper";
 import {
   ACCURACY_GUIDE,
@@ -15,6 +19,7 @@ import {
   transcriptLibrary,
   type TranscriptFile,
 } from "./ladder";
+import { notifyUnwired } from "../feedback/notice";
 
 export function TranscriptionLadder(props: {
   transcripts?: readonly TranscriptFile[];
@@ -54,14 +59,14 @@ export function TranscriptionLadder(props: {
         <Text accessibilityRole="header" variant="titleMedium">
           Accuracy
         </Text>
-        <Pressable
+        <Tappable
           accessibilityRole="button"
           accessibilityLabel={ACCURACY_HELP_TITLE}
           onPress={() => setHelp(true)}
           testID="accuracy-help"
         >
           <Text>Help</Text>
-        </Pressable>
+        </Tappable>
       </View>
       <Text variant="bodySmall">{ACCURACY_GUIDE}</Text>
       {help ? (
@@ -84,7 +89,7 @@ export function TranscriptionLadder(props: {
           row.whisperId !== null &&
           whisper.installedModelIds.includes(row.whisperId);
         return (
-          <Pressable
+          <Tappable
             key={row.id}
             accessibilityRole="button"
             accessibilityLabel={row.name}
@@ -109,7 +114,7 @@ export function TranscriptionLadder(props: {
               {row.detail} · {row.size}
               {installed ? " · Downloaded" : row.whisperId ? " · Download" : ""}
             </Text>
-          </Pressable>
+          </Tappable>
         );
       })}
       <Text accessibilityRole="header" variant="titleMedium">
@@ -133,11 +138,18 @@ export function TranscriptionLadder(props: {
             testID={`transcript-play-${item.id}`}
             onPress={() => {
               if (props.playingId === item.id) {
-                props.onStop?.();
+                {
+                  if (props.onStop) props.onStop();
+                  else notifyUnwired("Stop sample");
+                }
                 return;
               }
               const play = playableTranscript(item);
-              props.onPlay?.({ ...item, audioUri: play.audioUri });
+              {
+                if (props.onPlay)
+                  props.onPlay({ ...item, audioUri: play.audioUri });
+                else notifyUnwired("Play sample");
+              }
             }}
           >
             {props.playingId === item.id ? "Stop" : "Play"}

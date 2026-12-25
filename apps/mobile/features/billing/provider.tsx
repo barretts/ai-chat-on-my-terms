@@ -18,6 +18,7 @@ import type {
 } from "./client";
 import { secureStoreTokenPort } from "../account/adapters";
 import type { EntitlementPort } from "@locallab/app-lock";
+import { useAnnouncedState } from "../feedback/notice";
 
 export interface BillingValue {
   available: boolean;
@@ -63,7 +64,7 @@ export function BillingProvider(options: {
   const [products, setProducts] = useState<ProductInfo[]>([]);
   const [entitlement, setEntitlement] = useState<EntitlementInfo | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useAnnouncedState<string | null>(null, "error");
 
   const refresh = useCallback(async () => {
     // A closure captured before a client switch must not fetch through the

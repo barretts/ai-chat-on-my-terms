@@ -21,6 +21,7 @@ import {
   type SyncChoice,
   type SyncPreferenceVault,
 } from ".";
+import { notifyFailure } from "../feedback/notice";
 
 export interface SyncPanelProps {
   vault: SyncPreferenceVault;
@@ -79,7 +80,8 @@ export function SyncPanel(props: SyncPanelProps) {
       next = enabled
         ? optInPairSync(records, routeId, props.now())
         : optOutPairSync(records, routeId, props.now());
-    } catch {
+    } catch (cause) {
+      notifyFailure(enabled ? "Turning sync on" : "Turning sync off", cause);
       return;
     }
     await persist(next);

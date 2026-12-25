@@ -40,6 +40,7 @@ import {
 } from "../platform/apple-model";
 import { describeError } from "../features/diagnostics/errors";
 import { ErrorNotice } from "../features/diagnostics/error-notice";
+import { useAnnouncedState } from "../features/feedback/notice";
 
 function isNetworkConnection(connection: ChatProviderRegistration): boolean {
   return !["local-gguf", "apple-fm", "mlx-ios", "mac-gguf", "mac-mlx"].includes(
@@ -66,8 +67,8 @@ export default function ModelsRoute() {
   const [connections, setConnections] = useState<ChatProviderRegistration[]>(
     [],
   );
-  const [error, setError] = useState("");
-  const [localError, setLocalError] = useState("");
+  const [error, setError] = useAnnouncedState("", "error");
+  const [localError, setLocalError] = useAnnouncedState("", "error");
   const [reloadRevision, setReloadRevision] = useState(0);
   const [changingServer, setChangingServer] = useState(false);
   const [modelBusy, setModelBusy] = useState(false);

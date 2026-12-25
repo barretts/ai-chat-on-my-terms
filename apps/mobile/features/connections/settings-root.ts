@@ -118,11 +118,11 @@ function dataButton(
 export function closedLinkMessage(id: string): string {
   switch (id) {
     case "terms":
-      return "Terms are not published as a separate page yet.";
+      return "TODO: Terms are not published as a separate page yet. Needed: publish a terms page and link this row to it.";
     case "changelog":
-      return "Version history is the version at the bottom of Settings.";
+      return "TODO: there is no version history page yet. The current version is at the bottom of Settings. Needed: a changelog page.";
     case "rate":
-      return "App Store review opens when this build has a store listing.";
+      return "TODO: rating is not available in this build. Needed: an App Store listing, then open its review page from here.";
     default:
       return "";
   }

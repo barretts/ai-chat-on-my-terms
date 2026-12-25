@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Image, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import { Button, SegmentedButtons, Text, TextInput } from "react-native-paper";
+import { SegmentedButtons, Text, TextInput } from "react-native-paper";
+import { VisibleButton as Button } from "@locallab/ui-native-primitives";
 import { useAppearanceBehavior } from "../appearance-behavior/provider";
 import {
   defaultChatCustomize,

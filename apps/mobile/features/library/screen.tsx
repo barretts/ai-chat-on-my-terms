@@ -14,11 +14,13 @@ import {
   NativeButton,
   NativeSurface,
   useWorkspaceLayout,
+  VisibleListItem,
 } from "@locallab/ui-native-primitives";
 import type { ConversationFolder, LibraryConversation } from "./index";
 import { conversationDisplayTitle, type LibraryFeatureProps } from "./index";
 import { describeError } from "../diagnostics/errors";
 import { ErrorNotice } from "../diagnostics/error-notice";
+import { useAnnouncedState } from "../feedback/notice";
 
 export function LibraryScreen(props: LibraryFeatureProps) {
   const theme = useTheme();
@@ -31,7 +33,7 @@ export function LibraryScreen(props: LibraryFeatureProps) {
   const [folderName, setFolderName] = useState("");
   const [editingFolder, setEditingFolder] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useAnnouncedState("", "error");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<ConversationFolder | null>(
@@ -182,6 +184,7 @@ export function LibraryScreen(props: LibraryFeatureProps) {
           <Text>Conversations in this folder will stay in your library.</Text>
           <View style={styles.row}>
             <NativeButton
+              tone="danger"
               accessibilityLabel="Confirm delete folder"
               {...(phone ? { mode: "contained" as const } : {})}
               disabled={busy}
@@ -269,6 +272,7 @@ export function LibraryScreen(props: LibraryFeatureProps) {
                   Rename
                 </NativeButton>
                 <NativeButton
+                  tone="danger"
                   accessibilityLabel={`Delete ${folder.name}`}
                   {...(phone ? { textColor: theme.colors.error } : {})}
                   disabled={busy}
@@ -433,7 +437,7 @@ export function LibraryScreen(props: LibraryFeatureProps) {
                 accessibilityLabel={`Conversation ${conversationDisplayTitle(conversation)}`}
               >
                 {index > 0 ? <Divider /> : null}
-                <List.Item
+                <VisibleListItem
                   title={conversationDisplayTitle(conversation)}
                   titleNumberOfLines={2}
                   titleStyle={styles.phoneConversationTitle}
@@ -490,6 +494,7 @@ export function LibraryScreen(props: LibraryFeatureProps) {
                       )}
                       {conversation.folderId ? (
                         <NativeButton
+                          tone="danger"
                           accessibilityLabel="Remove from folder"
                           disabled={busy}
                           onPress={() => void move(conversation.id, null)}
@@ -548,6 +553,7 @@ export function LibraryScreen(props: LibraryFeatureProps) {
               )}
               {conversation.folderId ? (
                 <NativeButton
+                  tone="danger"
                   accessibilityLabel="Remove from folder"
                   disabled={busy}
                   onPress={() => void move(conversation.id, null)}

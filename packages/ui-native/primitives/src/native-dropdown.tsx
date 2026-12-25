@@ -1,3 +1,4 @@
+import { Tappable } from "./tappable";
 import { useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -47,7 +48,7 @@ export function NativeDropdown({
   return (
     <View style={{ gap: 5 }}>
       <Text variant="labelMedium">{label}</Text>
-      <Pressable
+      <Tappable
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityValue={{ text: selectedLabel }}
@@ -77,7 +78,7 @@ export function NativeDropdown({
         <Text style={{ color: theme.colors.primary }}>
           {loading ? "…" : "▼"}
         </Text>
-      </Pressable>
+      </Tappable>
       <Modal
         visible={open}
         transparent
@@ -144,7 +145,7 @@ export function NativeDropdown({
                     onPress={() => setOpen(false)}
                   />
                 ) : (
-                  <Pressable
+                  <Tappable
                     accessibilityRole="button"
                     accessibilityLabel={`Close ${label}`}
                     onPress={() => setOpen(false)}
@@ -158,7 +159,7 @@ export function NativeDropdown({
                     >
                       ×
                     </Text>
-                  </Pressable>
+                  </Tappable>
                 )}
               </View>
               <TextInput
@@ -185,7 +186,7 @@ export function NativeDropdown({
                   </Text>
                 ) : null}
                 {matching.slice(0, 80).map((option) => (
-                  <Pressable
+                  <Tappable
                     key={option.value}
                     accessibilityRole="button"
                     accessibilityLabel={`Choose ${option.label}`}
@@ -215,7 +216,7 @@ export function NativeDropdown({
                     {option.detail ? (
                       <Text variant="bodySmall">{option.detail}</Text>
                     ) : null}
-                  </Pressable>
+                  </Tappable>
                 ))}
                 {!matching.length && !loading ? (
                   <Text style={{ padding: 12 }}>

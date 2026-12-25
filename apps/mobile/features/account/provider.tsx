@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { createAccountClient } from "./client";
 import type { AccountClient, AccountSummary } from "./client";
 import { secureStoreTokenPort } from "./adapters";
+import { useAnnouncedState } from "../feedback/notice";
 
 export interface AccountValue {
   available: boolean;
@@ -49,7 +50,7 @@ export function AccountProvider(options: {
   const activeClient = useRef(client);
   const [account, setAccount] = useState<AccountSummary | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useAnnouncedState<string | null>(null, "error");
 
   const refresh = useCallback(async () => {
     // A closure captured before a client switch must not fetch through the

@@ -1,18 +1,12 @@
 import { useCallback, useState } from "react";
-import {
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Platform, StyleSheet, Text, TextInput, View } from "react-native";
 import {
   enterKeyAction,
   normalizeComposerDraft,
   submitComposerDraft,
 } from "./index";
 import type { ComposerSendIntent, EnterKeyMode } from "./index";
+import { Tappable } from "@locallab/ui-native-primitives";
 
 export interface ComposerProps {
   onSend: ComposerSendIntent;
@@ -94,7 +88,7 @@ export function Composer({
           value={draft}
         />
         {isWorking ? (
-          <Pressable
+          <Tappable
             accessibilityLabel="Stop response"
             accessibilityRole="button"
             onPress={stop}
@@ -102,9 +96,9 @@ export function Composer({
             testID="composer-stop"
           >
             <Text style={styles.stopText}>Stop</Text>
-          </Pressable>
+          </Tappable>
         ) : (
-          <Pressable
+          <Tappable
             accessibilityLabel="Send message"
             accessibilityRole="button"
             accessibilityState={{ disabled: !canSend, busy: sending }}
@@ -114,7 +108,7 @@ export function Composer({
             testID="composer-send"
           >
             <Text style={styles.sendText}>{sending ? "Sending…" : "Send"}</Text>
-          </Pressable>
+          </Tappable>
         )}
       </View>
       <Text accessibilityLiveRegion="polite" style={styles.status}>
