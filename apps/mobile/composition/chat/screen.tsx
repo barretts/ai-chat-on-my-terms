@@ -68,6 +68,7 @@ import { DEFAULT_WORKFLOW as DEFAULT_MEDIA_WORKFLOW } from "../../features/media
 import { onChatTurnCompleted } from "@locallab/chat-media-hooks";
 import type { PersonaGroupIntent } from "@locallab/personas-library";
 import { createLocalChatPort } from "../../platform/local-chat-provider";
+import { createAppleModelChatPort } from "../../platform/apple-model";
 import { createId as createChatId } from "../../platform/crypto";
 import {
   providerFetch,
@@ -437,6 +438,15 @@ type LocalModel = {
   catalogId?: string;
 };
 type PendingLeave = { kind: "new" } | { kind: "open"; conversationId: string };
+
+/** The on-device runtime behind a saved registration, when it has one. */
+const nativeChatPort =
+  (blobs: BlobStore) => (registration: ChatProviderRegistration) =>
+    registration.kind === "local-gguf"
+      ? createLocalChatPort(blobs)
+      : registration.kind === "apple-fm"
+        ? createAppleModelChatPort()
+        : undefined;
 
 function conversationCleanupPorts(
   intake: MobileChatAttachmentIntake,
@@ -1809,10 +1819,7 @@ export default function CompleteChatScreen() {
             ninferThinkingControl,
             fetch: providerFetch as FetchLike,
             secrets: runtime.secrets,
-            nativePort: (value) =>
-              value.kind === "local-gguf"
-                ? createLocalChatPort(runtime.blobs)
-                : undefined,
+            nativePort: nativeChatPort(runtime.blobs),
           });
         providerCache.current.set(cacheKey, port);
         caps = await selectedCapabilities(port, activeRegistration.modelId);
@@ -2161,10 +2168,7 @@ export default function CompleteChatScreen() {
               fetch: providerFetch as FetchLike,
               secrets: runtime.secrets,
               lmStudioIntegrations: () => runtime.lmStudioIntegrations.load(),
-              nativePort: (value) =>
-                value.kind === "local-gguf"
-                  ? createLocalChatPort(runtime.blobs)
-                  : undefined,
+              nativePort: nativeChatPort(runtime.blobs),
             });
           providerCache.current.set(cacheKey, port);
           modelRecordId = await ensureModel(
@@ -2172,7 +2176,11 @@ export default function CompleteChatScreen() {
             providerId,
             `chat:${selected.id}`,
             modelId,
-            selected.kind === "local-gguf" ? "llama.rn" : "remote",
+            selected.kind === "local-gguf"
+              ? "llama.rn"
+              : selected.kind === "apple-fm"
+                ? "foundation-models"
+                : "remote",
             selected.kind,
           );
         } else if (mode === "local" || sendOnDevice) {
@@ -2315,6 +2323,7 @@ export default function CompleteChatScreen() {
         }
         const nativeGguf =
           selected?.kind === "local-gguf" || (!selected && mode === "local");
+        const onDeviceRun = nativeGguf || selected?.kind === "apple-fm";
         const explicitResearch = webPlan.search || webPlan.fetchPages;
         const automaticResearch =
           !explicitResearch && webPolicy.automaticTools && toolPolicy.engaged;
@@ -2392,7 +2401,7 @@ export default function CompleteChatScreen() {
             ? Math.max(
                 256,
                 Math.min(
-                  nativeGguf ? 8192 : 2_000_000,
+                  onDeviceRun ? 8192 : 2_000_000,
                   settings.outbound.contextWindow,
                 ),
               )
@@ -2640,9 +2649,7 @@ export default function CompleteChatScreen() {
           await runtime.features.beginRun(
             handle,
             runtime.conversationId,
-            selected?.kind === "local-gguf" || (!selected && mode === "local")
-              ? "local"
-              : "remote",
+            onDeviceRun ? "local" : "remote",
           );
           const title = payload.text.trim().replace(/\s+/g, " ").slice(0, 60);
           if (title) {
@@ -4142,7 +4149,8 @@ export default function CompleteChatScreen() {
               ) : null}
               {registration ? (
                 <Text>
-                  {registration.kind === "local-gguf"
+                  {registration.kind === "local-gguf" ||
+                  registration.kind === "apple-fm"
                     ? `On-device · ${registration.label}`
                     : `${registration.label} - ${registration.modelId}`}
                 </Text>
@@ -4586,10 +4594,7 @@ export default function CompleteChatScreen() {
                   secrets: runtime.secrets,
                   lmStudioIntegrations: () =>
                     runtime.lmStudioIntegrations.load(),
-                  nativePort: (value) =>
-                    value.kind === "local-gguf"
-                      ? createLocalChatPort(runtime.blobs)
-                      : undefined,
+                  nativePort: nativeChatPort(runtime.blobs),
                 }),
                 providerConnectionId: selected.id,
                 modelId: selected.modelId,

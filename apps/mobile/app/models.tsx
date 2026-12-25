@@ -4,7 +4,10 @@ import { Text, useTheme } from "react-native-paper";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import { openMobileDatabase } from "../platform/database-open";
 import { providerFetch } from "../platform/provider-fetch";
-import { appStoreCatalog as curatedCatalog } from "@locallab/models-catalog";
+import {
+  appStoreCatalog as curatedCatalog,
+  type AppleModelFacts,
+} from "@locallab/models-catalog";
 import { ModelLifecycleRegistry } from "@locallab/models-imports";
 import {
   NativeButton,
@@ -31,11 +34,15 @@ import { SQLiteConnectionRepository } from "../features/connections";
 import { LocalModelsSection } from "../features/models/local-models";
 import { readActiveChat } from "../composition/chat/selection";
 import type { InstalledLocalModel } from "../platform/model-download";
+import {
+  APPLE_MODEL_REGISTRATION,
+  readAppleModelAvailability,
+} from "../platform/apple-model";
 import { describeError } from "../features/diagnostics/errors";
 import { ErrorNotice } from "../features/diagnostics/error-notice";
 
 function isNetworkConnection(connection: ChatProviderRegistration): boolean {
-  return !["local-gguf", "mlx-ios", "mac-gguf", "mac-mlx"].includes(
+  return !["local-gguf", "apple-fm", "mlx-ios", "mac-gguf", "mac-mlx"].includes(
     connection.kind,
   );
 }
@@ -66,6 +73,7 @@ export default function ModelsRoute() {
   const [modelBusy, setModelBusy] = useState(false);
   const [phoneBusy, setPhoneBusy] = useState(false);
   const [selectedLocalBlobId, setSelectedLocalBlobId] = useState("");
+  const [appleModel, setAppleModel] = useState<AppleModelFacts | null>(null);
   const [openConnection, setOpenConnection] = useState<
     ((connection: ChatProviderRegistration) => Promise<void>) | null
   >(null);
@@ -98,6 +106,42 @@ export default function ModelsRoute() {
     });
     setSelectedLocalBlobId(model.blobId);
   };
+
+  const selectApple = async () => {
+    const db = await openMobileDatabase();
+    const registry = new SQLiteChatProviderRegistry(db);
+    await registry.initialize();
+    await db.withTransactionAsync(async (transaction) => {
+      const scoped = transaction ?? db;
+      const catalog = new SQLiteChatProviderRegistry(scoped);
+      await catalog.save(APPLE_MODEL_REGISTRATION);
+      await scoped.execAsync(
+        "CREATE TABLE IF NOT EXISTS phone_model_choice_local (singleton INTEGER PRIMARY KEY CHECK(singleton=1), provider_id TEXT NOT NULL)",
+      );
+      await scoped.runAsync(
+        "INSERT INTO phone_model_choice_local(singleton,provider_id) VALUES(1,?) ON CONFLICT(singleton) DO UPDATE SET provider_id=excluded.provider_id",
+        APPLE_MODEL_REGISTRATION.id,
+      );
+      const conversationId = await readActiveChat(scoped);
+      if (conversationId)
+        await catalog.select(conversationId, APPLE_MODEL_REGISTRATION.id);
+    });
+    setSelectedLocalBlobId(APPLE_MODEL_REGISTRATION.id);
+  };
+
+  useEffect(() => {
+    let mounted = true;
+    void readAppleModelAvailability()
+      .then((facts) => {
+        if (mounted) setAppleModel(facts);
+      })
+      .catch(() => {
+        if (mounted) setAppleModel(null);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [reloadRevision]);
 
   useEffect(() => {
     let mounted = true;
@@ -323,6 +367,8 @@ export default function ModelsRoute() {
           key={dependencies.connectionId ?? "catalog"}
           {...dependencies}
           phoneDownloadBusy={phoneBusy}
+          appleModel={appleModel}
+          onSelectAppleModel={selectApple}
           {...(phone && connectionSelector ? { connectionSelector } : {})}
           {...(requestedSection === "phone" || requestedSection === "connected"
             ? { initialSection: requestedSection }

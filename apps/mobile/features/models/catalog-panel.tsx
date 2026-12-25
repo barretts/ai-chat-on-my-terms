@@ -12,7 +12,7 @@ import {
 } from "react-native-paper";
 import { MemoryJobStore } from "@locallab/jobs/memory-store";
 import {
-  appleIntelligenceCard,
+  appleModelCard,
   browseRowsFromCatalog,
   catalogViewDefaults,
   defaultHuggingFaceBrowseFilters,
@@ -25,6 +25,7 @@ import {
   searchCatalog,
   selectOnDeviceEngine,
   variantBadgeLabels,
+  type AppleModelFacts,
   type CatalogModel,
   type OnDeviceEngine,
 } from "@locallab/models-catalog";
@@ -59,6 +60,7 @@ export function OnDeviceCatalogPanel(props: {
   };
   chrome: ModelsChrome;
   selectionLabel: string;
+  appleModel?: AppleModelFacts | null;
   onSelect(id: string, label: string): void | Promise<void>;
 }) {
   const { phone } = useWorkspaceLayout();
@@ -119,7 +121,7 @@ export function OnDeviceCatalogPanel(props: {
       return false;
     return true;
   });
-  const card = appleIntelligenceCard(device.hasAppleIntelligence);
+  const card = appleModelCard(props.appleModel ?? null);
   const ram = ramStatusLine({
     ramBytes: device.ramBytes,
     mlxReady: device.appleSilicon,
@@ -364,7 +366,7 @@ export function OnDeviceCatalogPanel(props: {
           <Text>{card.detail}</Text>
           <NativeButton
             accessibilityLabel="Use Apple Intelligence"
-            disabled={props.selectionLabel === card.name}
+            disabled={!card.usable || props.selectionLabel === card.name}
             onPress={() => void props.onSelect(card.id, card.name)}
           >
             {props.selectionLabel === card.name

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { curatedCatalog } from "../src/index.js";
 import {
   appleIntelligenceCard,
+  appleModelCard,
   catalogViewDefaults,
   defaultHuggingFaceBrowseFilters,
   deviceOffersAppleIntelligence,
@@ -94,6 +95,42 @@ describe("on-device engine, empty server, and catalog", () => {
     expect(card?.detail).toBe("Built into this device");
     expect(modelSelectionLabel(card, "Qwen")).toBe("Apple Intelligence");
     expect(modelSelectionLabel(null, "Qwen")).toBe("Qwen");
+  });
+
+  it("builds the Apple model card from what the device reports", () => {
+    expect(appleModelCard(null)).toBeNull();
+    expect(appleModelCard({ status: "unsupported-os" })).toBeNull();
+    expect(appleModelCard({ status: "device-not-eligible" })).toBeNull();
+    expect(appleModelCard({ status: "not-enabled" })).toMatchObject({
+      usable: false,
+      detail: "Turn on Apple Intelligence in Settings to use this model.",
+    });
+    expect(appleModelCard({ status: "model-not-ready" })?.usable).toBe(false);
+    expect(
+      appleModelCard({
+        status: "available",
+        variant: "core-advanced",
+        contextSize: 8192,
+      }),
+    ).toEqual({
+      id: "apple-intelligence",
+      name: "Apple Intelligence",
+      detail:
+        "AFM 3 Core Advanced · 20B parameters · Runs on this device · 8K context",
+      usable: true,
+    });
+    expect(
+      appleModelCard({
+        status: "available",
+        variant: "core",
+        variantName: "AFM 3 Core",
+        contextSize: 8192,
+      })?.detail,
+    ).toBe("AFM 3 Core · Runs on this device · 8K context");
+    // iOS 26 does not say which variant it runs.
+    expect(
+      appleModelCard({ status: "available", contextSize: 4096 })?.detail,
+    ).toBe("Runs on this device · 4K context");
   });
 
   it("groups a Qwen-style family with quant, reasoning, and image badges and no Pro mark", () => {
