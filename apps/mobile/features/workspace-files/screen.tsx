@@ -12,6 +12,7 @@ import {
 import {
   NativeButton,
   useWorkspaceLayout,
+  VisibleListItem,
 } from "@locallab/ui-native-primitives";
 import type { ZipPort } from "@locallab/archives";
 import type { ArchiveFilePort } from "../../composition/chat/archives/types";
@@ -25,6 +26,7 @@ import type {
   WorkspaceFileMetadata,
   WorkspaceFilesStore,
 } from "./store";
+import { useAnnouncedState, notify } from "../feedback/notice";
 
 export interface WorkspaceFilesScreenProps {
   store: WorkspaceFilesStore;
@@ -57,9 +59,9 @@ export function WorkspaceFilesScreen(props: WorkspaceFilesScreenProps) {
   const [view, setView] = useState("preview");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [loadError, setLoadError] = useState("");
-  const [error, setError] = useState("");
-  const [status, setStatus] = useState("");
+  const [loadError, setLoadError] = useAnnouncedState("", "error");
+  const [error, setError] = useAnnouncedState("", "error");
+  const [status, setStatus] = useAnnouncedState("");
   const selectedPath = useRef<string | null>(null);
   const editing = useRef(false);
   const version = useRef(0);
@@ -484,7 +486,7 @@ export function WorkspaceFilesScreen(props: WorkspaceFilesScreenProps) {
               icon="refresh"
               disabled={busy}
               onPress={() => {
-                void reload();
+                void reload().then(() => notify("Files reloaded.", "success"));
               }}
             >
               Reload
@@ -508,7 +510,7 @@ export function WorkspaceFilesScreen(props: WorkspaceFilesScreenProps) {
             </View>
           ) : (
             entries.map((entry) => (
-              <List.Item
+              <VisibleListItem
                 key={entry.path}
                 title={entry.path}
                 titleNumberOfLines={2}

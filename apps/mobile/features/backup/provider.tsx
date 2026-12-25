@@ -19,6 +19,7 @@ import {
   type BackupClient,
   type BackupObjectStorePort,
 } from "./client";
+import { useAnnouncedState } from "../feedback/notice";
 
 export interface BackupState {
   ready: boolean;
@@ -69,7 +70,7 @@ export function BackupProvider({
 }: BackupProviderProps) {
   const [client, setClient] = useState<BackupClient | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useAnnouncedState<string | null>(null, "error");
   const [lastPreview, setLastPreview] = useState<BackupPreview | null>(null);
 
   useEffect(() => {

@@ -1,13 +1,6 @@
 import { useState } from "react";
+import { Image, StyleSheet, useWindowDimensions, View } from "react-native";
 import {
-  Image,
-  Pressable,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from "react-native";
-import {
-  Button,
   Dialog,
   Menu,
   Portal,
@@ -15,6 +8,10 @@ import {
   TextInput,
   useTheme,
 } from "react-native-paper";
+import {
+  VisibleButton as Button,
+  Tappable,
+} from "@locallab/ui-native-primitives";
 import { setStringAsync } from "expo-clipboard";
 import * as FileSystem from "expo-file-system/legacy";
 import { shareAsync } from "expo-sharing";
@@ -38,6 +35,7 @@ import {
   threadOverflowShowsDot,
   titleCardContent,
 } from "./core/thread";
+import { notifyUnwired } from "../feedback/notice";
 
 export interface ThreadChromeProps {
   title: string;
@@ -130,15 +128,15 @@ export function ThreadChrome(props: ThreadChromeProps) {
         ]}
         testID={props.frosted ? "thread-header-frosted" : "thread-header-plain"}
       >
-        <Pressable
+        <Tappable
           accessibilityRole="button"
           accessibilityLabel="Back"
           onPress={props.onBack}
           style={styles.hit}
         >
           <Text style={styles.hitText}>Back</Text>
-        </Pressable>
-        <Pressable
+        </Tappable>
+        <Tappable
           accessibilityRole="button"
           accessibilityLabel={cardLines.title}
           onPress={() => {
@@ -170,11 +168,11 @@ export function ThreadChrome(props: ThreadChromeProps) {
           <Text numberOfLines={1} style={styles.title}>
             {props.title}
           </Text>
-        </Pressable>
+        </Tappable>
         {compact ? (
           // On a phone the Chat half only marked the mode already on screen;
           // dropping it gives the title its width back. Voice stays.
-          <Pressable
+          <Tappable
             accessibilityRole="button"
             accessibilityLabel="Voice"
             accessibilityHint="Switches this chat to voice"
@@ -184,10 +182,10 @@ export function ThreadChrome(props: ThreadChromeProps) {
             testID="thread-voice-pill"
           >
             <Text>Voice</Text>
-          </Pressable>
+          </Tappable>
         ) : (
           <View style={styles.pill} accessibilityRole="tablist">
-            <Pressable
+            <Tappable
               accessibilityRole="tab"
               accessibilityState={{ selected: true }}
               accessibilityLabel="Chat"
@@ -195,8 +193,8 @@ export function ThreadChrome(props: ThreadChromeProps) {
               style={[styles.pillSide, chip]}
             >
               <Text>Chat</Text>
-            </Pressable>
-            <Pressable
+            </Tappable>
+            <Tappable
               accessibilityRole="tab"
               accessibilityState={{ selected: false }}
               accessibilityLabel="Voice"
@@ -206,7 +204,7 @@ export function ThreadChrome(props: ThreadChromeProps) {
               testID="thread-voice-pill"
             >
               <Text>Voice</Text>
-            </Pressable>
+            </Tappable>
           </View>
         )}
         <Menu
@@ -215,7 +213,7 @@ export function ThreadChrome(props: ThreadChromeProps) {
           anchorPosition="bottom"
           testID="thread-overflow-menu"
           anchor={
-            <Pressable
+            <Tappable
               accessibilityRole="button"
               accessibilityLabel="Thread menu"
               accessibilityState={{ expanded: menu }}
@@ -230,7 +228,7 @@ export function ThreadChrome(props: ThreadChromeProps) {
                   accessibilityLabel="This chat overrides a global setting"
                 />
               ) : null}
-            </Pressable>
+            </Tappable>
           }
         >
           {threadOverflowItems().map((item) => (
@@ -258,7 +256,10 @@ export function ThreadChrome(props: ThreadChromeProps) {
               title="More tools"
               onPress={() => {
                 setMenu(false);
-                props.onOpenMenu?.();
+                {
+                  if (props.onOpenMenu) props.onOpenMenu();
+                  else notifyUnwired("Chat menu");
+                }
               }}
             />
           ) : null}
@@ -271,20 +272,20 @@ export function ThreadChrome(props: ThreadChromeProps) {
           testID="connection-failed-banner"
         >
           <Text style={styles.bannerText}>Connection failed</Text>
-          <Pressable
+          <Tappable
             accessibilityRole="button"
             accessibilityLabel="Show details"
             onPress={() => setDialog(true)}
           >
             <Text style={styles.bannerText}>Show details</Text>
-          </Pressable>
-          <Pressable
+          </Tappable>
+          <Tappable
             accessibilityRole="button"
             accessibilityLabel="Dismiss connection banner"
             onPress={() => setBannerHidden(banner.detail)}
           >
             <Text style={styles.bannerText}>✕</Text>
-          </Pressable>
+          </Tappable>
         </View>
       ) : null}
       {failure?.localNetwork && networkHidden !== failure.detail ? (
@@ -294,7 +295,7 @@ export function ThreadChrome(props: ThreadChromeProps) {
           testID="local-network-banner"
         >
           <Text style={styles.bannerText}>{localNetworkBannerCopy()}</Text>
-          <Pressable
+          <Tappable
             accessibilityRole="button"
             accessibilityLabel="Open App Settings"
             onPress={() => {
@@ -303,14 +304,14 @@ export function ThreadChrome(props: ThreadChromeProps) {
             }}
           >
             <Text style={styles.bannerText}>Open App Settings</Text>
-          </Pressable>
-          <Pressable
+          </Tappable>
+          <Tappable
             accessibilityRole="button"
             accessibilityLabel="Dismiss local network banner"
             onPress={() => setNetworkHidden(failure.detail)}
           >
             <Text style={styles.bannerText}>✕</Text>
-          </Pressable>
+          </Tappable>
         </View>
       ) : null}
       <Portal>
@@ -352,15 +353,15 @@ export function ThreadChrome(props: ThreadChromeProps) {
               {cardLines.title}
             </Text>
             <View style={styles.cardActions}>
-              <Pressable
+              <Tappable
                 accessibilityRole="button"
                 accessibilityLabel="Preview title"
                 onPress={() => setPreviewing(true)}
                 style={styles.cardAction}
               >
                 <Text style={[styles.cardActionText, link]}>Preview</Text>
-              </Pressable>
-              <Pressable
+              </Tappable>
+              <Tappable
                 accessibilityRole="button"
                 accessibilityLabel="Rename chat"
                 onPress={() => {
@@ -370,7 +371,7 @@ export function ThreadChrome(props: ThreadChromeProps) {
                 style={styles.cardAction}
               >
                 <Text style={[styles.cardActionText, link]}>Rename</Text>
-              </Pressable>
+              </Tappable>
             </View>
             {previewing && props.preview ? <Text>{props.preview}</Text> : null}
             <Text>Persona — {cardLines.personaName}</Text>
@@ -408,7 +409,7 @@ export function ThreadChrome(props: ThreadChromeProps) {
           <Dialog.Title>Export & Share</Dialog.Title>
           <Dialog.Content>
             {EXPORT_FORMATS.map((format) => (
-              <Pressable
+              <Tappable
                 key={format.id}
                 accessibilityRole="button"
                 accessibilityLabel={format.label}
@@ -416,7 +417,7 @@ export function ThreadChrome(props: ThreadChromeProps) {
                 style={styles.menuItem}
               >
                 <Text>{format.label}</Text>
-              </Pressable>
+              </Tappable>
             ))}
           </Dialog.Content>
           <Dialog.Actions>

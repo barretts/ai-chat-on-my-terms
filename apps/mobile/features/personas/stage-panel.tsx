@@ -1,12 +1,15 @@
 import {
   Image,
-  Pressable,
   StyleSheet,
   TextInput as RNTextInput,
   View,
 } from "react-native";
 import { RadioButton, Switch, Text, TextInput } from "react-native-paper";
-import { NativeButton, NativeDropdown } from "@locallab/ui-native-primitives";
+import {
+  NativeButton,
+  NativeDropdown,
+  Tappable,
+} from "@locallab/ui-native-primitives";
 import { speechVoices } from "../../platform/speech";
 import {
   ACCENT_SWATCHES,
@@ -30,6 +33,7 @@ import {
 } from "./stage";
 import { BIND_MODELS_LABEL, BIND_MODELS_SUBTITLE } from "./prompts";
 import { moveFaceCrop, type FaceCrop } from "./avatar";
+import { notifyUnwired } from "../feedback/notice";
 
 export function PersonaStageCard(props: {
   card: StageCardView;
@@ -285,6 +289,7 @@ export function PersonaEditorExtras(props: {
             </NativeButton>
             {fields.photoAttachmentId ? (
               <NativeButton
+                tone="danger"
                 accessibilityLabel="Remove Persona avatar"
                 disabled={props.busy}
                 onPress={() => patch({ photoAttachmentId: null })}
@@ -303,7 +308,7 @@ export function PersonaEditorExtras(props: {
           <Text variant="titleSmall">Accent Color</Text>
           <View style={styles.swatches}>
             {ACCENT_SWATCHES.map((color) => (
-              <Pressable
+              <Tappable
                 key={color}
                 accessibilityRole="button"
                 accessibilityLabel={`Accent ${color}`}
@@ -355,12 +360,14 @@ export function PersonaEditorExtras(props: {
             }
           >
             <RadioButton.Item
+              mode="android"
               label="Circle avatar"
               accessibilityLabel={`Circle avatar${fields.avatarShape === "circle" ? ", selected" : ""}`}
               value="circle"
               disabled={props.busy}
             />
             <RadioButton.Item
+              mode="android"
               label="Square avatar"
               accessibilityLabel={`Square avatar${fields.avatarShape === "square" ? ", selected" : ""}`}
               value="square"
@@ -572,7 +579,11 @@ export function PersonaExpressionPanel(props: {
       <NativeButton
         accessibilityLabel="Generate"
         disabled={props.busy || !props.onGenerate}
-        onPress={() => props.onGenerate?.(false)}
+        onPress={() =>
+          props.onGenerate
+            ? props.onGenerate(false)
+            : notifyUnwired("Generate expressions")
+        }
       >
         Generate
       </NativeButton>
@@ -580,14 +591,18 @@ export function PersonaExpressionPanel(props: {
         <NativeButton
           accessibilityLabel="Replace existing moods"
           disabled={props.busy || !props.onGenerate}
-          onPress={() => props.onGenerate?.(true)}
+          onPress={() =>
+            props.onGenerate
+              ? props.onGenerate(true)
+              : notifyUnwired("Regenerate expressions")
+          }
         >
           Replace existing
         </NativeButton>
       ) : null}
       <View style={styles.grid}>
         {grid.cells.map((cell, index) => (
-          <Pressable
+          <Tappable
             key={cell.name ?? `missing-${index}`}
             accessibilityRole="button"
             accessibilityLabel={
@@ -612,7 +627,7 @@ export function PersonaExpressionPanel(props: {
               <Text>Missing</Text>
             )}
             {cell.name ? <Text>{cell.name}</Text> : null}
-          </Pressable>
+          </Tappable>
         ))}
       </View>
     </View>

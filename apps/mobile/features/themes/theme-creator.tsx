@@ -1,13 +1,11 @@
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
+import { SegmentedButtons, Switch, Text, TextInput } from "react-native-paper";
 import {
-  Button,
-  SegmentedButtons,
-  Switch,
-  Text,
-  TextInput,
-} from "react-native-paper";
+  VisibleButton as Button,
+  Tappable,
+} from "@locallab/ui-native-primitives";
 import { openMobileDatabase } from "../../platform/database-open";
 import { saveStudioRecord } from "./index";
 import { useAppTheme } from "./provider";
@@ -32,6 +30,7 @@ import {
   type ThemeDraft,
   type ThemeFontName,
 } from "./studio";
+import { useAnnouncedState } from "../feedback/notice";
 
 /** My Themes plus the creator. Community browse stays out. */
 export function ThemeStudio() {
@@ -39,7 +38,7 @@ export function ThemeStudio() {
   const [creating, setCreating] = useState(false);
   const [tab, setTab] = useState<(typeof CREATOR_TABS)[number]>("Colors");
   const [draft, setDraft] = useState<ThemeDraft>(() => createThemeDraft());
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useAnnouncedState("");
   const rows = myThemeList(
     settings.customThemes.map((theme) => ({
       id: theme.id,
@@ -76,7 +75,7 @@ export function ThemeStudio() {
       <View testID="my-themes">
         <Text accessibilityRole="header">My Themes</Text>
         {rows.map((theme) => (
-          <Pressable
+          <Tappable
             key={theme.id}
             accessibilityRole="button"
             accessibilityLabel={theme.name}
@@ -96,7 +95,7 @@ export function ThemeStudio() {
               {theme.builtIn ? " · built-in" : ""}
             </Text>
             <Text>{theme.description}</Text>
-          </Pressable>
+          </Tappable>
         ))}
         <Button
           mode="contained"
@@ -241,7 +240,7 @@ export function ThemeStudio() {
           />
           <Text>Font Family</Text>
           {THEME_FONTS.map((font) => (
-            <Pressable
+            <Tappable
               key={font}
               accessibilityRole="button"
               accessibilityState={{ selected: draft.font === font }}
@@ -256,7 +255,7 @@ export function ThemeStudio() {
                 {draft.font === font ? "✓ " : ""}
                 {font}
               </Text>
-            </Pressable>
+            </Tappable>
           ))}
           <View
             style={{ flexDirection: "row", justifyContent: "space-between" }}

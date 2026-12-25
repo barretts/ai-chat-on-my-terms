@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Button, Text, TextInput, useTheme } from "react-native-paper";
+import { Text, TextInput, useTheme } from "react-native-paper";
+import {
+  VisibleButton as Button,
+  useWorkspaceLayout,
+} from "@locallab/ui-native-primitives";
 import type { MD3Theme } from "react-native-paper";
-import { useWorkspaceLayout } from "@locallab/ui-native-primitives";
 import { useAccount } from "./provider";
 
 /** Optional account (AC-01). Local-only users can ignore this section

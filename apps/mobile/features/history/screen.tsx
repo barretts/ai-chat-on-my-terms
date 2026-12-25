@@ -10,7 +10,6 @@ import {
   AccessibilityInfo,
   Image,
   Keyboard,
-  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -19,7 +18,6 @@ import {
 import {
   Dialog,
   Icon,
-  IconButton,
   Portal,
   Searchbar,
   SegmentedButtons,
@@ -29,8 +27,10 @@ import {
   type MD3Theme,
 } from "react-native-paper";
 import {
+  VisibleIconButton as IconButton,
   NativeButton,
   useWorkspaceLayout,
+  Tappable,
 } from "@locallab/ui-native-primitives";
 import { describeError } from "../diagnostics/errors";
 import { ErrorNotice } from "../diagnostics/error-notice";
@@ -68,6 +68,7 @@ import {
   type HomePersona,
   type HomePile,
 } from "./index";
+import { useAnnouncedState, notifyUnwired } from "../feedback/notice";
 
 type Notice = { text: string; undo?: { id: string; title: string } } | null;
 
@@ -87,7 +88,7 @@ export function HistoryScreen(
   const [rows, setRows] = useState<HistoryConversation[]>([]);
   const [archivedCount, setArchivedCount] = useState(0);
   const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useAnnouncedState("", "error");
   const [busy, setBusy] = useState(false);
   const [avatarUris, setAvatarUris] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState<Notice>(null);
@@ -221,8 +222,13 @@ export function HistoryScreen(
 
   const openPersona = (id: string) => {
     const target = personaStripTarget(id);
-    if ("create" in target) props.onCreatePersona?.();
-    else props.onOpenPersona?.(target.personaId);
+    if ("create" in target) {
+      if (props.onCreatePersona) props.onCreatePersona();
+      else notifyUnwired("New persona");
+    } else {
+      if (props.onOpenPersona) props.onOpenPersona(target.personaId);
+      else notifyUnwired("Open persona");
+    }
   };
 
   const beginMode = (next: HomeHeaderMode) => {
@@ -353,8 +359,13 @@ export function HistoryScreen(
 
   const startFromFab = () => {
     const fab = homeFab(pile);
-    if (fab.action === "new-group") props.onStartGroup?.();
-    else props.onStartSoloChat?.();
+    if (fab.action === "new-group") {
+      if (props.onStartGroup) props.onStartGroup();
+      else notifyUnwired("New group");
+    } else {
+      if (props.onStartSoloChat) props.onStartSoloChat();
+      else notifyUnwired("New chat");
+    }
   };
 
   const fab = homeFab(pile);
@@ -473,7 +484,11 @@ export function HistoryScreen(
               icon="folder-outline"
               accessibilityLabel="Library folders"
               style={styles.headerIcon}
-              onPress={() => props.onOpenLibrary?.()}
+              onPress={() =>
+                props.onOpenLibrary
+                  ? props.onOpenLibrary()
+                  : notifyUnwired("Library folders")
+              }
               testID="history-folders"
             />
             <IconButton
@@ -487,7 +502,11 @@ export function HistoryScreen(
               icon="cog-outline"
               accessibilityLabel="Settings"
               style={styles.headerIcon}
-              onPress={() => props.onOpenSettings?.()}
+              onPress={() =>
+                props.onOpenSettings
+                  ? props.onOpenSettings()
+                  : notifyUnwired("Settings")
+              }
               testID="history-settings"
             />
           </View>
@@ -500,21 +519,26 @@ export function HistoryScreen(
             testID="history-overflow-menu"
           >
             {homeOverflowItems().map((item) => (
-              <Pressable
+              <Tappable
                 key={item.id}
                 accessibilityRole="menuitem"
                 accessibilityLabel={item.label}
                 onPress={() => {
                   if (item.id === "search") beginMode("search");
                   else if (item.id === "select") beginMode("select");
-                  else if (item.id === "arena") props.onOpenArena?.();
-                  else if (item.id === "new-group") props.onStartGroup?.();
+                  else if (item.id === "arena") {
+                    if (props.onOpenArena) props.onOpenArena();
+                    else notifyUnwired("Arena");
+                  } else if (item.id === "new-group") {
+                    if (props.onStartGroup) props.onStartGroup();
+                    else notifyUnwired("New group");
+                  }
                   setOverflowOpen(false);
                 }}
                 style={styles.menuItem}
               >
                 <Text>{item.label}</Text>
-              </Pressable>
+              </Tappable>
             ))}
           </View>
         ) : null}
@@ -541,7 +565,7 @@ export function HistoryScreen(
             ).map(([key, label]) => {
               const selected = chatFilter === key;
               return (
-                <Pressable
+                <Tappable
                   key={key}
                   accessibilityRole="tab"
                   accessibilityLabel={label}
@@ -557,13 +581,13 @@ export function HistoryScreen(
                   <Text style={selected && styles.filterSelectedText}>
                     {label}
                   </Text>
-                </Pressable>
+                </Tappable>
               );
             })}
           </View>
         ) : null}
 
-        <Pressable
+        <Tappable
           accessibilityRole="button"
           accessibilityLabel={personaStrip ? "Hide personas" : "Show personas"}
           onPress={() => {
@@ -581,7 +605,7 @@ export function HistoryScreen(
             size={18}
             color={theme.colors.onSurfaceVariant}
           />
-        </Pressable>
+        </Tappable>
 
         {personaStrip ? (
           <ScrollView
@@ -591,7 +615,7 @@ export function HistoryScreen(
             testID="history-persona-strip"
           >
             {personas.map((persona) => (
-              <Pressable
+              <Tappable
                 key={persona.id}
                 accessibilityRole="button"
                 accessibilityLabel={persona.name}
@@ -609,9 +633,9 @@ export function HistoryScreen(
                   </View>
                 )}
                 <Text numberOfLines={1}>{persona.name}</Text>
-              </Pressable>
+              </Tappable>
             ))}
-            <Pressable
+            <Tappable
               accessibilityRole="button"
               accessibilityLabel="New Persona"
               onPress={() => openPersona("new")}
@@ -622,7 +646,7 @@ export function HistoryScreen(
                 <Icon source="account-plus" size={22} />
               </View>
               <Text>New Persona</Text>
-            </Pressable>
+            </Tappable>
           </ScrollView>
         ) : null}
 
@@ -677,7 +701,11 @@ export function HistoryScreen(
             </Text>
             <NativeButton
               accessibilityLabel="New Group Chat"
-              onPress={() => props.onStartGroup?.()}
+              onPress={() =>
+                props.onStartGroup
+                  ? props.onStartGroup()
+                  : notifyUnwired("New group")
+              }
             >
               {EMPTY_GROUPS.action}
             </NativeButton>
@@ -735,7 +763,7 @@ export function HistoryScreen(
               >
                 <View style={styles.rowMain}>
                   {mode === "select" ? (
-                    <Pressable
+                    <Tappable
                       accessibilityRole="checkbox"
                       accessibilityState={{ checked: selected }}
                       accessibilityLabel={`Select ${title}`}
@@ -754,9 +782,10 @@ export function HistoryScreen(
                         }
                         size={22}
                       />
-                    </Pressable>
+                    </Tappable>
                   ) : null}
-                  <Pressable
+                  <Tappable
+                    bare
                     accessibilityRole="button"
                     accessibilityLabel={historyRowLabel(conversation, {
                       current,
@@ -813,7 +842,7 @@ export function HistoryScreen(
                         {conversation.preview ?? "No messages yet"}
                       </Text>
                     </View>
-                  </Pressable>
+                  </Tappable>
                   {mode !== "select" ? (
                     phone ? (
                       <IconButton
@@ -826,7 +855,7 @@ export function HistoryScreen(
                         testID={`history-more-${conversation.id}`}
                       />
                     ) : (
-                      <Pressable
+                      <Tappable
                         accessibilityRole="button"
                         accessibilityLabel={`More actions for ${title}`}
                         accessibilityState={{ expanded }}
@@ -839,7 +868,7 @@ export function HistoryScreen(
                         <Text style={styles.moreText}>
                           {expanded ? "▴" : "⋯"}
                         </Text>
-                      </Pressable>
+                      </Tappable>
                     )
                   ) : null}
                 </View>
@@ -874,6 +903,7 @@ export function HistoryScreen(
                       </NativeButton>
                     )}
                     <NativeButton
+                      tone="danger"
                       accessibilityLabel={`Delete ${title}`}
                       disabled={busy}
                       textColor={theme.colors.error}
@@ -947,7 +977,7 @@ export function HistoryScreen(
       </ScrollView>
 
       {showFab ? (
-        <Pressable
+        <Tappable
           accessibilityRole="button"
           accessibilityLabel={fab.label}
           onPress={startFromFab}
@@ -958,7 +988,7 @@ export function HistoryScreen(
           <Text style={{ color: theme.colors.onPrimary, fontWeight: "700" }}>
             {fab.label}
           </Text>
-        </Pressable>
+        </Tappable>
       ) : null}
 
       <Portal>
@@ -978,6 +1008,7 @@ export function HistoryScreen(
               Cancel
             </NativeButton>
             <NativeButton
+              tone="danger"
               accessibilityLabel="Delete selected chats"
               onPress={() => void removeSelected()}
             >

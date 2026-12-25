@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
-import { Button, Switch, Text, useTheme } from "react-native-paper";
+import { StyleSheet, TextInput, View } from "react-native";
+import { Switch, Text, useTheme } from "react-native-paper";
+import {
+  VisibleButton as Button,
+  Tappable,
+} from "@locallab/ui-native-primitives";
 import {
   blankInheritanceDraft,
   cancelInheritanceDraft,
@@ -178,7 +182,7 @@ export function ChatInheritanceView(props: {
               {draft.personaMode === "saved" ? (
                 <View style={styles.circles}>
                   {circles.map((circle) => (
-                    <Pressable
+                    <Tappable
                       key={circle.id}
                       accessibilityRole="button"
                       accessibilityLabel={circle.name}
@@ -205,7 +209,7 @@ export function ChatInheritanceView(props: {
                       ]}
                     >
                       <Text>{circle.initial}</Text>
-                    </Pressable>
+                    </Tappable>
                   ))}
                 </View>
               ) : (

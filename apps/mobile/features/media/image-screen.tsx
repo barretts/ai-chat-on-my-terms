@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { Switch, Text } from "react-native-paper";
 import {
   NativeButton,
   NativeDropdown,
   NativeInput,
   NativeSurface,
+  Tappable,
 } from "@locallab/ui-native-primitives";
 import {
   AUTO_SUBTITLE,
@@ -51,6 +52,7 @@ import {
   type TemplateId,
   type WorkflowChoice,
 } from "./image-generation";
+import { useAnnouncedState, notifyUnwired } from "../feedback/notice";
 
 /** Same inner spacing as the other settings surfaces (16 padding, 12 gap). */
 const surfaceSpacing = { padding: 16, gap: 12 } as const;
@@ -80,7 +82,7 @@ export function ImageGenerationScreen(props: ImageGenerationScreenProps) {
   const ramGb = props.ramGb ?? 12;
   const [page, setPage] = useState<Page>("home");
   const [viewingId, setViewingId] = useState<string | null>(null);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useAnnouncedState("");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<SdFilter>("all");
   const [parametersOpen, setParametersOpen] = useState(false);
@@ -150,7 +152,10 @@ export function ImageGenerationScreen(props: ImageGenerationScreenProps) {
                     accessibilityLabel={`Open ${item.prompt} in chat`}
                     onPress={() => {
                       const target = openInChat(item);
-                      props.onOpenInChat?.(target);
+                      {
+                        if (props.onOpenInChat) props.onOpenInChat(target);
+                        else notifyUnwired("Open in chat");
+                      }
                       setNotice(
                         `Opens the chat at message ${target.messageId}.`,
                       );
@@ -160,6 +165,7 @@ export function ImageGenerationScreen(props: ImageGenerationScreenProps) {
                   </NativeButton>
                 ) : null}
                 <NativeButton
+                  tone="danger"
                   accessibilityLabel={`Delete ${item.prompt}`}
                   onPress={() => props.onDeleteGallery(item.id)}
                 >
@@ -291,24 +297,24 @@ export function ImageGenerationScreen(props: ImageGenerationScreenProps) {
         value={props.enabled}
         onValueChange={props.onEnabled}
       />
-      <Pressable
+      <Tappable
         accessibilityRole="button"
         accessibilityLabel={GALLERY_ROW_TITLE}
         onPress={() => setPage("gallery")}
       >
         <Text variant="titleSmall">{GALLERY_ROW_TITLE}</Text>
         <Text>{GALLERY_ROW_SUBTITLE}</Text>
-      </Pressable>
+      </Tappable>
       <Text variant="titleSmall">{ON_DEVICE_SECTION}</Text>
       {device.visible ? (
-        <Pressable
+        <Tappable
           accessibilityRole="button"
           accessibilityLabel={ON_DEVICE_TITLE}
           onPress={() => setPage("device")}
         >
           <Text variant="titleSmall">{ON_DEVICE_TITLE}</Text>
           <Text>{ON_DEVICE_SUBTITLE}</Text>
-        </Pressable>
+        </Tappable>
       ) : (
         <Text accessibilityLabel={device.sentence}>{device.sentence}</Text>
       )}
@@ -376,7 +382,7 @@ export function ImageGenerationScreen(props: ImageGenerationScreenProps) {
       >
         Reset to default
       </NativeButton>
-      <Pressable
+      <Tappable
         accessibilityRole="button"
         accessibilityLabel="Expression prompts"
         onPress={() => setPage("expressions")}
@@ -385,7 +391,7 @@ export function ImageGenerationScreen(props: ImageGenerationScreenProps) {
         <Text>
           Instructions used to generate expressions, poses and outfits.
         </Text>
-      </Pressable>
+      </Tappable>
       <SettingSwitch
         label={REVIEW_TITLE}
         subtitle={REVIEW_SUBTITLE}
@@ -398,14 +404,14 @@ export function ImageGenerationScreen(props: ImageGenerationScreenProps) {
         value={props.autoGenerate}
         onValueChange={props.onAutoGenerate}
       />
-      <Pressable
+      <Tappable
         accessibilityRole="button"
         accessibilityLabel={PARAMETERS_TITLE}
         onPress={() => setParametersOpen((open) => !open)}
       >
         <Text variant="titleSmall">{PARAMETERS_TITLE}</Text>
         <Text>{PARAMETERS_SUBTITLE}</Text>
-      </Pressable>
+      </Tappable>
       {parametersOpen ? (
         <View style={{ gap: 8 }}>
           <Text>{controls.note}</Text>

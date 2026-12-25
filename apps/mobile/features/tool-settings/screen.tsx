@@ -33,6 +33,7 @@ import {
   writeStructuredOutputFlag,
 } from "./tool-calling";
 import type { EphemeralHttpServer, IntegratedMcpServer } from "./tool-calling";
+import { useAnnouncedState, notifyFailure } from "../feedback/notice";
 
 /**
  * Tool calling. SearXNG, MCP servers, and the call limit live in the tool
@@ -62,7 +63,7 @@ export function ToolSettingsPanel({
   const [ephemeral, setEphemeral] = useState<EphemeralHttpServer[]>([]);
   const [reasoning, setReasoning] = useState<ReasoningMode>("off");
   const [structured, setStructured] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useAnnouncedState("", "error");
   const [doc, setDoc] = useState<null | "examples" | "tools" | "searxng">(null);
   const [manualOpen, setManualOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -231,7 +232,11 @@ export function ToolSettingsPanel({
         const origin = new URL(row.url).origin;
         await Promise.all(
           Object.entries(headers).map(([name, value]) =>
-            secrets.put(origin, name, value).catch(() => undefined),
+            secrets
+              .put(origin, name, value)
+              .catch((cause: unknown) =>
+                notifyFailure(`Saving the ${name} header`, cause),
+              ),
           ),
         );
       }
@@ -396,6 +401,7 @@ export function ToolSettingsPanel({
                     <Text style={styles.helper}>{row.url}</Text>
                   ) : null}
                   <NativeButton
+                    tone="danger"
                     mode="text"
                     accessibilityLabel={`Remove integrated MCP server ${row.name}`}
                     onPress={() => void removeIntegrated(row.id)}
@@ -477,6 +483,7 @@ export function ToolSettingsPanel({
                   <Text style={styles.rowTitle}>{row.name}</Text>
                   <Text style={styles.helper}>{row.url}</Text>
                   <NativeButton
+                    tone="danger"
                     mode="text"
                     accessibilityLabel={`Remove ephemeral MCP server ${row.name}`}
                     onPress={() => void removeEphemeral(row.id)}

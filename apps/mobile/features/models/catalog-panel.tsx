@@ -51,6 +51,7 @@ import {
   newPasteIdentity,
   queuePastedLink,
 } from "./paste-link";
+import { useAnnouncedState } from "../feedback/notice";
 
 export function OnDeviceCatalogPanel(props: {
   models: readonly CatalogModel[];
@@ -71,7 +72,7 @@ export function OnDeviceCatalogPanel(props: {
     modelId: null,
     reloadOnNextSend: false,
   });
-  const [unloadMessage, setUnloadMessage] = useState("");
+  const [unloadMessage, setUnloadMessage] = useAnnouncedState("");
   const [query, setQuery] = useState("");
   const [downloadedOnly, setDownloadedOnly] = useState(
     catalogViewDefaults.downloadedOnly,
@@ -82,8 +83,8 @@ export function OnDeviceCatalogPanel(props: {
   );
   const [busy, setBusy] = useState(false);
   const [downloadingId, setDownloadingId] = useState("");
-  const [notice, setNotice] = useState("");
-  const [error, setError] = useState("");
+  const [notice, setNotice] = useAnnouncedState("");
+  const [error, setError] = useAnnouncedState("", "error");
   const [hfOpen, setHfOpen] = useState(false);
   const [hfTab, setHfTab] = useState<"browse" | "paste">("browse");
   const [hfQuery, setHfQuery] = useState("");
@@ -397,6 +398,7 @@ export function OnDeviceCatalogPanel(props: {
         ]}
       />
       <Checkbox.Item
+        mode="android"
         label={chrome.group}
         status={group ? "checked" : "unchecked"}
         onPress={() => setGroup((value) => !value)}
@@ -510,6 +512,7 @@ export function OnDeviceCatalogPanel(props: {
                       onChangeText={setHfQuery}
                     />
                     <Checkbox.Item
+                      mode="android"
                       label={chrome.compatible}
                       status={filters.compatible ? "checked" : "unchecked"}
                       onPress={() =>
@@ -521,6 +524,7 @@ export function OnDeviceCatalogPanel(props: {
                       accessibilityLabel={chrome.compatible}
                     />
                     <Checkbox.Item
+                      mode="android"
                       label={chrome.chatModels}
                       status={filters.chat ? "checked" : "unchecked"}
                       onPress={() =>

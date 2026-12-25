@@ -1,7 +1,11 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { Text, TextInput, useTheme } from "react-native-paper";
-import { NativeButton, NativeSurface } from "@locallab/ui-native-primitives";
+import {
+  NativeButton,
+  NativeSurface,
+  Tappable,
+} from "@locallab/ui-native-primitives";
 import { deleteLocalModel } from "../../platform/model-download";
 import {
   ABOUT_YOU_LIMIT,
@@ -18,6 +22,7 @@ import {
   listStorage,
   type StorageItem,
 } from "./storage";
+import { notify } from "../feedback/notice";
 
 export function DataScreen(props: {
   section: DataSection | "all";
@@ -69,8 +74,15 @@ export function DataScreen(props: {
   };
   const clean = async () => {
     try {
-      await cleanTemporaryStorage(props.items, props.onRemoveTemporary);
+      const run = cleanTemporaryStorage(props.items, props.onRemoveTemporary);
+      const removed = await run;
       await props.onChanged();
+      notify(
+        removed.length === 0
+          ? "There were no temporary files to remove."
+          : `Removed ${removed.length} temporary ${removed.length === 1 ? "file" : "files"}.`,
+        "success",
+      );
     } catch (error) {
       props.onError(error);
     }
@@ -153,7 +165,7 @@ export function DataScreen(props: {
           {visible.map((item) => {
             const checked = selected.has(item.id);
             return (
-              <Pressable
+              <Tappable
                 key={item.id}
                 accessibilityRole="checkbox"
                 accessibilityLabel={`${item.name}, ${item.kind}, ${formatBytes(item.bytes)}`}
@@ -169,7 +181,7 @@ export function DataScreen(props: {
                     {item.kind} · {formatBytes(item.bytes)}
                   </Text>
                 </View>
-              </Pressable>
+              </Tappable>
             );
           })}
           {confirming ? (

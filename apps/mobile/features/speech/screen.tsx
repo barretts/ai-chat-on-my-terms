@@ -22,6 +22,7 @@ import {
   NativeDropdown,
   NativeActivity,
   useWorkspaceLayout,
+  VisibleListItem,
 } from "@locallab/ui-native-primitives";
 import {
   mobileSpeech,
@@ -34,6 +35,7 @@ import { ErrorNotice } from "../diagnostics/error-notice";
 import { traceLog } from "../diagnostics/trace-log";
 import { TranscriptionLadder } from "./ladder-panel";
 import type { TranscriptFile } from "./ladder";
+import { useAnnouncedState } from "../feedback/notice";
 
 /** Voice Studio surface for system dictation; the chat screen owns the state. */
 export interface SpeechDictationProps {
@@ -76,8 +78,8 @@ export function SpeechPanel({
     mobileSpeech.snapshot,
   );
   const [text, setText] = useState(initialText);
-  const [actionError, setActionError] = useState("");
-  const [actionNotice, setActionNotice] = useState("");
+  const [actionError, setActionError] = useAnnouncedState("", "error");
+  const [actionNotice, setActionNotice] = useAnnouncedState("");
   const [inventoryReady, setInventoryReady] = useState(false);
   const busy = !["idle", "error"].includes(state.phase);
   const stateError = useMemo(
@@ -464,7 +466,7 @@ export function SpeechPanel({
               {visibleVoices
                 .filter((item) => item.modelId === model.id)
                 .map((item) => (
-                  <List.Item
+                  <VisibleListItem
                     key={item.id}
                     title={item.name}
                     description={item.description}
@@ -541,6 +543,7 @@ export function SpeechPanel({
                 </NativeButton>
                 {state.installedModelIds.includes(model.id) ? (
                   <NativeButton
+                    tone="danger"
                     accessibilityLabel={`Remove ${model.name} speech model`}
                     textColor={theme.colors.error}
                     disabled={busy}
@@ -858,6 +861,7 @@ export function SpeechPanel({
             </NativeButton>
             {state.installedModelIds.includes(model.id) && (
               <NativeButton
+                tone="danger"
                 accessibilityLabel={`Remove ${model.name} speech model`}
                 disabled={busy}
                 onPress={() =>

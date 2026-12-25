@@ -5,7 +5,6 @@ import { MemoryScreen } from "../memory/screen";
 import {
   Avatar,
   Dialog,
-  IconButton,
   List,
   MD3DarkTheme,
   MD3LightTheme,
@@ -18,6 +17,7 @@ import {
   type MD3Theme,
 } from "react-native-paper";
 import {
+  VisibleIconButton as IconButton,
   NativeButton,
   NativeSurface,
   useWorkspaceLayout,
@@ -94,6 +94,7 @@ import {
   type PersonaFeatureProps,
   type PersonaRecord,
 } from "./index";
+import { useAnnouncedState, notify, notifyUnwired } from "../feedback/notice";
 
 export function PersonaScreen(props: PersonaFeatureProps) {
   const appTheme = useTheme();
@@ -103,7 +104,7 @@ export function PersonaScreen(props: PersonaFeatureProps) {
   const [editing, setEditing] = useState<PersonaRecord | null>(null);
   const [ownerId, setOwnerId] = useState("");
   const [draft, setDraft] = useState<PersonaEditorDraft | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useAnnouncedState("", "error");
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -250,6 +251,15 @@ export function PersonaScreen(props: PersonaFeatureProps) {
     setOwnerId(record?.id ?? props.createId());
     setDraft(record ? personaEditorDraft(record) : blankPromptDraft());
     setError("");
+    // The editor is drawn at the top of the page; bring it into view so the
+    // pencil on a card further down visibly does something.
+    requestAnimationFrame(() =>
+      scroll.current?.scrollTo({ y: 0, animated: true }),
+    );
+    notify(
+      record ? `Editing ${record.name}.` : "New persona. Fill in the form.",
+      "info",
+    );
   };
   const requestKey =
     props.openRequest && "create" in props.openRequest
@@ -1106,7 +1116,11 @@ export function PersonaScreen(props: PersonaFeatureProps) {
               onEdit={() => openEditor(stageRecord)}
               onExpressions={() => setOverlay("expressions")}
               onMemory={() => {
-                props.onOpenPersonaMemory?.(stageRecord.id);
+                {
+                  if (props.onOpenPersonaMemory)
+                    props.onOpenPersonaMemory(stageRecord.id);
+                  else notifyUnwired("Persona memory");
+                }
                 setOverlay("memory");
               }}
               onTogglePrompt={() =>
@@ -1165,6 +1179,11 @@ export function PersonaScreen(props: PersonaFeatureProps) {
                   <NativeButton
                     accessibilityLabel={`Use ${DEFAULT_PROMPT_LABEL} in current chat`}
                     disabled={busy || selectedId === defaultPrompt.id}
+                    disabledReason={
+                      busy
+                        ? "Still working on the last action. Try again in a moment."
+                        : `${DEFAULT_PROMPT_LABEL} is already used in the current chat.`
+                    }
                     onPress={() =>
                       void perform(
                         "Use the default prompt in the current chat",
@@ -1248,6 +1267,7 @@ export function PersonaScreen(props: PersonaFeatureProps) {
                         onPress={() => editPrompt(record)}
                       />
                       <RadioButton.Item
+                        mode="android"
                         label={active ? "Active" : "Set active"}
                         value={record.id}
                         disabled={busy}
@@ -1341,6 +1361,11 @@ export function PersonaScreen(props: PersonaFeatureProps) {
                         <NativeButton
                           accessibilityLabel={`Use ${record.name} in current chat`}
                           disabled={busy || selectedId === record.id}
+                          disabledReason={
+                            busy
+                              ? "Still working on the last action. Try again in a moment."
+                              : `${record.name} is already used in the current chat.`
+                          }
                           onPress={() =>
                             void perform(
                               "Use a persona in the current chat",
@@ -1359,6 +1384,7 @@ export function PersonaScreen(props: PersonaFeatureProps) {
                         </NativeButton>
                       ) : null}
                       <NativeButton
+                        tone="danger"
                         accessibilityLabel={`Delete ${record.name}`}
                         disabled={busy}
                         onPress={() => setDeleting(record)}
@@ -1405,6 +1431,7 @@ export function PersonaScreen(props: PersonaFeatureProps) {
               Cancel
             </NativeButton>
             <NativeButton
+              tone="danger"
               accessibilityLabel="Confirm Persona deletion"
               disabled={busy || !deleting}
               onPress={() => deleting && remove(deleting)}

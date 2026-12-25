@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Text } from "react-native-paper";
 import {
   CALL_PROMPT,
@@ -11,6 +11,7 @@ import {
   type CallEar,
   type VoiceCall,
 } from "./call";
+import { Tappable } from "@locallab/ui-native-primitives";
 
 export function VoiceSetupSheet(props: {
   kokoroReady: boolean;
@@ -26,30 +27,30 @@ export function VoiceSetupSheet(props: {
       <Text>{VOICE_SETUP_BODY}</Text>
       {props.kokoroReady ? <Text>Kokoro Ready</Text> : null}
       <View style={styles.actions}>
-        <Pressable
+        <Tappable
           accessibilityRole="button"
           accessibilityLabel={VOICE_SETUP_ACTIONS[0]}
           onPress={props.onNotNow}
           testID="voice-setup-not-now"
         >
           <Text>{VOICE_SETUP_ACTIONS[0]}</Text>
-        </Pressable>
-        <Pressable
+        </Tappable>
+        <Tappable
           accessibilityRole="button"
           accessibilityLabel={VOICE_SETUP_ACTIONS[1]}
           onPress={props.onContinue}
           testID="voice-setup-continue"
         >
           <Text>{VOICE_SETUP_ACTIONS[1]}</Text>
-        </Pressable>
-        <Pressable
+        </Tappable>
+        <Tappable
           accessibilityRole="button"
           accessibilityLabel={VOICE_SETUP_ACTIONS[2]}
           onPress={props.onVoiceSettings}
           testID="voice-setup-settings"
         >
           <Text>{VOICE_SETUP_ACTIONS[2]}</Text>
-        </Pressable>
+        </Tappable>
       </View>
     </View>
   );
@@ -122,7 +123,7 @@ export function VoiceCallScreen(props: {
 
   return (
     <View testID="voice-call" style={styles.call}>
-      <Pressable
+      <Tappable
         accessibilityRole="button"
         accessibilityLabel={copy.closeLabel}
         testID="voice-call-close"
@@ -136,7 +137,7 @@ export function VoiceCallScreen(props: {
         style={styles.close}
       >
         <Text>X</Text>
-      </Pressable>
+      </Tappable>
       {copy.showsMic ? (
         <View accessibilityLabel="Microphone" style={styles.mic}>
           <Text style={styles.micLabel}>Mic</Text>
@@ -151,7 +152,7 @@ export function VoiceCallScreen(props: {
         </Text>
       ) : null}
       {phase === "holding" ? (
-        <Pressable
+        <Tappable
           accessibilityRole="button"
           accessibilityLabel="Send"
           testID="voice-call-send"
@@ -173,7 +174,7 @@ export function VoiceCallScreen(props: {
           style={styles.send}
         >
           <Text>Send</Text>
-        </Pressable>
+        </Tappable>
       ) : null}
       {error ? <Text>{error}</Text> : null}
     </View>

@@ -34,6 +34,7 @@ import {
   listInstalledModels,
   type InstalledLocalModel,
 } from "../platform/model-download";
+import { useAnnouncedState } from "../features/feedback/notice";
 
 const EMPTY_CHART: AnalyticsChart = {
   messages: 0,
@@ -71,8 +72,8 @@ export default function DataRoute() {
   const [about, setAbout] = useState<AboutYou>({ name: "", blurb: "" });
   const [items, setItems] = useState<StorageItem[]>([]);
   const [chart, setChart] = useState<AnalyticsChart>(EMPTY_CHART);
-  const [status, setStatus] = useState("");
-  const [error, setError] = useState("");
+  const [status, setStatus] = useAnnouncedState("");
+  const [error, setError] = useAnnouncedState("", "error");
   const [busy, setBusy] = useState(false);
 
   const reload = useCallback(async () => {

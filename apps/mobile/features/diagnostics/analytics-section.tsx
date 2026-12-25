@@ -3,7 +3,7 @@
  * own trace log, not fixtures. */
 
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Text, useTheme } from "react-native-paper";
 import { traceLog } from "./trace-log";
 import {
@@ -12,6 +12,8 @@ import {
   type AnalyticsClient,
   type DashboardAggregate,
 } from "./analytics";
+import { useAnnouncedState } from "../feedback/notice";
+import { Tappable } from "@locallab/ui-native-primitives";
 
 export function AnalyticsSection(options: {
   baseUrl?: string;
@@ -30,7 +32,7 @@ export function AnalyticsSection(options: {
   const [consents, setConsents] = useState(coordinator.getConsents());
   const [counters, setCounters] = useState<Record<string, number>>({});
   const [server, setServer] = useState<DashboardAggregate | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useAnnouncedState<string | null>(null);
 
   useEffect(() => {
     void coordinator.loadConsents().then(() => {
@@ -76,7 +78,7 @@ export function AnalyticsSection(options: {
         Anonymous product and benchmark metrics are off until you turn them on.
         Chat text, prompts and keys are never collected.
       </Text>
-      <Pressable
+      <Tappable
         onPress={() => void toggle("product")}
         testID="analytics-consent-product"
         style={styles.toggle}
@@ -84,8 +86,8 @@ export function AnalyticsSection(options: {
         <Text>
           Anonymous product analytics: {consents.product ? "on" : "off"}
         </Text>
-      </Pressable>
-      <Pressable
+      </Tappable>
+      <Tappable
         onPress={() => void toggle("benchmark")}
         testID="analytics-consent-benchmark"
         style={styles.toggle}
@@ -93,17 +95,17 @@ export function AnalyticsSection(options: {
         <Text>
           Anonymous benchmark sharing: {consents.benchmark ? "on" : "off"}
         </Text>
-      </Pressable>
+      </Tappable>
       <View style={styles.actions}>
-        <Pressable onPress={() => void send()} testID="analytics-send">
+        <Tappable onPress={() => void send()} testID="analytics-send">
           <Text>Send now</Text>
-        </Pressable>
-        <Pressable
+        </Tappable>
+        <Tappable
           onPress={() => void refreshServer()}
           testID="analytics-refresh"
         >
           <Text>Refresh server dashboard</Text>
-        </Pressable>
+        </Tappable>
       </View>
       <Text style={styles.muted}>Local counters (from this device):</Text>
       {Object.entries(counters).map(([name, value]) => (

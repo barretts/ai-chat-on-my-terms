@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Text, useTheme } from "react-native-paper";
 import { useBilling } from "./provider";
+import { Tappable } from "@locallab/ui-native-primitives";
 
 export function BillingSection() {
   const { colors } = useTheme();
@@ -34,23 +35,23 @@ export function BillingSection() {
             {product.title} — {product.priceLabel}
           </Text>
           {billing.canPurchase ? (
-            <Pressable
+            <Tappable
               testID={`billing-purchase-${product.id}`}
               disabled={billing.busy}
               onPress={() => void billing.purchase(product.id)}
             >
               <Text>Buy</Text>
-            </Pressable>
+            </Tappable>
           ) : null}
         </View>
       ))}
-      <Pressable
+      <Tappable
         testID="billing-restore"
         disabled={billing.busy}
         onPress={() => void billing.restore()}
       >
         <Text>Restore purchases</Text>
-      </Pressable>
+      </Tappable>
       {billing.error !== null ? (
         <Text style={{ color: colors.error }}>{billing.error}</Text>
       ) : null}

@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { Platform, ScrollView, View } from "react-native";
-import { Button, Switch, Text, useTheme } from "react-native-paper";
+import { Switch, Text, useTheme } from "react-native-paper";
+import { VisibleButton as Button } from "@locallab/ui-native-primitives";
 import { nativeArchiveFiles } from "../../composition/chat/archives/native";
 import { writeClipboardMarkdown } from "../../platform/clipboard";
 import { useDiagnostics } from "./context";
@@ -8,6 +9,7 @@ import { ErrorNotice } from "./error-notice";
 import { describeError } from "./errors";
 import { traceLog } from "./trace-log";
 import { strToU8 } from "fflate";
+import { useAnnouncedState } from "../feedback/notice";
 
 export function DiagnosticsScreen() {
   const theme = useTheme();
@@ -16,8 +18,8 @@ export function DiagnosticsScreen() {
     traceLog.subscribe,
     traceLog.getSnapshot,
   );
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [error, setError] = useAnnouncedState("", "error");
+  const [message, setMessage] = useAnnouncedState("");
   const [busy, setBusy] = useState(false);
   const action = async (
     operation: string,

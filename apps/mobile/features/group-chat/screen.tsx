@@ -20,6 +20,7 @@ import {
   type GroupTranscriptEntry,
 } from ".";
 import { replyModeCaption, type GroupSeatLive } from "./live";
+import { notifyTodo, useAnnouncedState } from "../feedback/notice";
 
 export type { GroupSeatLive } from "./live";
 
@@ -68,7 +69,7 @@ export function GroupChatScreen(props: GroupChatScreenProps) {
     ReadonlyMap<number, GroupSpeakStatus>
   >(new Map());
   const [playing, setPlaying] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useAnnouncedState("", "error");
   const [draft, setDraft] = useState("");
   const [participants, setParticipants] = useState(() => [
     ...props.room.participants,
@@ -101,6 +102,9 @@ export function GroupChatScreen(props: GroupChatScreenProps) {
 
   const toggleSeatTools = (seatIndex: number, enabled: boolean) => {
     const next = seatWithTools(participants, seatIndex, enabled);
+    notifyTodo(
+      "this switch changes nothing yet, because group replies do not use tools. Needed: save each person's tools setting with the room and make the group driver read it.",
+    );
     setParticipants(next);
     props.onToolsToggle(next);
   };

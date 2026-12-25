@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, TextInput, View } from "react-native";
 import { Text, useTheme } from "react-native-paper";
 import { useSupport } from "./provider";
 import { PublicSupportLinks } from "./public-links";
+import { useAnnouncedState } from "../feedback/notice";
+import { Tappable } from "@locallab/ui-native-primitives";
 
 export function SupportSection() {
   const { colors } = useTheme();
@@ -11,7 +13,7 @@ export function SupportSection() {
   const [body, setBody] = useState("");
   const [includeDiagnostics, setIncludeDiagnostics] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useAnnouncedState<string | null>(null);
 
   if (!support.available)
     return (
@@ -69,18 +71,18 @@ export function SupportSection() {
             {request.votes === 1 ? "" : "s"}
           </Text>
           <View style={styles.actions}>
-            <Pressable
+            <Tappable
               testID={`support-vote-${request.id}`}
               onPress={() => void support.vote(request.id, !request.myVote)}
             >
               <Text>{request.myVote ? "unvote" : "vote"}</Text>
-            </Pressable>
-            <Pressable
+            </Tappable>
+            <Tappable
               testID={`support-open-${request.id}`}
               onPress={() => void support.markRead(request.id)}
             >
               <Text>mark read</Text>
-            </Pressable>
+            </Tappable>
           </View>
         </View>
       ))}
@@ -102,7 +104,7 @@ export function SupportSection() {
         onChangeText={setBody}
         multiline
       />
-      <Pressable
+      <Tappable
         testID="support-diagnostics-toggle"
         onPress={() => setIncludeDiagnostics((current) => !current)}
       >
@@ -110,14 +112,14 @@ export function SupportSection() {
           {includeDiagnostics ? "[x]" : "[ ]"} include redacted diagnostics
           (counts/versions only — never chat text)
         </Text>
-      </Pressable>
-      <Pressable
+      </Tappable>
+      <Tappable
         testID="support-submit"
         disabled={support.busy}
         onPress={() => void submit()}
       >
         <Text>Submit</Text>
-      </Pressable>
+      </Tappable>
       <Text style={styles.title}>Changelog</Text>
       {support.changelog.map((entry) => (
         <Text key={entry.version} testID={`support-changelog-${entry.version}`}>
@@ -127,7 +129,7 @@ export function SupportSection() {
       {confirmDelete ? (
         <View style={styles.actions} testID="support-delete-confirm">
           <Text>Delete account and all support metadata?</Text>
-          <Pressable
+          <Tappable
             testID="support-delete-yes"
             onPress={() =>
               void support
@@ -138,21 +140,21 @@ export function SupportSection() {
             }
           >
             <Text>Yes, delete</Text>
-          </Pressable>
-          <Pressable
+          </Tappable>
+          <Tappable
             testID="support-delete-no"
             onPress={() => setConfirmDelete(false)}
           >
             <Text>Cancel</Text>
-          </Pressable>
+          </Tappable>
         </View>
       ) : (
-        <Pressable
+        <Tappable
           testID="support-delete-account"
           onPress={() => setConfirmDelete(true)}
         >
           <Text>Delete account (support metadata)</Text>
-        </Pressable>
+        </Tappable>
       )}
       {(message ?? support.error) !== null ? (
         <Text style={{ color: colors.error }}>{message ?? support.error}</Text>

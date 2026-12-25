@@ -25,6 +25,7 @@ import {
 } from "../features/arena/race";
 import { deliverArenaShare, loadArenaSharing } from "../features/arena/share";
 import { openMobileDatabase } from "../platform/database-open";
+import { useAnnouncedState } from "../features/feedback/notice";
 
 export default function ArenaRoute() {
   const storeRef = useRef<Promise<SQLiteArenaStore> | null>(null);
@@ -38,7 +39,7 @@ export default function ArenaRoute() {
   const [deviceClass, setDeviceClass] = useState(deviceClassName("ios"));
   const [history, setHistory] = useState<readonly ArenaHistoryEntry[]>([]);
   const [shareResults, setShareResults] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useAnnouncedState("", "error");
 
   const store = () => {
     storeRef.current ??= openMobileDatabase().then((db) =>

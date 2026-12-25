@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Dialog, Portal, Button } from "react-native-paper";
+import { Dialog, Portal } from "react-native-paper";
+import { VisibleButton as Button } from "@locallab/ui-native-primitives";
 import { openMobileDatabase } from "../../platform/database-open";
 import { DiagnosticsContext } from "./context";
 import { DiagnosticsScreen } from "./screen";
 import { traceLog } from "./trace-log";
 import { describeError } from "./errors";
+import { useAnnouncedState } from "../feedback/notice";
 
 export function DiagnosticsProvider({ children }: { children: ReactNode }) {
   const [visible, setVisible] = useState(false);
-  const [storageError, setStorageError] = useState("");
+  const [storageError, setStorageError] = useAnnouncedState("", "error");
   const retryStorage = useCallback(async () => {
     try {
       await traceLog.initialize(await openMobileDatabase());

@@ -17,6 +17,7 @@ import type {
 import { buildRedactedDiagnostics } from "./redacted-diagnostics";
 import type { RedactedDiagnosticsInput } from "./redacted-diagnostics";
 import { secureStoreTokenPort } from "../account/adapters";
+import { useAnnouncedState, notifyFailure } from "../feedback/notice";
 
 /** Native image pick seam; absence means the attach control explains it
  * instead of silently doing nothing. */
@@ -81,7 +82,7 @@ export function SupportProvider(options: {
   const [changelog, setChangelog] = useState<ChangelogInfo[]>([]);
   const [update, setUpdate] = useState<SupportValue["update"]>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useAnnouncedState<string | null>(null, "error");
 
   const refresh = useCallback(async () => {
     // A closure captured before a client switch must not fetch through the
@@ -152,7 +153,9 @@ export function SupportProvider(options: {
   const vote = useCallback(
     async (id: string, up: boolean) => {
       if (client === null) return;
-      await client.vote(id, up).catch(() => undefined);
+      await client
+        .vote(id, up)
+        .catch((cause: unknown) => notifyFailure("Voting", cause));
       await refresh();
     },
     [client, refresh],
@@ -179,7 +182,9 @@ export function SupportProvider(options: {
   const markRead = useCallback(
     async (id: string) => {
       if (client === null) return;
-      await client.markRead(id).catch(() => undefined);
+      await client
+        .markRead(id)
+        .catch((cause: unknown) => notifyFailure("Opening the request", cause));
       await refresh();
     },
     [client, refresh],

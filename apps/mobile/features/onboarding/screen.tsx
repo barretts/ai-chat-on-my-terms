@@ -1,22 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, ScrollView, StyleSheet, View } from "react-native";
 import {
-  Button,
   Icon,
   List,
   SegmentedButtons,
   Text,
   useTheme,
 } from "react-native-paper";
-import type { FitMode, ModelFitChoice } from "@locallab/models-fit";
-import type { OnboardingState, OnboardingTheme } from "./index";
-import { describeError } from "../diagnostics/errors";
-import { ErrorNotice } from "../diagnostics/error-notice";
 import {
+  VisibleButton as Button,
   NativeButton,
   NativeSurface,
   useWorkspaceLayout,
 } from "@locallab/ui-native-primitives";
+import type { FitMode, ModelFitChoice } from "@locallab/models-fit";
+import type { OnboardingState, OnboardingTheme } from "./index";
+import { describeError } from "../diagnostics/errors";
+import { ErrorNotice } from "../diagnostics/error-notice";
+import { useAnnouncedState } from "../feedback/notice";
 
 export interface OnboardingPreferences {
   mode: FitMode;
@@ -54,8 +55,8 @@ export function OnboardingScreen(props: {
     "connect" | "models" | "chat" | null
   >(null);
   const busyRef = useRef(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [message, setMessage] = useAnnouncedState("");
+  const [error, setError] = useAnnouncedState("", "error");
   const scroll = useRef<ScrollView>(null);
   useEffect(() => {
     if (!error) return;

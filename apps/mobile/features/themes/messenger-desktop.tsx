@@ -4,15 +4,15 @@ import {
   Animated,
   Keyboard,
   Platform,
-  Pressable,
   StyleSheet,
   View,
 } from "react-native";
 import { usePathname, useRouter } from "expo-router";
 import { Appbar, Text, useTheme } from "react-native-paper";
-import { useWorkspaceLayout } from "@locallab/ui-native-primitives";
+import { useWorkspaceLayout, Tappable } from "@locallab/ui-native-primitives";
 import { useAppTheme } from "./provider";
 import type { StudioPaperTheme } from ".";
+import { notifyFailure } from "../feedback/notice";
 
 export function MessengerDesktop({ children }: { children: ReactNode }) {
   const theme = useTheme<StudioPaperTheme>();
@@ -86,6 +86,7 @@ export function MessengerDesktop({ children }: { children: ReactNode }) {
                 style={{ backgroundColor: theme.colors.background }}
               >
                 <Appbar.BackAction
+                  mode="outlined"
                   accessibilityLabel="Back to chat"
                   style={{ width: 44, height: 44, margin: 4 }}
                   onPress={() => router.navigate("/chat")}
@@ -122,7 +123,7 @@ export function MessengerDesktop({ children }: { children: ReactNode }) {
                 </Text>
               ) : null}
             </View>
-            <Pressable
+            <Tappable
               accessibilityRole="button"
               accessibilityLabel={
                 focused ? "Show all controls" : "Focus conversation"
@@ -136,16 +137,18 @@ export function MessengerDesktop({ children }: { children: ReactNode }) {
                     chatCollapsed: !focused,
                     composerCollapsed: !focused,
                   })
-                  .catch(() => {});
+                  .catch((cause: unknown) =>
+                    notifyFailure("Changing the layout", cause),
+                  );
               }}
               style={styles.focusButton}
             >
               <Text style={{ color: "white", fontSize: 16 }}>
                 {focused ? "▤" : "▣"}
               </Text>
-            </Pressable>
+            </Tappable>
             {layout.keyboardVisible ? (
-              <Pressable
+              <Tappable
                 accessibilityRole="button"
                 accessibilityLabel="Hide keyboard"
                 onPress={() => Keyboard.dismiss()}
@@ -157,7 +160,7 @@ export function MessengerDesktop({ children }: { children: ReactNode }) {
                 }}
               >
                 <Text style={{ color: "white", fontSize: 20 }}>▾</Text>
-              </Pressable>
+              </Tappable>
             ) : null}
           </View>
         ) : null}
@@ -171,14 +174,14 @@ export function MessengerDesktop({ children }: { children: ReactNode }) {
             <Text variant="labelSmall" style={{ color: theme.colors.primary }}>
               ✦ YOUR LOCAL AI DESKTOP
             </Text>
-            <Pressable
+            <Tappable
               accessibilityRole="button"
               accessibilityLabel="Change messenger appearance"
               onPress={() => setMenu(!menu)}
               style={{ minHeight: 36, justifyContent: "center" }}
             >
               <Text variant="labelMedium">Appearance ▾</Text>
-            </Pressable>
+            </Tappable>
           </View>
         ) : null}
         {!layout.phone && menu && !layout.keyboardVisible && !collapsed ? (
@@ -191,7 +194,7 @@ export function MessengerDesktop({ children }: { children: ReactNode }) {
             }}
           >
             {(["light", "dark", "system"] as const).map((value) => (
-              <Pressable
+              <Tappable
                 key={value}
                 accessibilityRole="button"
                 accessibilityLabel={`Use ${value} messenger appearance`}
@@ -213,7 +216,7 @@ export function MessengerDesktop({ children }: { children: ReactNode }) {
                 }}
               >
                 <Text>{value[0]!.toUpperCase() + value.slice(1)}</Text>
-              </Pressable>
+              </Tappable>
             ))}
           </View>
         ) : null}
@@ -243,7 +246,7 @@ export function MessengerDesktop({ children }: { children: ReactNode }) {
               { label: "Voices", icon: "♫", path: "/speech" },
             ] as const
           ).map((item) => (
-            <Pressable
+            <Tappable
               key={item.path}
               accessibilityRole="button"
               accessibilityLabel={`Open ${item.label.toLowerCase()}`}
@@ -266,7 +269,7 @@ export function MessengerDesktop({ children }: { children: ReactNode }) {
               >
                 {item.icon} {item.label}
               </Text>
-            </Pressable>
+            </Tappable>
           ))}
           {layout.showClock ? (
             <Text

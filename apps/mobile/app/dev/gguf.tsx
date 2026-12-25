@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import * as Device from "expo-device";
 import { useLocalSearchParams } from "expo-router";
 import { runGgufProbe, type GgufProbeResult } from "@locallab/compat-gguf-ios";
+import { useAnnouncedState } from "../../features/feedback/notice";
+import { Tappable } from "@locallab/ui-native-primitives";
 
 export default function GgufProbeRoute() {
   const params = useLocalSearchParams<{
@@ -12,7 +14,7 @@ export default function GgufProbeRoute() {
   }>();
   const [result, setResult] = useState<GgufProbeResult | null>(null);
   const [tokens, setTokens] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useAnnouncedState<string | null>(null, "error");
 
   const run = async () => {
     setError(null);
@@ -51,11 +53,11 @@ export default function GgufProbeRoute() {
         Pass a local file URI, model SHA-256, and native build ID as route
         parameters. Results from simulators are labeled unsupported.
       </Text>
-      <Pressable accessibilityRole="button" onPress={run} style={styles.button}>
+      <Tappable accessibilityRole="button" onPress={run} style={styles.button}>
         <Text style={styles.buttonText}>
           Run bounded load and cancellation probe
         </Text>
-      </Pressable>
+      </Tappable>
       {tokens ? (
         <Text accessibilityLabel="Generated probe tokens">{tokens}</Text>
       ) : null}

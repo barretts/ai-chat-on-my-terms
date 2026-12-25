@@ -38,6 +38,7 @@ import { chooseModelSelection, currentModelSelection } from "./model-selection";
 import { describeError } from "../diagnostics/errors";
 import { ErrorNotice } from "../diagnostics/error-notice";
 import { traceLog } from "../diagnostics/trace-log";
+import { useAnnouncedState } from "../feedback/notice";
 
 export function ModelsScreen(props: ModelFeatureDependencies) {
   const theme = useTheme();
@@ -48,10 +49,10 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
   );
   const [query, setQuery] = useState("");
   const [remoteModels, setRemoteModels] = useState<readonly RemoteModel[]>([]);
-  const [message, setMessage] = useState("");
-  const [actionError, setActionError] = useState("");
+  const [message, setMessage] = useAnnouncedState("");
+  const [actionError, setActionError] = useAnnouncedState("", "error");
   const [modelChosen, setModelChosen] = useState(false);
-  const [inventoryError, setInventoryError] = useState("");
+  const [inventoryError, setInventoryError] = useAnnouncedState("", "error");
   const [busy, setBusy] = useState(false);
   const [pull, setPull] = useState<RemotePullOperation | null>(null);
   const [pullProgress, setPullProgress] = useState("");
@@ -764,6 +765,7 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
                   ) : null}
                   {model.installed && props.remote?.delete ? (
                     <NativeButton
+                      tone="danger"
                       accessibilityLabel={`Delete ${model.id}`}
                       {...(phone ? { textColor: theme.colors.error } : {})}
                       disabled={busy || inventoryBusy || !!confirmation}

@@ -60,6 +60,7 @@ import {
   devGroupLabBaseUrl,
   ensureDevGroupLabModel,
 } from "./dev-group-lab";
+import { useAnnouncedState } from "../../features/feedback/notice";
 
 /**
  * Room screen (`/group-chat?roomId=…`, T175). Loads the saved room, its
@@ -164,8 +165,8 @@ export default function GroupChatRoute() {
   const [queuedSeats, setQueuedSeats] = useState<readonly number[]>([]);
   const [staleRoundId, setStaleRoundId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [modelProblem, setModelProblem] = useState("");
+  const [error, setError] = useAnnouncedState("", "error");
+  const [modelProblem, setModelProblem] = useAnnouncedState("", "error");
   const [seatAvatars, setSeatAvatars] = useState<(string | undefined)[]>([]);
   const [roomAvatarUri, setRoomAvatarUri] = useState<string | undefined>();
 

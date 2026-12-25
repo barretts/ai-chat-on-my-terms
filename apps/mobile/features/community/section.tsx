@@ -1,15 +1,17 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Text, useTheme } from "react-native-paper";
 import { parseThemeImport } from "@locallab/themes-schema";
 import { useCommunity } from "./provider";
 import { useAppTheme } from "../themes/provider";
+import { useAnnouncedState } from "../feedback/notice";
+import { Tappable } from "@locallab/ui-native-primitives";
 
 export function CommunitySection() {
   const { colors } = useTheme();
   const community = useCommunity();
   const themes = useAppTheme();
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useAnnouncedState<string | null>(null);
 
   if (!community.available)
     return (
@@ -71,22 +73,22 @@ export function CommunitySection() {
             {theme.slug} · {theme.revisions} revision
             {theme.revisions === 1 ? "" : "s"}
           </Text>
-          <Pressable
+          <Tappable
             testID={`community-import-${theme.slug}`}
             disabled={community.busy}
             onPress={() => void importTheme(theme.slug)}
           >
             <Text>Import</Text>
-          </Pressable>
+          </Tappable>
         </View>
       ))}
-      <Pressable
+      <Tappable
         testID="community-publish"
         disabled={community.busy}
         onPress={() => void publishCurrent()}
       >
         <Text>Publish current theme</Text>
-      </Pressable>
+      </Tappable>
       {community.voices.length > 0 ? (
         <View testID="community-voices">
           <Text style={styles.title}>Voice packs (curated)</Text>

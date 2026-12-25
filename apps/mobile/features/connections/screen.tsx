@@ -10,7 +10,6 @@ import {
   Keyboard,
   Linking,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -29,6 +28,7 @@ import {
   NativeButton,
   NativeInput,
   NativeSurface,
+  Tappable,
 } from "@locallab/ui-native-primitives";
 import {
   getProviderHelp,
@@ -85,6 +85,7 @@ import {
   settingsRows,
   type SettingsRow,
 } from "./settings-root";
+import { useAnnouncedState } from "../feedback/notice";
 
 export interface SettingsPage {
   title: string;
@@ -158,8 +159,8 @@ export function ConnectionsScreen({
   const [results, setResults] = useState<
     Array<{ status: string; host: string; provider?: string }>
   >([]);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [message, setMessage] = useAnnouncedState("");
+  const [error, setError] = useAnnouncedState("", "error");
   const [advanced, setAdvanced] = useState(ADVANCED_DEFAULT);
   const [activeTarget, setActiveTarget] = useState(ON_DEVICE_TARGET);
   const [serverStatus, setServerStatus] = useState<"Ready" | "Action Required">(
@@ -692,6 +693,12 @@ export function ConnectionsScreen({
         results: probed,
       });
       setServerStatus(next.status);
+      const reachable = probed.filter((entry) => entry.ok).length;
+      setMessage(
+        probed.length === 0
+          ? "No servers to test. New messages use this device."
+          : `Tested ${probed.length} ${probed.length === 1 ? "server" : "servers"}: ${reachable} reachable, ${probed.length - reachable} not. Status: ${next.status}.`,
+      );
     } finally {
       setBusy(false);
     }
@@ -720,7 +727,9 @@ export function ConnectionsScreen({
   const pencil = (rowId: string) => {
     if (rowId === "on-device") {
       setDraftNote("");
-      setMessage("On-device engine is GGUF.");
+      setMessage(
+        "TODO: there is nothing to edit here yet. The on-device engine is fixed to GGUF. Needed: an on-device engine page (engine, context size, GPU layers), or remove this Edit button.",
+      );
       return;
     }
     const target = targetForRow(rowId);
@@ -920,7 +929,7 @@ export function ConnectionsScreen({
     title: string,
     detail: string,
   ) => (
-    <Pressable
+    <Tappable
       key={id}
       accessibilityRole="button"
       accessibilityLabel={`Add ${title}`}
@@ -942,7 +951,7 @@ export function ConnectionsScreen({
         size={20}
         color={theme.colors.onSurfaceVariant}
       />
-    </Pressable>
+    </Tappable>
   );
   const renderRow = (row: SettingsRow) => {
     if (row.role === "header")
@@ -959,7 +968,7 @@ export function ConnectionsScreen({
     if (row.role === "check")
       return (
         <View key={row.id} style={styles.row}>
-          <Pressable
+          <Tappable
             accessibilityRole="radio"
             accessibilityLabel={`Use ${row.title}`}
             accessibilityState={{ selected: row.checked === true }}
@@ -968,7 +977,7 @@ export function ConnectionsScreen({
             style={styles.check}
           >
             <Text>{row.checked ? "✓" : "○"}</Text>
-          </Pressable>
+          </Tappable>
           <View style={styles.grow}>
             <Text variant="titleMedium">{row.title}</Text>
             {row.subtitle ? <Text style={quiet}>{row.subtitle}</Text> : null}
@@ -1002,7 +1011,7 @@ export function ConnectionsScreen({
       );
     if (row.role === "button" || row.role === "link")
       return (
-        <Pressable
+        <Tappable
           key={row.id}
           accessibilityRole="button"
           accessibilityLabel={row.title}
@@ -1013,8 +1022,10 @@ export function ConnectionsScreen({
             if (row.role === "button") pressButton(row);
             else if (row.href) openHref(row.href);
             else {
-              const note = closedLinkMessage(row.id);
-              if (note) setMessage(note);
+              setMessage(
+                closedLinkMessage(row.id) ||
+                  `TODO: “${row.title}” does not open anything yet. Needed: a destination for this row, or remove it.`,
+              );
             }
           }}
           style={({ pressed }) => [
@@ -1041,7 +1052,7 @@ export function ConnectionsScreen({
               color={theme.colors.onSurfaceVariant}
             />
           ) : null}
-        </Pressable>
+        </Tappable>
       );
     return (
       <View
@@ -1146,7 +1157,16 @@ export function ConnectionsScreen({
             <NativeButton
               accessibilityLabel="Pair"
               disabled={busy}
-              onPress={() => setPairingOpen(true)}
+              onPress={() => {
+                if (!pairingPanel) {
+                  setMessage(
+                    "TODO: pairing cannot start from this page yet. Needed: pass the Remote Access pairing screen into Settings as its pairing panel.",
+                  );
+                  return;
+                }
+                setPairingOpen(true);
+                setMessage("Pairing opened below.");
+              }}
             >
               Pair
             </NativeButton>
@@ -1228,6 +1248,7 @@ export function ConnectionsScreen({
               <Text style={quiet}>{keyNote}</Text>
               {selected?.credentialRef ? (
                 <NativeButton
+                  tone="danger"
                   accessibilityLabel="Remove saved API key"
                   disabled={busy}
                   onPress={() => void removeKey(selected)}
@@ -1278,6 +1299,7 @@ export function ConnectionsScreen({
           )}
           {selected && selected.headerRefs.length > 0 ? (
             <NativeButton
+              tone="danger"
               accessibilityLabel="Remove custom headers from selected connection"
               disabled={busy}
               onPress={() => void clearHeaders(selected)}
@@ -1389,6 +1411,7 @@ export function ConnectionsScreen({
                     ↓
                   </NativeButton>
                   <NativeButton
+                    tone="danger"
                     compact
                     accessibilityLabel={`Delete ${item.name}`}
                     disabled={busy}
@@ -1497,6 +1520,7 @@ export function ConnectionsScreen({
               Cancel
             </NativeButton>
             <NativeButton
+              tone="danger"
               accessibilityLabel="Confirm server deletion"
               textColor={theme.colors.error}
               disabled={busy || !deleting}

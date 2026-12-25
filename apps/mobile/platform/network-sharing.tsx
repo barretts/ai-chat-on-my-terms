@@ -1,7 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Keyboard, ScrollView, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button, Dialog, Portal, Text } from "react-native-paper";
+import { Dialog, Portal, Text } from "react-native-paper";
+import { VisibleButton as Button } from "@locallab/ui-native-primitives";
 import type { SharingDestination } from "./network-sharing-core";
 import {
   currentSharingPrompt,

@@ -16,6 +16,7 @@ import type {
   VoicePackInfo,
 } from "./client";
 import { secureStoreTokenPort } from "../account/adapters";
+import { useAnnouncedState } from "../feedback/notice";
 
 export interface CommunityValue {
   available: boolean;
@@ -55,7 +56,7 @@ export function CommunityProvider(options: {
   const [themes, setThemes] = useState<ThemeListing[]>([]);
   const [voices, setVoices] = useState<VoicePackInfo[]>([]);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useAnnouncedState<string | null>(null, "error");
 
   const refresh = useCallback(async () => {
     // A closure captured before a client switch must not fetch through the

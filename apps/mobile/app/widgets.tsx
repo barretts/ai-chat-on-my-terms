@@ -16,6 +16,7 @@ import {
   type WidgetSlots,
 } from "../features/widgets-ios/prompts";
 import { openMobileDatabase } from "../platform/database-open";
+import { useAnnouncedState } from "../features/feedback/notice";
 
 const EMPTY: WidgetSlots = {
   background: {
@@ -31,8 +32,8 @@ export default function WidgetsRoute() {
   const [slots, setSlots] = useState<WidgetSlots>(EMPTY);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState("");
-  const [error, setError] = useState("");
+  const [status, setStatus] = useAnnouncedState("");
+  const [error, setError] = useAnnouncedState("", "error");
 
   const reload = useCallback(async () => {
     const db = await openMobileDatabase();

@@ -1,13 +1,6 @@
 import { tokenizeCode, type CodeTokenKind } from "./highlight";
 import { memo, useMemo } from "react";
-import {
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTheme, type MD3Theme } from "react-native-paper";
 import type { StudioPaperTheme } from "../../themes";
 import {
@@ -15,6 +8,7 @@ import {
   parseMarkdown,
   type InlineNode,
 } from "./markdown";
+import { Tappable } from "@locallab/ui-native-primitives";
 
 export interface RichMarkdownProps {
   markdown: string;
@@ -284,14 +278,14 @@ export const RichMarkdown = memo(function RichMarkdown({
         );
       })}
       {onCopyMarkdown && showCopyAction ? (
-        <Pressable
+        <Tappable
           accessibilityRole="button"
           accessibilityLabel="Copy Markdown"
           onPress={() => onCopyMarkdown(markdownCopyPayload(markdown))}
           style={styles.copy}
         >
           <Text style={styles.copyLabel}>Copy</Text>
-        </Pressable>
+        </Tappable>
       ) : null}
     </View>
   );

@@ -11,6 +11,7 @@ import { createId } from "../../platform/crypto";
 import { SharingPermissionError } from "../../platform/network-sharing-core";
 import { checkMcpServer, validateMcpUrl } from "./mcp-servers";
 import type { McpServerRow, SQLiteMcpServerStore } from "./mcp-servers";
+import { useAnnouncedState } from "../feedback/notice";
 
 /**
  * Explicit MCP server management: add a labeled URL with an optional key,
@@ -31,7 +32,7 @@ export function McpServersSection({
   const [labelDraft, setLabelDraft] = useState("");
   const [urlDraft, setUrlDraft] = useState("");
   const [keyDraft, setKeyDraft] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useAnnouncedState("");
   const [busyId, setBusyId] = useState("");
   const activeCheck = useRef<AbortController | null>(null);
   useEffect(() => {
@@ -221,6 +222,7 @@ export function McpServersSection({
               {busyId === row.id ? "Checking…" : "Check server"}
             </NativeButton>
             <NativeButton
+              tone="danger"
               mode="text"
               disabled={busyId === row.id}
               onPress={() => void removeRow(row)}

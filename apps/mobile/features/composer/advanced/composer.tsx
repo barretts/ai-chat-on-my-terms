@@ -10,7 +10,6 @@ import {
   Image,
   Platform,
   Keyboard,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -19,26 +18,27 @@ import {
 } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import {
-  Button,
   Badge,
   Chip,
   Dialog,
-  IconButton,
   Portal,
   Switch,
   useTheme,
   type MD3Theme,
 } from "react-native-paper";
+import {
+  VisibleIconButton as IconButton,
+  VisibleButton as Button,
+  NativeButton,
+  useWorkspaceLayout,
+  Tappable,
+} from "@locallab/ui-native-primitives";
 import type { ReactNode } from "react";
 import { PhoneSheet } from "../../themes/phone-sheet";
 import type { StudioPaperTheme } from "../../themes";
 import { ErrorNotice } from "../../diagnostics/error-notice";
 import { searchPillCopy } from "../../tool-settings/tool-calling";
 import { describeError } from "../../diagnostics/errors";
-import {
-  NativeButton,
-  useWorkspaceLayout,
-} from "@locallab/ui-native-primitives";
 import {
   DEFAULT_COMPOSER_PREFERENCES,
   makeComposerPayload,
@@ -66,6 +66,7 @@ import type {
   ComposerSendIntent,
   DictationOutcome,
 } from "./index";
+import { notifyUnwired } from "../../feedback/notice";
 
 export interface ComposerStarter {
   id: string;
@@ -620,7 +621,7 @@ export function AdvancedComposer({
                     onPress={() => selectMode("compact")}
                   />
                 </View>
-                <Pressable
+                <Tappable
                   accessibilityRole="switch"
                   accessibilityState={{ checked: look.suggestions }}
                   aria-checked={look.suggestions}
@@ -636,8 +637,8 @@ export function AdvancedComposer({
                   <Text style={styles.actionText}>
                     {look.suggestions ? "Starters on" : "Starters off"}
                   </Text>
-                </Pressable>
-                <Pressable
+                </Tappable>
+                <Tappable
                   accessibilityRole="switch"
                   accessibilityState={{ checked: look.enterKey === "send" }}
                   aria-checked={look.enterKey === "send"}
@@ -660,7 +661,7 @@ export function AdvancedComposer({
                         ? "Enter key Send"
                         : "Enter key New line"}
                   </Text>
-                </Pressable>
+                </Tappable>
               </View>
             )}
           </Dialog.Content>
@@ -682,7 +683,7 @@ export function AdvancedComposer({
           contentContainerStyle={styles.chips}
         >
           {suggestionPhrases.map((phrase) => (
-            <Pressable
+            <Tappable
               accessibilityRole="button"
               disabled={busy}
               key={phrase}
@@ -691,7 +692,7 @@ export function AdvancedComposer({
               testID={`suggestion-pill-${phrase}`}
             >
               <Text style={styles.chipText}>{phrase}</Text>
-            </Pressable>
+            </Tappable>
           ))}
         </ScrollView>
       ) : null}
@@ -699,7 +700,7 @@ export function AdvancedComposer({
       {attachments.length > 0 ? (
         <View style={styles.chips}>
           {attachments.map((attachment) => (
-            <Pressable
+            <Tappable
               accessibilityLabel={`Remove ${attachment.name}`}
               accessibilityRole="button"
               disabled={busy}
@@ -728,7 +729,7 @@ export function AdvancedComposer({
               style={styles.chip}
             >
               <Text style={styles.chipText}>{attachment.name} ×</Text>
-            </Pressable>
+            </Tappable>
           ))}
         </View>
       ) : null}
@@ -772,12 +773,17 @@ export function AdvancedComposer({
           // report a state, so they are announced and behave as disabled.
           const inert = !(pill.id === "search" && pill.sendsSearch);
           return (
-            <Pressable
+            <Tappable
               key={pill.id}
               accessibilityRole="button"
               accessibilityLabel={shown?.text ?? pill.explanation ?? pill.label}
               accessibilityState={{ selected: pill.active, disabled: inert }}
               disabled={inert}
+              disabledReason={
+                pill.explanation
+                  ? `${pill.label}: ${pill.explanation}`
+                  : `${pill.label} shows a state here; it is not a switch.`
+              }
               onPress={() => setSearchEnabled((value) => !value)}
               style={[
                 styles.chip,
@@ -791,7 +797,7 @@ export function AdvancedComposer({
                   ? shown.text
                   : `${pill.label}${pill.explanation ? ` — ${pill.explanation}` : ""}`}
               </Text>
-            </Pressable>
+            </Tappable>
           );
         })}
         {onDictate ? (
@@ -800,13 +806,21 @@ export function AdvancedComposer({
               <ActionChip
                 label="Stop"
                 icon="stop-circle-outline"
-                onPress={() => onDictateStop?.()}
+                onPress={() =>
+                  onDictateStop
+                    ? onDictateStop()
+                    : notifyUnwired("Stop dictation")
+                }
                 testID="advanced-composer-dictation-stop"
               />
               <ActionChip
                 label="Cancel"
                 icon="close"
-                onPress={() => onDictateCancel?.()}
+                onPress={() =>
+                  onDictateCancel
+                    ? onDictateCancel()
+                    : notifyUnwired("Cancel dictation")
+                }
                 testID="advanced-composer-dictation-cancel"
               />
             </View>
@@ -945,7 +959,7 @@ export function AdvancedComposer({
             ) : null}
           </View>
         ) : onToolsCollapsedChange ? (
-          <Pressable
+          <Tappable
             accessibilityRole="button"
             accessibilityLabel={
               toolsCollapsed ? "Show message tools" : "Hide message tools"
@@ -965,7 +979,7 @@ export function AdvancedComposer({
                 ? ` ${Number(searchEnabled) + selectedTools.length}`
                 : ""}
             </Text>
-          </Pressable>
+          </Tappable>
         ) : null}
         {onPickAttachment || onPickPhoto || onTakePhoto ? (
           <IconButton
@@ -1084,6 +1098,11 @@ export function AdvancedComposer({
                 ? "advanced-composer-stop"
                 : "advanced-composer-send"
             }
+            disabledReason={
+              busy
+                ? "Still working on the last action. Try again in a moment."
+                : sendUnavailableReason || "Type a message first."
+            }
             disabled={
               !(isWorking && onStop) &&
               (busy ||
@@ -1098,7 +1117,7 @@ export function AdvancedComposer({
             }}
           />
         ) : isWorking && onStop ? (
-          <Pressable
+          <Tappable
             accessibilityRole="button"
             accessibilityLabel="Stop response"
             onPress={() => void onStop()}
@@ -1106,9 +1125,9 @@ export function AdvancedComposer({
             testID="advanced-composer-stop"
           >
             <Text style={styles.sendText}>Stop</Text>
-          </Pressable>
+          </Tappable>
         ) : (
-          <Pressable
+          <Tappable
             accessibilityRole="button"
             accessibilityLabel="Send message"
             accessibilityState={{
@@ -1132,7 +1151,7 @@ export function AdvancedComposer({
                 {sending ? "Sending…" : "Send"}
               </Text>
             )}
-          </Pressable>
+          </Tappable>
         )}
       </View>
       <Portal>
@@ -1140,7 +1159,7 @@ export function AdvancedComposer({
           <Dialog.Title>Attach File</Dialog.Title>
           <Dialog.Content>
             {attachSheetRows().map((row) => (
-              <Pressable
+              <Tappable
                 key={row.id}
                 accessibilityRole="button"
                 accessibilityLabel={row.label}
@@ -1151,7 +1170,7 @@ export function AdvancedComposer({
                 {row.caption ? (
                   <Text style={styles.actionText}>{row.caption}</Text>
                 ) : null}
-              </Pressable>
+              </Tappable>
             ))}
           </Dialog.Content>
           <Dialog.Actions>
@@ -1188,7 +1207,7 @@ export function AdvancedComposer({
             </Text>
             <View style={styles.chips}>
               {(["phrases", "words"] as const).map((choice) => (
-                <Pressable
+                <Tappable
                   key={choice}
                   accessibilityRole="button"
                   accessibilityState={{
@@ -1198,7 +1217,7 @@ export function AdvancedComposer({
                   style={styles.chip}
                 >
                   <Text>{choice === "phrases" ? "Phrases" : "Words"}</Text>
-                </Pressable>
+                </Tappable>
               ))}
             </View>
             <Text>Language: Auto-detect</Text>
@@ -1276,7 +1295,7 @@ function ToolToggle({
       </View>
     );
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="switch"
       accessibilityLabel={label}
       accessibilityState={{ checked: selected, disabled }}
@@ -1289,7 +1308,7 @@ function ToolToggle({
       <Text style={selected ? styles.selectedText : styles.chipText}>
         {label}
       </Text>
-    </Pressable>
+    </Tappable>
   );
 }
 
@@ -1344,7 +1363,7 @@ function ModeButton({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme.colors), [theme.colors]);
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
       aria-checked={selected}
@@ -1359,7 +1378,7 @@ function ModeButton({
       <Text style={selected ? styles.selectedText : styles.chipText}>
         {label}
       </Text>
-    </Pressable>
+    </Tappable>
   );
 }
 
@@ -1392,7 +1411,7 @@ function ActionChip({
       </Chip>
     );
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
@@ -1400,7 +1419,7 @@ function ActionChip({
       style={[styles.chip, disabled && styles.disabled]}
     >
       <Text style={styles.chipText}>{label}</Text>
-    </Pressable>
+    </Tappable>
   );
 }
 
