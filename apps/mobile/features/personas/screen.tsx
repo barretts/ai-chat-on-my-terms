@@ -10,7 +10,6 @@ import {
   MD3LightTheme,
   Portal,
   RadioButton,
-  Switch,
   Text,
   ThemeProvider,
   useTheme,
@@ -21,6 +20,7 @@ import {
   NativeButton,
   NativeSurface,
   useWorkspaceLayout,
+  VisibleSwitch as Switch,
 } from "@locallab/ui-native-primitives";
 import { speechVoices } from "../../platform/speech";
 import { describeError } from "../diagnostics/errors";

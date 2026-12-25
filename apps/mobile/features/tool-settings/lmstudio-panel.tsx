@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { StyleSheet, Switch, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Text, TextInput } from "react-native-paper";
 import {
   NativeButton,
   useWorkspaceLayout,
+  VisibleSwitch as Switch,
 } from "@locallab/ui-native-primitives";
 import type { LmStudioIntegration } from "@locallab/tools-mcp-lmstudio";
 import type { SQLiteLmStudioIntegrationStore } from "./lmstudio-integrations";

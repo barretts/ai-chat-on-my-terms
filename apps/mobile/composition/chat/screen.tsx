@@ -401,11 +401,8 @@ import {
   resolveSettings,
   type ChatAppearance,
 } from "../../features/chat-settings";
-import {
-  notify,
-  notifyTodo,
-  useAnnouncedState,
-} from "../../features/feedback/notice";
+import { notifyTodo, useAnnouncedState } from "../../features/feedback/notice";
+import { requestAppLockFocus } from "../../features/app-lock/focus";
 
 type ChatRuntime = {
   generationSession: GenerationSession;
@@ -3364,7 +3361,9 @@ export default function CompleteChatScreen() {
   const chatTitle = panel
     ? panel === "providers"
       ? settingsTitle
-      : chatPageLabels[panel]
+      : panel === "settings"
+        ? "Chat settings"
+        : chatPageLabels[panel]
     : historyDisplayTitle({ title: conversationTitle });
   const phoneTitle =
     !panel && ["Offline chat", "OpenAI chat"].includes(chatTitle)
@@ -4478,11 +4477,8 @@ export default function CompleteChatScreen() {
             const destination = settingsRootDestination(id);
             if (!destination) {
               if (id === "app-lock") {
+                requestAppLockFocus();
                 setPanel("settings");
-                notify(
-                  "App Lock is the last section of this page. Scroll down to it.",
-                  "info",
-                );
               } else
                 notifyTodo(
                   `the “${id}” row does not open anything yet. Needed: a screen for it, or remove the row.`,

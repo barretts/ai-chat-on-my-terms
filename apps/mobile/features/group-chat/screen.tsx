@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { Image, ScrollView, View } from "react-native";
-import { Switch, Text, TextInput, useTheme } from "react-native-paper";
-import { NativeButton, NativeSurface } from "@locallab/ui-native-primitives";
+import { Text, TextInput, useTheme } from "react-native-paper";
+import {
+  NativeButton,
+  NativeSurface,
+  VisibleSwitch as Switch,
+} from "@locallab/ui-native-primitives";
 import type { SpeechOutputPort } from "@locallab/audio-session";
 import type {
   GroupReplyDisplay,

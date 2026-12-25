@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Switch, Text, TextInput, useTheme } from "react-native-paper";
-import { NativeButton } from "@locallab/ui-native-primitives";
+import { Text, TextInput, useTheme } from "react-native-paper";
+import {
+  NativeButton,
+  VisibleSwitch as Switch,
+} from "@locallab/ui-native-primitives";
 import { PERSONA_GENERATOR_LIMITS } from "@locallab/personas-generator";
 import {
   CRAFTING_STATUS,

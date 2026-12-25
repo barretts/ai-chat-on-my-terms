@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
-import { Dialog, Portal, Switch, Text, TextInput } from "react-native-paper";
+import { Dialog, Portal, Text, TextInput } from "react-native-paper";
 import {
   NativeButton,
   NativeDropdown,
   NativeSurface,
+  VisibleSwitch as Switch,
 } from "@locallab/ui-native-primitives";
 import {
   SQLiteGroupConfigStore,

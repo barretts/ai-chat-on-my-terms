@@ -15,20 +15,14 @@ import {
   View,
 } from "react-native";
 import { SecretStoreError } from "@locallab/security-secrets";
-import {
-  Dialog,
-  Icon,
-  Portal,
-  Switch,
-  Text,
-  useTheme,
-} from "react-native-paper";
+import { Dialog, Icon, Portal, Text, useTheme } from "react-native-paper";
 import type { SecretRef } from "@locallab/security-secrets";
 import {
   NativeButton,
   NativeInput,
   NativeSurface,
   Tappable,
+  VisibleSwitch as Switch,
 } from "@locallab/ui-native-primitives";
 import {
   getProviderHelp,
@@ -725,13 +719,6 @@ export function ConnectionsScreen({
   };
 
   const pencil = (rowId: string) => {
-    if (rowId === "on-device") {
-      setDraftNote("");
-      setMessage(
-        "TODO: there is nothing to edit here yet. The on-device engine is fixed to GGUF. Needed: an on-device engine page (engine, context size, GPU layers), or remove this Edit button.",
-      );
-      return;
-    }
     const target = targetForRow(rowId);
     if (!target) return;
     const editedHost = hostEditedByPencil(items, target);

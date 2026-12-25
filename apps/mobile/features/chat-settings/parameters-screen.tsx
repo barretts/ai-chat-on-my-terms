@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ScrollView, StyleSheet, Switch, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { Text } from "react-native-paper";
 import {
   CONTEXT_POLICY_HELP,
@@ -14,7 +14,10 @@ import {
   reasoningStorage,
   type ParameterKnob,
 } from "@locallab/parameters";
-import { Tappable } from "@locallab/ui-native-primitives";
+import {
+  Tappable,
+  VisibleSwitch as Switch,
+} from "@locallab/ui-native-primitives";
 
 export function ParametersScreen(props: {
   modelLabel?: string | undefined;
