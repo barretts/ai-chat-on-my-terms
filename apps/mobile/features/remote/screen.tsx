@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
-import { Switch, Text } from "react-native-paper";
+import { Text } from "react-native-paper";
 import { PairingQrV1Schema } from "@locallab/service-contracts/pairing";
 import {
   NativeButton,
@@ -8,6 +8,7 @@ import {
   NativeSurface,
   NativeText,
   useWorkspaceLayout,
+  VisibleSwitch as Switch,
 } from "@locallab/ui-native-primitives";
 import {
   connectionNote,

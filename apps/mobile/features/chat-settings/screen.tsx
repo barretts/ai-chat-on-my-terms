@@ -10,7 +10,6 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Switch,
   TextInput,
   Image,
   View,
@@ -27,10 +26,12 @@ import {
   NativeButton,
   useWorkspaceLayout,
   Tappable,
+  VisibleSwitch as Switch,
 } from "@locallab/ui-native-primitives";
 import { GGUF_SAMPLING_DEFAULTS } from "@locallab/gguf-ios";
 import { AppearanceBehaviorSection } from "../appearance-behavior/section";
 import { AppLockSection } from "../app-lock/section";
+import { onAppLockFocus, takeAppLockFocus } from "../app-lock/focus";
 import { BackupSection } from "../backup/section";
 import { AccountSection } from "../account/section";
 import { BillingSection } from "../billing/section";
@@ -155,6 +156,14 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
   const settingsUnavailable = loading || loadFailed;
   const visibleError = [loadError, error].filter(Boolean).join("\n\n");
   const scroll = useRef<ScrollView>(null);
+  const appLockY = useRef<number | null>(null);
+  const showAppLock = useCallback(() => {
+    if (appLockY.current === null || !takeAppLockFocus()) return;
+    const y = appLockY.current;
+    // After layout settles, so the offset is the final one.
+    setTimeout(() => scroll.current?.scrollTo({ y, animated: true }), 250);
+  }, []);
+  useEffect(() => onAppLockFocus(showAppLock), [showAppLock]);
   const presetsRef = useRef<SettingsPresets>(EMPTY_PRESETS);
   const appearanceRef = useRef<ChatAppearance>({});
   const [avatarUris, setAvatarUris] = useState<Record<string, string>>({});
@@ -1311,7 +1320,14 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
         </View>
       </SettingsSection>
       <AppearanceBehaviorSection />
-      <AppLockSection />
+      <View
+        onLayout={(event) => {
+          appLockY.current = event.nativeEvent.layout.y;
+          showAppLock();
+        }}
+      >
+        <AppLockSection />
+      </View>
       <BackupSection />
       <AccountSection />
       <BillingSection />

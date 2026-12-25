@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { Switch, Text, TextInput } from "react-native-paper";
+import { Text, TextInput } from "react-native-paper";
 import {
   NativeButton,
   NativeDropdown,
   useWorkspaceLayout,
+  VisibleSwitch as Switch,
 } from "@locallab/ui-native-primitives";
 import type { ReasoningMode } from "@locallab/parameters";
 import type { SecretStore } from "@locallab/security-secrets";

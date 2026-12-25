@@ -1,7 +1,10 @@
 import { useState, useSyncExternalStore } from "react";
 import { Platform, ScrollView, View } from "react-native";
-import { Switch, Text, useTheme } from "react-native-paper";
-import { VisibleButton as Button } from "@locallab/ui-native-primitives";
+import { Text, useTheme } from "react-native-paper";
+import {
+  VisibleButton as Button,
+  VisibleSwitch as Switch,
+} from "@locallab/ui-native-primitives";
 import { nativeArchiveFiles } from "../../composition/chat/archives/native";
 import { writeClipboardMarkdown } from "../../platform/clipboard";
 import { useDiagnostics } from "./context";

@@ -22,7 +22,6 @@ import {
   Chip,
   Dialog,
   Portal,
-  Switch,
   useTheme,
   type MD3Theme,
 } from "react-native-paper";
@@ -32,6 +31,7 @@ import {
   NativeButton,
   useWorkspaceLayout,
   Tappable,
+  VisibleSwitch as Switch,
 } from "@locallab/ui-native-primitives";
 import type { ReactNode } from "react";
 import { PhoneSheet } from "../../themes/phone-sheet";

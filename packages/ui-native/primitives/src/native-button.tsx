@@ -1,8 +1,10 @@
 import type { ComponentProps, ReactNode } from "react";
+import { Pressable, View } from "react-native";
 import {
   Button,
   IconButton,
   List,
+  Switch,
   useTheme,
   type MD3Theme,
 } from "react-native-paper";
@@ -325,5 +327,38 @@ export function VisibleListItem(props: VisibleListItemProps) {
         props.style,
       ]}
     />
+  );
+}
+
+export type VisibleSwitchProps = ComponentProps<typeof Switch> & {
+  /** Shown when the switch is tapped while disabled. */
+  disabledReason?: string;
+};
+
+/**
+ * Drop-in for Paper's `Switch`. A disabled switch used to swallow the tap;
+ * this one says why it cannot be changed.
+ */
+export function VisibleSwitch({
+  disabledReason,
+  ...props
+}: VisibleSwitchProps) {
+  if (props.disabled !== true) return <Switch {...props} />;
+  const label =
+    typeof props.accessibilityLabel === "string"
+      ? props.accessibilityLabel
+      : "";
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: true, checked: props.value === true }}
+      onPress={() => reportBlockedPress(label, disabledReason)}
+      style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
+    >
+      <View pointerEvents="none">
+        <Switch {...props} />
+      </View>
+    </Pressable>
   );
 }

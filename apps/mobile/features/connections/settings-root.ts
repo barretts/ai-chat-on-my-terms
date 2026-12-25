@@ -175,7 +175,6 @@ export function settingsRows(input: SettingsModelInput): SettingsRow[] {
     title: "Run AI on this device",
     subtitle: ON_DEVICE_ENGINE_LABEL,
     checked: input.checkedTarget === ON_DEVICE_TARGET,
-    editable: true,
   });
   for (const connection of input.connections)
     push({

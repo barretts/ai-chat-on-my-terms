@@ -5,7 +5,6 @@ import {
   Dialog,
   Portal,
   SegmentedButtons,
-  Switch,
   Text,
   useTheme,
 } from "react-native-paper";
@@ -13,6 +12,7 @@ import {
   VisibleButton as Button,
   useWorkspaceLayout,
   Tappable,
+  VisibleSwitch as Switch,
 } from "@locallab/ui-native-primitives";
 import type { MD3Theme } from "react-native-paper";
 import { useAppTheme } from "../themes/provider";

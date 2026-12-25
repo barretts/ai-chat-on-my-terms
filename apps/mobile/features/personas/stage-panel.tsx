@@ -4,11 +4,12 @@ import {
   TextInput as RNTextInput,
   View,
 } from "react-native";
-import { RadioButton, Switch, Text, TextInput } from "react-native-paper";
+import { RadioButton, Text, TextInput } from "react-native-paper";
 import {
   NativeButton,
   NativeDropdown,
   Tappable,
+  VisibleSwitch as Switch,
 } from "@locallab/ui-native-primitives";
 import { speechVoices } from "../../platform/speech";
 import {

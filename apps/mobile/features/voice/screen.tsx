@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { List, ProgressBar, Switch, Text, useTheme } from "react-native-paper";
+import { List, ProgressBar, Text, useTheme } from "react-native-paper";
 import {
   NativeButton,
   NativeDropdown,
@@ -9,6 +9,7 @@ import {
   useWorkspaceLayout,
   Tappable,
   VisibleListItem,
+  VisibleSwitch as Switch,
 } from "@locallab/ui-native-primitives";
 import { mobileSpeech } from "../../platform/speech";
 import { whisperTranscription } from "../../platform/whisper";

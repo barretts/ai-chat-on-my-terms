@@ -1,6 +1,9 @@
-import { ScrollView, StyleSheet, Switch, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "react-native-paper";
-import { NativeSurface } from "@locallab/ui-native-primitives";
+import {
+  NativeSurface,
+  VisibleSwitch as Switch,
+} from "@locallab/ui-native-primitives";
 import type { WatchSettings } from "./settings";
 
 /** Two switches. They apply the next time the phone reaches the watch. */

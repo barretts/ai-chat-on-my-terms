@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { Switch, Text } from "react-native-paper";
+import { Text } from "react-native-paper";
 import {
   NativeButton,
   NativeDropdown,
   NativeInput,
   NativeSurface,
   Tappable,
+  VisibleSwitch as Switch,
 } from "@locallab/ui-native-primitives";
 import {
   AUTO_SUBTITLE,

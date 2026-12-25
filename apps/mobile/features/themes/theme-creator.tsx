@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import { SegmentedButtons, Switch, Text, TextInput } from "react-native-paper";
+import { SegmentedButtons, Text, TextInput } from "react-native-paper";
 import {
   VisibleButton as Button,
   Tappable,
+  VisibleSwitch as Switch,
 } from "@locallab/ui-native-primitives";
 import { openMobileDatabase } from "../../platform/database-open";
 import { saveStudioRecord } from "./index";

@@ -17,12 +17,14 @@ export {
   VisibleButton,
   VisibleIconButton,
   VisibleListItem,
+  VisibleSwitch,
 } from "./native-button";
 export type {
   NativeButtonProps,
   VisibleButtonProps,
   VisibleIconButtonProps,
   VisibleListItemProps,
+  VisibleSwitchProps,
 } from "./native-button";
 export { contrastRatio, visibleEdgeColor } from "./contrast";
 export { NativeSurface } from "./native-surface";

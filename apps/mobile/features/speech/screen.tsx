@@ -11,7 +11,6 @@ import {
   Icon,
   List,
   ProgressBar,
-  Switch,
   Text,
   useTheme,
 } from "react-native-paper";
@@ -23,6 +22,7 @@ import {
   NativeActivity,
   useWorkspaceLayout,
   VisibleListItem,
+  VisibleSwitch as Switch,
 } from "@locallab/ui-native-primitives";
 import {
   mobileSpeech,

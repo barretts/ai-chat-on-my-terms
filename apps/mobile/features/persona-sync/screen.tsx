@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
-import { Switch, Text } from "react-native-paper";
+import { Text } from "react-native-paper";
 import {
   NativeSurface,
   NativeText,
   useWorkspaceLayout,
+  VisibleSwitch as Switch,
 } from "@locallab/ui-native-primitives";
 import {
   personaSyncOffered,

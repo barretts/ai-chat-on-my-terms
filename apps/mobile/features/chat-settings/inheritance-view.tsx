@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
-import { Switch, Text, useTheme } from "react-native-paper";
+import { Text, useTheme } from "react-native-paper";
 import {
   VisibleButton as Button,
   Tappable,
+  VisibleSwitch as Switch,
 } from "@locallab/ui-native-primitives";
 import {
   blankInheritanceDraft,

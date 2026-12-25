@@ -4,7 +4,6 @@ import {
   Dialog,
   Portal,
   Searchbar,
-  Switch,
   Text,
   TextInput,
   useTheme,
@@ -13,6 +12,7 @@ import {
   NativeButton,
   NativeSurface,
   useWorkspaceLayout,
+  VisibleSwitch as Switch,
 } from "@locallab/ui-native-primitives";
 import { describeError } from "../diagnostics/errors";
 import { ErrorNotice } from "../diagnostics/error-notice";

@@ -1,16 +1,16 @@
 import { Tappable } from "./tappable";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  BackHandler,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   View,
 } from "react-native";
-import { IconButton, Text, TextInput, useTheme } from "react-native-paper";
-import { NativeButton } from "./native-button";
+import { Portal, Text, TextInput, useTheme } from "react-native-paper";
+import { NativeButton, VisibleIconButton as IconButton } from "./native-button";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 /** Searchable picker with bounded rendering and full-size mobile touch targets. */
@@ -36,6 +36,18 @@ export function NativeDropdown({
   const theme = useTheme();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  // Android's back button closes the picker, as the native modal used to.
+  useEffect(() => {
+    if (!open || Platform.OS !== "android") return;
+    const subscription = BackHandler.addEventListener(
+      "hardwareBackPress",
+      () => {
+        setOpen(false);
+        return true;
+      },
+    );
+    return () => subscription.remove();
+  }, [open]);
   const selectedLabel =
     options.find((option) => option.value === value)?.label ||
     value ||
@@ -79,167 +91,166 @@ export function NativeDropdown({
           {loading ? "…" : "▼"}
         </Text>
       </Tappable>
-      <Modal
-        visible={open}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setOpen(false)}
-      >
-        <SafeAreaView
-          edges={["top", "bottom", "left", "right"]}
-          style={{ flex: 1 }}
-        >
-          <KeyboardAvoidingView
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
-            style={styles.overlay}
+      {open ? (
+        // A Paper portal, not a native modal: the app's notices and dialogs
+        // are portals too, so they can draw above this picker.
+        <Portal>
+          <SafeAreaView
+            edges={["top", "bottom", "left", "right"]}
+            style={StyleSheet.absoluteFill}
           >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Dismiss ${label}`}
-              onPress={() => setOpen(false)}
-              style={StyleSheet.absoluteFill}
-            />
-            <View
-              accessibilityViewIsModal
-              style={[
-                styles.popup,
-                theme.roundness > 0 && {
-                  borderRadius: 24,
-                  borderWidth: 1,
-                  overflow: "hidden",
-                },
-                {
-                  backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.outline,
-                },
-              ]}
+            <KeyboardAvoidingView
+              behavior={Platform.OS === "ios" ? "padding" : undefined}
+              style={styles.overlay}
             >
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Dismiss ${label}`}
+                onPress={() => setOpen(false)}
+                style={StyleSheet.absoluteFill}
+              />
               <View
+                accessibilityViewIsModal
                 style={[
-                  styles.title,
-                  { backgroundColor: theme.colors.primary },
+                  styles.popup,
                   theme.roundness > 0 && {
+                    borderRadius: 24,
+                    borderWidth: 1,
+                    overflow: "hidden",
+                  },
+                  {
                     backgroundColor: theme.colors.surface,
-                    paddingVertical: 8,
+                    borderColor: theme.colors.outline,
                   },
                 ]}
               >
-                <Text
+                <View
                   style={[
-                    styles.titleText,
-                    { color: theme.colors.onPrimary },
+                    styles.title,
+                    { backgroundColor: theme.colors.primary },
                     theme.roundness > 0 && {
-                      color: theme.colors.onSurface,
-                      fontSize: 20,
-                      flex: 1,
+                      backgroundColor: theme.colors.surface,
+                      paddingVertical: 8,
                     },
                   ]}
                 >
-                  {label}
-                </Text>
-                {theme.roundness > 0 ? (
-                  <IconButton
-                    icon="close"
-                    accessibilityLabel={`Close ${label}`}
-                    style={{ width: 44, height: 44, margin: 0 }}
-                    onPress={() => setOpen(false)}
-                  />
-                ) : (
-                  <Tappable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Close ${label}`}
-                    onPress={() => setOpen(false)}
-                    hitSlop={10}
-                  >
-                    <Text
-                      style={[
-                        styles.titleText,
-                        { color: theme.colors.onPrimary },
-                      ]}
-                    >
-                      ×
-                    </Text>
-                  </Tappable>
-                )}
-              </View>
-              <TextInput
-                label={`Search ${label.toLowerCase()}`}
-                accessibilityLabel={`Search ${label.toLowerCase()}`}
-                value={query}
-                onChangeText={setQuery}
-                autoCapitalize="none"
-                autoCorrect={false}
-                mode="outlined"
-                style={{ margin: 12 }}
-              />
-              <ScrollView
-                keyboardShouldPersistTaps="handled"
-                style={{ maxHeight: 340 }}
-                contentContainerStyle={{ padding: 8 }}
-              >
-                {loading ? (
                   <Text
-                    accessibilityLiveRegion="polite"
-                    style={{ padding: 12 }}
+                    style={[
+                      styles.titleText,
+                      { color: theme.colors.onPrimary },
+                      theme.roundness > 0 && {
+                        color: theme.colors.onSurface,
+                        fontSize: 20,
+                        flex: 1,
+                      },
+                    ]}
                   >
-                    Reading models from your endpoint…
+                    {label}
                   </Text>
-                ) : null}
-                {matching.slice(0, 80).map((option) => (
-                  <Tappable
-                    key={option.value}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Choose ${option.label}`}
-                    accessibilityState={{ selected: value === option.value }}
-                    onPress={() => {
-                      onChange(option.value);
-                      setOpen(false);
-                    }}
-                    style={{
-                      padding: 12,
-                      minHeight: 48,
-                      backgroundColor:
-                        value === option.value
-                          ? theme.colors.primaryContainer
-                          : "transparent",
-                      borderBottomWidth: 1,
-                      borderColor: theme.colors.outlineVariant,
-                    }}
-                  >
+                  {theme.roundness > 0 ? (
+                    <IconButton
+                      icon="close"
+                      accessibilityLabel={`Close ${label}`}
+                      style={{ width: 44, height: 44, margin: 0 }}
+                      onPress={() => setOpen(false)}
+                    />
+                  ) : (
+                    <Tappable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Close ${label}`}
+                      onPress={() => setOpen(false)}
+                      hitSlop={10}
+                    >
+                      <Text
+                        style={[
+                          styles.titleText,
+                          { color: theme.colors.onPrimary },
+                        ]}
+                      >
+                        ×
+                      </Text>
+                    </Tappable>
+                  )}
+                </View>
+                <TextInput
+                  label={`Search ${label.toLowerCase()}`}
+                  accessibilityLabel={`Search ${label.toLowerCase()}`}
+                  value={query}
+                  onChangeText={setQuery}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  mode="outlined"
+                  style={{ margin: 12 }}
+                />
+                <ScrollView
+                  keyboardShouldPersistTaps="handled"
+                  style={{ maxHeight: 340 }}
+                  contentContainerStyle={{ padding: 8 }}
+                >
+                  {loading ? (
                     <Text
+                      accessibilityLiveRegion="polite"
+                      style={{ padding: 12 }}
+                    >
+                      Reading models from your endpoint…
+                    </Text>
+                  ) : null}
+                  {matching.slice(0, 80).map((option) => (
+                    <Tappable
+                      key={option.value}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Choose ${option.label}`}
+                      accessibilityState={{ selected: value === option.value }}
+                      onPress={() => {
+                        onChange(option.value);
+                        setOpen(false);
+                      }}
                       style={{
-                        fontWeight: value === option.value ? "700" : "400",
+                        padding: 12,
+                        minHeight: 48,
+                        backgroundColor:
+                          value === option.value
+                            ? theme.colors.primaryContainer
+                            : "transparent",
+                        borderBottomWidth: 1,
+                        borderColor: theme.colors.outlineVariant,
                       }}
                     >
-                      {option.label}
+                      <Text
+                        style={{
+                          fontWeight: value === option.value ? "700" : "400",
+                        }}
+                      >
+                        {option.label}
+                      </Text>
+                      {option.detail ? (
+                        <Text variant="bodySmall">{option.detail}</Text>
+                      ) : null}
+                    </Tappable>
+                  ))}
+                  {!matching.length && !loading ? (
+                    <Text style={{ padding: 12 }}>
+                      {query ? "No matches. Try another search." : emptyText}
                     </Text>
-                    {option.detail ? (
-                      <Text variant="bodySmall">{option.detail}</Text>
-                    ) : null}
-                  </Tappable>
-                ))}
-                {!matching.length && !loading ? (
-                  <Text style={{ padding: 12 }}>
-                    {query ? "No matches. Try another search." : emptyText}
+                  ) : null}
+                </ScrollView>
+                <View style={{ padding: 12, gap: 8 }}>
+                  <Text variant="bodySmall">
+                    {matching.length} matches
+                    {matching.length > 80 ? " · Search to narrow the list" : ""}
                   </Text>
-                ) : null}
-              </ScrollView>
-              <View style={{ padding: 12, gap: 8 }}>
-                <Text variant="bodySmall">
-                  {matching.length} matches
-                  {matching.length > 80 ? " · Search to narrow the list" : ""}
-                </Text>
-                <NativeButton
-                  accessibilityLabel={`Done choosing ${label}`}
-                  onPress={() => setOpen(false)}
-                >
-                  Done
-                </NativeButton>
+                  <NativeButton
+                    accessibilityLabel={`Done choosing ${label}`}
+                    onPress={() => setOpen(false)}
+                  >
+                    Done
+                  </NativeButton>
+                </View>
               </View>
-            </View>
-          </KeyboardAvoidingView>
-        </SafeAreaView>
-      </Modal>
+            </KeyboardAvoidingView>
+          </SafeAreaView>
+        </Portal>
+      ) : null}
     </View>
   );
 }

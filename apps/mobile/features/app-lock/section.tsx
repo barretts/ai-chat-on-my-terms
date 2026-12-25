@@ -1,15 +1,20 @@
-import { useState } from "react";
-import { StyleSheet, View } from "react-native";
-import { Switch, Text, TextInput, useTheme } from "react-native-paper";
+import { useRef, useState } from "react";
+import {
+  StyleSheet,
+  View,
+  type TextInput as NativeTextInput,
+} from "react-native";
+import { Text, TextInput, useTheme } from "react-native-paper";
 import {
   VisibleButton as Button,
   useWorkspaceLayout,
+  VisibleSwitch as Switch,
 } from "@locallab/ui-native-primitives";
 import type { MD3Theme } from "react-native-paper";
 import { GRACE_PERIODS, validatePin } from "@locallab/app-lock";
 import { GRACE_LABELS, PIN_STAYS_ON_DEVICE } from "./index";
 import { useAppLock } from "./provider";
-import { useAnnouncedState, notifyTodo } from "../feedback/notice";
+import { notify, useAnnouncedState } from "../feedback/notice";
 
 /** Enable/disable App Lock, choose the grace period, change the PIN. */
 export function AppLockSection() {
@@ -22,6 +27,26 @@ export function AppLockSection() {
   const [currentPin, setCurrentPin] = useState("");
   const [nextPin, setNextPin] = useState("");
   const [changePin, setChangePin] = useState(false);
+  // The switch is the intent; the PIN is what actually sets or removes the lock.
+  const [wantLock, setWantLock] = useState(false);
+  const newPinField = useRef<NativeTextInput>(null);
+  const currentPinField = useRef<NativeTextInput>(null);
+  const flip = (on: boolean) => {
+    setMessage(null);
+    if (!lock.hasLock) {
+      setWantLock(on);
+      if (on) {
+        notify("Choose a PIN below to finish turning App Lock on.", "info");
+        setTimeout(() => newPinField.current?.focus(), 150);
+      }
+      return;
+    }
+    if (!on) {
+      setChangePin(false);
+      notify("Enter your current PIN, then tap Turn off App Lock.", "info");
+      currentPinField.current?.focus();
+    }
+  };
   const [message, setMessage] = useAnnouncedState<string | null>(null);
 
   const enable = async () => {
@@ -46,7 +71,9 @@ export function AppLockSection() {
     }
     setNewPin("");
     setConfirmPin("");
+    setWantLock(false);
     setMessage(null);
+    notify("App Lock is on.", "success");
   };
 
   const disable = async () => {
@@ -57,6 +84,7 @@ export function AppLockSection() {
     }
     setCurrentPin("");
     setMessage(null);
+    notify("App Lock is off.", "success");
   };
 
   const rotatePin = async () => {
@@ -69,6 +97,7 @@ export function AppLockSection() {
     setNextPin("");
     setChangePin(false);
     setMessage(null);
+    notify("PIN changed.", "success");
   };
 
   return (
@@ -80,23 +109,19 @@ export function AppLockSection() {
         <Text style={styles.label}>Require PIN when returning</Text>
         <Switch
           testID="app-lock-enabled"
-          value={lock.hasLock}
-          disabled={lock.hasLock}
-          accessibilityLabel="Enable App Lock"
-          onValueChange={() =>
-            notifyTodo(
-              "this switch does not turn App Lock on by itself. For now, enter a new PIN below and save it. Needed: make the switch reveal and focus the PIN fields, and turn the lock off when switched off.",
-            )
-          }
+          value={lock.hasLock || wantLock}
+          accessibilityLabel="Require PIN when returning"
+          onValueChange={flip}
         />
       </View>
 
       <Text style={styles.hint}>{PIN_STAYS_ON_DEVICE}</Text>
 
-      {!lock.hasLock && (
+      {!lock.hasLock && wantLock && (
         <>
           <View style={styles.row}>
             <TextInput
+              ref={newPinField}
               testID="app-lock-new-pin"
               label="New PIN (4 or 6 digits)"
               secureTextEntry
@@ -150,6 +175,7 @@ export function AppLockSection() {
           </View>
           <View style={styles.row}>
             <TextInput
+              ref={currentPinField}
               testID="app-lock-current-pin"
               label="Current PIN"
               secureTextEntry
@@ -164,6 +190,7 @@ export function AppLockSection() {
             <View style={styles.row}>
               <Button
                 testID="app-lock-disable"
+                tone="danger"
                 accessibilityLabel="Turn off App Lock"
                 onPress={() => void disable()}
               >
