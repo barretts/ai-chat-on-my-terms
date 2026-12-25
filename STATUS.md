@@ -369,6 +369,21 @@ Gaps: the overlay menu's position under the status bar and the back gesture need
 
 Open decisions: hide the per-person "Tools" switch until it works, or wire it; migrate or delete the 18 UI specs listed above; which of the old form's lost abilities to bring back.
 
+## Apple's on-device model (2026-12-25, branch `ui-refinement`, **not committed**)
+
+Goal: let a chat be answered by Apple's on-device model, the one the newer Siri uses. On the newest hardware that is AFM 3 Core Advanced (20B parameters, 8K context). Apps reach it through `SystemLanguageModel` in FoundationModels (iOS 26+); the system picks the variant for the device and an app cannot choose it. From iOS 27 the app can read which variant it got (`variant == .coreAdvanced3`).
+
+Before this, the "Apple Intelligence" card in Models only saved a label and was shown by guessing from the iPhone model name; nothing called the model.
+
+- **Native module (new):** `modules/apple-fm/ios` (`@locallab/apple-fm-ios`). `ios/SystemModelRunner.swift` (status, transcript replay, streaming, error mapping), `ios/AppleSystemModelModule.swift` (Expo bridge: `availability`, `start`, `cancel`, events), `src/index.ts` (chat port, text only, no tools), `src/bridge.ts`, `src/expo.ts`.
+- **App:** new provider kind `apple-fm` (`composition/chat/providers.ts` and the on-device kind lists in `checked-server.ts`, `app/models.tsx`, `features/arena/load.ts`, `features/shortcuts/runtime.ts`); `platform/apple-model.ts`; the chat screen routes that kind to the new port, caps its context budget at 8192 and treats the run as on-device. The Models card now comes from what the device reports (`appleModelCard` in `packages/models/catalog`), names the variant, and "Use" saves a registration and selects it for the open chat.
+- **Checks run**, through `npx -y pnpm@8.15.9`: `typecheck` exit 0; `lint` exit 0; `test:mobile` 115 files, 872 pass, 1 todo; `@locallab/apple-fm-ios` tests 10 pass; `@locallab/models-catalog` tests 11 pass; `test:release` 10 pass. `swiftc -typecheck` of `SystemModelRunner.swift` against the iOS 27.1 SDK with an iOS 17 target: clean. `expo-modules-autolinking resolve -p ios` lists the `AppleSystemModel` pod. Lockfile updated with `install --lockfile-only`; the workspace link in `apps/mobile/node_modules/@locallab/` was made by hand.
+- **Simulator proof (2026-12-25):** Debug build of the whole app for the iOS simulator: `BUILD SUCCEEDED`. On a new simulator, "AI Chat Apple Model Check" (iPhone 18 Pro, iOS 27.0), driven with `idb` against Metro: the Models card read "AFM 3 Core Advanced · 20B parameters · Runs on this device · 8K context"; "Use" changed it to "In use"; a message got a streamed reply labelled "Apple Intelligence"; a follow-up that depended on the first turn was answered correctly (transcript replay works). The simulator borrows this Mac's model.
+- **What the build needed on this Mac:** the prebuilt binaries for `@siteed/sherpa-onnx.rn` and `llama.rn` were missing (their install scripts had never run) and were fetched with each package's own script; `apps/mobile/ios` was a September prebuild without the scene manifest, which crashes at launch on iOS 27, and was regenerated with `expo prebuild --platform ios --clean` (the workspace is now `AIChatonMyTerms.xcworkspace`).
+- **Not checked:** a physical iPhone (which variant a given phone reports is only knowable on that phone); Stop mid-reply; the card and error text with Apple Intelligence turned off or the model still downloading; a Release build.
+- **Gaps:** text only (no tools, web research tools, images or JSON mode through this model); group rooms, Arena and Shortcuts still use GGUF or servers only; no tokens-per-second sample; after an app restart the card shows "Use" rather than "In use" even when the chat is on it; `deviceOffersAppleIntelligence` and `appleIntelligenceCard` in the catalog package are no longer used by the app.
+- **Next:** install on an eligible iPhone on iOS 27, read the card, send a message, press Stop mid-reply, and try with Apple Intelligence turned off.
+
 ## T179 device proof (P12, persona group chat)
 
 Card `plans/tasks/P12/T179.md`. Evidence `docs/implementation/evidence/parity/t179/README.md`. No evidence commits since 2026-10-22.

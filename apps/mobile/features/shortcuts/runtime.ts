@@ -40,7 +40,13 @@ export function readVoiceOpen(): ShortcutVoiceOpen | null {
   return voiceRequest;
 }
 
-const LOCAL_KINDS = new Set(["local-gguf", "mlx-ios", "mac-gguf", "mac-mlx"]);
+const LOCAL_KINDS = new Set([
+  "local-gguf",
+  "apple-fm",
+  "mlx-ios",
+  "mac-gguf",
+  "mac-mlx",
+]);
 
 export function createShortcutPorts(): ShortcutPorts {
   return {

@@ -22,6 +22,7 @@
     "@locallab/chat-engine-core": "workspace:*",
     "@locallab/chat-history": "workspace:*",
     "@locallab/chat-integration": "workspace:*",
+    "@locallab/apple-fm-ios": "workspace:*",
     "@locallab/compat-apple-ml": "workspace:*",
     "@locallab/compat-expo-transport": "workspace:*",
     "@locallab/compat-gguf-ios": "workspace:*",

@@ -1,4 +1,4 @@
-import type { CatalogModel } from "@locallab/models-catalog";
+import type { AppleModelFacts, CatalogModel } from "@locallab/models-catalog";
 import type { ModelLifecycle } from "@locallab/models-imports";
 import type { ReactNode } from "react";
 
@@ -46,6 +46,10 @@ export interface ModelFeatureDependencies {
   readonly initialSelectedModelId?: string;
   readonly onBusyChange?: (busy: boolean) => void;
   readonly onSelectModel?: (modelId: string) => void | Promise<void>;
+  /** Apple's on-device model, as the device reports it. Absent: no card. */
+  readonly appleModel?: AppleModelFacts | null;
+  /** Makes Apple's model the one that answers the next message. */
+  readonly onSelectAppleModel?: () => void | Promise<void>;
   readonly onContextReload?: (modelId: string) => void | Promise<void>;
   readonly onImageHostUpdate?: (modelId: string) => void | Promise<void>;
   readonly onOpenConnections?: () => void;

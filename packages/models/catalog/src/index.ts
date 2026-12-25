@@ -583,6 +583,7 @@ export function searchCatalog(
 export {
   APPLE_INTELLIGENCE_ID,
   appleIntelligenceCard,
+  appleModelCard,
   browseRowsFromCatalog,
   catalogViewDefaults,
   defaultHuggingFaceBrowseFilters,
@@ -604,6 +605,8 @@ export {
 } from "./on-device.js";
 export type {
   AppleIntelligenceCard,
+  AppleModelCard,
+  AppleModelFacts,
   EngineChoice,
   HuggingFaceBrowseFilters,
   HuggingFaceBrowseRow,

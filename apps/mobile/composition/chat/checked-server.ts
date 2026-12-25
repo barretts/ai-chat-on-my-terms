@@ -6,6 +6,7 @@ import {
 
 const ON_DEVICE_KINDS = new Set([
   "local-gguf",
+  "apple-fm",
   "mlx-ios",
   "mac-gguf",
   "mac-mlx",

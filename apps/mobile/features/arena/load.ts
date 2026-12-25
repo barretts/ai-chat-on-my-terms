@@ -29,7 +29,7 @@ import {
   type LaneModel,
 } from "./board";
 
-const PHONE_KINDS = new Set(["local-gguf", "mlx-ios"]);
+const PHONE_KINDS = new Set(["local-gguf", "apple-fm", "mlx-ios"]);
 const SECRET =
   /^sec_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

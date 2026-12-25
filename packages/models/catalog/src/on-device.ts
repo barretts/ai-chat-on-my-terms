@@ -112,6 +112,68 @@ export function appleIntelligenceCard(
   };
 }
 
+/** What the device says about Apple's on-device model (SystemLanguageModel). */
+export interface AppleModelFacts {
+  readonly status:
+    | "available"
+    | "device-not-eligible"
+    | "not-enabled"
+    | "model-not-ready"
+    | "unsupported-os";
+  /** Reported from iOS 27. "core-advanced" is AFM 3 Core Advanced. */
+  readonly variant?: "core-advanced" | "core" | "other";
+  readonly variantName?: string;
+  readonly contextSize?: number;
+}
+
+export interface AppleModelCard {
+  readonly id: typeof APPLE_INTELLIGENCE_ID;
+  readonly name: "Apple Intelligence";
+  readonly detail: string;
+  /** False while the person still has to turn it on or wait for the download. */
+  readonly usable: boolean;
+}
+
+/**
+ * The card for Apple's on-device model, from what the device reports rather
+ * than its model name. Absent where the device cannot run it at all.
+ */
+export function appleModelCard(
+  facts: AppleModelFacts | null,
+): AppleModelCard | null {
+  if (!facts) return null;
+  const card = {
+    id: APPLE_INTELLIGENCE_ID,
+    name: "Apple Intelligence",
+  } as const;
+  if (facts.status === "not-enabled")
+    return {
+      ...card,
+      detail: "Turn on Apple Intelligence in Settings to use this model.",
+      usable: false,
+    };
+  if (facts.status === "model-not-ready")
+    return {
+      ...card,
+      detail: "Apple's model is still downloading. Try again later.",
+      usable: false,
+    };
+  if (facts.status !== "available") return null;
+  const model =
+    facts.variant === "core-advanced"
+      ? `${facts.variantName ?? "AFM 3 Core Advanced"} · 20B parameters`
+      : (facts.variantName ?? (facts.variant === "core" ? "AFM 3 Core" : ""));
+  const context =
+    facts.contextSize && facts.contextSize >= 1024
+      ? `${Math.round(facts.contextSize / 1024)}K context`
+      : "";
+  return {
+    ...card,
+    detail: [model, "Runs on this device", context].filter(Boolean).join(" · "),
+    usable: true,
+  };
+}
+
 export function modelSelectionLabel(
   selection: { readonly name: string } | null,
   fallback = "",

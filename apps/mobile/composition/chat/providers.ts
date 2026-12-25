@@ -25,6 +25,7 @@ import { toRecoverableChatError } from "@locallab/chat-integration";
 
 export const CHAT_PROVIDER_KINDS = [
   "local-gguf",
+  "apple-fm",
   "mlx-ios",
   "mac-gguf",
   "mac-mlx",
@@ -205,7 +206,9 @@ export function registeredSharingEndpoint(
   registration: ChatProviderRegistration,
 ): string | undefined {
   if (
-    ["local-gguf", "mlx-ios", "mac-gguf", "mac-mlx"].includes(registration.kind)
+    ["local-gguf", "apple-fm", "mlx-ios", "mac-gguf", "mac-mlx"].includes(
+      registration.kind,
+    )
   )
     return undefined;
   return checkedUrl(registration.endpoint ?? defaultEndpoint(registration.kind))
@@ -218,7 +221,11 @@ export function createRegisteredChatProvider(
   options: ChatProviderFactoryOptions,
 ): ProviderPort {
   const r = registration;
-  if (["local-gguf", "mlx-ios", "mac-gguf", "mac-mlx"].includes(r.kind)) {
+  if (
+    ["local-gguf", "apple-fm", "mlx-ios", "mac-gguf", "mac-mlx"].includes(
+      r.kind,
+    )
+  ) {
     const native = options.nativePort?.(r);
     if (!native)
       throw Object.assign(

@@ -444,7 +444,23 @@ export function ModelsScreen(props: ModelFeatureDependencies) {
           lifecycle={props.lifecycle}
           chrome={chrome}
           selectionLabel={selectionLabel}
-          onSelect={(id, label) => {
+          appleModel={props.appleModel ?? null}
+          onSelect={async (id, label) => {
+            if (id === APPLE_INTELLIGENCE_ID) {
+              setActionError("");
+              try {
+                await props.onSelectAppleModel?.();
+              } catch (cause) {
+                setActionError(
+                  describeError(cause, {
+                    operation: "Use Apple Intelligence",
+                    recovery: "Try again, or choose another model.",
+                  }),
+                );
+                return;
+              }
+              if (!mounted.current) return;
+            }
             applyModelSelection(props.lifecycle, id);
             chooseModelSelection(label);
             setSelectionLabel(label);

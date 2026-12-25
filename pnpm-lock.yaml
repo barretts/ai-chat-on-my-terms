@@ -46,6 +46,9 @@ importers:
       '@locallab/appearance-behavior':
         specifier: workspace:*
         version: link:../../packages/appearance/behavior
+      '@locallab/apple-fm-ios':
+        specifier: workspace:*
+        version: link:../../modules/apple-fm/ios
       '@locallab/archives':
         specifier: workspace:*
         version: link:../../packages/archives
@@ -407,6 +410,25 @@ importers:
         version: 5.9.3
 
   modules/app-lock:
+    devDependencies:
+      '@types/node':
+        specifier: 24.0.10
+        version: 24.0.10
+      tsx:
+        specifier: 4.16.2
+        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
+  modules/apple-fm/ios:
+    dependencies:
+      '@locallab/contracts':
+        specifier: workspace:*
+        version: link:../../../packages/contracts
+      expo:
+        specifier: '>=57 <58'
+        version: 57.0.30(@babel/core@7.29.7)(@expo/dom-webview@57.0.1)(react-native@0.86.3)(react@19.2.3)(typescript@5.9.3)
     devDependencies:
       '@types/node':
         specifier: 24.0.10
