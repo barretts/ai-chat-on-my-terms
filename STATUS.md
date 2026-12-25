@@ -369,7 +369,7 @@ Gaps: the overlay menu's position under the status bar and the back gesture need
 
 Open decisions: hide the per-person "Tools" switch until it works, or wire it; migrate or delete the 18 UI specs listed above; which of the old form's lost abilities to bring back.
 
-## Apple's on-device model (2026-12-25, branch `ui-refinement`, **not committed**)
+## Apple's on-device model (2026-12-25, branch `ui-refinement`, commit `283b7a0`)
 
 Goal: let a chat be answered by Apple's on-device model, the one the newer Siri uses. On the newest hardware that is AFM 3 Core Advanced (20B parameters, 8K context). Apps reach it through `SystemLanguageModel` in FoundationModels (iOS 26+); the system picks the variant for the device and an app cannot choose it. From iOS 27 the app can read which variant it got (`variant == .coreAdvanced3`).
 
