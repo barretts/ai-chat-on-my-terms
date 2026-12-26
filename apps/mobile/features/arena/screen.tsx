@@ -389,5 +389,5 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   row: { flexDirection: "row", gap: 12 },
-  card: { gap: 8, paddingVertical: 8 },
+  card: { gap: 8, paddingVertical: 8, paddingHorizontal: 12, minHeight: 44 },
 });

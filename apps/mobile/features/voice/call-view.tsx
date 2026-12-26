@@ -67,6 +67,8 @@ export function VoiceCallScreen(props: {
   read: (text: string, rate: number) => Promise<void>;
   reply: (text: string) => Promise<string>;
   onClose: (result: { conversationId: string; transcriptKept: true }) => void;
+  /** Set when listening could not start; replaces the "listening" line. */
+  problem?: string;
 }) {
   const copy = callScreenCopy();
   const [phase, setPhase] = useState<VoiceCall["phase"]>("listening");
@@ -144,7 +146,11 @@ export function VoiceCallScreen(props: {
         </View>
       ) : null}
       <Text variant="titleMedium">
-        {phase === "reading" ? "Reading the reply" : CALL_PROMPT}
+        {phase === "reading"
+          ? "Reading the reply"
+          : props.problem
+            ? "Not listening"
+            : CALL_PROMPT}
       </Text>
       {text ? (
         <Text testID="voice-call-text" variant="bodyLarge">

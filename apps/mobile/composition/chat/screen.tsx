@@ -4979,6 +4979,7 @@ export default function CompleteChatScreen() {
       ) : voiceRoute === "call" ? (
         <VoiceCallScreen
           conversationId={runtime.conversationId}
+          {...(voiceError ? { problem: voiceError } : {})}
           silenceMs={voicePrefs.silenceTimeoutMs}
           limitMs={voicePrefs.maxListeningMs}
           autoSend={voicePrefs.autoSend}
@@ -5035,6 +5036,12 @@ export default function CompleteChatScreen() {
                   voicePrefsRef.current.recognitionLocale,
                   { silenceTimeoutMs: 84_000, maxListeningMs: 300_000 },
                 );
+                // The call screen kept saying "I'm listening" after the
+                // microphone or speech recognition was refused.
+                if (!stopped && outcome.status === "error")
+                  setVoiceError(
+                    `Voice chat is not listening. ${outcome.message} Tap X to leave, then check microphone and speech recognition access in the Settings app.`,
+                  );
                 if (stopped || outcome.status !== "final") return;
                 if (outcome.text)
                   onPartial(
