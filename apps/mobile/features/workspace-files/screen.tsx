@@ -4,7 +4,6 @@ import {
   ActivityIndicator,
   Divider,
   List,
-  SegmentedButtons,
   Text,
   TextInput,
   useTheme,
@@ -13,6 +12,7 @@ import {
   NativeButton,
   useWorkspaceLayout,
   VisibleListItem,
+  VisibleSegmentedButtons as SegmentedButtons,
 } from "@locallab/ui-native-primitives";
 import type { ZipPort } from "@locallab/archives";
 import type { ArchiveFilePort } from "../../composition/chat/archives/types";

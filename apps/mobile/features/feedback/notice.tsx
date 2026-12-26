@@ -15,6 +15,7 @@ import { toneOf, type NoticeTone } from "./tone";
 export { toneOf, type NoticeTone } from "./tone";
 import {
   blockedPressMessage,
+  noteActivity,
   onBlockedPress,
   unwiredPressMessage,
 } from "@locallab/ui-native-primitives";
@@ -54,6 +55,7 @@ function subscribe(listener: () => void) {
 export function notify(text: string, tone?: NoticeTone): void {
   const trimmed = text.trim();
   if (!trimmed) return;
+  noteActivity();
   publish({ id: nextId++, text: trimmed, tone: tone ?? toneOf(trimmed) });
 }
 

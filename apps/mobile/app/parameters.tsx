@@ -14,7 +14,9 @@ export default function ParametersRoute() {
       onChangeGlobal={setGlobalValues}
       onChangeModel={setModelValues}
       onUseGlobal={() => setModelValues({})}
-      onClose={() => router.back()}
+      onClose={() =>
+        router.canGoBack() ? router.back() : router.replace("/chat")
+      }
     />
   );
 }

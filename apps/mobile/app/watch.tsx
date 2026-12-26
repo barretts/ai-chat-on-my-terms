@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { Text } from "react-native-paper";
-import { Link } from "expo-router";
+
 import { describeError } from "../features/diagnostics/errors";
 import { WatchSettingsScreen } from "../features/watch/screen";
 import {
@@ -12,6 +12,7 @@ import {
 } from "../features/watch/settings";
 import { openMobileDatabase } from "../platform/database-open";
 import { useAnnouncedState } from "../features/feedback/notice";
+import { LinkButton } from "../features/feedback/link-button";
 
 export default function WatchRoute() {
   const [settings, setSettings] = useState<WatchSettings>(defaultWatchSettings);
@@ -72,9 +73,9 @@ export default function WatchRoute() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Link href="/chat?panel=connections" style={{ padding: 16 }}>
-        <Text>Back to settings</Text>
-      </Link>
+      <LinkButton href="/chat?panel=connections" label="Back to settings">
+        Back to settings
+      </LinkButton>
       {error ? (
         <Text accessibilityRole="alert" style={{ paddingHorizontal: 16 }}>
           {error}

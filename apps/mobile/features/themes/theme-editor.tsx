@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { Menu, SegmentedButtons, Text, TextInput } from "react-native-paper";
+import { Menu, Text, TextInput } from "react-native-paper";
 import {
   VisibleButton as Button,
   VisibleSwitch as Switch,
+  VisibleSegmentedButtons as SegmentedButtons,
 } from "@locallab/ui-native-primitives";
 import {
   BUILTIN_THEMES,

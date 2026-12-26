@@ -3,13 +3,17 @@ import { Pressable, View } from "react-native";
 import {
   Button,
   IconButton,
+  Chip,
   List,
+  SegmentedButtons,
   Switch,
   useTheme,
   type MD3Theme,
 } from "react-native-paper";
 import { reportBlockedPress, unwiredPressMessage } from "./blocked-press";
 import { visibleEdgeColor } from "./contrast";
+import { auditPress, tapAuditEnabled, withTapAudit } from "./tap-audit";
+import { WebDisabled } from "./web-disabled";
 
 type PaperTheme = MD3Theme;
 
@@ -29,6 +33,8 @@ function blockedProps(
   if (!disabled) return {};
   return {
     disabled: false,
+    // React Native Web does not read accessibilityState; say it in ARIA too.
+    "aria-disabled": true,
     onPress: explain,
     onLongPress: ignore,
     onPressIn: ignore,
@@ -43,6 +49,23 @@ function unwiredProps(disabled: boolean, onPress: unknown, label: string) {
   if (disabled || onPress) return {};
   return {
     onPress: () => reportBlockedPress(label, unwiredPressMessage(label)),
+  };
+}
+
+/** When a walk is auditing taps, report this press to the detector. */
+function auditProps<Handler>(
+  disabled: boolean,
+  label: string,
+  kind: string,
+  onPress: Handler,
+): { onPress?: Handler } {
+  if (disabled || !onPress || !tapAuditEnabled()) return {};
+  return {
+    onPress: withTapAudit(
+      label,
+      kind,
+      onPress as unknown as (...args: unknown[]) => unknown,
+    ) as unknown as Handler,
   };
 }
 
@@ -115,6 +138,7 @@ export function NativeButton({
         () => reportBlockedPress(accessibilityLabel, disabledReason),
       )}
       {...unwiredProps(disabled, props.onPress, accessibilityLabel)}
+      {...auditProps(disabled, accessibilityLabel, "button", props.onPress)}
       accessibilityState={
         disabled
           ? { ...accessibilityState, disabled: true }
@@ -126,7 +150,9 @@ export function NativeButton({
         theme.roundness > 0
           ? {
               borderRadius: 24,
-              borderWidth: mode === "outlined" ? 1 : 0,
+              // A tonal fill can be close to the page colour; edge it too.
+              borderWidth:
+                mode === "outlined" || mode === "contained-tonal" ? 1 : 0,
               borderColor: edge,
             }
           : {
@@ -200,6 +226,13 @@ export function VisibleButton({
         props.accessibilityLabel ??
           (typeof props.children === "string" ? props.children : ""),
       )}
+      {...auditProps(
+        props.disabled === true,
+        props.accessibilityLabel ??
+          (typeof props.children === "string" ? props.children : ""),
+        "button",
+        props.onPress,
+      )}
       {...(props.disabled === true
         ? {
             accessibilityState: { ...props.accessibilityState, disabled: true },
@@ -207,8 +240,9 @@ export function VisibleButton({
         : {})}
       mode={mode}
       style={[
-        mode === "outlined"
+        mode === "outlined" || mode === "contained-tonal"
           ? {
+              borderWidth: 1,
               borderColor:
                 props.disabled === true
                   ? theme.colors.outlineVariant
@@ -248,47 +282,62 @@ export function VisibleIconButton({
   const theme = useTheme();
   const drawn = mode ?? "outlined";
   return (
-    <IconButton
-      {...props}
-      {...(props.disabled === true
-        ? {
-            disabled: false,
-            iconColor: theme.colors.onSurfaceDisabled,
-            // A filled button keeps no fill when disabled; the caller's
-            // colour under a grey icon was unreadable.
-            ...(drawn === "contained" || drawn === "contained-tonal"
-              ? { containerColor: theme.colors.surfaceDisabled }
-              : {}),
-            accessibilityState: { ...props.accessibilityState, disabled: true },
-            onPress: () =>
-              reportBlockedPress(
-                props.accessibilityLabel ?? "",
-                disabledReason,
-              ),
-            onLongPress: ignore,
-          }
-        : {})}
-      mode={drawn}
-      style={[
-        drawn === "outlined"
+    <WebDisabled disabled={props.disabled === true}>
+      <IconButton
+        {...props}
+        {...(props.disabled === true
           ? {
-              borderColor:
-                props.disabled === true
-                  ? theme.colors.outlineVariant
-                  : visibleEdgeColor(
-                      [
-                        theme.colors.outline,
-                        theme.colors.onSurfaceVariant,
-                        theme.colors.primary,
-                        theme.colors.onSurface,
-                      ],
-                      [theme.colors.surface, theme.colors.background],
-                    ),
+              disabled: false,
+              "aria-disabled": true,
+              // The pressable underneath rewrites aria-disabled from `disabled`,
+              // so the browser walk reads this marker instead.
+              dataSet: { blocked: "true" },
+              iconColor: theme.colors.onSurfaceDisabled,
+              // A filled button keeps no fill when disabled; the caller's
+              // colour under a grey icon was unreadable.
+              ...(drawn === "contained" || drawn === "contained-tonal"
+                ? { containerColor: theme.colors.surfaceDisabled }
+                : {}),
+              accessibilityState: {
+                ...props.accessibilityState,
+                disabled: true,
+              },
+              onPress: () =>
+                reportBlockedPress(
+                  props.accessibilityLabel ?? "",
+                  disabledReason,
+                ),
+              onLongPress: ignore,
             }
-          : null,
-        props.style,
-      ]}
-    />
+          : {})}
+        {...auditProps(
+          props.disabled === true,
+          props.accessibilityLabel ?? "",
+          "icon-button",
+          props.onPress,
+        )}
+        mode={drawn}
+        style={[
+          drawn === "outlined"
+            ? {
+                borderColor:
+                  props.disabled === true
+                    ? theme.colors.outlineVariant
+                    : visibleEdgeColor(
+                        [
+                          theme.colors.outline,
+                          theme.colors.onSurfaceVariant,
+                          theme.colors.primary,
+                          theme.colors.onSurface,
+                        ],
+                        [theme.colors.surface, theme.colors.background],
+                      ),
+              }
+            : null,
+          props.style,
+        ]}
+      />
+    </WebDisabled>
   );
 }
 
@@ -307,6 +356,13 @@ export function VisibleListItem(props: VisibleListItemProps) {
       accessibilityRole="button"
       right={(rightProps) => <List.Icon {...rightProps} icon="chevron-right" />}
       {...props}
+      {...auditProps(
+        props.disabled === true,
+        props.accessibilityLabel ??
+          (typeof props.title === "string" ? props.title : ""),
+        "list-row",
+        props.onPress,
+      )}
       style={[
         {
           borderWidth: 1,
@@ -343,16 +399,34 @@ export function VisibleSwitch({
   disabledReason,
   ...props
 }: VisibleSwitchProps) {
-  if (props.disabled !== true) return <Switch {...props} />;
   const label =
     typeof props.accessibilityLabel === "string"
       ? props.accessibilityLabel
       : "";
+  if (props.disabled !== true)
+    return (
+      <Switch
+        {...props}
+        {...(props.onValueChange && tapAuditEnabled()
+          ? {
+              onValueChange: withTapAudit(
+                label,
+                "switch",
+                props.onValueChange,
+              ) as NonNullable<typeof props.onValueChange>,
+            }
+          : {})}
+      />
+    );
   return (
     <Pressable
       accessibilityRole="switch"
       accessibilityLabel={label}
       accessibilityState={{ disabled: true, checked: props.value === true }}
+      aria-checked={props.value === true}
+      // Read by React Native Web only: marks the wrapper disabled for the
+      // browser while it stays pressable.
+      {...({ accessibilityDisabled: true } as object)}
       onPress={() => reportBlockedPress(label, disabledReason)}
       style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
     >
@@ -360,5 +434,79 @@ export function VisibleSwitch({
         <Switch {...props} />
       </View>
     </Pressable>
+  );
+}
+
+export type VisibleSegmentedButtonsProps<T extends string = string> =
+  Parameters<typeof SegmentedButtons<T>>[0];
+
+/**
+ * Drop-in for Paper's `SegmentedButtons`, so a walk can audit its presses.
+ * Choosing the option that is already chosen is not audited: nothing should
+ * happen.
+ */
+export function VisibleSegmentedButtons<T extends string = string>(
+  props: VisibleSegmentedButtonsProps<T>,
+) {
+  if (!tapAuditEnabled()) return <SegmentedButtons<T> {...props} />;
+  const change = props.onValueChange as (value: unknown) => void;
+  const audited = {
+    ...props,
+    onValueChange: (value: unknown) => {
+      if (Array.isArray(value) || value !== (props.value as unknown)) {
+        const option = props.buttons.find((button) => button.value === value);
+        auditPress(
+          option?.accessibilityLabel ?? option?.label ?? String(value),
+          "segmented",
+        );
+      }
+      change(value);
+    },
+  } as VisibleSegmentedButtonsProps<T>;
+  return <SegmentedButtons<T> {...audited} />;
+}
+
+export type VisibleChipProps = ComponentProps<typeof Chip>;
+
+/** Drop-in for Paper's `Chip`, so a walk can audit its presses. */
+export function VisibleChip(props: VisibleChipProps) {
+  const label =
+    props.accessibilityLabel ??
+    (typeof props.children === "string" ? props.children : "");
+  return (
+    <Chip
+      {...props}
+      {...(props.selected === true
+        ? {}
+        : auditProps(props.disabled === true, label, "chip", props.onPress))}
+    />
+  );
+}
+
+export type VisibleListAccordionProps = ComponentProps<typeof List.Accordion>;
+
+/** Drop-in for Paper's `List.Accordion` with an edge around its header. */
+export function VisibleListAccordion(props: VisibleListAccordionProps) {
+  const theme = useTheme();
+  return (
+    <List.Accordion
+      {...props}
+      style={[
+        {
+          borderWidth: 1,
+          borderRadius: theme.roundness > 0 ? 12 : 0,
+          borderColor: visibleEdgeColor(
+            [
+              theme.colors.outline,
+              theme.colors.onSurfaceVariant,
+              theme.colors.primary,
+              theme.colors.onSurface,
+            ],
+            [theme.colors.surface, theme.colors.background],
+          ),
+        },
+        props.style,
+      ]}
+    />
   );
 }

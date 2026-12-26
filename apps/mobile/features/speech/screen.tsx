@@ -6,14 +6,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Linking, Platform, ScrollView, StyleSheet, View } from "react-native";
-import {
-  Chip,
-  Icon,
-  List,
-  ProgressBar,
-  Text,
-  useTheme,
-} from "react-native-paper";
+import { Icon, List, ProgressBar, Text, useTheme } from "react-native-paper";
 import {
   NativeButton,
   NativeInput,
@@ -23,6 +16,8 @@ import {
   useWorkspaceLayout,
   VisibleListItem,
   VisibleSwitch as Switch,
+  VisibleChip as Chip,
+  VisibleListAccordion,
 } from "@locallab/ui-native-primitives";
 import {
   mobileSpeech,
@@ -522,7 +517,7 @@ export function SpeechPanel({
                   : "Downloaded"
                 : "Download model"}
             </NativeButton>
-            <List.Accordion
+            <VisibleListAccordion
               title="Details and licence"
               accessibilityLabel={`${model.name} details and licence`}
               style={styles.phoneDisclosure}
@@ -557,7 +552,7 @@ export function SpeechPanel({
                   </NativeButton>
                 ) : null}
               </View>
-            </List.Accordion>
+            </VisibleListAccordion>
           </NativeSurface>
         ))}
         {dictation ? (
@@ -607,7 +602,7 @@ export function SpeechPanel({
           accessibilityLabel="Offline voice help"
           style={styles.phoneHelpCard}
         >
-          <List.Accordion
+          <VisibleListAccordion
             title="Voice help"
             accessibilityLabel="Show offline voice help"
             style={styles.phoneDisclosure}
@@ -631,7 +626,7 @@ export function SpeechPanel({
                 </NativeButton>
               ) : null}
             </View>
-          </List.Accordion>
+          </VisibleListAccordion>
         </NativeSurface>
         {onClose ? (
           <NativeButton

@@ -16,7 +16,10 @@ export {
   NativeButton,
   VisibleButton,
   VisibleIconButton,
+  VisibleChip,
+  VisibleListAccordion,
   VisibleListItem,
+  VisibleSegmentedButtons,
   VisibleSwitch,
 } from "./native-button";
 export type {
@@ -39,3 +42,10 @@ export {
   reportBlockedPress,
   unwiredPressMessage,
 } from "./blocked-press";
+export {
+  enableTapAudit,
+  noteActivity,
+  tapAuditEnabled,
+  tapAuditRequested,
+} from "./tap-audit";
+export type { DeadTap } from "./tap-audit";

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { Text } from "react-native-paper";
-import { Link } from "expo-router";
+
 import { describeError } from "../features/diagnostics/errors";
 import { WidgetSettingsScreen } from "../features/widgets-ios/screen";
 import { createWidgetSnapshotPublisher } from "../features/widgets-ios/snapshot-publisher";
@@ -17,6 +17,7 @@ import {
 } from "../features/widgets-ios/prompts";
 import { openMobileDatabase } from "../platform/database-open";
 import { useAnnouncedState } from "../features/feedback/notice";
+import { LinkButton } from "../features/feedback/link-button";
 
 const EMPTY: WidgetSlots = {
   background: {
@@ -115,9 +116,9 @@ export default function WidgetsRoute() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Link href="/chat?panel=connections" style={{ padding: 16 }}>
-        <Text>Back to settings</Text>
-      </Link>
+      <LinkButton href="/chat?panel=connections" label="Back to settings">
+        Back to settings
+      </LinkButton>
       <WidgetSettingsScreen
         slots={slots}
         copy={widgetPageCopy(widgetBackgroundAvailable())}

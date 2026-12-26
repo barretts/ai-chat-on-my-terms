@@ -7,7 +7,6 @@ import {
   List,
   Portal,
   Searchbar,
-  SegmentedButtons,
   Text,
   TextInput,
   useTheme,
@@ -16,6 +15,8 @@ import {
   NativeButton,
   NativeSurface,
   useWorkspaceLayout,
+  VisibleSegmentedButtons as SegmentedButtons,
+  VisibleListAccordion,
 } from "@locallab/ui-native-primitives";
 import {
   APPLE_INTELLIGENCE_ID,
@@ -854,7 +855,7 @@ function PhoneModelSection({
       accessibilityLabel={title}
       style={styles.phoneDisclosureCard}
     >
-      <List.Accordion
+      <VisibleListAccordion
         title={title}
         description={description}
         titleNumberOfLines={2}
@@ -866,7 +867,7 @@ function PhoneModelSection({
         theme={{ colors: { background: theme.colors.surface } }}
       >
         <View style={styles.phoneDisclosureBody}>{children}</View>
-      </List.Accordion>
+      </VisibleListAccordion>
     </NativeSurface>
   );
 }

@@ -10,6 +10,8 @@ import {
 import { useTheme } from "react-native-paper";
 import { reportBlockedPress, unwiredPressMessage } from "./blocked-press";
 import { contrastRatio, visibleEdgeColor } from "./contrast";
+import { tapAuditEnabled, withTapAudit } from "./tap-audit";
+import { WebDisabled } from "./web-disabled";
 
 export type TappableProps = PressableProps & {
   /**
@@ -40,6 +42,26 @@ function resolve(
  *   caller's style does not already show it;
  * - VoiceOver hears a button unless another role is given.
  */
+/**
+ * React Native Web does not turn `accessibilityState` into ARIA attributes,
+ * so a selected tab or a checked option was announced as a plain button in
+ * the browser. Pass the same state as `aria-*` props, which both platforms read.
+ */
+function webState(state: PressableProps["accessibilityState"]) {
+  if (!state) return {};
+  return {
+    ...(state.selected === undefined
+      ? {}
+      : { "aria-selected": state.selected }),
+    ...(state.checked === undefined || state.checked === "mixed"
+      ? {}
+      : { "aria-checked": state.checked }),
+    ...(state.expanded === undefined
+      ? {}
+      : { "aria-expanded": state.expanded }),
+  };
+}
+
 export const Tappable = forwardRef<
   ComponentRef<typeof Pressable>,
   TappableProps
@@ -63,96 +85,114 @@ export const Tappable = forwardRef<
   const chosen = state?.selected === true || state?.checked === true;
 
   return (
-    <Pressable
-      ref={ref}
-      accessibilityRole={accessibilityRole ?? "button"}
-      {...props}
-      {...(disabled
-        ? {
-            disabled: false,
-            accessibilityState: { ...state, disabled: true },
-            onPress: () =>
-              reportBlockedPress(
+    <WebDisabled disabled={disabled}>
+      <Pressable
+        ref={ref}
+        accessibilityRole={accessibilityRole ?? "button"}
+        {...props}
+        {...webState(state)}
+        {...(bare ? { dataSet: { bare: "true" } } : {})}
+        {...(disabled
+          ? {
+              disabled: false,
+              // Pressable rewrites aria-disabled from `disabled`; the browser
+              // walk reads this marker instead.
+              dataSet: { blocked: "true", ...(bare ? { bare: "true" } : {}) },
+              accessibilityState: { ...state, disabled: true },
+              onPress: () =>
+                reportBlockedPress(
+                  typeof props.accessibilityLabel === "string"
+                    ? props.accessibilityLabel
+                    : "",
+                  disabledReason,
+                ),
+              onLongPress: null,
+              onPressIn: null,
+              onPressOut: null,
+            }
+          : !props.onPress &&
+              !props.onLongPress &&
+              !props.onPressIn &&
+              !props.onPressOut
+            ? {
+                onPress: () => {
+                  const label =
+                    typeof props.accessibilityLabel === "string"
+                      ? props.accessibilityLabel
+                      : "";
+                  reportBlockedPress(label, unwiredPressMessage(label));
+                },
+              }
+            : {})}
+        {...(!disabled && !chosen && props.onPress && tapAuditEnabled()
+          ? {
+              onPress: withTapAudit(
                 typeof props.accessibilityLabel === "string"
                   ? props.accessibilityLabel
                   : "",
-                disabledReason,
-              ),
-            onLongPress: null,
-            onPressIn: null,
-            onPressOut: null,
-          }
-        : !props.onPress &&
-            !props.onLongPress &&
-            !props.onPressIn &&
-            !props.onPressOut
-          ? {
-              onPress: () => {
-                const label =
-                  typeof props.accessibilityLabel === "string"
-                    ? props.accessibilityLabel
-                    : "";
-                reportBlockedPress(label, unwiredPressMessage(label));
-              },
+                "tappable",
+                props.onPress,
+              ) as NonNullable<typeof props.onPress>,
             }
           : {})}
-      style={(pressState) => {
-        const own = resolve(style, pressState);
-        const feedback: ViewStyle = {};
-        if (pressState.pressed) feedback.opacity = disabled ? 0.3 : 0.55;
-        else if (disabled) {
-          // Unmistakably different from an enabled control of the same shape.
-          feedback.opacity = Math.min(
-            typeof own.opacity === "number" ? own.opacity : 1,
-            0.5,
-          );
-          feedback.borderStyle = "dashed";
-        }
-        if (bare) return [own, feedback];
+        style={(pressState) => {
+          const own = resolve(style, pressState);
+          const feedback: ViewStyle = {};
+          if (pressState.pressed) feedback.opacity = disabled ? 0.3 : 0.55;
+          else if (disabled) {
+            // Unmistakably different from an enabled control of the same shape.
+            feedback.opacity = Math.min(
+              typeof own.opacity === "number" ? own.opacity : 1,
+              0.5,
+            );
+            feedback.borderStyle = "dashed";
+          }
+          if (bare) return [own, feedback];
 
-        const ownWidth =
-          typeof own.borderWidth === "number" ? own.borderWidth : 0;
-        const ownColor =
-          typeof own.borderColor === "string" ? own.borderColor : null;
-        const faint =
-          ownWidth > 0 &&
-          (ownColor === null ||
-            Math.min(
-              ...backdrops.map(
-                (backdrop) => contrastRatio(ownColor, backdrop) ?? 0,
-              ),
-            ) < 3);
-        const chrome: ViewStyle = {};
-        const fix: ViewStyle = {};
-        if (ownWidth === 0) {
-          chrome.borderWidth = chosen ? 2 : 1;
-          chrome.borderColor = chosen ? theme.colors.primary : edge;
-          if (own.borderRadius === undefined)
-            chrome.borderRadius = theme.roundness > 0 ? 10 : 0;
-          const sized =
-            own.width !== undefined ||
-            own.height !== undefined ||
-            own.aspectRatio !== undefined;
-          const padded =
-            own.padding !== undefined ||
-            own.paddingHorizontal !== undefined ||
-            own.paddingVertical !== undefined ||
-            own.paddingLeft !== undefined ||
-            own.paddingTop !== undefined;
-          if (!sized && !padded) {
-            chrome.paddingHorizontal = 12;
-            chrome.paddingVertical = 8;
+          const ownWidth =
+            typeof own.borderWidth === "number" ? own.borderWidth : 0;
+          const ownColor =
+            typeof own.borderColor === "string" ? own.borderColor : null;
+          const faint =
+            ownWidth > 0 &&
+            (ownColor === null ||
+              Math.min(
+                ...backdrops.map(
+                  (backdrop) => contrastRatio(ownColor, backdrop) ?? 0,
+                ),
+              ) < 3);
+          const chrome: ViewStyle = {};
+          const fix: ViewStyle = {};
+          if (ownWidth === 0) {
+            chrome.borderWidth = chosen ? 2 : 1;
+            chrome.borderColor = chosen ? theme.colors.primary : edge;
+            if (own.borderRadius === undefined)
+              chrome.borderRadius = theme.roundness > 0 ? 10 : 0;
+            const sized =
+              own.width !== undefined ||
+              own.height !== undefined ||
+              own.aspectRatio !== undefined;
+            const padded =
+              own.padding !== undefined ||
+              own.paddingHorizontal !== undefined ||
+              own.paddingVertical !== undefined ||
+              own.paddingLeft !== undefined ||
+              own.paddingTop !== undefined;
+            if (!sized && !padded) {
+              chrome.paddingHorizontal = 12;
+              chrome.paddingVertical = 8;
+            }
+            if (!sized && own.minHeight === undefined) {
+              chrome.minHeight = 44;
+              if (own.justifyContent === undefined)
+                chrome.justifyContent = "center";
+            }
+          } else if (faint) {
+            fix.borderColor = edge;
           }
-          if (!sized && own.minHeight === undefined) {
-            chrome.minHeight = 44;
-            if (own.justifyContent === undefined)
-              chrome.justifyContent = "center";
-          }
-        } else if (faint) {
-          fix.borderColor = edge;
-        }
-        return [chrome, own, fix, feedback];
-      }}
-    />
+          return [chrome, own, fix, feedback];
+        }}
+      />
+    </WebDisabled>
   );
 });
