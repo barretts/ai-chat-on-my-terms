@@ -3,6 +3,8 @@ import { StatusBar } from "expo-status-bar";
 import {
   useWebVisualViewportInset,
   VisibleButton as Button,
+  enableTapAudit,
+  tapAuditRequested,
 } from "@locallab/ui-native-primitives";
 import { KeyboardAvoidingView, Platform, ScrollView } from "react-native";
 import { useTheme, PaperProvider } from "react-native-paper";
@@ -29,6 +31,8 @@ import { NoticeHost } from "../features/feedback/notice";
 
 installNativeAbortCompatibility();
 installCryptoGlobal();
+// An automated walk asks for this before the app loads; see tap-audit.ts.
+if (tapAuditRequested()) enableTapAudit();
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const message = describeError(error, {

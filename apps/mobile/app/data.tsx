@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { Text, useTheme } from "react-native-paper";
-import { Link, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import { deleteConversation } from "../composition/chat/conversation-lifecycle";
 import { describeError } from "../features/diagnostics/errors";
@@ -35,6 +35,7 @@ import {
   type InstalledLocalModel,
 } from "../platform/model-download";
 import { useAnnouncedState } from "../features/feedback/notice";
+import { LinkButton } from "../features/feedback/link-button";
 
 const EMPTY_CHART: AnalyticsChart = {
   messages: 0,
@@ -143,11 +144,9 @@ export default function DataRoute() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Link href="/chat?panel=connections" style={{ padding: 16 }}>
-        <Text style={{ color: theme.colors.primary, fontWeight: "600" }}>
-          Back to settings
-        </Text>
-      </Link>
+      <LinkButton href="/chat?panel=connections" label="Back to settings">
+        Back to settings
+      </LinkButton>
       <DataScreen
         section={section}
         about={about}

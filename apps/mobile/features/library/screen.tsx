@@ -15,6 +15,7 @@ import {
   NativeSurface,
   useWorkspaceLayout,
   VisibleListItem,
+  VisibleListAccordion,
 } from "@locallab/ui-native-primitives";
 import type { ConversationFolder, LibraryConversation } from "./index";
 import { conversationDisplayTitle, type LibraryFeatureProps } from "./index";
@@ -470,7 +471,7 @@ export function LibraryScreen(props: LibraryFeatureProps) {
                   style={styles.phoneConversationRow}
                 />
                 {folders.length || conversation.folderId ? (
-                  <List.Accordion
+                  <VisibleListAccordion
                     title="Organize conversation"
                     accessibilityLabel={`Organize ${conversationDisplayTitle(conversation)}`}
                     theme={{ colors: { background: theme.colors.surface } }}
@@ -503,7 +504,7 @@ export function LibraryScreen(props: LibraryFeatureProps) {
                         </NativeButton>
                       ) : null}
                     </View>
-                  </List.Accordion>
+                  </VisibleListAccordion>
                 ) : null}
               </View>
             ))}
@@ -604,7 +605,7 @@ function FolderManagement({
       accessibilityLabel="Folder management"
       style={styles.phoneFolderManagement}
     >
-      <List.Accordion
+      <VisibleListAccordion
         title="Manage folders"
         accessibilityLabel="Manage folders"
         left={(iconProps) => <List.Icon {...iconProps} icon="folder-outline" />}
@@ -612,7 +613,7 @@ function FolderManagement({
         style={styles.phoneDisclosure}
       >
         <View style={styles.phoneFolderControls}>{children}</View>
-      </List.Accordion>
+      </VisibleListAccordion>
     </NativeSurface>
   );
 }

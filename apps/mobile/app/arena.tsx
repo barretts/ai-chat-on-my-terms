@@ -101,7 +101,9 @@ export default function ArenaRoute() {
         history={history}
         shareResults={shareResults}
         deviceClass={deviceClass}
-        onClose={() => router.back()}
+        onClose={() =>
+          router.canGoBack() ? router.back() : router.replace("/chat")
+        }
         onShare={deliverArenaShare}
         onRun={async ({ prompt, lanes }) => {
           const bindings = [];

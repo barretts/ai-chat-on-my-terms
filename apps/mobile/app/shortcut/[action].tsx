@@ -88,7 +88,12 @@ export default function ShortcutActionRoute() {
 
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      <Tappable accessibilityRole="button" onPress={() => router.back()}>
+      <Tappable
+        accessibilityRole="button"
+        onPress={() =>
+          router.canGoBack() ? router.back() : router.replace("/chat")
+        }
+      >
         <Text>Back</Text>
       </Tappable>
       <Text accessibilityRole="header" variant="headlineSmall">

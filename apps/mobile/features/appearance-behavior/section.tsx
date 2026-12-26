@@ -1,18 +1,13 @@
 import { useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import {
-  Dialog,
-  Portal,
-  SegmentedButtons,
-  Text,
-  useTheme,
-} from "react-native-paper";
+import { Dialog, Portal, Text, useTheme } from "react-native-paper";
 import {
   VisibleButton as Button,
   useWorkspaceLayout,
   Tappable,
   VisibleSwitch as Switch,
+  VisibleSegmentedButtons as SegmentedButtons,
 } from "@locallab/ui-native-primitives";
 import type { MD3Theme } from "react-native-paper";
 import { useAppTheme } from "../themes/provider";

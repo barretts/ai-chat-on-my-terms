@@ -1,17 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, ScrollView, StyleSheet, View } from "react-native";
-import {
-  Icon,
-  List,
-  SegmentedButtons,
-  Text,
-  useTheme,
-} from "react-native-paper";
+import { Icon, List, Text, useTheme } from "react-native-paper";
 import {
   VisibleButton as Button,
   NativeButton,
   NativeSurface,
   useWorkspaceLayout,
+  VisibleSegmentedButtons as SegmentedButtons,
+  VisibleListAccordion,
 } from "@locallab/ui-native-primitives";
 import type { FitMode, ModelFitChoice } from "@locallab/models-fit";
 import type { OnboardingState, OnboardingTheme } from "./index";
@@ -337,7 +333,7 @@ export function OnboardingScreen(props: {
           accessibilityLabel="Optional setup preferences"
           style={styles.phonePreferences}
         >
-          <List.Accordion
+          <VisibleListAccordion
             title="Preferences"
             description={`${mode === "beginner" ? "Beginner" : "Power user"} · ${theme === "system" ? "System appearance" : theme === "dark" ? "Dark appearance" : "Light appearance"}`}
             accessibilityLabel="Show setup preferences"
@@ -408,7 +404,7 @@ export function OnboardingScreen(props: {
                 </Text>
               </View>
             </View>
-          </List.Accordion>
+          </VisibleListAccordion>
         </NativeSurface>
       </ScrollView>
     );

@@ -27,6 +27,7 @@ import {
   useWorkspaceLayout,
   Tappable,
   VisibleSwitch as Switch,
+  VisibleListAccordion,
 } from "@locallab/ui-native-primitives";
 import { GGUF_SAMPLING_DEFAULTS } from "@locallab/gguf-ios";
 import { AppearanceBehaviorSection } from "../appearance-behavior/section";
@@ -1378,7 +1379,7 @@ function SettingsSection({
   if (!phone) return <>{children}</>;
   return (
     <View style={styles.disclosure}>
-      <List.Accordion
+      <VisibleListAccordion
         title={title}
         description={description}
         accessibilityLabel={title}

@@ -1,14 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
-import {
-  Searchbar,
-  SegmentedButtons,
-  Text,
-  useTheme,
-} from "react-native-paper";
+import { Searchbar, Text, useTheme } from "react-native-paper";
 import {
   VisibleButton as Button,
   Tappable,
+  VisibleSegmentedButtons as SegmentedButtons,
 } from "@locallab/ui-native-primitives";
 import type { CapabilityMap } from "@locallab/contracts/ports";
 import { ErrorNotice } from "../../features/diagnostics/error-notice";

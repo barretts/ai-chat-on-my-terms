@@ -7,6 +7,7 @@ import {
   NativeSurface,
   NativeActivity,
   useWorkspaceLayout,
+  VisibleListAccordion,
 } from "@locallab/ui-native-primitives";
 import {
   appStoreCatalog as curatedCatalog,
@@ -236,7 +237,7 @@ export function LocalModelsSection({
             </>
           )}
         </View>
-        <List.Accordion
+        <VisibleListAccordion
           title="Model details"
           theme={{ colors: { background: theme.colors.surface } }}
           accessibilityLabel={`Show details for ${model.name}`}
@@ -283,7 +284,7 @@ export function LocalModelsSection({
               Publisher and model information
             </NativeButton>
           </View>
-        </List.Accordion>
+        </VisibleListAccordion>
       </NativeSurface>
     );
   };
@@ -373,7 +374,7 @@ export function LocalModelsSection({
             accessibilityLabel="Other phone models"
             style={styles.phoneAlternatives}
           >
-            <List.Accordion
+            <VisibleListAccordion
               title="Other phone models"
               description="A smaller download or more demanding replies"
               descriptionNumberOfLines={2}
@@ -386,7 +387,7 @@ export function LocalModelsSection({
               <View style={styles.phoneAlternativeCards}>
                 {phoneModels.slice(1).map(phoneCard)}
               </View>
-            </List.Accordion>
+            </VisibleListAccordion>
           </NativeSurface>
         </View>
       ) : (

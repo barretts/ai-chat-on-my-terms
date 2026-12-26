@@ -21,6 +21,7 @@ import {
   NativeSurface,
   useWorkspaceLayout,
   VisibleSwitch as Switch,
+  VisibleListAccordion,
 } from "@locallab/ui-native-primitives";
 import { speechVoices } from "../../platform/speech";
 import { describeError } from "../diagnostics/errors";
@@ -1501,14 +1502,14 @@ function PersonaEditorOptions({
   const theme = useTheme();
   if (!phone) return <>{children}</>;
   return (
-    <List.Accordion
+    <VisibleListAccordion
       title={title}
       accessibilityLabel={`Persona ${title.toLowerCase()} options`}
       style={{ backgroundColor: "transparent" }}
       theme={{ colors: { background: theme.colors.surface } }}
     >
       <View style={{ gap: 12, paddingVertical: 8 }}>{children}</View>
-    </List.Accordion>
+    </VisibleListAccordion>
   );
 }
 

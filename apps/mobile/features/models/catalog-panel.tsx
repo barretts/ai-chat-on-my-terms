@@ -6,7 +6,6 @@ import {
   Dialog,
   Portal,
   Searchbar,
-  SegmentedButtons,
   Text,
   TextInput,
 } from "react-native-paper";
@@ -39,6 +38,7 @@ import {
   NativeButton,
   NativeSurface,
   useWorkspaceLayout,
+  VisibleSegmentedButtons as SegmentedButtons,
 } from "@locallab/ui-native-primitives";
 import { downloadLocalModel } from "../../platform/model-download";
 import { describeError } from "../diagnostics/errors";

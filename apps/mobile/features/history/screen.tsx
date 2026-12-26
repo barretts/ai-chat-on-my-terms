@@ -20,7 +20,6 @@ import {
   Icon,
   Portal,
   Searchbar,
-  SegmentedButtons,
   Text,
   TextInput,
   useTheme,
@@ -31,6 +30,7 @@ import {
   NativeButton,
   useWorkspaceLayout,
   Tappable,
+  VisibleSegmentedButtons as SegmentedButtons,
 } from "@locallab/ui-native-primitives";
 import { describeError } from "../diagnostics/errors";
 import { ErrorNotice } from "../diagnostics/error-notice";

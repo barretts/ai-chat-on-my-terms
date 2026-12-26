@@ -19,7 +19,6 @@ import {
 import * as DocumentPicker from "expo-document-picker";
 import {
   Badge,
-  Chip,
   Dialog,
   Portal,
   useTheme,
@@ -32,6 +31,7 @@ import {
   useWorkspaceLayout,
   Tappable,
   VisibleSwitch as Switch,
+  VisibleChip as Chip,
 } from "@locallab/ui-native-primitives";
 import type { ReactNode } from "react";
 import { PhoneSheet } from "../../themes/phone-sheet";

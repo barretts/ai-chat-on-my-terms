@@ -10,7 +10,9 @@ export default function ShortcutsRoute() {
   return (
     <ShortcutsScreen
       notice={notice}
-      onClose={() => router.back()}
+      onClose={() =>
+        router.canGoBack() ? router.back() : router.replace("/chat")
+      }
       onCopy={async (url) => {
         try {
           await writeClipboardMarkdown(url);

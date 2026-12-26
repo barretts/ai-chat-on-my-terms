@@ -131,7 +131,9 @@ export async function send(page: Page, text: string): Promise<void> {
   await page.getByRole("textbox", { name: "Message", exact: true }).fill(text);
   // Some layouts keep a second, disabled Send in the tree.
   const sendButton = page
-    .locator('[aria-label="Send message"]:not([disabled])')
+    .locator(
+      '[aria-label="Send message"]:not([disabled]):not([data-blocked="true"])',
+    )
     .first();
   await expect(sendButton).toBeVisible();
   await sendButton.click();

@@ -25,12 +25,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import {
-  Link,
-  useFocusEffect,
-  useLocalSearchParams,
-  useRouter,
-} from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
   chatPageLabels,
   chatPageParam,
@@ -106,7 +101,6 @@ import {
   List,
   Modal,
   Portal,
-  SegmentedButtons,
   Text,
   useTheme,
   type MD3Theme,
@@ -118,6 +112,8 @@ import {
   useWorkspaceLayout,
   Tappable,
   VisibleListItem,
+  VisibleSegmentedButtons as SegmentedButtons,
+  VisibleListAccordion,
 } from "@locallab/ui-native-primitives";
 import { SQLiteOnboardingRepository } from "../../features/onboarding";
 import type { CapabilityMap, ProviderPort } from "@locallab/contracts/ports";
@@ -403,6 +399,7 @@ import {
 } from "../../features/chat-settings";
 import { notifyTodo, useAnnouncedState } from "../../features/feedback/notice";
 import { requestAppLockFocus } from "../../features/app-lock/focus";
+import { LinkButton } from "../../features/feedback/link-button";
 
 type ChatRuntime = {
   generationSession: GenerationSession;
@@ -3293,9 +3290,9 @@ export default function CompleteChatScreen() {
             Try opening chat again
           </Text>
         </Tappable>
-        <Link href="/onboarding" style={{ color: theme.colors.primary }}>
+        <LinkButton href="/onboarding" label="Return to setup">
           Return to setup
-        </Link>
+        </LinkButton>
       </ScrollView>
     );
   if (!runtime)
@@ -3932,7 +3929,7 @@ export default function CompleteChatScreen() {
                   ]}
                 />
               </View>
-              <List.Accordion
+              <VisibleListAccordion
                 title="Conversation details"
                 theme={{ colors: { background: theme.colors.surface } }}
                 left={(props) => (
@@ -4014,7 +4011,7 @@ export default function CompleteChatScreen() {
                     </View>
                   ) : null}
                 </View>
-              </List.Accordion>
+              </VisibleListAccordion>
             </View>
           ) : (
             <View
@@ -4114,9 +4111,9 @@ export default function CompleteChatScreen() {
                     Models
                   </Button>
                 ) : (
-                  <Link href="/models" style={styles.link}>
+                  <LinkButton href="/models" label="Models">
                     Models
-                  </Link>
+                  </LinkButton>
                 )}
                 {setupStyle === "beginner" ? (
                   layout.phone ? (
@@ -4263,9 +4260,9 @@ export default function CompleteChatScreen() {
               mode === "local" &&
               !selectedModel ? (
                 <View style={styles.recovery}>
-                  <Link href="/models" style={styles.link}>
+                  <LinkButton href="/models" label="Open Models">
                     Open Models
-                  </Link>
+                  </LinkButton>
                   <Text variant="bodySmall">
                     Or choose a saved connection in Providers.
                   </Text>

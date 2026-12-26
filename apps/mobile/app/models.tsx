@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 import { Text, useTheme } from "react-native-paper";
-import { Link, router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { openMobileDatabase } from "../platform/database-open";
 import { providerFetch } from "../platform/provider-fetch";
 import {
@@ -41,6 +41,7 @@ import {
 import { describeError } from "../features/diagnostics/errors";
 import { ErrorNotice } from "../features/diagnostics/error-notice";
 import { useAnnouncedState } from "../features/feedback/notice";
+import { LinkButton } from "../features/feedback/link-button";
 
 function isNetworkConnection(connection: ChatProviderRegistration): boolean {
   return !["local-gguf", "apple-fm", "mlx-ios", "mac-gguf", "mac-mlx"].includes(
@@ -387,24 +388,15 @@ export default function ModelsRoute() {
       ) : null}
       {!phone ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
-          <Link
-            href="/chat"
-            style={{ padding: 16, color: theme.colors.primary }}
-          >
+          <LinkButton href="/chat" label="Back to chat">
             Back to chat
-          </Link>
-          <Link
-            href="/chat?panel=connections"
-            style={{ padding: 16, color: theme.colors.primary }}
-          >
+          </LinkButton>
+          <LinkButton href="/chat?panel=connections" label="Open Connections">
             Open Connections
-          </Link>
-          <Link
-            href="/onboarding"
-            style={{ padding: 16, color: theme.colors.primary }}
-          >
+          </LinkButton>
+          <LinkButton href="/onboarding" label="Get Started setup">
             Get Started setup
-          </Link>
+          </LinkButton>
         </View>
       ) : null}
     </View>
