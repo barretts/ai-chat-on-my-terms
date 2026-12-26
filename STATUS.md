@@ -385,7 +385,7 @@ Before this, the "Apple Intelligence" card in Models only saved a label and was 
 - **Gaps:** text only (no tools, web research tools, images or JSON mode through this model); group rooms, Arena and Shortcuts still use GGUF or servers only; no tokens-per-second sample; after an app restart the card shows "Use" rather than "In use" even when the chat is on it; `deviceOffersAppleIntelligence` and `appleIntelligenceCard` in the catalog package are no longer used by the app.
 - **Next:** install on an eligible iPhone on iOS 27, read the card, send a message, press Stop mid-reply, and try with Apple Intelligence turned off.
 
-## UI affordance and feedback repair (2026-12-25, branch `ui-refinement`, uncommitted)
+## UI affordance and feedback repair (2026-12-25, branch `ui-refinement`, commits `7ceff8a`, `ea42070`, and the follow-up below)
 
 Owner goal: every tappable element looks tappable in every theme, every tap gets a visible answer on success or failure, and controls that are truly unfinished say `TODO` and what is needed. Audit: [docs/ui-affordance-audit-2026-12-25.md](docs/ui-affordance-audit-2026-12-25.md) (its last section records the repair).
 
@@ -395,7 +395,7 @@ Owner goal: every tappable element looks tappable in every theme, every tap gets
 - **Always answers.** `apps/mobile/features/feedback/notice.tsx`: one notice pinned at the top of the screen, above sheets (`NoticeHost` in `app/_layout.tsx`). `useAnnouncedState` replaces `useState` for 79 status and error lines so the result shows in view each time it is set. A disabled button, icon button or `Tappable` stays pressable and says why (`disabledReason`, else a sentence naming the control). A control with no action says `TODO`. Unhandled promise rejections are reported in view. Named silent failures now report: sync on/off, delete message, source links, layout change, support vote and open, tool-server header save, chat-settings save.
 - **Repaired.** Persona pencil scrolls the editor into view. Settings "App Lock" row opened nothing: it now opens the page that holds App Lock and says where it is. `globalThis.crypto` was undefined on the phone, so saving an integrated MCP server, a tool server and a voice import threw: `platform/crypto-global.ts` supplies it. "Test servers", Files "Reload", Memory "Refresh" and Storage "Clean temporary files" now state their result.
 - **Top gap.** The thread had an 80pt empty band under the status bar: the phone app bar is hidden there, but Paper kept its 64pt outer layer, and `padding: 0` did not clear the header's 8pt top and bottom padding. `composition/chat/screen.tsx` now hides the whole header in the thread and zeroes that padding (other pages move up 8pt). Seen in the simulator on the thread and Group setup.
-- **Marked TODO in the app** (tapping shows the message): Settings "Edit" beside "Run AI on this device"; Settings "Pair" under Remote Access (no pairing panel is ever passed in); App Lock "Require PIN" switch; group seat "Tools" switch; Arena "Full suite"; message "Branch" (in-memory copy only); Settings Terms, Changelog, Rate.
+- **Marked TODO in the app** (tapping shows the message): Settings "Pair" under Remote Access (no pairing panel is ever passed in); group seat "Tools" switch; Arena "Full suite"; message "Branch" (in-memory copy only); Settings Terms, Changelog, Rate.
 
 **Checks (via `npx -y pnpm@8.15.9 <script>`):** `typecheck` exit 0; `lint` exit 0; `test:mobile` 116 files, 880 pass, 1 todo (8 new tests in `features/feedback/feedback.test.mts`); `test:release` 10 pass. Simulator (iPhone 18 Pro, iOS 27.0, Debug): chat list, thread, message tools, Settings, Chat Settings, Personas, Group setup, Web research and the chat menu looked at in the default light theme, the default dark theme and one custom dark theme; the TODO, disabled-reason, persona-pencil and App Lock behaviours were confirmed by tapping.
 
@@ -403,7 +403,15 @@ Owner goal: every tappable element looks tappable in every theme, every tap gets
 
 **Known gaps:** the notice cannot draw above the native dropdown picker (`native-dropdown.tsx` uses a React Native `Modal`); switches still do nothing visible when disabled; ~70 remaining `catch` blocks are background loads and cleanup and were left alone; the 384 `disabled=` props have a generic reason except the nine given their own.
 
-**Next:** owner looks at it on the phone (needs a new device build), then commit.
+### Follow-up plan (2026-12-25)
+
+Phase 1, done (`ea42070`): App Lock switch reveals the PIN fields and asks for the PIN to turn off; the Settings App Lock row scrolls to the section; the "Edit" beside "Run AI on this device" is removed; Chat Settings is titled "Chat settings"; disabled switches say why (`VisibleSwitch`); the picker is a Paper portal so notices draw above it.
+
+Phase 2, done: saving an HTTP tool server was run in the simulator and works, which proves the `crypto` global (voice import uses the same call and was not run); the swallowed errors in `features`, `composition` and `app` (`.ts` and `.tsx`) were read one by one and the rest return a fallback, a typed error or a counted failure that the caller shows; voice mode, Arena, the file editor, the add-server form and Customize Chat were walked. Found and fixed there: voice chat kept saying "I'm listening" after microphone or speech access was refused (system dictation path; the Whisper path was not changed); Arena cards had no side padding. Not walked: onboarding since its first look, the full theme editor, the retro theme, VoiceOver, web.
+
+Phase 3, waiting on the owner: persist message Branch (assistant replies first; `response_variants` already exists), give group replies tools, finish Remote Access pairing (`RemotePanel` is mounted nowhere and nothing builds its engine). Owner items: Arena Full suite definition, Terms, Changelog, Rate.
+
+**Checks after phase 2:** `typecheck` exit 0; `lint` exit 0; `test:mobile` 116 files, 880 pass, 1 todo.
 
 ## T179 device proof (P12, persona group chat)
 
