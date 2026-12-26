@@ -413,6 +413,17 @@ Phase 3, waiting on the owner: persist message Branch (assistant replies first; 
 
 **Checks after phase 2:** `typecheck` exit 0; `lint` exit 0; `test:mobile` 116 files, 880 pass, 1 todo.
 
+### Automated walks (2026-12-25, commit `ad49385`)
+
+Two Playwright specs walk the web build on the phone layout. Run them with `LOCALLAB_UI_BROWSER=chromium` (this Mac's managed Chrome ends the session).
+
+- `tests/ui/dead-taps.spec.ts`: taps every control on 24 pages. The app judges each press (`packages/ui-native/primitives/src/tap-audit.ts`, off unless a test sets `__LOCALLAB_TAP_AUDIT__`). It skips destructive and system-dialog controls, and lists but does not fail taps it cannot judge. Last full run before the final web-disabled change: 24 of 24 passed.
+- `tests/ui/control-edges.spec.ts`: every control has a 3:1 edge or a distinct fill, in the default and Messenger themes, light and dark, 24 pages. 4 of 4 passed. `LOCALLAB_UI_SNAPSHOTS=1` adds screenshot comparison; no reference images have been made.
+
+Found and fixed by them: Back did nothing on Arena, Shortcuts, Parameters and the shortcut result page when opened from a link; nine plain-text links; expandable rows and tonal buttons without an edge; selected and disabled state not reported to the browser (disabled controls now sit in a `display: contents` wrapper carrying `aria-disabled`, web only).
+
+Not done: the older suite (`tests/ui`, 142 tests) was mostly failing before this work (2026-12-23: desktop 11 passed / 53 failed) and was not repaired; a full run on this tree had not finished when this was written. The colour themes (teal, amber, forest, rose, slate) cannot be chosen in the app: nothing opens the per-chat theme editor that lists them. The owner has decided to keep the app free and not take on more work here for now.
+
 ## T179 device proof (P12, persona group chat)
 
 Card `plans/tasks/P12/T179.md`. Evidence `docs/implementation/evidence/parity/t179/README.md`. No evidence commits since 2026-10-22.
