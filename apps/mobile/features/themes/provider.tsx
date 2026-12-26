@@ -14,6 +14,7 @@ import {
   nativeDarkTheme,
   phoneTheme,
   phoneDarkTheme,
+  tapAuditRequested,
   useWorkspaceLayout,
 } from "@locallab/ui-native-primitives";
 import {
@@ -192,6 +193,21 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
       mounted = false;
     };
   }, [themeId]);
+  // The colour themes have no chooser in the app yet. An automated walk
+  // (tests/ui/control-edges.spec.ts) selects them through this hook, which
+  // exists only when the walk asked for it before the app loaded.
+  useEffect(() => {
+    if (!tapAuditRequested()) return;
+    (
+      globalThis as unknown as {
+        __locallabSetThemeId?: (id: string) => Promise<void>;
+      }
+    ).__locallabSetThemeId = async (id) => {
+      setThemeIdState(id);
+      await themesStore.current?.setGlobalThemeId(id);
+    };
+  }, []);
+
   const allThemes = [...BUILTIN_THEMES, ...customThemes];
   const globalTheme =
     allThemes.find((candidate) => candidate.id === themeId) ??

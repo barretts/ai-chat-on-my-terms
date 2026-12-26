@@ -66,18 +66,42 @@ export async function openPage(page: Page, url: string): Promise<void> {
   await page.waitForTimeout(1200);
 }
 
-/**
- * The themes a person can choose in the app today. The colour themes (teal,
- * amber, forest, rose, slate) are defined but have no way in: the per-chat
- * theme editor that lists them is never opened. Their edge colours are
- * checked by arithmetic in `apps/mobile/features/feedback/feedback.test.mts`.
- */
+/** The themes a person can choose in the app today, through its own controls. */
 export const CHOOSABLE_THEME_IDS = ["builtin", "messenger"] as const;
 
-/** Chooses light or dark and a theme, through the app's own controls. */
+/**
+ * The colour themes are defined but have no way in: the per-chat theme editor
+ * that lists them is never opened. The walk selects them through a hook the
+ * app publishes only when a walk asks for it (`__LOCALLAB_TAP_AUDIT__`), so
+ * their controls are measured on screen and not only by arithmetic.
+ */
+export const HOOK_ONLY_THEME_IDS = [
+  "teal",
+  "amber",
+  "forest",
+  "rose",
+  "slate",
+] as const;
+
+export const ALL_THEME_IDS = [
+  ...CHOOSABLE_THEME_IDS,
+  ...HOOK_ONLY_THEME_IDS,
+] as const;
+export type WalkThemeId = (typeof ALL_THEME_IDS)[number];
+
+/** Asks the app, before it loads, to publish its walk-only hooks. */
+export async function requestWalkHooks(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    (
+      globalThis as unknown as { __LOCALLAB_TAP_AUDIT__: boolean }
+    ).__LOCALLAB_TAP_AUDIT__ = true;
+  });
+}
+
+/** Chooses light or dark and a theme. */
 export async function chooseTheme(
   page: Page,
-  themeId: (typeof CHOOSABLE_THEME_IDS)[number],
+  themeId: WalkThemeId,
   scheme: "light" | "dark",
 ): Promise<void> {
   await openPage(page, "/chat?panel=settings");
@@ -85,8 +109,23 @@ export async function chooseTheme(
     .getByRole("button", { name: `Use ${scheme} app theme` })
     .first()
     .click();
-  await page.getByTestId("appearance-row-look-and-feel").click();
-  await page.getByTestId(`my-theme-${themeId}`).click();
+  if ((CHOOSABLE_THEME_IDS as readonly string[]).includes(themeId)) {
+    await page.getByTestId("appearance-row-look-and-feel").click();
+    await page.getByTestId(`my-theme-${themeId}`).click();
+    await page.waitForTimeout(600);
+    await page.getByRole("button", { name: "Close themes" }).click();
+    return;
+  }
+  const applied = await page.evaluate(async (id) => {
+    const hook = (
+      globalThis as unknown as {
+        __locallabSetThemeId?: (id: string) => Promise<void>;
+      }
+    ).__locallabSetThemeId;
+    if (!hook) return false;
+    await hook(id);
+    return true;
+  }, themeId);
+  expect(applied, "the app did not publish its theme hook").toBe(true);
   await page.waitForTimeout(600);
-  await page.getByRole("button", { name: "Close themes" }).click();
 }

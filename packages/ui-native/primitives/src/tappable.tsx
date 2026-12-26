@@ -172,16 +172,22 @@ export const Tappable = forwardRef<
               own.width !== undefined ||
               own.height !== undefined ||
               own.aspectRatio !== undefined;
-            const padded =
+            // A drawn edge needs room inside it. Each axis the caller left
+            // unpadded gets a default, so text never touches the border.
+            const paddedAcross =
               own.padding !== undefined ||
               own.paddingHorizontal !== undefined ||
-              own.paddingVertical !== undefined ||
               own.paddingLeft !== undefined ||
-              own.paddingTop !== undefined;
-            if (!sized && !padded) {
-              chrome.paddingHorizontal = 12;
-              chrome.paddingVertical = 8;
-            }
+              own.paddingRight !== undefined ||
+              own.paddingStart !== undefined ||
+              own.paddingEnd !== undefined;
+            const paddedDown =
+              own.padding !== undefined ||
+              own.paddingVertical !== undefined ||
+              own.paddingTop !== undefined ||
+              own.paddingBottom !== undefined;
+            if (!sized && !paddedAcross) chrome.paddingHorizontal = 12;
+            if (!sized && !paddedDown) chrome.paddingVertical = 8;
             if (!sized && own.minHeight === undefined) {
               chrome.minHeight = 44;
               if (own.justifyContent === undefined)

@@ -13,7 +13,7 @@ import {
   type DashboardAggregate,
 } from "./analytics";
 import { useAnnouncedState } from "../feedback/notice";
-import { Tappable } from "@locallab/ui-native-primitives";
+import { Tappable, VisibleSwitch } from "@locallab/ui-native-primitives";
 
 export function AnalyticsSection(options: {
   baseUrl?: string;
@@ -78,24 +78,22 @@ export function AnalyticsSection(options: {
         Anonymous product and benchmark metrics are off until you turn them on.
         Chat text, prompts and keys are never collected.
       </Text>
-      <Tappable
-        onPress={() => void toggle("product")}
-        testID="analytics-consent-product"
-        style={styles.toggle}
-      >
-        <Text>
-          Anonymous product analytics: {consents.product ? "on" : "off"}
-        </Text>
-      </Tappable>
-      <Tappable
-        onPress={() => void toggle("benchmark")}
-        testID="analytics-consent-benchmark"
-        style={styles.toggle}
-      >
-        <Text>
-          Anonymous benchmark sharing: {consents.benchmark ? "on" : "off"}
-        </Text>
-      </Tappable>
+      {(
+        [
+          ["product", "Anonymous product analytics"],
+          ["benchmark", "Anonymous benchmark sharing"],
+        ] as const
+      ).map(([kind, label]) => (
+        <View key={kind} style={styles.toggle}>
+          <Text style={styles.toggleLabel}>{label}</Text>
+          <VisibleSwitch
+            value={consents[kind]}
+            onValueChange={() => void toggle(kind)}
+            accessibilityLabel={label}
+            testID={`analytics-consent-${kind}`}
+          />
+        </View>
+      ))}
       <View style={styles.actions}>
         <Tappable onPress={() => void send()} testID="analytics-send">
           <Text>Send now</Text>
@@ -138,7 +136,14 @@ export function AnalyticsSection(options: {
 const styles = StyleSheet.create({
   row: { gap: 8, paddingVertical: 12 },
   title: { fontWeight: "600" },
-  toggle: { paddingVertical: 4 },
-  actions: { flexDirection: "row", gap: 12 },
+  toggle: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    minHeight: 44,
+  },
+  toggleLabel: { flex: 1 },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   muted: { opacity: 0.6 },
 });

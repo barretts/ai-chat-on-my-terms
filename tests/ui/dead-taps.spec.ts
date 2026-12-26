@@ -30,6 +30,23 @@ const QUIET_ON_PURPOSE: readonly { label: RegExp; why: string }[] = [
   { label: /^Dismiss /, why: "scrim behind a sheet that is already closed" },
 ];
 
+/**
+ * Options that are already chosen when the page opens. The app does not
+ * audit choosing what is already chosen, and Paper's segmented buttons do
+ * not tell the browser which one is chosen, so the walk taps them and sees
+ * nothing happen. Anything else that goes unjudged fails the walk.
+ */
+const ALREADY_CHOSEN: readonly { label: RegExp; why: string }[] = [
+  { label: /^Chats$/, why: "the tab the chat list opens on" },
+  { label: /^Use system app theme$/, why: "the default theme preference" },
+  { label: /^Enter key Auto$/, why: "the default Enter key behaviour" },
+  { label: /^All chats$/, why: "the default search scope" },
+  { label: /^Filter voice packs by All$/, why: "the default voice filter" },
+  { label: /^On this phone$/, why: "the tab the model list opens on" },
+  { label: /^All$/, why: "the default model filter" },
+  { label: /^All formats$/, why: "the default format filter" },
+];
+
 interface Tap {
   label: string;
   where: string;
@@ -144,8 +161,8 @@ for (const target of PAGES) {
           dead.push({ label: entry.label || next.label, where: entry.where });
       // A control that is not one of the shared primitives cannot be judged
       // by the app. The same goes for choosing an option that is already
-      // chosen, which the app deliberately does not audit. These are listed
-      // in the attachment for a person to read, and do not fail the walk.
+      // chosen, which the app deliberately does not audit. These must be
+      // declared in ALREADY_CHOSEN, or the walk fails.
       if (
         (audit?.presses ?? 0) === pressesBefore &&
         (await fingerprint(page)) === before
@@ -167,6 +184,12 @@ for (const target of PAGES) {
     expect(
       dead,
       `controls on ${target.name} that changed nothing when tapped`,
+    ).toEqual([]);
+    expect(
+      unjudged.filter(
+        (label) => !ALREADY_CHOSEN.some((entry) => entry.label.test(label)),
+      ),
+      `controls on ${target.name} that neither the app nor the page could judge`,
     ).toEqual([]);
   });
 }

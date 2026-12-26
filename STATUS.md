@@ -424,6 +424,20 @@ Found and fixed by them: Back did nothing on Arena, Shortcuts, Parameters and th
 
 Not done: the older suite (`tests/ui`, 142 tests) was mostly failing before this work (2026-12-23: desktop 11 passed / 53 failed) and was not repaired; a full run on this tree had not finished when this was written. The colour themes (teal, amber, forest, rose, slate) cannot be chosen in the app: nothing opens the per-chat theme editor that lists them. The owner has decided to keep the app free and not take on more work here for now.
 
+### Chat settings layout review (2026-12-26)
+
+Owner report: Chat settings is too tight in places, some components look wrong, and there is an odd shadow on the corners.
+
+- Corner "shadow": each section card drew two borders with different radii (the card and the accordion inside it). Now one border, in the visible edge colour. `features/chat-settings/screen.tsx`.
+- Off switches had no visible track on dark or tinted pages. `VisibleSwitch` now sets the off track from the theme.
+- `Tappable` pads each axis the caller left unpadded, so text no longer touches a drawn border (Look & feel, Model Parameters).
+- New shared rows in `packages/ui-native/primitives/src/setting-rows.tsx` (`SettingStack`, `SettingRow`, `SettingGroup`, `SettingSwitchRow`, `SettingStepperRow`, `SettingChoiceRow`). The Appearance section uses them: steppers are 44pt minus / value / plus, Character expressions and Outfit changes list their choices instead of a button that unfolds more buttons.
+- Analytics consents are switches, not sentence buttons. Benchmark controls wrap instead of running off the screen. Backup fields are outlined. Support buttons have space between them.
+- Checks (`npx -y pnpm@8.15.9 <script>`): `typecheck` exit 0, `lint` exit 0, `test:mobile` 116 files, 880 passed, 1 todo. Looked at in the simulator, dark custom theme only. Not checked: light theme, wide layout, the phone, the Playwright walks after this change.
+- Walks: the edge check now covers all seven built-in themes, light and dark. The five colour themes have no chooser, so the walk selects them through `__locallabSetThemeId`, published only when a walk asks (`features/themes/provider.tsx`). The dead-tap walk now fails on an unjudged tap unless it is declared in `ALREADY_CHOSEN`. Both were started on this tree and had not finished when this was committed.
+- Not done: other screens still lay their rows out by hand; only Appearance uses the shared rows. The page shows "Chat settings" in the bar and "Chat Settings" again as a heading.
+- Results of the full Playwright run on `ad49385`: edge check 4 of 4, dead-tap walk 24 of 24 (351 taps, 8 unjudged, all options that were already chosen), older suite desktop 13 passed / 49 failed / 9 skipped, phone 6 / 56 / 9.
+
 ## T179 device proof (P12, persona group chat)
 
 Card `plans/tasks/P12/T179.md`. Evidence `docs/implementation/evidence/parity/t179/README.md`. No evidence commits since 2026-10-22.

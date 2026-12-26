@@ -39,6 +39,7 @@ export function BackupSection() {
       <TextInput
         testID="backup-passphrase"
         label="Backup passphrase"
+        mode="outlined"
         secureTextEntry
         value={passphrase}
         onChangeText={setPassphrase}
@@ -51,6 +52,7 @@ export function BackupSection() {
       <TextInput
         testID="backup-object-id"
         label="Backup id on the server"
+        mode="outlined"
         value={objectId}
         onChangeText={setObjectId}
         accessibilityLabel="Backup object id"
