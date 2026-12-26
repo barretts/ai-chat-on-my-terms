@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { Surface, useTheme } from "react-native-paper";
+import { containerEdgeColor } from "./contrast";
 
 export type NativeSurfaceProps = Omit<
   ComponentProps<typeof Surface>,
@@ -29,7 +30,7 @@ export function NativeSurface({
           ? {
               borderRadius: 20,
               borderWidth: 1,
-              borderColor: theme.colors.outlineVariant,
+              borderColor: containerEdgeColor(theme.colors),
               backgroundColor: theme.colors.surface,
             }
           : {

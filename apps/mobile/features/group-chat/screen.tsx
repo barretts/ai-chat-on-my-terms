@@ -5,6 +5,7 @@ import {
   NativeButton,
   NativeSurface,
   VisibleSwitch as Switch,
+  containerEdgeColor,
 } from "@locallab/ui-native-primitives";
 import type { SpeechOutputPort } from "@locallab/audio-session";
 import type {
@@ -394,7 +395,7 @@ export function GroupChatScreen(props: GroupChatScreenProps) {
           padding: 12,
           gap: 8,
           borderTopWidth: 1,
-          borderColor: theme.colors.outlineVariant,
+          borderColor: containerEdgeColor(theme.colors),
         }}
       >
         <TextInput

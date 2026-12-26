@@ -29,7 +29,11 @@ export type {
   VisibleListItemProps,
   VisibleSwitchProps,
 } from "./native-button";
-export { contrastRatio, visibleEdgeColor } from "./contrast";
+export {
+  containerEdgeColor,
+  contrastRatio,
+  visibleEdgeColor,
+} from "./contrast";
 export {
   SETTING_GAP,
   SettingChoiceRow,

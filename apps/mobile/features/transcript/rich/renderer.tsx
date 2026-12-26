@@ -8,7 +8,7 @@ import {
   parseMarkdown,
   type InlineNode,
 } from "./markdown";
-import { Tappable } from "@locallab/ui-native-primitives";
+import { Tappable, containerEdgeColor } from "@locallab/ui-native-primitives";
 
 export interface RichMarkdownProps {
   markdown: string;
@@ -310,7 +310,7 @@ const createStyles = (
       minWidth: 0,
       maxWidth: "100%",
       borderWidth: 1,
-      borderColor: colors.outlineVariant,
+      borderColor: containerEdgeColor(colors),
       borderRadius: 12,
       overflow: "hidden",
     },

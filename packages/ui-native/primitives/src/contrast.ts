@@ -51,12 +51,14 @@ export function contrastRatio(first: string, second: string): number | null {
 }
 
 /**
- * The first candidate that reaches 3:1 (the WCAG minimum for control edges)
- * against every backdrop; otherwise the candidate with the best worst case.
+ * The first candidate that reaches `minimum` (3:1 by default, the WCAG
+ * minimum for control edges) against every backdrop; otherwise the candidate
+ * with the best worst case.
  */
 export function visibleEdgeColor(
   candidates: readonly string[],
   backdrops: readonly string[],
+  minimum = 3,
 ): string {
   let best = candidates[0] ?? "#000000";
   let bestRatio = 0;
@@ -64,11 +66,50 @@ export function visibleEdgeColor(
     const worst = Math.min(
       ...backdrops.map((backdrop) => contrastRatio(candidate, backdrop) ?? 0),
     );
-    if (worst >= 3) return candidate;
+    if (worst >= minimum) return candidate;
     if (worst > bestRatio) {
       best = candidate;
       bestRatio = worst;
     }
   }
   return best;
+}
+
+function mix(first: string, second: string): string | null {
+  const one = channels(first);
+  const two = channels(second);
+  if (!one || !two) return null;
+  return `#${one
+    .map((channel, at) =>
+      Math.round((channel + (two[at] ?? channel)) / 2)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+}
+
+/** Below this a 1px line shows only where it curves, and reads as a smudge. */
+const CONTAINER_EDGE_MINIMUM = 1.8;
+
+/**
+ * The edge of a card or panel: something that groups, not something to tap.
+ *
+ * It is quieter than a control's edge but must still be a line. The theme's
+ * `outlineVariant` is often so close to the page that the straight sides
+ * vanish and only the rounded corners show, like a shadow. This picks the
+ * quietest of `outlineVariant`, a half-way tone, and `outline` that is still
+ * clearly a line against the card and the page.
+ */
+export function containerEdgeColor(colors: {
+  outlineVariant: string;
+  outline: string;
+  surface: string;
+  background: string;
+}): string {
+  const middle = mix(colors.outlineVariant, colors.outline);
+  return visibleEdgeColor(
+    [colors.outlineVariant, ...(middle ? [middle] : []), colors.outline],
+    [colors.surface, colors.background],
+    CONTAINER_EDGE_MINIMUM,
+  );
 }

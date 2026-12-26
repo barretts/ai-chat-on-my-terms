@@ -114,6 +114,7 @@ import {
   VisibleListItem,
   VisibleSegmentedButtons as SegmentedButtons,
   VisibleListAccordion,
+  containerEdgeColor,
 } from "@locallab/ui-native-primitives";
 import { SQLiteOnboardingRepository } from "../../features/onboarding";
 import type { CapabilityMap, ProviderPort } from "@locallab/contracts/ports";
@@ -5964,7 +5965,7 @@ function createStyles(colors: MD3Theme["colors"], dark = false) {
       paddingHorizontal: 7,
       backgroundColor: colors.surface,
       borderWidth: 1,
-      borderColor: colors.outlineVariant,
+      borderColor: containerEdgeColor(colors),
     },
     setup: { flex: 1 },
     recovery: { gap: 4 },

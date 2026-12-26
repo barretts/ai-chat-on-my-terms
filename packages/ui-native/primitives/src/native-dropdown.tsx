@@ -1,4 +1,5 @@
 import { Tappable } from "./tappable";
+import { containerEdgeColor } from "./contrast";
 import { useEffect, useState } from "react";
 import {
   BackHandler,
@@ -213,7 +214,7 @@ export function NativeDropdown({
                             ? theme.colors.primaryContainer
                             : "transparent",
                         borderBottomWidth: 1,
-                        borderColor: theme.colors.outlineVariant,
+                        borderColor: containerEdgeColor(theme.colors),
                       }}
                     >
                       <Text
