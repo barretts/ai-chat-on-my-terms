@@ -309,8 +309,20 @@ const styles = StyleSheet.create({
   title: { fontSize: 16, fontWeight: "600" },
   help: { opacity: 0.7 },
   model: { paddingVertical: 6 },
-  controls: { flexDirection: "row", alignItems: "center", gap: 16 },
-  input: { width: 48, borderWidth: 1, padding: 4, textAlign: "center" },
+  controls: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 12,
+  },
+  input: {
+    width: 56,
+    minHeight: 44,
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 4,
+    textAlign: "center",
+  },
   action: { fontSize: 15, fontWeight: "600", paddingVertical: 6 },
   progress: { fontStyle: "italic" },
 });

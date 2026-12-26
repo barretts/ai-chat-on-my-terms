@@ -20,7 +20,7 @@ export function PublicSupportLinks() {
     }
   };
   return (
-    <View>
+    <View style={{ gap: 10, marginVertical: 8 }}>
       <Button onPress={() => void open("privacy")}>Privacy policy</Button>
       <Button onPress={() => void open("support")}>Contact support</Button>
       <OpenSourceNotices />

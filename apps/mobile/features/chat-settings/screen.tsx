@@ -28,6 +28,7 @@ import {
   Tappable,
   VisibleSwitch as Switch,
   VisibleListAccordion,
+  visibleEdgeColor,
 } from "@locallab/ui-native-primitives";
 import { GGUF_SAMPLING_DEFAULTS } from "@locallab/gguf-ios";
 import { AppearanceBehaviorSection } from "../appearance-behavior/section";
@@ -646,8 +647,17 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
         accessibilityRole="button"
         accessibilityLabel="Model Parameters"
         onPress={() => setParametersOpen(true)}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          marginBottom: phone ? 12 : 8,
+        }}
       >
-        <Text>Model Parameters</Text>
+        <Text variant="bodyLarge">Model Parameters</Text>
+        <Text variant="bodyLarge" accessibilityElementsHidden>
+          ›
+        </Text>
       </Tappable>
       <ChatInheritanceView
         savedChat={presets.chat.explicitlySet}
@@ -1388,7 +1398,9 @@ function SettingsSection({
         left={(props) => <List.Icon {...props} icon={icon} />}
         titleStyle={styles.disclosureTitle}
         descriptionStyle={styles.disclosureDescription}
-        style={{ backgroundColor: theme.colors.surface }}
+        // The card around it draws the edge; a second one inside showed as
+        // a crescent in each corner.
+        style={{ backgroundColor: theme.colors.surface, borderWidth: 0 }}
         children={null}
       />
       {expanded ? (
@@ -1632,7 +1644,15 @@ function createStyles(theme: MD3Theme, phone = false) {
     themeControl: { marginBottom: 8 },
     disclosure: {
       borderWidth: 1,
-      borderColor: theme.colors.outlineVariant,
+      borderColor: visibleEdgeColor(
+        [
+          theme.colors.outline,
+          theme.colors.onSurfaceVariant,
+          theme.colors.primary,
+          theme.colors.onSurface,
+        ],
+        [theme.colors.surface, theme.colors.background],
+      ),
       borderRadius: 18,
       backgroundColor: theme.colors.surface,
       overflow: "hidden",
@@ -1649,6 +1669,6 @@ function createStyles(theme: MD3Theme, phone = false) {
       letterSpacing: 0,
       color: theme.colors.onSurfaceVariant,
     },
-    disclosureContent: { padding: 12, gap: 12 },
+    disclosureContent: { padding: 14, gap: 16 },
   });
 }

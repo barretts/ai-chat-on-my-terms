@@ -11,7 +11,7 @@ import {
   type MD3Theme,
 } from "react-native-paper";
 import { reportBlockedPress, unwiredPressMessage } from "./blocked-press";
-import { visibleEdgeColor } from "./contrast";
+import { contrastRatio, visibleEdgeColor } from "./contrast";
 import { auditPress, tapAuditEnabled, withTapAudit } from "./tap-audit";
 import { WebDisabled } from "./web-disabled";
 
@@ -403,9 +403,22 @@ export function VisibleSwitch({
     typeof props.accessibilityLabel === "string"
       ? props.accessibilityLabel
       : "";
+  const theme = useTheme();
+  // The off track is otherwise the system's faint grey, which disappears on a
+  // dark or tinted page. Use the first theme colour that stands off the page.
+  const offTrack =
+    [
+      theme.colors.surfaceVariant,
+      theme.colors.outlineVariant,
+      theme.colors.outline,
+    ].find(
+      (color) => (contrastRatio(color, theme.colors.background) ?? 0) >= 1.5,
+    ) ?? theme.colors.outline;
+  const track = { ios_backgroundColor: offTrack } as object;
   if (props.disabled !== true)
     return (
       <Switch
+        {...track}
         {...props}
         {...(props.onValueChange && tapAuditEnabled()
           ? {
@@ -431,7 +444,7 @@ export function VisibleSwitch({
       style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
     >
       <View pointerEvents="none">
-        <Switch {...props} />
+        <Switch {...track} {...props} />
       </View>
     </Pressable>
   );

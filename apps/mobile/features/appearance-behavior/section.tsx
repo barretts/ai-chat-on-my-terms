@@ -4,6 +4,11 @@ import * as ImagePicker from "expo-image-picker";
 import { Dialog, Portal, Text, useTheme } from "react-native-paper";
 import {
   VisibleButton as Button,
+  SettingChoiceRow as ChoiceRow,
+  SettingGroup,
+  SettingRow,
+  SettingStepperRow as Stepper,
+  SettingSwitchRow as SwitchRow,
   useWorkspaceLayout,
   Tappable,
   VisibleSwitch as Switch,
@@ -47,8 +52,6 @@ export function AppearanceBehaviorSection() {
   const settings = useAppTheme();
   const { look, updateLook } = useAppearanceBehavior();
   const [pendingOutfit, setPendingOutfit] = useState<string | null>(null);
-  const [expressionOpen, setExpressionOpen] = useState(false);
-  const [outfitOpen, setOutfitOpen] = useState(false);
   const feel = lookAndFeelCopy(
     settings.themeId,
     settings.customThemes.find((item) => item.id === settings.themeId)?.name,
@@ -72,7 +75,7 @@ export function AppearanceBehaviorSection() {
     patch({ aiAvatarUri: picture });
   };
   return (
-    <View testID="appearance-scroll">
+    <View testID="appearance-scroll" style={styles.scroll}>
       {APPEARANCE_SCROLL_IDS.map((id) => {
         if (id === "look-and-feel") {
           return (
@@ -81,20 +84,20 @@ export function AppearanceBehaviorSection() {
               accessibilityRole="button"
               accessibilityLabel="Look and feel"
               onPress={() => settings.openThemeEditor()}
-              style={styles.row}
+              style={styles.linkRow}
               testID="appearance-row-look-and-feel"
             >
               <View style={styles.copy}>
                 <Text style={styles.label}>Look & feel</Text>
                 <Text style={styles.hint}>{feel.subtitle}</Text>
               </View>
-              <Text>{feel.value}</Text>
+              <Text style={styles.label}>{feel.value} ›</Text>
             </Tappable>
           );
         }
         if (id === "theme") {
           return (
-            <View key={id} testID="appearance-row-theme">
+            <View key={id} style={styles.group} testID="appearance-row-theme">
               <Text style={styles.label}>Theme</Text>
               <SegmentedButtons
                 value={settings.themePreference}
@@ -150,7 +153,11 @@ export function AppearanceBehaviorSection() {
         }
         if (id === "wallpaper") {
           return (
-            <View key={id} testID="appearance-row-wallpaper">
+            <View
+              key={id}
+              style={styles.group}
+              testID="appearance-row-wallpaper"
+            >
               <View
                 style={[
                   styles.preview,
@@ -212,7 +219,11 @@ export function AppearanceBehaviorSection() {
         }
         if (id === "pictures") {
           return (
-            <View key={id} testID="appearance-row-pictures">
+            <View
+              key={id}
+              style={styles.pictures}
+              testID="appearance-row-pictures"
+            >
               <Text accessibilityRole="header" style={styles.header}>
                 Pictures
               </Text>
@@ -231,10 +242,6 @@ export function AppearanceBehaviorSection() {
                     void chooseAi();
                   }}
                   onClearAi={() => patch({ aiAvatarUri: null })}
-                  expressionOpen={expressionOpen}
-                  setExpressionOpen={setExpressionOpen}
-                  outfitOpen={outfitOpen}
-                  setOutfitOpen={setOutfitOpen}
                 />
               ))}
               <View style={styles.messagePreview}>
@@ -285,11 +292,13 @@ export function AppearanceBehaviorSection() {
           );
         }
         return (
-          <View key={id} testID="appearance-row-enter-key">
-            <Text style={styles.label}>Enter key</Text>
-            <Text style={styles.hint}>
-              Send on a computer keyboard, new line on phone.
-            </Text>
+          <View key={id} style={styles.group} testID="appearance-row-enter-key">
+            <View>
+              <Text style={styles.label}>Enter key</Text>
+              <Text style={styles.hint}>
+                Send on a computer keyboard, new line on phone.
+              </Text>
+            </View>
             <SegmentedButtons
               value={look.enterKey}
               onValueChange={(value) =>
@@ -355,83 +364,6 @@ export function AppearanceBehaviorSection() {
   );
 }
 
-function SwitchRow({
-  label,
-  hint,
-  value,
-  onValueChange,
-  testID,
-}: {
-  label: string;
-  hint: string;
-  value: boolean;
-  onValueChange: (value: boolean) => void;
-  testID: string;
-}) {
-  const theme = useTheme();
-  return (
-    <View
-      testID={testID}
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 8,
-        minHeight: 44,
-      }}
-    >
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: theme.colors.onSurface }}>{label}</Text>
-        <Text style={{ color: theme.colors.onSurfaceVariant }}>{hint}</Text>
-      </View>
-      <Switch
-        value={value}
-        onValueChange={onValueChange}
-        accessibilityLabel={label}
-      />
-    </View>
-  );
-}
-
-function Stepper({
-  label,
-  value,
-  hint,
-  onMinus,
-  onPlus,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  onMinus: () => void;
-  onPlus: () => void;
-}) {
-  return (
-    <View style={{ paddingVertical: 8 }}>
-      <Text>
-        {label} {value}
-      </Text>
-      {hint ? <Text>{hint}</Text> : null}
-      <View style={{ flexDirection: "row", gap: 8 }}>
-        <Button
-          compact
-          accessibilityLabel={`Decrease ${label}`}
-          onPress={onMinus}
-        >
-          −
-        </Button>
-        <Button
-          compact
-          accessibilityLabel={`Increase ${label}`}
-          onPress={onPlus}
-        >
-          +
-        </Button>
-      </View>
-    </View>
-  );
-}
-
 function PictureRow({
   row,
   look,
@@ -439,10 +371,6 @@ function PictureRow({
   onPickYou,
   onPickAi,
   onClearAi,
-  expressionOpen,
-  setExpressionOpen,
-  outfitOpen,
-  setOutfitOpen,
 }: {
   row: (typeof PICTURE_ROW_IDS)[number];
   look: GlobalLook;
@@ -450,10 +378,6 @@ function PictureRow({
   onPickYou: () => void;
   onPickAi: () => void;
   onClearAi: () => void;
-  expressionOpen: boolean;
-  setExpressionOpen: (open: boolean) => void;
-  outfitOpen: boolean;
-  setOutfitOpen: (open: boolean) => void;
 }) {
   if (row === "hide-pictures") {
     return (
@@ -506,68 +430,45 @@ function PictureRow({
   }
   if (row === "you") {
     return (
-      <View style={{ paddingVertical: 8 }}>
-        <Text>You</Text>
-        <Text>How you look in chats.</Text>
+      <SettingRow label="You" hint="How you look in chats.">
         <Button compact onPress={onPickYou}>
           {look.userAvatarUri ? "Change" : "Choose"}
         </Button>
-      </View>
+      </SettingRow>
     );
   }
   if (row === "ai") {
     return (
-      <View style={{ paddingVertical: 8 }}>
-        <Text>AI</Text>
-        <Text>Default look for the AI.</Text>
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          <Button compact onPress={onPickAi}>
-            {look.aiAvatarUri ? "Change" : "Choose"}
+      <SettingRow label="AI" hint="Default look for the AI.">
+        <Button compact onPress={onPickAi}>
+          {look.aiAvatarUri ? "Change" : "Choose"}
+        </Button>
+        {look.aiAvatarUri ? (
+          <Button compact onPress={onClearAi}>
+            Clear
           </Button>
-          {look.aiAvatarUri ? (
-            <Button compact onPress={onClearAi}>
-              Clear
-            </Button>
-          ) : null}
-        </View>
-      </View>
+        ) : null}
+      </SettingRow>
     );
   }
   if (row === "expressions") {
-    const label =
-      EXPRESSION_OPTIONS.find((option) => option.value === look.expressions)
-        ?.label ?? "Both";
     return (
-      <View>
-        <Text>Character expressions</Text>
-        <Button
-          mode="outlined"
-          accessibilityLabel="Character expressions"
-          onPress={() => setExpressionOpen(!expressionOpen)}
-        >
-          {label}
-        </Button>
-        {expressionOpen
-          ? EXPRESSION_OPTIONS.map((option) => (
-              <Button
-                key={option.value}
-                compact
-                onPress={() => {
-                  patch({ expressions: option.value as ExpressionMode });
-                  setExpressionOpen(false);
-                }}
-              >
-                {option.label}
-              </Button>
-            ))
-          : null}
-      </View>
+      <ChoiceRow
+        label="Character expressions"
+        value={look.expressions}
+        options={
+          EXPRESSION_OPTIONS as readonly {
+            value: ExpressionMode;
+            label: string;
+          }[]
+        }
+        onChange={(expressions) => patch({ expressions })}
+      />
     );
   }
   if (row === "sprite-size") {
     return (
-      <View>
-        <Text>Sprite size</Text>
+      <SettingGroup label="Sprite size">
         <SegmentedButtons
           value={look.spriteSize}
           onValueChange={(value) => patch({ spriteSize: value as SpriteSize })}
@@ -577,13 +478,12 @@ function PictureRow({
             { value: "large", label: "Large" },
           ]}
         />
-      </View>
+      </SettingGroup>
     );
   }
   if (row === "sprite-position") {
     return (
-      <View>
-        <Text>Sprite position</Text>
+      <SettingGroup label="Sprite position">
         <SegmentedButtons
           value={look.spritePosition}
           onValueChange={(value) =>
@@ -594,39 +494,20 @@ function PictureRow({
             { value: "right", label: "Right" },
           ]}
         />
-      </View>
+      </SettingGroup>
     );
   }
   if (row === "outfit-changes") {
-    const label =
-      OUTFIT_OPTIONS.find((option) => option.value === look.outfitChanges)
-        ?.label ?? "Ask first";
     return (
-      <View>
-        <Text>Outfit changes</Text>
-        <Text>The character changes clothes when the story calls for it.</Text>
-        <Button
-          mode="outlined"
-          accessibilityLabel="Outfit changes"
-          onPress={() => setOutfitOpen(!outfitOpen)}
-        >
-          {label}
-        </Button>
-        {outfitOpen
-          ? OUTFIT_OPTIONS.map((option) => (
-              <Button
-                key={option.value}
-                compact
-                onPress={() => {
-                  patch({ outfitChanges: option.value as OutfitChange });
-                  setOutfitOpen(false);
-                }}
-              >
-                {option.label}
-              </Button>
-            ))
-          : null}
-      </View>
+      <ChoiceRow
+        label="Outfit changes"
+        hint="The character changes clothes when the story calls for it."
+        value={look.outfitChanges}
+        options={
+          OUTFIT_OPTIONS as readonly { value: OutfitChange; label: string }[]
+        }
+        onChange={(outfitChanges) => patch({ outfitChanges })}
+      />
     );
   }
   if (row === "show-look") {
@@ -695,17 +576,32 @@ function createStyles(theme: MD3Theme, phone: boolean) {
       marginTop: phone ? 12 : 16,
       marginBottom: 8,
     },
+    scroll: { gap: 18 },
+    group: { gap: 8 },
+    pictures: { gap: 14 },
     row: {
       flexDirection: "row" as const,
       alignItems: "center" as const,
       justifyContent: "space-between" as const,
       minHeight: 44,
-      gap: 8,
-      paddingVertical: 8,
+      gap: 12,
     },
-    copy: { flex: 1 },
-    label: { color: theme.colors.onSurface },
-    hint: { color: theme.colors.onSurfaceVariant },
+    linkRow: {
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      justifyContent: "space-between" as const,
+      minHeight: 44,
+      gap: 12,
+      paddingVertical: 10,
+      paddingHorizontal: 12,
+    },
+    copy: { flex: 1, gap: 2 },
+    label: { color: theme.colors.onSurface, fontSize: 16, lineHeight: 22 },
+    hint: {
+      color: theme.colors.onSurfaceVariant,
+      fontSize: 14,
+      lineHeight: 20,
+    },
     preview: { height: 96, borderRadius: 12, overflow: "hidden" as const },
     previewImage: { width: "100%" as const, height: 96 },
     dim: {

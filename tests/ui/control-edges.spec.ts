@@ -1,15 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  ALL_THEME_IDS,
   chooseTheme,
-  CHOOSABLE_THEME_IDS,
   openPage,
   PAGES,
+  requestWalkHooks,
   startApp,
 } from "./walk";
 
 /**
- * "Looks tappable in every colour": on every page, in every theme a person
- * can choose, light and dark, each control must be set apart from the page behind it by
+ * "Looks tappable in every colour": on every page, in every built-in theme,
+ * light and dark, each control must be set apart from the page behind it by
  * an edge of at least 3:1 (the WCAG minimum for a control's boundary) or by
  * a fill that is visibly different.
  *
@@ -166,14 +167,20 @@ async function faintOn(page: Page, url: string): Promise<Faint[]> {
 
 const snapshots = process.env.LOCALLAB_UI_SNAPSHOTS === "1";
 
-for (const themeId of CHOOSABLE_THEME_IDS) {
+for (const themeId of ALL_THEME_IDS) {
   for (const scheme of ["light", "dark"] as const) {
     test(`controls have a visible edge or fill: ${themeId} ${scheme}`, async ({
       page,
     }) => {
       test.setTimeout(10 * 60_000);
+      await requestWalkHooks(page);
       await startApp(page);
       await chooseTheme(page, themeId, scheme);
+      // Proof that the theme is the one on screen, kept with the results.
+      await test.info().attach("theme.png", {
+        body: await page.screenshot(),
+        contentType: "image/png",
+      });
 
       const problems: Record<string, Faint[]> = {};
       for (const target of PAGES) {
