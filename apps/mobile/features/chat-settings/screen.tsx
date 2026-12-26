@@ -29,6 +29,7 @@ import {
   VisibleSwitch as Switch,
   VisibleListAccordion,
   visibleEdgeColor,
+  containerEdgeColor,
 } from "@locallab/ui-native-primitives";
 import { GGUF_SAMPLING_DEFAULTS } from "@locallab/gguf-ios";
 import { AppearanceBehaviorSection } from "../appearance-behavior/section";
@@ -1551,7 +1552,7 @@ function createStyles(theme: MD3Theme, phone = false) {
       padding: phone ? 14 : 13,
       borderRadius: phone ? 16 : 12,
       borderWidth: phone ? 0 : 1,
-      borderColor: theme.colors.outlineVariant,
+      borderColor: containerEdgeColor(theme.colors),
       backgroundColor: phone
         ? theme.colors.surfaceVariant
         : theme.colors.surface,

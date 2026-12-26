@@ -9,7 +9,11 @@ import {
 } from "react-native";
 import { usePathname, useRouter } from "expo-router";
 import { Appbar, Text, useTheme } from "react-native-paper";
-import { useWorkspaceLayout, Tappable } from "@locallab/ui-native-primitives";
+import {
+  useWorkspaceLayout,
+  Tappable,
+  containerEdgeColor,
+} from "@locallab/ui-native-primitives";
 import { useAppTheme } from "./provider";
 import type { StudioPaperTheme } from ".";
 import { notifyFailure } from "../feedback/notice";
@@ -168,7 +172,7 @@ export function MessengerDesktop({ children }: { children: ReactNode }) {
           <View
             style={[
               styles.menuBar,
-              { borderColor: theme.colors.outlineVariant },
+              { borderColor: containerEdgeColor(theme.colors) },
             ]}
           >
             <Text variant="labelSmall" style={{ color: theme.colors.primary }}>
@@ -227,7 +231,7 @@ export function MessengerDesktop({ children }: { children: ReactNode }) {
           <View
             style={[
               styles.status,
-              { borderColor: theme.colors.outlineVariant },
+              { borderColor: containerEdgeColor(theme.colors) },
             ]}
           >
             <Text variant="labelSmall">⌁ Conversations stay with you</Text>

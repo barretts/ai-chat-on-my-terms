@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Text, TextInput } from "react-native-paper";
+import { Text, TextInput, useTheme } from "react-native-paper";
 import {
   NativeButton,
   useWorkspaceLayout,
   VisibleSwitch as Switch,
+  containerEdgeColor,
 } from "@locallab/ui-native-primitives";
 import type { SecretRef, SecretStore } from "@locallab/security-secrets";
 import { mcpErrorResult } from "@locallab/tools-mcp-http";
@@ -28,6 +29,7 @@ export function McpServersSection({
   secrets: SecretStore;
 }) {
   const { phone } = useWorkspaceLayout();
+  const cardEdge = containerEdgeColor(useTheme().colors);
   const styles = phone ? phoneStyles : desktopStyles;
   const [rows, setRows] = useState<McpServerRow[]>([]);
   const [labelDraft, setLabelDraft] = useState("");
@@ -195,7 +197,7 @@ export function McpServersSection({
       {rows.map((row) => (
         <View
           key={row.id}
-          style={styles.server}
+          style={[styles.server, { borderColor: cardEdge }]}
           testID={`tool-settings-mcp-${row.id}`}
         >
           <Text style={styles.rowTitle}>{row.label}</Text>
@@ -276,7 +278,6 @@ const phoneStyles = StyleSheet.create({
     padding: 12,
     gap: 8,
     borderWidth: 1,
-    borderColor: "rgba(128,128,128,0.3)",
     borderRadius: 8,
   },
   switchRow: { flexDirection: "row", alignItems: "center", gap: 8 },

@@ -4,6 +4,7 @@ import { Text, TextInput, useTheme } from "react-native-paper";
 import {
   NativeButton,
   VisibleSwitch as Switch,
+  containerEdgeColor,
 } from "@locallab/ui-native-primitives";
 import { PERSONA_GENERATOR_LIMITS } from "@locallab/personas-generator";
 import {
@@ -88,7 +89,7 @@ export function PersonaGeneratorForm(props: {
   return (
     <View
       accessibilityLabel="AI Persona Generator"
-      style={[styles.card, { borderColor: theme.colors.outlineVariant }]}
+      style={[styles.card, { borderColor: containerEdgeColor(theme.colors) }]}
     >
       <Text variant="titleMedium">Persona Generator</Text>
       <Text

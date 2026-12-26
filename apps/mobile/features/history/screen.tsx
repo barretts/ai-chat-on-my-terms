@@ -31,6 +31,7 @@ import {
   useWorkspaceLayout,
   Tappable,
   VisibleSegmentedButtons as SegmentedButtons,
+  containerEdgeColor,
 } from "@locallab/ui-native-primitives";
 import { describeError } from "../diagnostics/errors";
 import { ErrorNotice } from "../diagnostics/error-notice";
@@ -1149,7 +1150,7 @@ const createStyles = (theme: MD3Theme, phone: boolean) =>
       alignSelf: "flex-end",
       minWidth: 180,
       borderWidth: 1,
-      borderColor: theme.colors.outlineVariant,
+      borderColor: containerEdgeColor(theme.colors),
       backgroundColor: theme.colors.surface,
       borderRadius: 12,
       overflow: "hidden",
@@ -1217,7 +1218,7 @@ const createStyles = (theme: MD3Theme, phone: boolean) =>
     list: { gap: 8 },
     rowCard: {
       borderWidth: 1,
-      borderColor: theme.colors.outlineVariant,
+      borderColor: containerEdgeColor(theme.colors),
       backgroundColor: theme.colors.surface,
       borderRadius: phone ? 18 : 0,
       overflow: "hidden",

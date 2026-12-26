@@ -33,6 +33,7 @@ import {
   NativeActivity,
   useWorkspaceLayout,
   Tappable,
+  containerEdgeColor,
 } from "@locallab/ui-native-primitives";
 import {
   mergeTranscriptRows,
@@ -1128,7 +1129,7 @@ const createStyles = (colors: MD3Theme["colors"]) =>
       padding: 14,
       gap: 8,
       borderWidth: 1,
-      borderColor: colors.outlineVariant,
+      borderColor: containerEdgeColor(colors),
     },
     userBubble: {
       alignSelf: "flex-end",
@@ -1216,7 +1217,7 @@ const createStyles = (colors: MD3Theme["colors"]) =>
       margin: 0,
       borderRadius: 22,
       borderWidth: 1,
-      borderColor: colors.outlineVariant,
+      borderColor: containerEdgeColor(colors),
       backgroundColor: colors.surface,
     },
     sourceLatestButton: { position: "relative", bottom: 0, marginVertical: 8 },

@@ -434,9 +434,17 @@ Owner report: Chat settings is too tight in places, some components look wrong, 
 - New shared rows in `packages/ui-native/primitives/src/setting-rows.tsx` (`SettingStack`, `SettingRow`, `SettingGroup`, `SettingSwitchRow`, `SettingStepperRow`, `SettingChoiceRow`). The Appearance section uses them: steppers are 44pt minus / value / plus, Character expressions and Outfit changes list their choices instead of a button that unfolds more buttons.
 - Analytics consents are switches, not sentence buttons. Benchmark controls wrap instead of running off the screen. Backup fields are outlined. Support buttons have space between them.
 - Checks (`npx -y pnpm@8.15.9 <script>`): `typecheck` exit 0, `lint` exit 0, `test:mobile` 116 files, 880 passed, 1 todo. Looked at in the simulator, dark custom theme only. Not checked: light theme, wide layout, the phone, the Playwright walks after this change.
-- Walks: the edge check now covers all seven built-in themes, light and dark. The five colour themes have no chooser, so the walk selects them through `__locallabSetThemeId`, published only when a walk asks (`features/themes/provider.tsx`). The dead-tap walk now fails on an unjudged tap unless it is declared in `ALREADY_CHOSEN`. Both were started on this tree and had not finished when this was committed.
+- Walks: the edge check now covers all seven built-in themes, light and dark. The five colour themes have no chooser, so the walk selects them through `__locallabSetThemeId`, published only when a walk asks (`features/themes/provider.tsx`). The dead-tap walk now fails on an unjudged tap unless it is declared in `ALREADY_CHOSEN`. Result on `d08a7f1` (Chromium, phone project, `LOCALLAB_UI_BASE_URL=http://localhost:8082`): edge check 14 of 14; dead-tap walk 23 of 24 in the full run, where Library failed because the browser closed mid-test while the phone build was compiling, and Library passed when re-run alone.
 - Not done: other screens still lay their rows out by hand; only Appearance uses the shared rows. The page shows "Chat settings" in the bar and "Chat Settings" again as a heading.
 - Results of the full Playwright run on `ad49385`: edge check 4 of 4, dead-tap walk 24 of 24 (351 taps, 8 unjudged, all options that were already chosen), older suite desktop 13 passed / 49 failed / 9 skipped, phone 6 / 56 / 9.
+
+### Card edges (2026-12-26)
+
+Owner report: the corner "shadow" is in lots of other places, for example the models list.
+
+- Cause here is different from Chat settings. Cards drew a 1px `outlineVariant` border, which in the default dark theme is about 1.3:1 against the page: the straight sides vanish and only the rounded corners show.
+- `containerEdgeColor` (`packages/ui-native/primitives/src/contrast.ts`) picks the quietest of `outlineVariant`, a half-way tone and `outline` that reaches 1.8:1 against the card and the page. Used by `NativeSurface`, the dropdown sheet, and the card borders in transcript, history, group chat, persona generator, chat settings, Messenger desktop, the chat screen and the two tool-server panels. Hairline dividers and disabled-button edges keep `outlineVariant`.
+- Checks (`npx -y pnpm@8.15.9 <script>`): `typecheck` exit 0, `lint` exit 0, `test:mobile` 116 files, 880 passed, 1 todo. Looked at in the simulator, default dark theme: models, chat list, Settings. Not checked: light theme, the phone, the Playwright walks after this change.
 
 ## T179 device proof (P12, persona group chat)
 
