@@ -119,7 +119,6 @@ import { isOutputLimitFinish } from "@locallab/contracts/run-events";
 import { ToolLoopEngine, ToolRegistry } from "@locallab/tools-engine";
 import {
   compactHistory,
-  conservativeTokenCount,
   ContextBudgetError,
   localCompactSummary,
   OMISSION_NOTE,
@@ -351,6 +350,7 @@ import {
   openChatSelection,
   type ChatRuntime,
 } from "../runtime/create";
+import { planContextBudget } from "./session/budget";
 import {
   acquireAppRuntime,
   appRuntimeListeners,
@@ -2120,60 +2120,21 @@ export default function CompleteChatScreen() {
           ...timeTools,
           ...(mcpCollected?.tools ?? []),
         ];
-        const toolReservation = loopTools.length
-          ? conservativeTokenCount([
-              {
-                id: "workspace-tool-definitions",
-                role: "system",
-                parts: [
-                  {
-                    type: "text",
-                    text: JSON.stringify(
-                      loopTools.map(({ name, description, parameters }) => ({
-                        name,
-                        description,
-                        parameters,
-                      })),
-                    ),
-                  },
-                ],
-              },
-            ]) + 64
-          : 0;
-        const requestedBudget =
-          typeof settings.outbound.contextWindow === "number"
-            ? Math.max(
-                256,
-                Math.min(
-                  onDeviceRun ? 8192 : 2_000_000,
-                  settings.outbound.contextWindow,
-                ),
-              )
-            : 4096;
-        const budget = Math.min(
-          requestedBudget,
-          detectedContext?.contextWindowTokens ?? requestedBudget,
-        );
-        const webReservation = explicitResearch
-          ? Math.min(2000, Math.floor(budget / 3))
-          : 0;
-        const chatBudget = budget - webReservation - toolReservation;
-        if (chatBudget < 2)
-          throw new ContextBudgetError(
-            `Web research and file tools need more room than this ${budget}-token context allows. Increase Context window to match your model or turn these options off. Your draft is preserved.`,
-          );
-        const configuredOutputTokens =
-          typeof settings.outbound.max_output_tokens === "number"
-            ? Math.max(1, settings.outbound.max_output_tokens)
-            : Math.min(
-                Math.floor(chatBudget / 2),
-                settings.outbound.reasoning === true ? 4096 : 2048,
-              );
-        const reservation = Math.min(
-          chatBudget - 1,
-          configuredOutputTokens,
-          detectedContext?.maxOutputTokens ?? Number.MAX_SAFE_INTEGER,
-        );
+        const {
+          budget,
+          toolReservation,
+          webReservation,
+          chatBudget,
+          reservation,
+        } = planContextBudget({
+          tools: loopTools,
+          contextWindow: settings.outbound.contextWindow,
+          maxOutputTokens: settings.outbound.max_output_tokens,
+          reasoning: settings.outbound.reasoning === true,
+          onDeviceRun,
+          detected: detectedContext,
+          explicitResearch,
+        });
         let documentPort = port;
         if (loopTools.length) {
           const registry = new ToolRegistry();
