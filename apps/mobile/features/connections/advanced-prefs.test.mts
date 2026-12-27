@@ -1,38 +1,20 @@
-import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import type { SqliteBindValue } from "@locallab/storage-sqlite-core";
 import {
   DEFAULT_ADVANCED_PREFS,
   loadAdvancedPrefs,
   parseAdvancedPrefs,
   saveAdvancedPrefs,
 } from "./advanced-prefs";
-
-function database() {
-  const native = new DatabaseSync(":memory:");
-  return {
-    native,
-    port: {
-      execAsync: async (sql: string) => {
-        native.exec(sql);
-      },
-      runAsync: async (sql: string, ...params: SqliteBindValue[]) =>
-        native.prepare(sql).run(...params),
-      getFirstAsync: async <T,>(sql: string, ...params: SqliteBindValue[]) =>
-        (native.prepare(sql).get(...params) as T | undefined) ?? null,
-    },
-  };
-}
+import { migratedTestDatabase } from "../../platform/migrated-test-database.mts";
 
 describe("advanced settings choices", () => {
   it("start off on a fresh install", async () => {
-    expect(await loadAdvancedPrefs(database().port)).toEqual(
-      DEFAULT_ADVANCED_PREFS,
-    );
+    const { db } = await migratedTestDatabase();
+    expect(await loadAdvancedPrefs(db)).toEqual(DEFAULT_ADVANCED_PREFS);
   });
 
   it("survive closing and reopening the screen", async () => {
-    const { port } = database();
+    const { db: port } = await migratedTestDatabase();
     const chosen = {
       advanced: true,
       showRuntimeInfo: true,

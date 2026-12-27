@@ -15,17 +15,8 @@ export const DEFAULT_ADVANCED_PREFS: AdvancedPrefs = {
   semanticSearch: false,
 };
 
-const PREFS_SQL = `
-CREATE TABLE IF NOT EXISTS connections_advanced_prefs (
-  singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
-  value_json TEXT NOT NULL CHECK (json_valid(value_json))
-);
-`;
-
-type PrefsDb = Pick<
-  SQLiteDatabasePort,
-  "execAsync" | "runAsync" | "getFirstAsync"
->;
+/** The table is created by migration 0011. */
+type PrefsDb = Pick<SQLiteDatabasePort, "runAsync" | "getFirstAsync">;
 
 /** Reads a stored value, keeping only real booleans and defaulting the rest. */
 export function parseAdvancedPrefs(json: string | null): AdvancedPrefs {
@@ -51,7 +42,6 @@ export function parseAdvancedPrefs(json: string | null): AdvancedPrefs {
 }
 
 export async function loadAdvancedPrefs(db: PrefsDb): Promise<AdvancedPrefs> {
-  await db.execAsync(PREFS_SQL);
   const row = await db.getFirstAsync<{ value_json: string }>(
     "SELECT value_json FROM connections_advanced_prefs WHERE singleton = 1",
   );
@@ -62,7 +52,6 @@ export async function saveAdvancedPrefs(
   db: PrefsDb,
   prefs: AdvancedPrefs,
 ): Promise<void> {
-  await db.execAsync(PREFS_SQL);
   await db.runAsync(
     `INSERT INTO connections_advanced_prefs (singleton, value_json) VALUES (1, ?)
      ON CONFLICT(singleton) DO UPDATE SET value_json = excluded.value_json`,

@@ -70,12 +70,6 @@ function readSchema(native: DatabaseSync) {
   }));
 }
 
-/** Every statement application code still runs for itself, as a used install would have run them. */
-function runLocalStatements(native: DatabaseSync) {
-  for (const statement of collectLocalStatements())
-    if (statement.ifNotExists && !statement.dynamic) native.exec(statement.sql);
-}
-
 export async function appSchema(native: DatabaseSync) {
   await migrateEmbeddedSQLite(mobileMigrationDatabase(port(native)));
   const failures: string[] = [];
@@ -111,11 +105,22 @@ describe("application schema", () => {
     const native = new DatabaseSync(":memory:");
     try {
       const db = mobileMigrationDatabase(port(native));
-      // The app as it was before 0011: ten migrations, then every store's own tables.
+      // The app as it was before 0011: ten migrations, then every table and
+      // index the stores made for themselves at that time (a frozen list;
+      // the stores have since stopped making them).
       await applySQLiteMigrations(db, EMBEDDED_MIGRATIONS.slice(0, 10), {
         baseline: EMBEDDED_CORE_BASELINE,
       });
-      runLocalStatements(native);
+      for (const sql of JSON.parse(
+        readFileSync(
+          join(
+            repoRoot,
+            "packages/schema/migrations/fixtures/self-made-statements-before-0011.json",
+          ),
+          "utf8",
+        ),
+      ) as string[])
+        native.exec(sql);
       const before = readSchema(native);
       expect(await migrateEmbeddedSQLite(db)).toBe(EMBEDDED_MIGRATIONS.length);
       expect(readSchema(native)).toEqual(before);
