@@ -113,7 +113,6 @@ import type { FetchLike } from "@locallab/network-http";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import { AdvancedChatEngine } from "@locallab/chat-engine-advanced";
 import { isOutputLimitFinish } from "@locallab/contracts/run-events";
-import { ToolLoopEngine, ToolRegistry } from "@locallab/tools-engine";
 import {
   compactHistory,
   ContextBudgetError,
@@ -135,10 +134,7 @@ import {
   WORKSPACE_FILES_TOOL,
   workspaceDocumentInstruction,
 } from "./workspace-file-intent";
-import {
-  withWorkspaceFileOutput,
-  withVerifiedWorkspaceFileSave,
-} from "./workspace-file-output";
+import {} from "./workspace-file-output";
 import { ProviderPersonaGenerator } from "@locallab/personas-generator";
 import { mobileArchiveZip } from "./archives/zip";
 import {
@@ -319,11 +315,9 @@ import { WebResearchSettingsPanel } from "./web-research-settings-panel";
 import {
   createWebResearchClient,
   offlineInstructionRequested,
-  withWebResearch,
   WEB_FETCH_TOOL,
 } from "./web-research";
 import { createWebResearchTools } from "./web-research-tools";
-import { withWebResearchToolSources } from "./web-research-tool-sources";
 import {
   catalogPublisherDefaults,
   EMPTY_PRESETS,
@@ -345,6 +339,7 @@ import {
 } from "../runtime/create";
 import { planContextBudget } from "./session/budget";
 import { chooseChatConnection } from "./session/connection";
+import { wrapProviderForTurn } from "./session/provider-wrap";
 import { planTurnTools, turnFileRequest } from "./session/turn-tools";
 import {
   ChatSendBlocked,
@@ -2027,61 +2022,29 @@ export default function CompleteChatScreen() {
           detected: detectedContext,
           explicitResearch,
         });
-        let documentPort = port;
-        if (loopTools.length) {
-          const registry = new ToolRegistry();
-          for (const tool of loopTools) registry.register(tool);
-          documentPort = new ToolLoopEngine({
-            registry,
-            store: runtime.toolInvocations,
+        const generationPort = wrapProviderForTurn(
+          port,
+          {
             createId: createChatId,
-          }).wrap(port, () => ({
-            globalEnabled: toolPolicy.engaged,
+            toolInvocations: runtime.toolInvocations,
+            fileStore,
+            researchClient,
+          },
+          {
+            loopTools,
+            webToolCount: webTools.length,
+            toolPolicy,
             capabilities: providerCapabilities,
-            roundLimit: toolPolicy.roundLimit,
-            finishWithCollectedEvidence: webTools.length === loopTools.length,
-            maxToolCalls: 12,
-            deadlineMs: 300_000,
-            maxArgumentBytes: 1_000_000,
-            maxResultBytes: 256 * 1024,
-            maxContextBytes: 8 * 1024 * 1024,
-            maxEventBytes: 1024 * 1024,
-            maxTotalEventBytes: 8 * 1024 * 1024,
-            tokenBudget: budget,
-            reservedOutputTokens: reservation,
-          }));
-          if (fileIntent)
-            documentPort = withVerifiedWorkspaceFileSave(documentPort, {
-              path: fileIntent.path,
-            });
-        } else if (fileIntent) {
-          documentPort = withWorkspaceFileOutput(port, {
-            store: fileStore,
-            path: fileIntent.path,
-            ...(existingFile
-              ? { expectedRevision: existingFile.revision }
-              : {}),
-            createId: createChatId,
-          });
-        } else if (wantsFiles) {
-          throw new Error(
-            "This model has not reported support for reading or listing workspace files. Open Files to preview them, or select a model with file tool support. You can still ask this model to write a Markdown or text file.",
-          );
-        }
-        if (webTools.length)
-          documentPort = withWebResearchToolSources(documentPort);
-        const generationPort = withWebResearch(documentPort, {
-          client: researchClient,
-          text,
-          search: webPlan.search,
-          fetchPages: webPlan.fetchPages,
-          ...(webPlan.searchQuery !== undefined
-            ? { searchQuery: webPlan.searchQuery }
-            : {}),
-          maxContextCharacters: Math.max(256, webReservation * 2),
-          maxContextBytes: Math.max(0, webReservation * 4 - 64),
-          createId: createChatId,
-        });
+            budget,
+            reservation,
+            webReservation,
+            fileIntent,
+            existingFile,
+            wantsFiles,
+            text,
+            webPlan,
+          },
+        );
         const engine = new AdvancedChatEngine({
           db: runtime.db,
           createId: createChatId,
