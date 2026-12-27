@@ -12,7 +12,6 @@ import { initializeChatHistory } from "@locallab/chat-history";
 import { SQLiteGroupConfigStore } from "@locallab/groups-config";
 import { createChatId } from "../../first-run-chat";
 import {
-  WORKSPACE_FILES_SQL,
   WORKSPACE_LIMITS,
   validateWorkspacePath,
   type WorkspaceFile,
@@ -408,7 +407,6 @@ export function createMobileArchivePorts(
           scopedDb,
           scopedBlobs,
         );
-        if (workspaces.size) await scopedDb.execAsync(WORKSPACE_FILES_SQL);
         const groups = new SQLiteGroupConfigStore(scopedDb);
         if (prepared.some((conversation) => conversation.groupRooms.length))
           await SQLiteGroupConfigStore.initialize(scopedDb);

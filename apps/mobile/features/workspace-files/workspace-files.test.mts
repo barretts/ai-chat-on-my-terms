@@ -66,7 +66,6 @@ async function fixture(
     limits: options.limits,
     now: () => now,
   });
-  await store.initialize();
   return { native, raw, db, history, store, conversationId, now };
 }
 
@@ -159,7 +158,6 @@ describe("durable chat file workspace", () => {
     try {
       await f.store.write({ path: "note.txt", content: "original" });
       const competing = new SQLiteWorkspaceFiles(f.db, f.conversationId);
-      await competing.initialize();
       const writes = await Promise.allSettled([
         f.store.write({
           path: "note.txt",
@@ -540,7 +538,6 @@ describe("workspace tool diagnostics", () => {
       });
       const tools = createWorkspaceTools({
         conversationId: f.conversationId,
-        initialize: () => f.store.initialize(),
         list: () => f.store.list(),
         read: (path) => f.store.read(path),
         snapshot: () => f.store.snapshot(),

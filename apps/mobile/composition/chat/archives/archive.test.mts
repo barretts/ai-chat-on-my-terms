@@ -44,6 +44,7 @@ import { sharedMobileDatabase } from "../../../platform/database";
 import { mobileArchiveZip } from "./zip";
 import { conversationPdfHtml } from "./native";
 import type { ArchiveFilePort } from "./types";
+import { withStoreTables } from "../../../platform/migrated-test-database.mts";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -72,7 +73,9 @@ function adapter(native: DatabaseSync): SQLiteDatabasePort {
 }
 
 async function open(directory: string, initialize = true) {
-  const native = new DatabaseSync(join(directory, "chat.sqlite"));
+  const native = withStoreTables(
+    new DatabaseSync(join(directory, "chat.sqlite")),
+  );
   const db = sharedMobileDatabase(adapter(native));
   await db.execAsync("PRAGMA foreign_keys=ON");
   if (initialize)

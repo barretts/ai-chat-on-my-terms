@@ -26,13 +26,14 @@ import {
 } from "../../../features/workspace-files/store";
 import { createMobileArchivePorts } from "./index";
 import { mobileArchiveZip } from "./zip";
+import { withStoreTables } from "../../../platform/migrated-test-database.mts";
 
 const timestamp = "2026-09-29T18:00:00.000Z";
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
 async function fixture() {
-  const native = new DatabaseSync(":memory:");
+  const native = withStoreTables(new DatabaseSync(":memory:"));
   const adapter: SQLiteDatabasePort = {
     execAsync: async (sql) => native.exec(sql),
     runAsync: async (sql, ...params: SqliteBindValue[]) =>

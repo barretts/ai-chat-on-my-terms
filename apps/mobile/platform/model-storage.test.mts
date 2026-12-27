@@ -48,6 +48,7 @@ import {
   removeInstalledModel,
   withModelDownload,
 } from "./model-storage";
+import { withStoreTables } from "./migrated-test-database.mts";
 
 const bytes = new Uint8Array([0x47, 0x47, 0x55, 0x46, 1, 2, 3, 4]);
 const hash = createHash("sha256").update(bytes).digest("hex");
@@ -93,7 +94,7 @@ async function fixture() {
   const directory = await mkdtemp(join(tmpdir(), "locallab-model-storage-"));
   const databasePath = join(directory, "model.sqlite");
   const connect = () => {
-    const native = new DatabaseSync(databasePath);
+    const native = withStoreTables(new DatabaseSync(databasePath));
     native.exec("PRAGMA foreign_keys = ON");
     state.db = sharedMobileDatabase(adapter(native));
     return native;
@@ -267,6 +268,9 @@ test("leases and unrelated references refuse deletion; safe deletion clears exac
     const entry = await saved.install();
     const catalog = new SQLiteBlobCatalog(saved.db);
     await saved.db.execAsync(`
+      DROP TABLE IF EXISTS chat_provider_selections;
+      DROP TABLE IF EXISTS chat_provider_connections;
+      DROP TABLE IF EXISTS phone_model_choice_local;
       CREATE TABLE conversations(id TEXT PRIMARY KEY, title TEXT NOT NULL);
       CREATE TABLE chat_provider_connections(id TEXT PRIMARY KEY, registration_json TEXT NOT NULL CHECK(json_valid(registration_json)));
       CREATE TABLE chat_provider_selections(conversation_id TEXT PRIMARY KEY REFERENCES conversations(id), connection_id TEXT NOT NULL REFERENCES chat_provider_connections(id) ON DELETE RESTRICT);
@@ -364,6 +368,10 @@ test("leases and unrelated references refuse deletion; safe deletion clears exac
 
 test("a concurrent new lease waits behind unlink and cannot attach to a removed model", async () => {
   const saved = await fixture();
+  // The chat tables that deletion clears now always exist; they point at conversations.
+  await saved.db.execAsync(
+    "CREATE TABLE conversations(id TEXT PRIMARY KEY, title TEXT NOT NULL)",
+  );
   const unlink = deferred<void>();
   const entered = deferred<void>();
   let lateLeaseSettled = false;

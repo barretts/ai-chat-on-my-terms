@@ -13,19 +13,6 @@ export const WORKSPACE_LIMITS: WorkspaceStorageLimits = Object.freeze({
   fileCount: 128,
 });
 
-export const WORKSPACE_FILES_SQL = `
-  CREATE TABLE IF NOT EXISTS chat_workspace_files (
-    conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
-    path TEXT NOT NULL COLLATE NOCASE,
-    content TEXT NOT NULL,
-    byte_length INTEGER NOT NULL CHECK(byte_length >= 0 AND byte_length <= 262144),
-    revision INTEGER NOT NULL CHECK(revision >= 1),
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    PRIMARY KEY(conversation_id, path)
-  );
-`;
-
 export interface WorkspaceFileMetadata {
   readonly path: string;
   readonly kind: "markdown" | "text";
@@ -48,7 +35,6 @@ export interface WorkspaceWriteInput {
 
 export interface WorkspaceFilesStore {
   readonly conversationId: string;
-  initialize(): Promise<void>;
   list(): Promise<readonly WorkspaceFileMetadata[]>;
   read(path: string): Promise<WorkspaceFile | undefined>;
   /** A single SQLite snapshot for a consistent whole-workspace export. */
@@ -133,7 +119,6 @@ function assertNotCanceled(signal?: AbortSignal): void {
 
 /** Uses the app's shared SQLite connection; files live exactly as long as their chat. */
 export class SQLiteWorkspaceFiles implements WorkspaceFilesStore {
-  private initialized: Promise<void> | undefined;
   private readonly limits: WorkspaceStorageLimits;
   private readonly now: () => string;
 
@@ -165,18 +150,7 @@ export class SQLiteWorkspaceFiles implements WorkspaceFilesStore {
     this.now = options.now ?? (() => new Date().toISOString());
   }
 
-  initialize(): Promise<void> {
-    this.initialized ??= this.db
-      .execAsync(WORKSPACE_FILES_SQL)
-      .catch((cause) => {
-        this.initialized = undefined;
-        throw cause;
-      });
-    return this.initialized;
-  }
-
   async list(): Promise<readonly WorkspaceFileMetadata[]> {
-    await this.initialize();
     const rows = await this.db.getAllAsync<Omit<FileRow, "content">>(
       "SELECT path,byte_length,revision,created_at,updated_at FROM chat_workspace_files WHERE conversation_id=? ORDER BY path COLLATE NOCASE",
       this.conversationId,
@@ -186,7 +160,6 @@ export class SQLiteWorkspaceFiles implements WorkspaceFilesStore {
 
   async read(input: string): Promise<WorkspaceFile | undefined> {
     const path = validateWorkspacePath(input);
-    await this.initialize();
     const row = await this.db.getFirstAsync<FileRow>(
       "SELECT path,content,byte_length,revision,created_at,updated_at FROM chat_workspace_files WHERE conversation_id=? AND path=? COLLATE NOCASE",
       this.conversationId,
@@ -196,7 +169,6 @@ export class SQLiteWorkspaceFiles implements WorkspaceFilesStore {
   }
 
   async snapshot(): Promise<readonly WorkspaceFile[]> {
-    await this.initialize();
     const rows = await this.db.getAllAsync<FileRow>(
       "SELECT path,content,byte_length,revision,created_at,updated_at FROM chat_workspace_files WHERE conversation_id=? ORDER BY path COLLATE NOCASE",
       this.conversationId,
@@ -230,7 +202,6 @@ export class SQLiteWorkspaceFiles implements WorkspaceFilesStore {
         "quota",
         `The file contains ${byteLength.toLocaleString("en-US")} UTF-8 bytes; one file can contain at most ${this.limits.fileBytes.toLocaleString("en-US")} bytes. Shorten it or split it into several files.`,
       );
-    await this.initialize();
     let saved: WorkspaceFile | undefined;
     await this.db.withTransactionAsync(async (transaction) => {
       const db = transaction ?? this.db;

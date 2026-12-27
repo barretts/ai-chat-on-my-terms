@@ -16,7 +16,6 @@ import {
   type LocalModelDownloadProgress,
 } from "./model-storage";
 
-export { LOCAL_MODELS_SCHEMA_SQL } from "./model-storage";
 export type {
   InstalledLocalModel,
   LocalModelDownloadProgress,

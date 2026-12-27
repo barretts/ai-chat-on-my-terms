@@ -17,22 +17,6 @@ export interface LocalModelDownloadProgress {
   phase: "downloading" | "saving";
 }
 
-export const LOCAL_MODELS_SCHEMA_SQL = `
-  CREATE TABLE IF NOT EXISTS installed_local_models (
-    catalog_id TEXT PRIMARY KEY NOT NULL,
-    blob_id TEXT NOT NULL UNIQUE REFERENCES managed_blobs(id) ON DELETE CASCADE,
-    name TEXT NOT NULL,
-    size_bytes INTEGER NOT NULL CHECK (size_bytes >= 4),
-    sha256 TEXT NOT NULL,
-    installed_at TEXT NOT NULL
-  );
-  CREATE TABLE IF NOT EXISTS local_model_download_stages (
-    blob_id TEXT PRIMARY KEY NOT NULL,
-    catalog_id TEXT NOT NULL,
-    created_at TEXT NOT NULL
-  );
-`;
-
 interface InstalledRow {
   catalog_id: string;
   blob_id: string;
@@ -51,7 +35,6 @@ async function modelDatabase() {
   const db = await openMobileDatabase();
   await db.execAsync("PRAGMA foreign_keys = ON");
   await new SQLiteBlobCatalog(db).initialize();
-  await db.execAsync(LOCAL_MODELS_SCHEMA_SQL);
   return db;
 }
 

@@ -37,6 +37,7 @@ import {
   withWorkspaceFileOutput,
   type WorkspaceOutputStore,
 } from "./workspace-file-output";
+import { withStoreTables } from "../../platform/migrated-test-database.mts";
 
 function request(): RunRequest {
   return {
@@ -148,14 +149,13 @@ function adapter(native: DatabaseSync): SQLiteDatabasePort {
   };
 }
 async function sqliteStore(conversationId: string) {
-  const native = new DatabaseSync(":memory:");
+  const native = withStoreTables(new DatabaseSync(":memory:"));
   const db = sharedMobileDatabase(adapter(native));
   await db.execAsync(
     "PRAGMA foreign_keys=ON; CREATE TABLE conversations(id TEXT PRIMARY KEY);",
   );
   await db.runAsync("INSERT INTO conversations(id) VALUES(?)", conversationId);
   const store = new SQLiteWorkspaceFiles(db, conversationId);
-  await store.initialize();
   return { native, db, store };
 }
 

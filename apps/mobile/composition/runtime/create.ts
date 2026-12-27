@@ -29,7 +29,6 @@ import {
 } from "../../features/voice/container";
 import { republishStoredWidgets } from "../../features/widgets-ios/prompts";
 import { createWidgetSnapshotPublisher } from "../../features/widgets-ios/snapshot-publisher";
-import { SQLiteWorkspaceFiles } from "../../features/workspace-files";
 import { createId as createChatId } from "../../platform/crypto";
 import { isDesktopBridge } from "../../platform/desktop/bridge";
 import { openMobileBlobStore } from "../../platform/files";
@@ -289,7 +288,6 @@ export async function openChatSelection(app: AppRuntime) {
   const activeConversationId =
     (await readActiveChat(database)) ?? conversation.conversation.id;
   await saveActiveChat(database, activeConversationId);
-  await new SQLiteWorkspaceFiles(database, activeConversationId).initialize();
   const fallback = await readFallbackChatSelection(
     database,
     activeConversationId,
