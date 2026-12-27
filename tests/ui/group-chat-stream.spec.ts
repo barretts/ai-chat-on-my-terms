@@ -90,9 +90,10 @@ async function openHarnessRoom(
   // Sheet closes dispatch like the persona rows: after a pick the window
   // re-scrolls mid-animation and the backdrop intermittently intercepts a
   // real click on the close button.
-  await page
-    .getByRole("button", { name: "Close Shared model" })
-    .dispatchEvent("click");
+  // The picker now closes itself on a pick; close it only if it is still open.
+  const closeSheet = page.getByRole("button", { name: "Close Shared model" });
+  if (await closeSheet.count()) await closeSheet.first().dispatchEvent("click");
+  await expect(closeSheet).toHaveCount(0);
   for (const persona of ["Aldric Vane", "Sable Nyx"])
     await page
       .getByRole("button", { name: `Invite ${persona}`, exact: true })
