@@ -45,10 +45,7 @@ import {
 } from "./model-context";
 import { retryMobileDatabaseOpen } from "../../platform/database-retry";
 import { memoryModelControlPrompt } from "./persona-memory";
-import {
-  readPersonaModelSettings,
-  resolvePersonaModelBinding,
-} from "@locallab/personas-bindings";
+import { readPersonaModelSettings } from "@locallab/personas-bindings";
 import { SQLiteGroupConfigStore } from "@locallab/groups-config";
 import { GroupSetupPanel } from "../../features/group-setup/screen";
 import {
@@ -291,7 +288,7 @@ import {
   selectedCapabilities,
   type ChatProviderRegistration,
 } from "./providers";
-import { answerReadiness, applyMessageServer } from "./checked-server";
+import { answerReadiness } from "./checked-server";
 import {
   ON_DEVICE_TARGET,
   sendBlockedReason,
@@ -351,6 +348,7 @@ import {
   type ChatRuntime,
 } from "../runtime/create";
 import { planContextBudget } from "./session/budget";
+import { chooseChatConnection } from "./session/connection";
 import {
   acquireAppRuntime,
   appRuntimeListeners,
@@ -1714,56 +1712,33 @@ export default function CompleteChatScreen() {
         let providerId: string;
         let connectionId: string;
         let port: ProviderPort<any>;
-        const personaBinding = await resolvePersonaModelBinding(
-          identity.profile,
-          (boundId) => runtime.registry.get(boundId),
+        const connectionChoice = await chooseChatConnection(
+          {
+            registry: runtime.registry,
+            servers: runtime.connectionRepo,
+            readStoredTarget: async () => {
+              try {
+                const row = await runtime.db.getFirstAsync<{ target: string }>(
+                  "SELECT target FROM connection_active_target_local WHERE singleton = 1",
+                );
+                return row?.target ?? null;
+              } catch {
+                return null;
+              }
+            },
+          },
+          {
+            conversationId: runtime.conversationId,
+            personaProfile: identity.profile,
+          },
         );
-        if (personaBinding.status === "missing") {
-          const message =
-            personaBinding.message ?? "Persona model is unavailable.";
-          setError(message);
-          throw new Error(message);
+        if (connectionChoice.status === "persona-model-missing") {
+          setError(connectionChoice.message);
+          throw new Error(connectionChoice.message);
         }
-        const conversationSelection =
-          personaBinding.registration ??
-          (await runtime.registry.selected(runtime.conversationId));
-        let storedTarget: string | null = null;
-        if (!personaBinding.registration) {
-          try {
-            const row = await runtime.db.getFirstAsync<{ target: string }>(
-              "SELECT target FROM connection_active_target_local WHERE singleton = 1",
-            );
-            storedTarget = row?.target ?? null;
-          } catch {
-            storedTarget = null;
-          }
-        }
-        const choice = personaBinding.registration
-          ? { registrationId: null as string | null, useOnDevicePath: false }
-          : applyMessageServer({
-              connections: await runtime.connectionRepo.list(),
-              checkedTarget: await runtime.connectionRepo.readActiveTarget(),
-              storedTarget,
-              linkedRegistrationIds: (await runtime.registry.list()).map(
-                (item) => item.id,
-              ),
-              conversationKind: conversationSelection?.kind,
-            });
-        let selected = conversationSelection;
-        let sendOnDevice = false;
-        if (!personaBinding.registration && choice.registrationId) {
-          const checkedRegistration = await runtime.registry.get(
-            choice.registrationId,
-          );
-          if (checkedRegistration) {
-            selected = checkedRegistration;
-            setRegistration(checkedRegistration);
-          }
-        } else if (!personaBinding.registration && choice.useOnDevicePath) {
-          selected = undefined;
-          sendOnDevice = true;
-          setRegistration(undefined);
-        }
+        const { selected, sendOnDevice } = connectionChoice;
+        if (connectionChoice.shown)
+          setRegistration(connectionChoice.shown.registration);
         const sharingEndpoint = selected
           ? registeredSharingEndpoint(selected)
           : undefined;
