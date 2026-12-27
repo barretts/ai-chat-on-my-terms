@@ -20,6 +20,10 @@ Paid readiness, reviewed 2026-12-24 by reading only: nothing in the app can take
 
 **Unknown until the owner checks App Store Connect and TestFlight:** which build, if any, exists for 0.1.1. Every release step below attaches to that answer.
 
+## Planned: architecture refactor (2026-12-26)
+
+Plan: [plans/architecture-refactor.md](plans/architecture-refactor.md). **Not started; no code changed.** Five phases in fixed order: safety net, chat screen, schema ownership, unreached code, package consolidation. Three owner decisions are listed at the end of the plan; the first is needed before step 1.7, so phases 0 and 1.1–1.6 can begin without them. Next item: step 0.1 (baseline gate run on `main`).
+
 ## Current work: review follow-ups
 
 Branch `review-followups`, off `main` at `3977e49`. Plan order is fixed; one commit per item. Nothing is pushed or merged unless asked.
