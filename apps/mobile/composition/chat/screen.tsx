@@ -350,6 +350,11 @@ import {
 import { planContextBudget } from "./session/budget";
 import { chooseChatConnection } from "./session/connection";
 import {
+  ChatSendBlocked,
+  openChatTarget,
+  type ChatTarget,
+} from "./session/target";
+import {
   acquireAppRuntime,
   appRuntimeListeners,
   takeInterruptedRuns,
@@ -1707,11 +1712,6 @@ export default function CompleteChatScreen() {
           await runtime.identities.memory.promptContext(memoryPolicy);
         const text = payload.text;
         setError("");
-        let modelId: string;
-        let modelRecordId: string;
-        let providerId: string;
-        let connectionId: string;
-        let port: ProviderPort<any>;
         const connectionChoice = await chooseChatConnection(
           {
             registry: runtime.registry,
@@ -1844,128 +1844,65 @@ export default function CompleteChatScreen() {
         const existingFile = fileIntent
           ? await fileStore.read(validateWorkspacePath(fileIntent.path))
           : undefined;
-        if (selected) {
-          if (selected.modelId === "model-discovery") {
-            setError("Choose a model in Connections before sending.");
-            throw new Error("Choose a model in Connections before sending.");
-          }
-          const refs = [
-            ...(selected.credentialRef ? [selected.credentialRef] : []),
-            ...(selected.headerRefs ?? []),
-          ];
-          if (selected.endpoint && refs.length) {
-            try {
-              await runtime.secrets.resolveHeaders(
-                new URL(selected.endpoint).origin,
-                refs,
-              );
-            } catch (cause) {
-              const message = describeError(cause, {
-                operation: "Read connection credentials",
-                recovery:
-                  "Open Connections and enter the key again. Your draft is still here.",
-              });
-              setError(message);
-              throw new Error(message);
-            }
-          }
-          modelId = selected.modelId;
-          providerId = selected.id;
-          connectionId = selected.id;
-          const ninferThinkingControl =
-            detectedContext?.toolsSupported === true;
-          const cacheKey = JSON.stringify([
-            selected,
-            toolsEnabled,
-            ninferThinkingControl,
-          ]);
-          port =
-            providerCache.current.get(cacheKey) ??
-            createRegisteredChatProvider(selected, {
-              toolsEnabled,
-              ninferThinkingControl,
-              fetch: providerFetch as FetchLike,
-              secrets: runtime.secrets,
-              lmStudioIntegrations: () => runtime.lmStudioIntegrations.load(),
-              nativePort: nativeChatPort(runtime.blobs),
-            });
-          providerCache.current.set(cacheKey, port);
-          modelRecordId = await ensureModel(
-            runtime.db,
-            providerId,
-            `chat:${selected.id}`,
-            modelId,
-            selected.kind === "local-gguf"
-              ? "llama.rn"
-              : selected.kind === "apple-fm"
-                ? "foundation-models"
-                : "remote",
-            selected.kind,
-          );
-        } else if (mode === "local" || sendOnDevice) {
-          if (!selectedModel)
-            throw new Error(
-              "Install a compatible GGUF from Models before starting offline chat.",
-            );
-          modelId = `blob:${selectedModel}`;
-          providerId = "00000000-0000-7000-8000-000000000026";
-          connectionId = "00000000-0000-7000-8000-000000000026";
-          port = createLocalChatPort(runtime.blobs);
-          modelRecordId = await ensureModel(
-            runtime.db,
-            providerId,
-            "local-gguf",
-            modelId,
-            "llama.rn",
-            "gguf",
-          );
-          await runtime.db.runAsync(
-            "INSERT INTO first_run_chat_settings(mode,conversation_id,model_id,model_record_id,connection_id) VALUES(?,?,?,?,?) ON CONFLICT(mode) DO UPDATE SET conversation_id=excluded.conversation_id,model_id=excluded.model_id,model_record_id=excluded.model_record_id,connection_id=excluded.connection_id,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')",
-            mode,
-            runtime.conversationId,
-            modelId,
-            modelRecordId,
-            connectionId,
-          );
-        } else {
-          const saved = await runtime.setup.get(runtime.connectionId);
-          if (!saved) {
-            setShowSetup(true);
-            throw new Error("Set up your OpenAI endpoint before sending.");
-          }
-          await requestNetworkSharing(saved.endpointUrl, admission.signal);
-          admission.assertActive();
-          modelId = runtime.fallbackModelId ?? saved.modelId;
-          providerId = "00000000-0000-7000-8000-000000000021";
-          connectionId = runtime.connectionId;
-          port = createOpenAIResponsesProvider({
-            secrets: runtime.secrets,
-            resolveConnection: async (id: string) => {
-              const connection = await resolveOpenAIEndpointConnection(
-                runtime.setup,
-                id,
-              );
-              return { ...connection, modelId };
+        let target: ChatTarget;
+        try {
+          target = await openChatTarget(
+            {
+              db: runtime.db,
+              createId: createChatId,
+              resolveHeaders: (origin, refs) =>
+                runtime.secrets.resolveHeaders(origin, refs),
+              savedEndpoint: (id) => runtime.setup.get(id),
+              requestSharing: (endpoint) =>
+                requestNetworkSharing(endpoint, admission.signal),
+              assertActive: () => admission.assertActive(),
+              portCache: providerCache.current,
+              ports: {
+                registered: (registration, options) =>
+                  createRegisteredChatProvider(registration, {
+                    ...options,
+                    fetch: providerFetch as FetchLike,
+                    secrets: runtime.secrets,
+                    lmStudioIntegrations: () =>
+                      runtime.lmStudioIntegrations.load(),
+                    nativePort: nativeChatPort(runtime.blobs),
+                  }),
+                onDevice: () => createLocalChatPort(runtime.blobs),
+                openAIEndpoint: (endpointModelId) =>
+                  createOpenAIResponsesProvider({
+                    secrets: runtime.secrets,
+                    resolveConnection: async (id: string) => {
+                      const connection = await resolveOpenAIEndpointConnection(
+                        runtime.setup,
+                        id,
+                      );
+                      return { ...connection, modelId: endpointModelId };
+                    },
+                    fetch: providerFetch as FetchLike,
+                  }),
+              },
             },
-            fetch: providerFetch as FetchLike,
-          });
-          modelRecordId = await ensureModel(
-            runtime.db,
-            providerId,
-            "OpenAI Responses",
-            modelId,
-            "cloud",
-            "openai-responses",
+            {
+              selected,
+              sendOnDevice,
+              mode,
+              selectedModel,
+              conversationId: runtime.conversationId,
+              fallbackConnectionId: runtime.connectionId,
+              fallbackModelId: runtime.fallbackModelId,
+              toolsEnabled,
+              ninferThinkingControl: detectedContext?.toolsSupported === true,
+            },
           );
-          await runtime.db.runAsync(
-            "INSERT INTO first_run_chat_settings(mode,conversation_id,model_id,model_record_id,connection_id) VALUES(?,?,?,?,?) ON CONFLICT(mode) DO UPDATE SET conversation_id=excluded.conversation_id,model_id=excluded.model_id,model_record_id=excluded.model_record_id,connection_id=excluded.connection_id,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')",
-            mode,
-            runtime.conversationId,
-            modelId,
-            modelRecordId,
-            connectionId,
-          );
+        } catch (cause) {
+          if (cause instanceof ChatSendBlocked) {
+            if (cause.announce) setError(cause.message);
+            if (cause.openSetup) setShowSetup(true);
+          }
+          throw cause;
         }
+        const { modelId, modelRecordId, providerId, connectionId } = target;
+        let port = target.port;
         const binding = createProviderBinding({
           connectionId,
           providerId,
@@ -5519,42 +5456,6 @@ function ModeButton(props: {
       </Text>
     </Tappable>
   );
-}
-
-async function ensureModel(
-  db: SQLiteDatabasePort,
-  providerId: string,
-  providerName: string,
-  modelId: string,
-  runtime: string,
-  format: string,
-) {
-  await db.runAsync(
-    "INSERT INTO providers(id,kind,name,config_json,created_at) VALUES(?,?,?,?,?) ON CONFLICT(id) DO NOTHING",
-    providerId,
-    providerName,
-    providerName,
-    "{}",
-    new Date().toISOString(),
-  );
-  const existing = await db.getFirstAsync<{ id: string }>(
-    "SELECT id FROM models WHERE provider_id=? AND name=?",
-    providerId,
-    modelId,
-  );
-  if (existing) return existing.id;
-  const id = createChatId();
-  await db.runAsync(
-    "INSERT INTO models(id,provider_id,name,runtime,format,capabilities_json,created_at) VALUES(?,?,?,?,?,?,?)",
-    id,
-    providerId,
-    modelId,
-    runtime,
-    format,
-    JSON.stringify({ streaming: true }),
-    new Date().toISOString(),
-  );
-  return id;
 }
 
 function formatBytes(bytes: number) {
