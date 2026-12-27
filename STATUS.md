@@ -70,9 +70,14 @@ At `1762d24`, static export of `7461d8c`: the same 14 of 14, and walks 38 of 38 
 - iOS simulator at `1762d24` ("AI Chat Apple Model Check", iPhone 18 Pro, iOS 27.0, the Debug app already installed, JavaScript from this branch through Metro, driven with `idb`): the app opened on the chat list with its existing chats; an existing chat opened with its history; two messages were answered by Apple's on-device model; the chat was still usable after Home and back; the chat list and reopening the chat worked. Stop mid-reply was not tried there. Not repeated after `1762d24`.
 - Correction to earlier results in this session: the first dev server was started with `CI=true`, which turns Metro's file watching off, so `solo-chat` and `group-chat-stream` runs on it between `a559cdd` and `7461d8c` tested a stale bundle and are not evidence. Both were rerun on a freshly started server, and every export run was unaffected.
 
+At `7fe204c`:
+
+- iOS simulator (same simulator and method as before, JavaScript from this commit through Metro): chat list; the chat menu drawer opened with its rows; Voices opened from it and Back returned; a chat opened; a long reply from Apple's on-device model was stopped part-way, kept its text, showed "Response stopped", and Send came back.
+- **Installed on the owner's iPhone 17 Pro Max:** a signed Release build of `7fe204c` (clean tree, `xcodebuild … -configuration Release DEVELOPMENT_TEAM=KQJWD7GN74`, `devicectl device install app`), over the existing 0.1.1 (40). The first build attempt failed only because the regenerated Xcode project has no development team set. **Nothing has been tried in it yet;** the list under "Owner" is what to try.
+
 ### Not checked
 
-- **Nothing on this branch has run on a phone.** Step 1.2 changes what is kept alive when the chat screen goes away. The simulator check below covers leaving and returning; App Lock on resume, a reply continuing in the background, voice chat and a photo need the phone.
+- **Nothing on this branch has been used on a phone.** The build is installed (above) and waits for the owner. Step 1.2 changes what is kept alive when the chat screen goes away; the simulator covers leaving and returning, but App Lock on resume, a reply continuing in the background, voice chat and a photo need the phone.
 - The UI specs were not run on `main` before the branch, so "unchanged" for the walks rests on the 2026-12-26 results recorded below (edge check 14 of 14, dead-tap walk 23 of 24 with Library passing alone).
 - The 18 parked specs listed under "Open decision" below were not run.
 
@@ -87,7 +92,7 @@ At `1762d24`, static export of `7461d8c`: the same 14 of 14, and walks 38 of 38 
 
 - `tools/schema-readback.mjs` compares a real install's `sqlite_master` with the snapshot (table definitions only; no rows are read).
 - Run against the iOS simulator install made on 2026-12-25: 126 objects, every one identical to the snapshot, none that the snapshot lacks; 17 snapshot objects are simply not created there yet (semantic search, connection probes, watch settings, LM Studio integrations, image jobs, iOS downloads). So the inventory tool is not missing tables that the real app creates.
-- Still needed before step 2.1 is committed: the same readback from the owner's iPhone, which has been upgraded across builds and is where an older table shape could exist.
+- Run against the owner's iPhone 17 Pro Max on 2026-12-27 (database copied with `devicectl`, compared, and the copy deleted; the write-ahead file could not be copied, so tables created since the last checkpoint would not show): 126 objects, every one identical to the snapshot, none that the snapshot lacks. No older table shapes on the phone, so step 2.1 needs no repair for this install.
 
 ### Next item
 
@@ -103,7 +108,7 @@ Gaps in the net for this work: no browser test sends a message that uses tools, 
 ### Owner
 
 - Before step 1.7: routes or in-screen panels on the phone (plan, decision 1).
-- A device check of the branch is worth doing now rather than at the end of phase 1, because of the 1.2 change above: send and Stop on-device, leave the app mid-reply and return, App Lock on resume, voice chat, a photo. It needs the iPhone connected to this Mac; it was not connected on 2026-12-26.
+- The branch build is on the phone. Please try, and say what happened for each: (1) open the app: your chats are there; (2) send a message to an on-device model and press Stop part-way; (3) send another, leave the app mid-reply, come back; (4) with App Lock on, leave and return; (5) voice chat: start a call, say something, hear the reply, end it (the call screen moved in `636e7f0` and could not be tried in the browser); (6) send a photo; (7) open the chat menu, Settings, Personas and Voices from it.
 
 ## Current work: review follow-ups
 
