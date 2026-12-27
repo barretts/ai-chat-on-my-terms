@@ -44,7 +44,6 @@ import {
   supportsContextDiscovery,
 } from "./model-context";
 import { retryMobileDatabaseOpen } from "../../platform/database-retry";
-import { memoryModelControlPrompt } from "./persona-memory";
 import { readPersonaModelSettings } from "@locallab/personas-bindings";
 import { SQLiteGroupConfigStore } from "@locallab/groups-config";
 import { GroupSetupPanel } from "../../features/group-setup/screen";
@@ -55,7 +54,6 @@ import {
 
 import { MediaPanel } from "../../features/media/screen";
 import { DEFAULT_WORKFLOW as DEFAULT_MEDIA_WORKFLOW } from "../../features/media";
-import { onChatTurnCompleted } from "@locallab/chat-media-hooks";
 import type { PersonaGroupIntent } from "@locallab/personas-library";
 import { createLocalChatPort } from "../../platform/local-chat-provider";
 import { createAppleModelChatPort } from "../../platform/apple-model";
@@ -78,7 +76,6 @@ import {
 } from "../../platform/speech";
 import { listInstalledModels } from "../../platform/model-download";
 import { aboutYouPrompt } from "../../features/data/about";
-import { recordModelTiming } from "../../features/data/analytics";
 import { createReplyTimer } from "../../features/data/reply-timing";
 import {
   dataScreenTarget,
@@ -110,7 +107,6 @@ import {
 
 import type { CapabilityMap, ProviderPort } from "@locallab/contracts/ports";
 import type { FetchLike } from "@locallab/network-http";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import { AdvancedChatEngine } from "@locallab/chat-engine-advanced";
 import { isOutputLimitFinish } from "@locallab/contracts/run-events";
 import {
@@ -134,7 +130,6 @@ import {
   WORKSPACE_FILES_TOOL,
   workspaceDocumentInstruction,
 } from "./workspace-file-intent";
-import {} from "./workspace-file-output";
 import { ProviderPersonaGenerator } from "@locallab/personas-generator";
 import { mobileArchiveZip } from "./archives/zip";
 import {
@@ -202,7 +197,6 @@ import { useAppearanceBehavior } from "../../features/appearance-behavior/provid
 import {
   holdReplyWake,
   moodArtUri,
-  requestMissingExpression,
   sharedReplyWakeLock,
   threadPictureLayout,
   visibleWallpaper,
@@ -244,7 +238,6 @@ import {
   DEFAULT_PERSONA_ID,
   type PersonaRecord,
 } from "@locallab/personas-library";
-import { ProviderMemoryExtractor } from "@locallab/memory-extraction";
 import { PersonaScreen } from "../../features/personas/screen";
 import {
   personaOverrideLabel,
@@ -259,7 +252,6 @@ import {
 import {
   personaImageWorkflow,
   readPersonaStage,
-  replyMood,
 } from "../../features/personas/stage";
 import { insertPersonaOpening, personaHeaderFace } from "./persona-thread";
 import { EntityIdSchema } from "@locallab/contracts/identity";
@@ -338,6 +330,7 @@ import {
   type ChatRuntime,
 } from "../runtime/create";
 import { planContextBudget } from "./session/budget";
+import { afterReply } from "./session/after-reply";
 import { chooseChatConnection } from "./session/connection";
 import { wrapProviderForTurn } from "./session/provider-wrap";
 import { planTurnTools, turnFileRequest } from "./session/turn-tools";
@@ -2328,153 +2321,33 @@ export default function CompleteChatScreen() {
           // is recorded for a stopped reply or one that reported no tokens.
           const replyTiming =
             nativeGguf && !runCanceled ? replyTimer.sample() : null;
-          if (replyTiming)
-            void recordModelTiming(runtime.db, {
+          await afterReply(
+            {
+              runtime,
+              createId: createChatId,
+              screenMounted: () => screenMounted.current,
+              appActive: () => AppState.currentState === "active",
+              voicePrefs: () => voicePrefsRef.current,
+              callListening: () => callListening.current,
+              look: () => appearanceLookRef.current,
+              onError: setError,
+            },
+            {
+              handle,
+              runCanceled,
+              finalAssistant,
+              replyTiming,
               modelId,
               modelName: selected?.label?.trim() || modelId,
-              ...replyTiming,
-            }).catch((cause: unknown) =>
-              traceLog.event("Record reply timing", "failed", {
-                errorName: cause instanceof Error ? cause.name : "unknown",
-              }),
-            );
-          if (
-            runtime.media.service &&
-            !runCanceled &&
-            AppState.currentState === "active"
-          )
-            void onChatTurnCompleted(
-              {
-                conversationId: runtime.conversationId,
-                assistantText: finalAssistant,
-                finalState: "completed",
-                personaProfile: identity.profile,
-              },
-              {
-                service: runtime.media.service,
-                defaultWorkflow: DEFAULT_MEDIA_WORKFLOW,
-                findWorkflow: (workflowName) =>
-                  workflowName === DEFAULT_MEDIA_WORKFLOW.name
-                    ? DEFAULT_MEDIA_WORKFLOW
-                    : undefined,
-              },
-            ).catch((cause: unknown) =>
-              traceLog.event("Image request from reply", "failed", {
-                errorName: cause instanceof Error ? cause.name : "unknown",
-              }),
-            );
-          const missingMood = replyMood(finalAssistant);
-          if (
-            appearanceLookRef.current.createMissingExpressions &&
-            missingMood &&
-            runtime.media.service &&
-            !runCanceled
-          ) {
-            const stage = readPersonaStage(identity.profile);
-            const savedImageServer = await runtime.media.serverConfigs
-              .load()
-              .catch(() => undefined);
-            const personaWorkflow = personaImageWorkflow(stage);
-            const workflow =
-              savedImageServer?.backend === "comfyui" && personaWorkflow
-                ? personaWorkflow
-                : DEFAULT_MEDIA_WORKFLOW;
-            requestMissingExpression(
-              true,
-              missingMood,
-              {
-                create: ({ prompt }) => {
-                  const service = runtime.media.service;
-                  if (!service) return;
-                  void service
-                    .requestGeneration({
-                      conversationId: runtime.conversationId,
-                      prompt,
-                      requestedBy: "button",
-                      workflow,
-                    })
-                    .catch((cause: unknown) =>
-                      traceLog.event("Create missing expression", "failed", {
-                        errorName:
-                          cause instanceof Error ? cause.name : "unknown",
-                      }),
-                    );
-                },
-              },
-              stage.sprites,
-            );
-          }
-          if (
-            voicePrefsRef.current.autoRead &&
-            !callListening.current &&
-            finalAssistant.trim() !== "" &&
-            !runCanceled &&
-            screenMounted.current &&
-            AppState.currentState === "active"
-          ) {
-            traceLog.event("Read reply aloud", "start");
-            void runtime.voiceStudio
-              .readAloud(
-                resolveReadAloudTarget(
-                  voicePrefsRef.current,
-                  persona ?? undefined,
-                ),
-                finalAssistant,
-                voicePrefsRef.current.locale,
-              )
-              .catch((cause: unknown) =>
-                setError(
-                  describeError(cause, {
-                    operation: "Read reply aloud",
-                    recovery:
-                      "Open Voice settings, choose a ready voice, or turn auto-read off.",
-                  }),
-                ),
-              );
-          }
-          if (
-            memoryPolicy.extract &&
-            screenMounted.current &&
-            AppState.currentState === "active"
-          ) {
-            const extractor = new ProviderMemoryExtractor({
+              connectionId,
               port,
-              providerConnectionId: connectionId,
-              modelId,
-              createId: createChatId,
-              modelSystemPrompt: memoryModelControlPrompt(
-                settings.outbound.systemPrompt,
-              ),
-              json: providerCapabilities.structuredOutput === "yes",
-            });
-            void runtime.identities.memoryExtraction
-              .enqueueCompleted({
-                runId: handle.runId,
-                userMessageId: handle.userMessageId,
-                conversationId: runtime.conversationId,
-                policy: memoryPolicy,
-                extractor,
-                isStillAllowed: async (transaction) =>
-                  (await runtime.identities.memory.preferences(transaction))
-                    .extractionEnabled,
-              })
-              .then((result) => {
-                if (screenMounted.current && result.status === "failed")
-                  setError(
-                    "The reply is saved, but memory extraction failed. You can add a fact in Memory.",
-                  );
-              })
-              .catch((cause) => {
-                if (screenMounted.current)
-                  setError(
-                    describeError(cause, {
-                      operation: "Update memory from reply",
-                      recovery:
-                        "Your reply is saved. Open Memory to add a fact manually or turn automatic memory off.",
-                    }),
-                  );
-              });
-          }
+              identity,
+              persona,
+              memoryPolicy,
+              systemPrompt: settings.outbound.systemPrompt,
+              structuredOutput: providerCapabilities.structuredOutput === "yes",
+            },
+          );
         } catch (cause) {
           await handle.stop();
           try {
