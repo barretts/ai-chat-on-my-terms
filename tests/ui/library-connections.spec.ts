@@ -32,7 +32,7 @@ const testServer = async (page: Page) => {
 };
 const succeeded = (page: Page) =>
   expect(
-    page.getByText("Connection succeeded.", { exact: true }),
+    page.getByText("Connection succeeded.", { exact: true }).first(),
   ).toBeVisible();
 
 /** Names in the order More servers lists them. */
@@ -76,7 +76,7 @@ test("servers saved in Settings: re-save, Test, header and key replacement, orde
   // Saving again through the editor must not create a second row.
   await press(page, "Save connection");
   await expect(
-    page.getByText("Connection saved on this device.", { exact: true }),
+    page.getByText("Connection saved on this device.", { exact: true }).first(),
   ).toBeVisible();
   await testServer(page);
   await succeeded(page);
@@ -179,7 +179,9 @@ test("servers saved in Settings: re-save, Test, header and key replacement, orde
   expect(seen.length).toBe(before);
   await press(page, "Remove saved API key");
   await expect(
-    page.getByText("API key removed from this device.", { exact: true }),
+    page
+      .getByText("API key removed from this device.", { exact: true })
+      .first(),
   ).toBeVisible();
   await press(page, "Remove custom headers from selected connection");
   await expect(
@@ -270,7 +272,7 @@ test("model inventory, model choice, server switch, rename and chat use of a cha
   await openChat(page);
   await send(page, "Which connection answers?");
   await expect(
-    page.getByText("First connection used.", { exact: true }),
+    page.getByText("First connection used.", { exact: true }).first(),
   ).toBeVisible();
   expect(chats.at(-1)).toEqual({
     host: "models-a-ui-fixture.test",
@@ -280,7 +282,7 @@ test("model inventory, model choice, server switch, rename and chat use of a cha
   // Models keeps the choice after a reload and shows each server's own list.
   await page.goto("/models?section=connected");
   await expect(
-    page.getByText("Server: Server A", { exact: true }),
+    page.getByText("Server: Server A", { exact: true }).first(),
   ).toBeVisible();
   await expect(
     page.getByRole("region", {
@@ -291,7 +293,7 @@ test("model inventory, model choice, server switch, rename and chat use of a cha
   await press(page, "Model connection");
   await press(page, "Choose Server B");
   await expect(
-    page.getByText("Server: Server B", { exact: true }),
+    page.getByText("Server: Server B", { exact: true }).first(),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Select local-coder", exact: true }),
@@ -318,7 +320,7 @@ test("model inventory, model choice, server switch, rename and chat use of a cha
   await openChat(page);
   await send(page, "And now?");
   await expect(
-    page.getByText("Updated connection used.", { exact: true }),
+    page.getByText("Updated connection used.", { exact: true }).first(),
   ).toBeVisible();
   expect(chats.at(-1)).toEqual({
     host: "models-a2-ui-fixture.test",
@@ -331,7 +333,7 @@ test("model inventory, model choice, server switch, rename and chat use of a cha
   await deleteServer(page, "Server A2");
   await page.goto("/models?section=connected");
   await expect(
-    page.getByText("Server: Server B", { exact: true }),
+    page.getByText("Server: Server B", { exact: true }).first(),
   ).toBeVisible();
   await page.goto("/connections");
   await expect(page.getByRole("radio", { name: /^Use Server A/ })).toHaveCount(
@@ -410,7 +412,9 @@ test("library folders, saved message search, reopening and delete confirmation p
   await expectChatOpen(page);
   await send(page, title);
   await expect(
-    page.getByText("Coffee answer saved for library search.", { exact: true }),
+    page
+      .getByText("Coffee answer saved for library search.", { exact: true })
+      .first(),
   ).toBeVisible();
   await expect(chatTitle().first()).toBeVisible();
 
@@ -522,7 +526,9 @@ test("library folders, saved message search, reopening and delete confirmation p
     .getByRole("button", { name: `Open ${title}`, exact: true })
     .click();
   await expect(
-    page.getByText("Coffee answer saved for library search.", { exact: true }),
+    page
+      .getByText("Coffee answer saved for library search.", { exact: true })
+      .first(),
   ).toBeVisible();
 
   if (phone) {
@@ -570,7 +576,9 @@ test("library folders, saved message search, reopening and delete confirmation p
     })
     .click();
   await expect(
-    page.getByText("Coffee answer saved for library search.", { exact: true }),
+    page
+      .getByText("Coffee answer saved for library search.", { exact: true })
+      .first(),
   ).toBeVisible();
   await page.reload();
   const searchOpen = page.getByRole("heading", {
@@ -587,7 +595,9 @@ test("library folders, saved message search, reopening and delete confirmation p
     // The reload landed directly on the chat.
   }
   await expect(
-    page.getByText("Coffee answer saved for library search.", { exact: true }),
+    page
+      .getByText("Coffee answer saved for library search.", { exact: true })
+      .first(),
   ).toBeVisible();
   await openLibrary();
   await expect(
@@ -662,7 +672,7 @@ test("Ollama lifecycle controls cancel pending pulls and confirm server deletion
       page.getByRole("heading", { name: "Models", exact: true }).first(),
     ).toBeVisible();
     await expect(
-      page.getByText("Server: Ollama fixture", { exact: true }),
+      page.getByText("Server: Ollama fixture", { exact: true }).first(),
     ).toBeVisible();
     await expect(
       page.getByRole("region", {

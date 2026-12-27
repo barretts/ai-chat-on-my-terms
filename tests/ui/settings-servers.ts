@@ -67,7 +67,7 @@ export async function deleteServer(page: Page, name: string): Promise<void> {
   ).toBeVisible();
   await button(page, "Confirm server deletion").click();
   await expect(
-    page.getByText(`${name} deleted.`, { exact: true }),
+    page.getByText(`${name} deleted.`, { exact: true }).first(),
   ).toBeVisible();
 }
 

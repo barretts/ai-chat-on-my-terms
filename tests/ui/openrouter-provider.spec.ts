@@ -122,7 +122,7 @@ test("OpenRouter is added from Settings, tested, given a model and answers with 
 
   await testButton(page).click();
   await expect(
-    page.getByText("Connection succeeded.", { exact: true }),
+    page.getByText("Connection succeeded.", { exact: true }).first(),
   ).toBeVisible();
   // Test checks the key itself, then the model list, both with the key.
   expect(requests.map((request) => request.url)).toEqual([
@@ -256,7 +256,7 @@ test("OpenRouter missing key, rejected key, removed key and non-https address st
   keyAccepted = true;
   await testButton(page).click();
   await expect(
-    page.getByText("Connection succeeded.", { exact: true }),
+    page.getByText("Connection succeeded.", { exact: true }).first(),
   ).toBeVisible();
 
   // The provider cannot be pointed at another host or at http while it
@@ -276,7 +276,9 @@ test("OpenRouter missing key, rejected key, removed key and non-https address st
     .getByRole("button", { name: "Remove saved API key", exact: true })
     .click();
   await expect(
-    page.getByText("API key removed from this device.", { exact: true }),
+    page
+      .getByText("API key removed from this device.", { exact: true })
+      .first(),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Remove saved API key", exact: true }),
