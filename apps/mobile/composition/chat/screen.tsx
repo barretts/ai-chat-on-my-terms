@@ -22,7 +22,7 @@ import {
   ScrollView,
   View,
 } from "react-native";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   chatPageLabels,
   chatPageParam,
@@ -41,11 +41,9 @@ import { readPersonaModelSettings } from "@locallab/personas-bindings";
 import { SQLiteGroupConfigStore } from "@locallab/groups-config";
 
 import type { PersonaGroupIntent } from "@locallab/personas-library";
-import { createLocalChatPort } from "../../platform/local-chat-provider";
 import { createId as createChatId } from "../../platform/crypto";
 import { providerFetch } from "../../platform/provider-fetch";
 import { mobileSpeech } from "../../platform/speech";
-import { listInstalledModels } from "../../platform/model-download";
 
 import { Text, useTheme } from "react-native-paper";
 import {
@@ -63,8 +61,6 @@ import { ChatAttachmentIntakeError } from "@locallab/chat-integration";
 import { liveActivityEnabled } from "../../features/live-activity/preference";
 import type { ContextPolicy } from "@locallab/context";
 
-import { createOpenAIResponsesProvider } from "@locallab/provider-openai-first-run";
-
 import { type ComposerSendPayload } from "../../features/composer/advanced";
 
 import { type SettingsPage } from "../../features/connections/screen";
@@ -80,7 +76,6 @@ import {
 import { ContextBar } from "../../features/transcript/context-bar";
 import { type BranchState } from "../../features/transcript/core/thread";
 import { OpenAIEndpointSetupScreen } from "../../features/openai-endpoint-setup/screen";
-import { resolveOpenAIEndpointConnection } from "../../features/openai-endpoint-setup";
 import type { FirstRunMode } from "../first-run-chat";
 import {
   allocateChatConversation,
@@ -95,7 +90,6 @@ import {
   DEFAULT_PERSONA_ID,
   type PersonaRecord,
 } from "@locallab/personas-library";
-import { selectActivePromptForNewChat } from "../../features/personas/prompts";
 import {
   createManagedPersonaAvatarPort,
   PersonaAvatarError,
@@ -105,43 +99,25 @@ import { readPersonaStage } from "../../features/personas/stage";
 import { personaHeaderFace } from "./persona-thread";
 import { EntityIdSchema } from "@locallab/contracts/identity";
 import { type MobileChatAttachmentIntake } from "./attachments";
-import {
-  createRegisteredChatProvider,
-  selectedCapabilities,
-  type ChatProviderRegistration,
-} from "./providers";
+import { type ChatProviderRegistration } from "./providers";
 import { answerReadiness } from "./checked-server";
-import {
-  ON_DEVICE_TARGET,
-  sendBlockedReason,
-} from "../../features/connections/servers";
-import {
-  DraftShelf,
-  historyDisplayTitle,
-  planNewChat,
-} from "../../features/history";
-import {
-  deleteConversation,
-  runConversationCleanups,
-} from "./conversation-lifecycle";
-import { readFallbackChatSelection, saveActiveChat } from "./selection";
+import { DraftShelf, historyDisplayTitle } from "../../features/history";
+import { saveActiveChat } from "./selection";
 import { ForegroundRunAdmission } from "./foreground";
 import { useAppTheme } from "../../features/themes/provider";
 import { type ChatAppearance } from "../../features/chat-settings";
 import { useAnnouncedState } from "../../features/feedback/notice";
 import { LinkButton } from "../../features/feedback/link-button";
 
-import {
-  conversationCleanupPorts,
-  openChatSelection,
-  type ChatRuntime,
-} from "../runtime/create";
+import { openChatSelection, type ChatRuntime } from "../runtime/create";
 import { ChatShellProvider, type ChatShell } from "./pages/shell";
 import { useDictationState } from "./pages/dictation-state";
 import { HistoryPage } from "./pages/history";
 import { ChatHeader } from "./pages/chat-header";
 import { ChatMenu } from "./pages/chat-menu";
-import type { LocalModel } from "./types";
+import { useChatLoading } from "./hooks/use-chat-loading";
+import { useConversationActions } from "./hooks/use-conversation-actions";
+import type { LocalModel, PendingLeave } from "./types";
 import { useSend } from "./hooks/use-send";
 import { ChatSettingsPages } from "./pages/chat-settings-pages";
 import { presentTranscript } from "./present-transcript";
@@ -153,7 +129,6 @@ import { PersonasPage } from "./pages/personas";
 import { createStyles } from "./styles";
 import { SettingsRootPage } from "./pages/settings";
 import { useVoiceState } from "./pages/voice-state";
-import { nativeChatPort } from "./native-port";
 import { GroupsPage } from "./pages/groups";
 import {
   ArchivesPage,
@@ -169,10 +144,6 @@ import {
   appRuntimeListeners,
   takeInterruptedRuns,
 } from "../runtime/shared";
-type PendingLeave = { kind: "new" } | { kind: "open"; conversationId: string };
-
-const announce = (text: string) =>
-  AccessibilityInfo.announceForAccessibility(text);
 
 export default function CompleteChatScreen() {
   const speechState = useSyncExternalStore(
@@ -642,329 +613,39 @@ export default function CompleteChatScreen() {
     return () => subscription.remove();
   }, []);
 
-  const loadModels = useCallback(async () => {
-    if (!runtime) return;
-    try {
-      const installed = await listInstalledModels();
-      const available = (await runtime.blobs.list())
-        .filter((blob) => /gguf/i.test(blob.mimeType))
-        .map((blob) => {
-          const local = installed.find((model) => model.blobId === blob.id);
-          return {
-            id: blob.id,
-            label: local?.name ?? `GGUF  -  ${formatBytes(blob.byteLength)}`,
-            sha256: blob.sha256,
-            ...(local?.catalogId ? { catalogId: local.catalogId } : {}),
-          };
-        });
-      setModels(available);
-      const saved = await runtime.db.getFirstAsync<{ model_id: string }>(
-        "SELECT model_id FROM first_run_chat_settings WHERE mode='local'",
-      );
-      const savedBlobId = managedBlobIdFromModelId(saved?.model_id);
-      setSelectedModel((current) =>
-        available.some((model) => model.id === current)
-          ? current
-          : available.some((model) => model.id === savedBlobId)
-            ? savedBlobId
-            : (available[0]?.id ?? ""),
-      );
-    } catch (cause) {
-      setError(
-        describeError(cause, {
-          operation: "Read installed models",
-          recovery:
-            "Open Models and retry. Your saved conversations remain available.",
-        }),
-      );
-    }
-  }, [runtime]);
-
-  const loadTranscript = useCallback(async () => {
-    if (!runtime) return;
-    try {
-      const transcript = await presentTranscript(
-        runtime.db,
-        runtime.engine,
-        runtime.conversationId,
-      );
-      setUsers(transcript.users);
-      setAssistants(transcript.assistants);
-    } catch (cause) {
-      setError(
-        describeError(cause, {
-          operation: "Reopen conversation",
-          recovery:
-            "Choose the chat again in Recent chats. Your saved data was not changed.",
-        }),
-      );
-    }
-  }, [runtime]);
-
-  useEffect(() => {
-    void loadModels();
-    void loadTranscript();
-    if (runtime)
-      void Promise.all([
-        runtime.registry.selected(runtime.conversationId).then(setRegistration),
-        runtime.identities.personas
-          .selected(runtime.conversationId)
-          .then(setPersona),
-        runtime.composition
-          .settingsForConversation(runtime.conversationId)
-          .loadAppearance(runtime.conversationId)
-          .then(setAppearance),
-        runtime.composition
-          .settingsForConversation(runtime.conversationId)
-          .loadContextPolicy()
-          .then(setContextPolicy),
-      ]).catch((cause) =>
-        setError(
-          describeError(cause, {
-            operation: "Load saved chat settings",
-            recovery: "Reopen Settings and retry before sending.",
-          }),
-        ),
-      );
-    if (runtime)
-      void runtime.setup
-        .get(runtime.connectionId)
-        .then((saved) => {
-          setConfigured(!!saved);
-          setConfiguredModel(saved?.modelId ?? "");
-        })
-        .catch((cause) =>
-          setError(
-            describeError(cause, {
-              operation: "Load saved endpoint",
-              recovery:
-                "Open Connections to review or save the endpoint again.",
-            }),
-          ),
-        );
-  }, [loadModels, loadTranscript, runtime]);
-
-  useEffect(() => {
-    if (!runtime) return;
-    let active = true;
-    void (async () => {
-      try {
-        const [saved, override] = await Promise.all([
-          runtime.webSettings.read(),
-          runtime.webSettings.readConversationOverride(runtime.conversationId),
-        ]);
-        if (!active) return;
-        const mode = override ?? saved.mode ?? "manual";
-        const enabled = mode !== "off";
-        setToolFacts({
-          webSearch: enabled && saved.provider !== "searxng",
-          searxng: enabled && saved.provider === "searxng",
-          sandbox: false,
-          think: false,
-        });
-        setChatOverridesGlobal(override !== null);
-      } catch {
-        if (active) {
-          setToolFacts({
-            webSearch: false,
-            searxng: false,
-            sandbox: false,
-            think: false,
-          });
-          setChatOverridesGlobal(false);
-        }
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [runtime]);
-
-  useEffect(() => {
-    if (!runtime) return;
-    let live = true;
-    void runtime.history
-      .getConversation(runtime.conversationId)
-      .then((conversation) => {
-        if (live) setConversationTitle(conversation?.title?.trim() || null);
-      })
-      .catch((cause) => {
-        if (live)
-          setError(
-            describeError(cause, {
-              operation: "Load chat title",
-              recovery:
-                "Reopen this conversation from Recent chats. Its saved messages remain available.",
-            }),
-          );
-      });
-    return () => {
-      live = false;
-    };
-  }, [runtime, users.length, assistants.length]);
-
-  // Settings reads these to say what can answer; a failed read leaves the
-  // status line naming only the checked row.
-  const refreshServerFacts = useCallback(() => {
-    if (!runtime) return;
-    void (async () => {
-      const registrations = await runtime.registry.list();
-      let storedTarget: string | null = null;
-      try {
-        const row = await runtime.db.getFirstAsync<{ target: string }>(
-          "SELECT target FROM connection_active_target_local WHERE singleton = 1",
-        );
-        storedTarget = row?.target ?? null;
-      } catch {
-        storedTarget = null;
-      }
-      setServerFacts({ storedTarget, registrations });
-    })().catch(() => setServerFacts(null));
-  }, [runtime]);
-  useEffect(() => {
-    if (panel === "providers") refreshServerFacts();
-  }, [panel, refreshServerFacts]);
-  // A phone chat with nothing to answer it says why under the composer, in
-  // the words of the Settings status line. Read again on each return to the
-  // chat, since Settings and Model Selection are where the answer changes.
-  const sendBlocked =
-    layout.phone &&
-    !registration &&
-    !(mode === "local" ? selectedModel : configured);
-  const [savedServers, setSavedServers] = useState<
-    { id: string; name: string; kind: string }[] | null
-  >(null);
-  useEffect(() => {
-    if (!runtime || !sendBlocked || panel) return;
-    let live = true;
-    refreshServerFacts();
-    void runtime.connectionRepo
-      .list()
-      .then((items) => {
-        if (live)
-          setSavedServers(
-            items.map(({ id, name, kind }) => ({ id, name, kind })),
-          );
-      })
-      .catch(() => {
-        if (live) setSavedServers(null);
-      });
-    return () => {
-      live = false;
-    };
-  }, [runtime, sendBlocked, panel, refreshServerFacts]);
-  const sendBlockedText = !sendBlocked
-    ? null
-    : ((serverFacts && savedServers
-        ? sendBlockedReason({
-            connections: savedServers,
-            checkedTarget: serverFacts.storedTarget ?? ON_DEVICE_TARGET,
-            readiness: answerReadiness({
-              ...serverFacts,
-              conversation: registration,
-              deviceModelReady: false,
-            }),
-          })
-        : null) ?? "Connect a model to send this message.");
-
-  useFocusEffect(
-    useCallback(() => {
-      if (runtime) {
-        void loadModels();
-        refreshServerFacts();
-        void runtime.registry
-          .selected(runtime.conversationId)
-          .then(setRegistration)
-          .catch((cause) =>
-            setError(
-              describeError(cause, {
-                operation: "Reopen selected connection",
-                recovery:
-                  "Open Connections, choose the saved connection, and retry.",
-              }),
-            ),
-          );
-      }
-      return undefined;
-    }, [loadModels, refreshServerFacts, runtime]),
-  );
-
-  useEffect(() => {
-    if (!runtime) return;
-    let live = true;
-    void (async () => {
-      let caps: CapabilityMap = { streaming: "yes" };
-      if (activeRegistration) {
-        const toolsEnabled = activeServerContext?.toolsSupported === true;
-        const ninferThinkingControl =
-          activeServerContext?.toolsSupported === true;
-        const cacheKey = JSON.stringify([
-          activeRegistration,
-          toolsEnabled,
-          ninferThinkingControl,
-        ]);
-        const port =
-          providerCache.current.get(cacheKey) ??
-          createRegisteredChatProvider(activeRegistration, {
-            toolsEnabled,
-            ninferThinkingControl,
-            fetch: providerFetch as FetchLike,
-            secrets: runtime.secrets,
-            nativePort: nativeChatPort(runtime.blobs),
-          });
-        providerCache.current.set(cacheKey, port);
-        caps = await selectedCapabilities(port, activeRegistration.modelId);
-      } else if (!personaConnectionId && mode === "local") {
-        caps = await selectedCapabilities(
-          createLocalChatPort(runtime.blobs),
-          `blob:${selectedModel ?? ""}`,
-        );
-      } else if (!personaConnectionId && mode === "openai") {
-        const saved = await runtime.setup.get(runtime.connectionId);
-        if (saved)
-          caps = await selectedCapabilities(
-            createOpenAIResponsesProvider({
-              fetch: providerFetch as FetchLike,
-              secrets: runtime.secrets,
-              resolveConnection: (id) =>
-                resolveOpenAIEndpointConnection(runtime.setup, id),
-            }),
-            runtime.fallbackModelId ?? saved.modelId,
-          );
-        else caps = {};
-      }
-      if (live)
-        setCapabilities({
-          ...caps,
-          "chat.systemPrompt": "yes",
-          "parameter.contextWindow": "yes",
-        });
-    })().catch((cause) => {
-      if (live) {
-        setError(
-          describeError(cause, {
-            operation: "Read model capabilities",
-            recovery:
-              "Check the selected model in Connections. Basic controls remain available.",
-          }),
-        );
-        setCapabilities({
-          "chat.systemPrompt": "yes",
-          "parameter.contextWindow": "yes",
-        });
-      }
+  const { loadTranscript, refreshServerFacts, sendBlockedText } =
+    useChatLoading({
+      runtime,
+      setModels,
+      setSelectedModel,
+      setError,
+      setUsers,
+      setAssistants,
+      setRegistration,
+      setPersona,
+      setAppearance,
+      setContextPolicy,
+      setConfigured,
+      setConfiguredModel,
+      setToolFacts,
+      setChatOverridesGlobal,
+      setConversationTitle,
+      users,
+      assistants,
+      setServerFacts,
+      panel,
+      layout,
+      registration,
+      mode,
+      selectedModel,
+      configured,
+      serverFacts,
+      activeRegistration,
+      activeServerContext,
+      providerCache,
+      personaConnectionId,
+      setCapabilities,
     });
-    return () => {
-      live = false;
-    };
-  }, [
-    runtime,
-    activeRegistration,
-    personaConnectionId,
-    mode,
-    selectedModel,
-    activeServerContext?.toolsSupported,
-  ]);
 
   const selectMode = async (next: FirstRunMode) => {
     if (activity.busy) return;
@@ -1058,211 +739,40 @@ export default function CompleteChatScreen() {
     loadTranscript,
   });
 
-  const openConversation = async (
-    conversationId: string,
-    focusMessageId?: string,
-    options: { keepPanel?: boolean } = {},
-  ) => {
-    if (!runtime) return;
-    if (activity.busy)
-      throw new Error(
-        "Stop the current response before opening another conversation.",
-      );
-    if (!(await runtime.history.getConversation(conversationId)))
-      throw new Error("Conversation is unavailable.");
-    const leftDraft =
-      conversationId !== runtime.conversationId &&
-      drafts.has(runtime.conversationId);
-    await runtime.identities.memoryExtraction.cancelPending();
-    // A group chat is a chat with a style: any open request (history list,
-    // library search) lands on the room screen instead of the solo engine.
-    const room = groupConfigStore
-      ? await groupConfigStore.roomForConversation(conversationId)
-      : null;
-    if (room) {
-      setPanel(null);
-      setError("");
-      setPendingLeave(null);
-      router.push({ pathname: "/group-chat", params: { roomId: room.id } });
-      return;
-    }
-    await saveActiveChat(runtime.db, conversationId);
-    const selected = await runtime.registry.selected(conversationId);
-    const fallback = selected
-      ? undefined
-      : await readFallbackChatSelection(runtime.db, conversationId);
-    setRegistration(selected);
-    if (fallback) {
-      setMode(fallback.mode);
-      if (fallback.mode === "local")
-        setSelectedModel(managedBlobIdFromModelId(fallback.modelId));
-    }
-    setRuntime({
-      ...runtime,
-      conversationId,
-      fallbackModelId: fallback?.modelId ?? null,
-      connectionId: fallback?.connectionId ?? runtime.connectionId,
-    });
-    lastPayload.current = null;
-    lastUserMessageId.current = undefined;
-    lastAssistantMessageId.current = undefined;
-    setContextProgress("");
-    if (!options.keepPanel) setPanel(null);
-    setShowSetup(false);
-    setError("");
-    setSourceMessageId(focusMessageId);
-    setPendingLeave(null);
-    if (leftDraft) {
-      const text =
-        "Your unsent message is saved in the previous chat. It will be there when you go back.";
-      setHeaderNotice(text);
-      announce(text);
-    } else setHeaderNotice("");
-  };
-
-  /** Stops the streaming reply, if any, and waits until the run has fully settled. */
-  const stopActiveReply = async () => {
-    const settled = activity.settled;
-    foregroundAdmission.stop();
-    await activity.stopRun();
-    await settled;
-  };
-
-  const replyInProgress = () => activity.busy;
-
-  const createNewChat = async () => {
-    if (!runtime || navigationPending.current || replyInProgress()) return;
-    navigationPending.current = true;
-    setWorking(true);
-    try {
-      const id = createChatId();
-      await runtime.history.allocateConversation({
-        id,
-        allocationKey: `new-chat:${id}`,
-        now: new Date().toISOString(),
-      });
-      if (registration) await runtime.registry.select(id, registration.id);
-      await selectActivePromptForNewChat(
-        runtime.identities.personas,
-        id,
-        registration?.id,
-      );
-      await openConversation(id);
-    } finally {
-      navigationPending.current = false;
-      setWorking(false);
-    }
-  };
-
-  const requestNewChat = () => {
-    if (navigationPending.current) return;
-    const plan = planNewChat({
-      working: replyInProgress(),
-      messageCount: users.length + assistants.length,
-    });
-    if (plan === "confirm-stop") {
-      setPendingLeave({ kind: "new" });
-      announce(
-        "A reply is still being written. Stop it and start a new chat, or keep waiting.",
-      );
-      return;
-    }
-    setPanel(null);
-    if (plan === "already-new") {
-      const text = "This is already a new chat. Type below to start.";
-      setHeaderNotice(text);
-      announce(text);
-      return;
-    }
-    void createNewChat().catch((cause) =>
-      setError(
-        describeError(cause, {
-          operation: "Create new chat",
-          recovery:
-            "Retry New chat. Check available device storage if this keeps failing.",
-        }),
-      ),
-    );
-  };
-
-  const openFromHistory = (conversationId: string) => {
-    if (!runtime) return;
-    if (conversationId === runtime.conversationId) {
-      setPanel(null);
-      return;
-    }
-    if (replyInProgress()) {
-      setPendingLeave({ kind: "open", conversationId });
-      announce(
-        "A reply is still being written. Stop it and open the other chat, or keep waiting.",
-      );
-      return;
-    }
-    void openConversation(conversationId).catch((cause) =>
-      setError(
-        describeError(cause, {
-          operation: "Open saved chat",
-          recovery:
-            "Choose the chat again in Recent chats. Its saved data was not changed.",
-        }),
-      ),
-    );
-  };
-
-  const confirmLeave = async () => {
-    const leave = pendingLeave;
-    if (!leave) return;
-    setPendingLeave(null);
-    await stopActiveReply();
-    if (leave.kind === "new") await createNewChat();
-    else await openConversation(leave.conversationId);
-  };
-
-  /** Throws on failure so History can say nothing was removed. */
-  const deleteFromHistory = async (conversationId: string) => {
-    if (!runtime) return;
-    const current = conversationId === runtime.conversationId;
-    if (
-      pendingLeave?.kind === "open" &&
-      pendingLeave.conversationId === conversationId
-    )
-      setPendingLeave(null);
-    let replacement = runtime.conversationId;
-    if (current) {
-      // Move to a fresh chat first so the screen never shows a deleted conversation.
-      await stopActiveReply();
-      const id = createChatId();
-      await runtime.history.allocateConversation({
-        id,
-        allocationKey: `new-chat:${id}`,
-        now: new Date().toISOString(),
-      });
-      if (registration) await runtime.registry.select(id, registration.id);
-      await selectActivePromptForNewChat(
-        runtime.identities.personas,
-        id,
-        registration?.id,
-      );
-      await openConversation(id, undefined, { keepPanel: true });
-      replacement = id;
-    }
-    await deleteConversation(runtime.db, conversationId, {
-      reassignTo: replacement,
-    });
-    drafts.forget(conversationId);
-    void runConversationCleanups(
-      runtime.db,
-      conversationCleanupPorts(runtime.intake, runtime.blobs),
-    ).catch((cause) =>
-      setError(
-        describeError(cause, {
-          operation: "Clean up deleted chat files",
-          recovery:
-            "The chat was removed. Reopen the app to retry cleaning its unused files.",
-        }),
-      ),
-    );
-  };
+  const {
+    openConversation,
+    requestNewChat,
+    confirmLeave,
+    openFromHistory,
+    deleteFromHistory,
+  } = useConversationActions({
+    runtime,
+    activity,
+    drafts,
+    groupConfigStore,
+    setPanel,
+    setError,
+    setPendingLeave,
+    router,
+    setRegistration,
+    setMode,
+    setSelectedModel,
+    setRuntime,
+    lastPayload,
+    lastUserMessageId,
+    lastAssistantMessageId,
+    setContextProgress,
+    setShowSetup,
+    setSourceMessageId,
+    setHeaderNotice,
+    foregroundAdmission,
+    navigationPending,
+    setWorking,
+    registration,
+    users,
+    assistants,
+    pendingLeave,
+  });
   const avatarPort = useMemo(
     () =>
       runtime
@@ -1929,10 +1439,4 @@ export default function CompleteChatScreen() {
       </View>
     </ChatShellProvider>
   );
-}
-
-function formatBytes(bytes: number) {
-  return bytes >= 1024 ** 3
-    ? `${(bytes / 1024 ** 3).toFixed(1)} GB`
-    : `${Math.ceil(bytes / 1024 ** 2)} MB`;
 }
