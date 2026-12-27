@@ -133,8 +133,6 @@ import {
 import { WorkspaceFilesScreen } from "../../features/workspace-files/screen";
 import {
   WORKSPACE_FILES_TOOL,
-  workspaceFileIntent,
-  requestsWorkspaceTools,
   workspaceDocumentInstruction,
 } from "./workspace-file-intent";
 import {
@@ -315,13 +313,11 @@ import { braveSearchFetch } from "../../platform/brave-search-fetch";
 import {
   DEFAULT_WEB_RESEARCH_MODE,
   createConfiguredWebResearchClient,
-  resolveEffectiveWebResearchMode,
   resolveWebResearchPolicy,
 } from "./web-research-settings";
 import { WebResearchSettingsPanel } from "./web-research-settings-panel";
 import {
   createWebResearchClient,
-  creativeWritingRequested,
   offlineInstructionRequested,
   withWebResearch,
   WEB_FETCH_TOOL,
@@ -349,6 +345,7 @@ import {
 } from "../runtime/create";
 import { planContextBudget } from "./session/budget";
 import { chooseChatConnection } from "./session/connection";
+import { planTurnTools, turnFileRequest } from "./session/turn-tools";
 import {
   ChatSendBlocked,
   openChatTarget,
@@ -1778,15 +1775,10 @@ export default function CompleteChatScreen() {
               : {}),
           });
         }
-        const fileIntent =
-          workspaceFileIntent(text) ??
-          (payload.toolIds.includes(WORKSPACE_FILES_TOOL)
-            ? { path: "notes.md" }
-            : undefined);
-        const wantsFiles =
-          !!fileIntent ||
-          requestsWorkspaceTools(text) ||
-          payload.toolIds.includes(WORKSPACE_FILES_TOOL);
+        const { fileIntent, wantsFiles } = turnFileRequest(
+          text,
+          payload.toolIds,
+        );
         const savedWebSettings = await runtime.webSettings.read();
         const savedWebOverride =
           await runtime.webSettings.readConversationOverride(
@@ -1818,28 +1810,16 @@ export default function CompleteChatScreen() {
           : [];
         // Autonomous research needs the adapter built with tool support, so
         // the saved Auto policy must be consulted before the port is created.
-        const nativeToolsSupported =
-          selected?.kind === "local-gguf" || (!selected && mode === "local");
-        const modelToolsSupported =
-          nativeToolsSupported || detectedContext?.toolsSupported === true;
-        const webAutoRequested =
-          modelToolsSupported &&
-          resolveEffectiveWebResearchMode(
-            savedWebSettings.mode ?? DEFAULT_WEB_RESEARCH_MODE,
-            savedWebOverride,
-          ) === "auto" &&
-          !offlineRequested &&
-          !creativeWritingRequested(text);
-        const wantsTime =
-          /\b(?:what time is it|current time|local time|time right now)\b/i.test(
-            text,
-          );
-        const toolsEnabled =
-          modelToolsSupported &&
-          (wantsTime ||
-            wantsFiles ||
-            webAutoRequested ||
-            mcpCandidates.length > 0);
+        const { wantsTime, toolsEnabled } = planTurnTools({
+          text,
+          wantsFiles,
+          onDeviceGguf:
+            selected?.kind === "local-gguf" || (!selected && mode === "local"),
+          serverReportsTools: detectedContext?.toolsSupported === true,
+          webMode: savedWebSettings.mode,
+          webOverride: savedWebOverride,
+          toolServerCount: mcpCandidates.length,
+        });
         const fileStore = workspaceFiles!;
         const existingFile = fileIntent
           ? await fileStore.read(validateWorkspacePath(fileIntent.path))
