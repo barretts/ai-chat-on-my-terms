@@ -108,10 +108,7 @@ import {
   resolveReadAloudTarget,
   voiceSettingsFromSetup,
 } from "../../features/voice";
-import {
-  VoiceCallScreen,
-  VoiceSetupSheet,
-} from "../../features/voice/call-view";
+import { VoiceSetupSheet } from "../../features/voice/call-view";
 import { whisperTranscription } from "../../platform/whisper";
 
 import { type SettingsPage } from "../../features/connections/screen";
@@ -236,6 +233,7 @@ import { useDictationState } from "./pages/dictation-state";
 import { HistoryPage } from "./pages/history";
 import { ChatHeader } from "./pages/chat-header";
 import { ChatMenu } from "./pages/chat-menu";
+import { VoiceCallPage } from "./pages/voice-call";
 import { VoiceSettingsPage, VoicesPage } from "./pages/voice-pages";
 import { PersonasPage } from "./pages/personas";
 import { createStyles } from "./styles";
@@ -688,8 +686,6 @@ export default function CompleteChatScreen() {
     voiceRoute,
     setVoiceRoute,
     callListening,
-    voiceError,
-    setVoiceError,
     saveVoicePrefs,
     openHeaderVoice,
   } = voice;
@@ -2587,104 +2583,9 @@ export default function CompleteChatScreen() {
             />
           </View>
         ) : voiceRoute === "call" ? (
-          <VoiceCallScreen
-            conversationId={runtime.conversationId}
-            {...(voiceError ? { problem: voiceError } : {})}
-            silenceMs={voicePrefs.silenceTimeoutMs}
-            limitMs={voicePrefs.maxListeningMs}
-            autoSend={voicePrefs.autoSend}
-            continuous={voicePrefs.continuous}
-            rate={(() => {
-              const target = resolveReadAloudTarget(
-                voicePrefs,
-                persona ?? undefined,
-              );
-              if (target.kind === "cloud") return target.speed;
-              if (target.kind === "unbound") return voicePrefs.rate;
-              return target.rate;
-            })()}
-            listen={(onPartial) => {
-              let stopped = false;
-              const prefsNow = voicePrefsRef.current;
-              const whisperReady =
-                prefsNow.hearing === "whisper" &&
-                whisperTranscription
-                  .snapshot()
-                  .installedModelIds.some((id) => id.startsWith("whisper-"));
-              if (whisperReady) {
-                const controller = new AbortController();
-                let handle: { stop(): void } | null = null;
-                const pump = async () => {
-                  while (!stopped && !controller.signal.aborted) {
-                    const capture = await whisperTranscription.listen(
-                      controller.signal,
-                    );
-                    if (controller.signal.aborted) return;
-                    handle = capture.handle;
-                    const outcome = await capture.outcome;
-                    handle = null;
-                    if (outcome.ok && outcome.text)
-                      onPartial(
-                        outcome.text,
-                        Date.now() - voicePrefsRef.current.silenceTimeoutMs,
-                      );
-                    if (stopped || controller.signal.aborted) return;
-                  }
-                };
-                void pump();
-                return {
-                  stop() {
-                    stopped = true;
-                    handle?.stop();
-                  },
-                };
-              }
-              const pump = async () => {
-                while (!stopped) {
-                  const outcome = await dictation.start(
-                    { onPartial },
-                    voicePrefsRef.current.recognitionLocale,
-                    { silenceTimeoutMs: 84_000, maxListeningMs: 300_000 },
-                  );
-                  // The call screen kept saying "I'm listening" after the
-                  // microphone or speech recognition was refused.
-                  if (!stopped && outcome.status === "error")
-                    setVoiceError(
-                      `Voice chat is not listening. ${outcome.message} Tap X to leave, then check microphone and speech recognition access in the Settings app.`,
-                    );
-                  if (stopped || outcome.status !== "final") return;
-                  if (outcome.text)
-                    onPartial(
-                      outcome.text,
-                      Date.now() - voicePrefsRef.current.silenceTimeoutMs,
-                    );
-                }
-              };
-              void pump();
-              return {
-                stop() {
-                  stopped = true;
-                  dictation.cancel();
-                },
-              };
-            }}
-            read={async (text, rate) => {
-              const current = liveRuntime.current;
-              if (!current) return;
-              const target = resolveReadAloudTarget(
-                { ...voicePrefsRef.current, rate },
-                persona ?? undefined,
-              );
-              if (target.kind === "unbound" || target.kind === "pc")
-                throw new Error(target.message);
-              await current.voiceStudio.readAloud(
-                target.kind === "cloud"
-                  ? { ...target, speed: rate }
-                  : { ...target, rate },
-                text,
-                voicePrefsRef.current.locale,
-              );
-            }}
+          <VoiceCallPage
+            voice={voice}
+            dictation={dictation}
             reply={async (text) => {
               await send({
                 text,
@@ -2701,10 +2602,6 @@ export default function CompleteChatScreen() {
               );
               const last = transcript.assistants.at(-1);
               return last ? assistantPlainText(last) : "";
-            }}
-            onClose={(result) => {
-              if (result.conversationId === runtime.conversationId)
-                setVoiceRoute(null);
             }}
           />
         ) : (
