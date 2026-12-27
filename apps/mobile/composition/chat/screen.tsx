@@ -35,8 +35,6 @@ import {
 } from "./navigation";
 import { isDesktopBridge } from "../../platform/desktop/bridge";
 
-import { testSavedCloudConnection } from "./cloud-connection-test";
-
 import {
   discoverRegisteredModelContext,
   modelContextKey,
@@ -67,10 +65,6 @@ import {
 } from "../../platform/speech";
 import { listInstalledModels } from "../../platform/model-download";
 import { aboutYouPrompt } from "../../features/data/about";
-import {
-  dataScreenTarget,
-  platformScreenHref,
-} from "../../features/connections/settings-root";
 
 import {
   Appbar,
@@ -144,12 +138,7 @@ import {
 } from "../../features/voice/call-view";
 import { whisperTranscription } from "../../platform/whisper";
 
-import { createManualRedirectConnectionRequest } from "../../features/connections";
-import {
-  ConnectionsScreen,
-  type SettingsPage,
-} from "../../features/connections/screen";
-import { createUnauthenticatedHttpProbe } from "../../../../modules/lan-discovery/src";
+import { type SettingsPage } from "../../features/connections/screen";
 import { resolveToolPolicy } from "../../features/tool-settings/settings";
 import { createCurrentTimeTool } from "@locallab/tools-builtins";
 import {
@@ -266,7 +255,6 @@ import {
   type ChatAppearance,
 } from "../../features/chat-settings";
 import { notifyTodo, useAnnouncedState } from "../../features/feedback/notice";
-import { requestAppLockFocus } from "../../features/app-lock/focus";
 import { LinkButton } from "../../features/feedback/link-button";
 
 import {
@@ -279,6 +267,7 @@ import { ChatShellProvider, type ChatShell } from "./pages/shell";
 import { useDictationState } from "./pages/dictation-state";
 import { HistoryPage } from "./pages/history";
 import { PersonasPage } from "./pages/personas";
+import { SettingsRootPage } from "./pages/settings";
 import { useVoiceState } from "./pages/voice-state";
 import { nativeChatPort } from "./native-port";
 import { GroupsPage } from "./pages/groups";
@@ -316,38 +305,6 @@ type PendingLeave = { kind: "new" } | { kind: "open"; conversationId: string };
 
 const announce = (text: string) =>
   AccessibilityInfo.announceForAccessibility(text);
-
-function settingsRootDestination(
-  id: string,
-):
-  | { panel: ChatPage }
-  | { href: "/models" | "/shortcuts" | "/widgets" | "/watch" }
-  | { href: "/data"; section: string }
-  | null {
-  const section = dataScreenTarget(id);
-  if (section) return { href: "/data", section };
-  const platform = platformScreenHref(id);
-  if (platform) return { href: platform };
-  switch (id) {
-    case "model-selection":
-      return { href: "/models" };
-    case "model-parameters":
-    case "appearance":
-      return { panel: "settings" };
-    case "personas":
-      return { panel: "personas" };
-    case "voice":
-      return { panel: "voice" };
-    case "transcription":
-      return { panel: "voices" };
-    case "memories":
-      return { panel: "memory" };
-    case "siri":
-      return { href: "/shortcuts" };
-    default:
-      return null;
-  }
-}
 
 async function presentTranscript(
   db: Parameters<typeof readTranscript>[0],
@@ -427,21 +384,6 @@ export default function CompleteChatScreen() {
   );
   const [showAdvancedTools, setShowAdvancedTools] = useState(false);
   const [runtime, setRuntime] = useState<ChatRuntime | null>(null);
-  const [imageGenerationLabel, setImageGenerationLabel] = useState("Disabled");
-  useEffect(() => {
-    if (panel !== "providers" || !runtime?.media) return;
-    let active = true;
-    void runtime.media.settings
-      .load()
-      .then((value) => {
-        if (active)
-          setImageGenerationLabel(value.enabled ? "Enabled" : "Disabled");
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [panel, runtime]);
   const [pendingGroupSeat, setPendingGroupSeat] =
     useState<PersonaGroupIntent | null>(null);
   const groupConfigStore = useMemo(
@@ -3398,88 +3340,21 @@ export default function CompleteChatScreen() {
             onSaveKey={saveVoiceKey}
           />
         ) : panel === "providers" ? (
-          <ConnectionsScreen
-            repository={runtime.connectionRepo}
-            secrets={runtime.secrets}
-            permission={{
-              request: async () =>
-                Platform.OS === "ios" || Platform.OS === "android"
-                  ? "granted"
-                  : "unavailable",
-            }}
-            probe={createUnauthenticatedHttpProbe((input, init) =>
-              providerFetch(input, { ...init, credentials: "omit" }),
-            )}
-            connectivity={createManualRedirectConnectionRequest((input, init) =>
-              providerFetch(input, init),
-            )}
-            discoveryAvailable={
-              Platform.OS === "ios" || Platform.OS === "android"
-            }
-            testCloud={(item) =>
-              testSavedCloudConnection(item, runtime.secrets, providerFetch)
-            }
+          <SettingsRootPage
             onPage={setSettingsPage}
-            appBar={layout.phone}
-            {...(settingsStart ? { startMode: settingsStart } : {})}
-            onChooseModel={(connectionId) =>
-              router.push({
-                pathname: "/models",
-                params: { connection: connectionId },
-              } as unknown as Parameters<typeof router.push>[0])
-            }
-            {...(!layout.phone
-              ? {
-                  onBack: () =>
-                    setPanel((current) =>
-                      current === "providers" ? null : current,
-                    ),
-                }
-              : {})}
-            onOpenRow={(id) => {
-              const destination = settingsRootDestination(id);
-              if (!destination) {
-                if (id === "app-lock") {
-                  requestAppLockFocus();
-                  setPanel("settings");
-                } else
-                  notifyTodo(
-                    `the “${id}” row does not open anything yet. Needed: a screen for it, or remove the row.`,
-                  );
-                return;
-              }
-              if ("href" in destination) {
-                if ("section" in destination)
-                  router.push({
-                    pathname: "/data",
-                    params: { section: destination.section },
-                  } as unknown as Parameters<typeof router.push>[0]);
-                else
-                  router.push(
-                    destination.href as unknown as Parameters<
-                      typeof router.push
-                    >[0],
-                  );
-                return;
-              }
-              setPanel(destination.panel);
-            }}
-            {...(serverFacts
-              ? {
-                  readiness: answerReadiness({
+            startMode={settingsStart}
+            readiness={
+              serverFacts
+                ? answerReadiness({
                     ...serverFacts,
                     conversation: registration,
                     deviceModelReady:
                       mode === "local" ? !!selectedModel : configured,
-                  }),
-                }
-              : {})}
+                  })
+                : undefined
+            }
             onServersChanged={refreshServerFacts}
-            {...(registration?.label
-              ? { modelSelectionLabel: registration.label }
-              : {})}
-            {...(persona?.name ? { personaName: persona.name } : {})}
-            imageGeneration={imageGenerationLabel}
+            modelSelectionLabel={registration?.label}
           />
         ) : panel === "personas" ? (
           <PersonasPage
