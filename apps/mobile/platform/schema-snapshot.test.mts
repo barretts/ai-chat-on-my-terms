@@ -161,6 +161,48 @@ describe("application schema", () => {
     }
   });
 
+  it("has no table or index statement in application code that differs from the database's own", () => {
+    const held = new Map(
+      (
+        JSON.parse(readFileSync(snapshotPath, "utf8")) as {
+          type: string;
+          name: string;
+          sql: string | null;
+        }[]
+      ).map((row) => [row.name, row.sql]),
+    );
+    const same = (sql: string) =>
+      sql.replace(/ IF NOT EXISTS/i, "").replace(/\s+/g, "");
+    const drifted = collectLocalStatements()
+      .filter((statement) => statement.ifNotExists && !statement.dynamic)
+      .filter((statement) => {
+        const stored = held.get(statement.name);
+        return !stored || same(stored) !== same(statement.sql);
+      })
+      .map((statement) => `${statement.name} in ${statement.file}`);
+    // A statement left in a store must say exactly what the migration that
+    // owns the table says; otherwise the store's copy is a silent lie.
+    expect(drifted).toEqual([]);
+  });
+
+  it("adds no table outside the migration chain", () => {
+    // Tables that stores still create for themselves. The list only shrinks:
+    // a new table goes in a migration under packages/schema.
+    const allowed = new Set(
+      (
+        JSON.parse(readFileSync(snapshotPath, "utf8")) as {
+          type: string;
+          name: string;
+        }[]
+      ).map((row) => row.name),
+    );
+    allowed.add("web_research_settings_v2");
+    const unknown = collectLocalStatements()
+      .map((statement) => statement.name)
+      .filter((name) => !allowed.has(name));
+    expect(unknown).toEqual([]);
+  });
+
   it("keeps docs/schema-inventory.md current", async () => {
     const rendered = await renderInventory();
     if (update) writeFileSync(inventoryPath, rendered);

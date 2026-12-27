@@ -21,3 +21,8 @@ The Windows workstation rules are in `plans/POWERSHELL.md`. On macOS, scripts ne
 
 - Run the checks required by the task or fix plan. Report exact results and distinguish checks that passed from native, platform, integration, or cross-language checks that could not run.
 - For each completed item in a multi-item task, record its identifier, files changed, verification performed, commit ID, and any remaining gap. Keep the next action explicit and brief.
+
+## Database schema
+
+- Every table and index is created by a migration under `packages/schema` (`extensions/NNNN_name.sql` plus a register file, then `pnpm --filter @locallab/schema generate:embedded`). Migrations are immutable once committed and run when the database opens (`apps/mobile/platform/database-open.ts`).
+- Do not add `CREATE TABLE` or `CREATE INDEX` to application code. `apps/mobile/platform/schema-snapshot.test.mts` fails on a new one, and on an old one that no longer matches its migration. `docs/schema-inventory.md` lists the statements that stores still carry; that list only shrinks.
