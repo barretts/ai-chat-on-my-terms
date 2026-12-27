@@ -19,6 +19,7 @@ import {
   SQLiteOpenAIEndpointSetupRepository,
   saveOpenAIEndpointSetup,
 } from "../../../../apps/mobile/features/openai-endpoint-setup/index.js";
+import { applyStoreTables } from "../../../schema/migrations/test-support";
 
 const runId = "018f0b1a-7b3c-7abc-8def-123456789abc";
 const request: RunRequest = {
@@ -354,6 +355,8 @@ describe("OpenAI Responses first-run provider", () => {
     const directory = await mkdtemp(join(tmpdir(), "locallab-openai-setup-"));
     const databasePath = join(directory, "setup.sqlite");
     const database = new DatabaseSync(databasePath);
+    // The setup table comes from the migration chain, not from the repository.
+    applyStoreTables((sql) => database.exec(sql));
     const db: SQLiteDatabasePort = {
       execAsync: async (sql) => {
         database.exec(sql);

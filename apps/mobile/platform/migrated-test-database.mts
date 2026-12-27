@@ -4,7 +4,7 @@ import type {
   SQLiteDatabasePort,
   SqliteBindValue,
 } from "@locallab/storage-sqlite-core";
-import { EMBEDDED_MIGRATIONS } from "../../../packages/schema/migrations/embedded-data.generated";
+import { applyStoreTables } from "../../../packages/schema/migrations/test-support";
 import { mobileMigrationDatabase } from "./migrations";
 
 /**
@@ -47,20 +47,6 @@ export async function migratedTestDatabase(): Promise<{
  * reopened file.
  */
 export function withStoreTables(native: DatabaseSync): DatabaseSync {
-  const adopted = EMBEDDED_MIGRATIONS.find(
-    (migration) => migration.name === "0011-adopt-local-tables",
-  );
-  if (!adopted) throw new Error("Migration 0011 is not registered.");
-  for (const statement of adopted.sql.split(";\n")) {
-    const sql = statement.replace(/^\s*--[^\n]*\n/gm, "").trim();
-    if (!sql) continue;
-    try {
-      native.exec(sql);
-    } catch (cause) {
-      // An index on a table from an earlier migration, which this test did
-      // not build.
-      if (!/^CREATE (UNIQUE )?INDEX/i.test(sql)) throw cause;
-    }
-  }
+  applyStoreTables((sql) => native.exec(sql));
   return native;
 }

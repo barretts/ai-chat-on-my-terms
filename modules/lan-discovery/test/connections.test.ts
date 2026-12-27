@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { createRequire } from "node:module";
 import test from "node:test";
+import { applyAppSchema } from "../../../packages/schema/migrations/test-support";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
@@ -22,6 +23,12 @@ import {
   discoverLanServers,
   normalizeManualHost,
 } from "../src/index.js";
+
+/** The app's tables come from the migration chain, not from the repository. */
+function withAppSchema(db: DatabaseSync, fresh: boolean): DatabaseSync {
+  if (fresh) applyAppSchema((sql) => db.exec(sql));
+  return db;
+}
 
 function sqlitePort(db: DatabaseSync): SQLiteDatabasePort {
   return {
@@ -54,7 +61,7 @@ test("connection CRUD, ordering and secret references survive SQLite reopen", as
   const id2 = "0197f000-0000-7000-8000-000000000002";
   const secretRef = "sec_0197f000-0000-7000-8000-000000000003";
   try {
-    let db = new DatabaseSync(path);
+    let db = withAppSchema(new DatabaseSync(path), true);
     const repo = new SQLiteConnectionRepository(sqlitePort(db));
     await assert.rejects(
       repo.save({
@@ -82,7 +89,7 @@ test("connection CRUD, ordering and secret references survive SQLite reopen", as
     await repo.reorder([id2, id1]);
     db.close();
 
-    db = new DatabaseSync(path);
+    db = withAppSchema(new DatabaseSync(path), false);
     const reopened = new SQLiteConnectionRepository(sqlitePort(db));
     const saved = await reopened.list();
     assert.deepEqual(
