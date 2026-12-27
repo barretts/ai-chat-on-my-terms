@@ -18,7 +18,6 @@ import {
   BackHandler,
   Image,
   Keyboard,
-  Linking,
   Platform,
   ScrollView,
   View,
@@ -52,14 +51,12 @@ import {
   requestNetworkSharing,
   requestResearchSharing,
 } from "../../platform/network-sharing-state";
-import { writeClipboardMarkdown } from "../../platform/clipboard";
 import { mobileSpeech } from "../../platform/speech";
 import { listInstalledModels } from "../../platform/model-download";
 import { aboutYouPrompt } from "../../features/data/about";
 
-import { Icon, Text, useTheme } from "react-native-paper";
+import { Text, useTheme } from "react-native-paper";
 import {
-  VisibleButton as Button,
   NativeButton,
   useWorkspaceLayout,
   Tappable,
@@ -97,14 +94,6 @@ import { createOpenAIResponsesProvider } from "@locallab/provider-openai-first-r
 
 import { type ComposerSendPayload } from "../../features/composer/advanced";
 
-import {
-  continueVoiceSetup,
-  dismissVoiceSetup,
-  resolveReadAloudTarget,
-  voiceSettingsFromSetup,
-} from "../../features/voice";
-import { VoiceSetupSheet } from "../../features/voice/call-view";
-
 import { type SettingsPage } from "../../features/connections/screen";
 import { resolveToolPolicy } from "../../features/tool-settings/settings";
 import { createCurrentTimeTool } from "@locallab/tools-builtins";
@@ -113,7 +102,6 @@ import {
   prepareMcpToolsForRun,
 } from "../../features/tool-settings/mcp-servers";
 
-import { Transcript } from "../../features/transcript/core/transcript";
 import { useAppearanceBehavior } from "../../features/appearance-behavior/provider";
 import {
   holdReplyWake,
@@ -122,18 +110,8 @@ import {
   threadPictureLayout,
   visibleWallpaper,
 } from "../../features/appearance-behavior/look";
-import { CustomizeChatSheet } from "../../features/themes/customize-sheet";
 import { ContextBar } from "../../features/transcript/context-bar";
-import { ThreadChrome } from "../../features/transcript/thread-chrome";
-import {
-  branchFromMessage,
-  selectSibling,
-  type BranchState,
-} from "../../features/transcript/core/thread";
-import {
-  annotateTranscriptFacts,
-  saveMessageInPlace,
-} from "../../features/transcript/core/thread";
+import { type BranchState } from "../../features/transcript/core/thread";
 import { OpenAIEndpointSetupScreen } from "../../features/openai-endpoint-setup/screen";
 import { resolveOpenAIEndpointConnection } from "../../features/openai-endpoint-setup";
 import type { FirstRunMode } from "../first-run-chat";
@@ -141,7 +119,6 @@ import {
   allocateChatConversation,
   createProviderBinding,
   managedBlobIdFromModelId,
-  readTranscript,
 } from "../first-run-chat";
 import {
   assistantPlainText,
@@ -212,7 +189,7 @@ import {
   resolveSettings,
   type ChatAppearance,
 } from "../../features/chat-settings";
-import { notifyTodo, useAnnouncedState } from "../../features/feedback/notice";
+import { useAnnouncedState } from "../../features/feedback/notice";
 import { LinkButton } from "../../features/feedback/link-button";
 
 import {
@@ -226,6 +203,8 @@ import { useDictationState } from "./pages/dictation-state";
 import { HistoryPage } from "./pages/history";
 import { ChatHeader } from "./pages/chat-header";
 import { ChatMenu } from "./pages/chat-menu";
+import { presentTranscript } from "./present-transcript";
+import { ChatThread } from "./pages/chat-thread";
 import { ChatComposer } from "./pages/chat-composer";
 import { VoiceCallPage } from "./pages/voice-call";
 import { VoiceSettingsPage, VoicesPage } from "./pages/voice-pages";
@@ -269,15 +248,6 @@ type PendingLeave = { kind: "new" } | { kind: "open"; conversationId: string };
 
 const announce = (text: string) =>
   AccessibilityInfo.announceForAccessibility(text);
-
-async function presentTranscript(
-  db: Parameters<typeof readTranscript>[0],
-  engine: Parameters<typeof readTranscript>[1],
-  conversationId: string,
-) {
-  const transcript = await readTranscript(db, engine, conversationId);
-  return annotateTranscriptFacts(db, conversationId, transcript);
-}
 
 export default function CompleteChatScreen() {
   const speechState = useSyncExternalStore(
@@ -2599,416 +2569,57 @@ export default function CompleteChatScreen() {
             }}
           />
         ) : (
-          <>
-            <ThreadChrome
-              title={historyDisplayTitle({ title: conversationTitle })}
-              personaName={persona?.name ?? ""}
-              {...(threadFace
-                ? {
-                    personaFaceUri: threadFace.uri,
-                    ...(threadFace.crop
-                      ? { personaFaceCrop: threadFace.crop }
-                      : {}),
-                  }
-                : {})}
-              frosted={appearanceBehavior.effects() === "glass"}
-              onCustomizeChat={() => setCustomizeOpen(true)}
-              modelName={
-                activeRegistration?.label ??
-                (settingsModelId ? "Model" : "No model")
-              }
-              modelId={settingsModelId ?? ""}
-              hasOverride={chatOverridesGlobal}
-              errorText={error}
-              {...((activeRegistration?.endpoint ?? registration?.endpoint)
-                ? {
-                    endpoint: (activeRegistration?.endpoint ??
-                      registration?.endpoint) as string,
-                  }
-                : {})}
-              {...(assistants.at(-1) || users.at(-1)
-                ? {
-                    preview: assistants.at(-1)
-                      ? assistantPlainText(assistants.at(-1)!)
-                      : (users.at(-1)?.text ?? ""),
-                  }
-                : {})}
-              conversationId={runtime.conversationId}
-              messages={[
-                ...users.map((message) => ({
-                  id: message.id,
-                  role: "user",
-                  text: message.text,
-                  order: message.order ?? 0,
-                })),
-                ...assistants.map((message) => ({
-                  id: message.id,
-                  role: "assistant",
-                  text: assistantPlainText(message),
-                  order: message.order ?? 0,
-                  ...(message.modelId ? { modelId: message.modelId } : {}),
-                })),
-              ]
-                .sort((left, right) => left.order - right.order)
-                .map(({ order: _order, ...message }) => message)}
-              onBack={() => setPanel("history")}
-              onOpenPanel={(next) => setPanel(next)}
-              onVoice={openHeaderVoice}
-              onOpenSupport={() => setPanel("settings")}
-              onRenameTitle={async (title) => {
-                await runtime.db.runAsync(
-                  "UPDATE conversations SET title=?, updated_at=? WHERE id=?",
-                  title,
-                  new Date().toISOString(),
-                  runtime.conversationId,
-                );
-                setConversationTitle(title);
-              }}
-              onOpenSystemSettings={() => {
-                void Linking.openSettings();
-              }}
-              onOpenMenu={() => {
-                Keyboard.dismiss();
-                setPhoneMenuOpen(true);
-              }}
-            />
-            <CustomizeChatSheet
-              key={runtime.conversationId}
-              visible={customizeOpen}
-              conversationId={runtime.conversationId}
-              onClose={() => setCustomizeOpen(false)}
-            />
-            {voiceRoute === "setup" ? (
-              <VoiceSetupSheet
-                kokoroReady={speechState.installedModelIds.includes(
-                  "kokoro-v1",
-                )}
-                onNotNow={() => setVoiceRoute(dismissVoiceSetup().step)}
-                onContinue={() => {
-                  const next = continueVoiceSetup();
-                  saveVoicePrefs({ engine: next.engine });
-                  setVoiceRoute(next.step);
-                }}
-                onVoiceSettings={() => {
-                  const next = voiceSettingsFromSetup();
-                  setVoiceRoute(next.step);
-                  setPanel(next.panel);
-                }}
-              />
-            ) : null}
-            <Transcript
-              users={users}
-              assistants={assistants}
-              lookFrame={chatLookFrame}
-              {...(settingsModelId || activeRegistration?.label
-                ? {
-                    assistantModel: {
-                      ...(settingsModelId ? { modelId: settingsModelId } : {}),
-                      ...(activeRegistration?.label
-                        ? { modelName: activeRegistration.label }
-                        : {}),
-                    },
-                  }
-                : {})}
-              {...(!working
-                ? {
-                    onCommitEdit: async (messageId: string, text: string) => {
-                      await runtime.history.editUserMessage(
-                        runtime.conversationId,
-                        messageId,
-                        text,
-                      );
-                      setUsers((current) =>
-                        saveMessageInPlace(current, messageId, text),
-                      );
-                    },
-                    onDeleteMessage: async (messageId: string) => {
-                      try {
-                        await runtime.db
-                          .runAsync(
-                            "DELETE FROM response_variants WHERE message_id=?",
-                            messageId,
-                          )
-                          .catch(() => undefined);
-                        await runtime.db.runAsync(
-                          "DELETE FROM messages WHERE id=? AND conversation_id=?",
-                          messageId,
-                          runtime.conversationId,
-                        );
-                        const transcript = await presentTranscript(
-                          runtime.db,
-                          runtime.engine,
-                          runtime.conversationId,
-                        );
-                        setUsers(transcript.users);
-                        setAssistants(transcript.assistants);
-                      } catch (cause) {
-                        setError(
-                          describeError(cause, {
-                            operation: "Delete a message",
-                            recovery:
-                              "The message is still in the chat. Try Delete again.",
-                          }),
-                        );
-                        throw cause;
-                      }
-                    },
-                    onEditPrompt: (message: UserTranscriptMessage) =>
-                      setPromptRevision({
-                        conversationId: runtime.conversationId,
-                        text: message.text,
-                        consume: () => setPromptRevision(null),
-                        save: async (text) => {
-                          if (activity.busy)
-                            throw new Error(
-                              "Wait for the current response before editing your prompt.",
-                            );
-                          activity.hold();
-                          try {
-                            await runtime.history.editUserMessage(
-                              runtime.conversationId,
-                              message.id,
-                              text,
-                            );
-                            if (
-                              liveRuntime.current?.conversationId !==
-                              runtime.conversationId
-                            )
-                              return;
-                            if (
-                              lastUserMessageId.current === message.id &&
-                              lastPayload.current
-                            )
-                              lastPayload.current = {
-                                ...lastPayload.current,
-                                text,
-                              };
-                            setUsers((current) =>
-                              current.map((user) =>
-                                user.id === message.id
-                                  ? { ...user, text }
-                                  : user,
-                              ),
-                            );
-                          } finally {
-                            activity.release();
-                          }
-                        },
-                      }),
-                  }
-                : {})}
-              {...(!working &&
-              lastPayload.current &&
-              lastUserMessageId.current &&
-              lastAssistantMessageId.current
-                ? {
-                    regenerateReply: {
-                      messageId: lastAssistantMessageId.current,
-                      onPress: () => {
-                        const payload = lastPayload.current;
-                        const userMessageId = lastUserMessageId.current;
-                        const assistantMessageId =
-                          lastAssistantMessageId.current;
-                        if (payload && userMessageId)
-                          void (async () => {
-                            if (assistantMessageId) {
-                              await runtime.db
-                                .runAsync(
-                                  "DELETE FROM response_variants WHERE message_id=?",
-                                  assistantMessageId,
-                                )
-                                .catch(() => undefined);
-                              await runtime.db.runAsync(
-                                "DELETE FROM messages WHERE id=? AND conversation_id=? AND role='assistant'",
-                                assistantMessageId,
-                                runtime.conversationId,
-                              );
-                            }
-                            await send(payload, userMessageId);
-                          })().catch((cause: unknown) =>
-                            setError(
-                              describeError(cause, {
-                                operation: "Regenerate response",
-                                recovery:
-                                  "Check the selected model or connection, then retry.",
-                              }),
-                            ),
-                          );
-                      },
-                    },
-                  }
-                : {})}
-              {...(error && assistants.at(-1)?.status === "failed"
-                ? { displayedErrorRunId: assistants.at(-1)!.runId }
-                : {})}
-              {...(layout.phone
-                ? {
-                    emptyContent: (
-                      <View
-                        style={{
-                          flex: 1,
-                          justifyContent: "center",
-                          alignItems: "center",
-                          paddingHorizontal: 16,
-                          paddingVertical: layout.compact ? 16 : 32,
-                          gap: layout.compact ? 12 : 16,
-                        }}
-                      >
-                        <View
-                          style={{
-                            width: layout.compact ? 48 : 72,
-                            height: layout.compact ? 48 : 72,
-                            borderRadius: layout.compact ? 16 : 24,
-                            backgroundColor: theme.colors.primaryContainer,
-                            alignItems: "center",
-                            justifyContent: "center",
-                          }}
-                        >
-                          <Icon
-                            source="message-text-outline"
-                            size={32}
-                            color={theme.colors.onPrimaryContainer}
-                          />
-                        </View>
-                        <Text
-                          variant="headlineMedium"
-                          accessibilityRole="header"
-                          style={{
-                            textAlign: "center",
-                            fontWeight: "600",
-                            ...(layout.compact
-                              ? { fontSize: 24, lineHeight: 30 }
-                              : {}),
-                          }}
-                        >
-                          {registration ||
-                          (mode === "local" ? selectedModel : configured)
-                            ? "Where should we start?"
-                            : "Make room for a good idea."}
-                        </Text>
-                        <Text
-                          variant="bodyLarge"
-                          style={{
-                            textAlign: "center",
-                            color: theme.colors.onSurfaceVariant,
-                            maxWidth: 320,
-                            lineHeight: 25,
-                            ...(layout.compact
-                              ? { fontSize: 15, lineHeight: 22 }
-                              : {}),
-                          }}
-                        >
-                          {registration ||
-                          (mode === "local" ? selectedModel : configured)
-                            ? "Ask a question, work through an idea, or write something together."
-                            : "Use your PC, connect an online service, or download a model to your iPhone."}
-                        </Text>
-                        {!registration &&
-                        !(mode === "local" ? selectedModel : configured) ? (
-                          <View
-                            style={{
-                              width: "100%",
-                              maxWidth: 320,
-                              gap: 8,
-                              marginTop: 8,
-                            }}
-                          >
-                            <Button
-                              mode="contained"
-                              contentStyle={{ minHeight: 48 }}
-                              accessibilityLabel="Connect a model"
-                              onPress={() => {
-                                setSettingsStart("add");
-                                setPanel("providers");
-                              }}
-                            >
-                              Connect a model
-                            </Button>
-                            <Button
-                              mode="text"
-                              contentStyle={{ minHeight: 44 }}
-                              icon="cellphone"
-                              onPress={() => router.navigate("/models")}
-                            >
-                              Browse offline models
-                            </Button>
-                          </View>
-                        ) : null}
-                      </View>
-                    ),
-                  }
-                : {})}
-              onReadAloud={(text) => {
-                const current = liveRuntime.current;
-                if (!current) return;
-                void current.voiceStudio
-                  .readAloud(
-                    resolveReadAloudTarget(
-                      voicePrefsRef.current,
-                      persona ?? undefined,
-                    ),
-                    text,
-                    voicePrefsRef.current.locale,
-                  )
-                  .catch((cause: unknown) => {
-                    setError(
-                      describeError(cause, {
-                        operation: "Read response aloud",
-                        recovery:
-                          "Open Voice settings, pick a ready voice, and try again.",
-                      }),
-                    );
-                  });
-              }}
-              onCopyMarkdown={(markdown) => {
-                setClipboardResult(null);
-                void writeClipboardMarkdown(markdown).then(
-                  () =>
-                    setClipboardResult({
-                      message: "Markdown copied.",
-                      failed: false,
-                    }),
-                  (cause: unknown) =>
-                    setClipboardResult({
-                      message:
-                        cause instanceof Error
-                          ? cause.message
-                          : "Markdown could not be copied. Try again.",
-                      failed: true,
-                    }),
-                );
-              }}
-              {...(continuationText ? { continuationText } : {})}
-              {...(omissionNote ? { omissionNote } : {})}
-              branches={branches}
-              onBranch={(messageId, text) => {
-                notifyTodo(
-                  "Branch only makes a temporary copy of this message, shown as dots beside it. It is not saved and replies do not continue from it. Needed: save branches with the chat and send the selected one as context.",
-                );
-                const siblingId = createChatId();
-                setBranches((current) => ({
-                  ...current,
-                  [messageId]: branchFromMessage(
-                    { id: messageId, text },
-                    { id: siblingId, text },
-                    current[messageId],
-                  ),
-                }));
-              }}
-              onSelectSibling={(messageId, siblingId) => {
-                setBranches((current) => {
-                  const state = current[messageId];
-                  if (!state) return current;
-                  return {
-                    ...current,
-                    [messageId]: selectSibling(state, siblingId),
-                  };
-                });
-              }}
-              {...(sourceMessageId ? { focusMessageId: sourceMessageId } : {})}
-              {...(activeStop ? { onStop: () => void activeStop() } : {})}
-            />
-          </>
+          <ChatThread
+            conversationTitle={conversationTitle}
+            persona={persona}
+            threadFace={threadFace}
+            appearanceBehavior={appearanceBehavior}
+            setCustomizeOpen={setCustomizeOpen}
+            activeRegistration={activeRegistration}
+            settingsModelId={settingsModelId}
+            chatOverridesGlobal={chatOverridesGlobal}
+            error={error}
+            registration={registration}
+            assistants={assistants}
+            users={users}
+            runtime={runtime}
+            setPanel={setPanel}
+            openHeaderVoice={openHeaderVoice}
+            setConversationTitle={setConversationTitle}
+            setPhoneMenuOpen={setPhoneMenuOpen}
+            customizeOpen={customizeOpen}
+            voiceRoute={voiceRoute}
+            speechState={speechState}
+            setVoiceRoute={setVoiceRoute}
+            saveVoicePrefs={saveVoicePrefs}
+            chatLookFrame={chatLookFrame}
+            working={working}
+            setUsers={setUsers}
+            setAssistants={setAssistants}
+            setError={setError}
+            setPromptRevision={setPromptRevision}
+            activity={activity}
+            liveRuntime={liveRuntime}
+            lastUserMessageId={lastUserMessageId}
+            lastPayload={lastPayload}
+            lastAssistantMessageId={lastAssistantMessageId}
+            send={send}
+            layout={layout}
+            theme={theme}
+            mode={mode}
+            selectedModel={selectedModel}
+            configured={configured}
+            setSettingsStart={setSettingsStart}
+            router={router}
+            voicePrefsRef={voicePrefsRef}
+            setClipboardResult={setClipboardResult}
+            continuationText={continuationText}
+            omissionNote={omissionNote}
+            branches={branches}
+            setBranches={setBranches}
+            sourceMessageId={sourceMessageId}
+            activeStop={activeStop}
+          />
         )}
         {!panel && speechState.phase === "error" && !error ? (
           <View style={{ padding: 12 }}>
