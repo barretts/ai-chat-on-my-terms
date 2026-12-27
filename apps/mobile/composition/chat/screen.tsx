@@ -36,11 +36,7 @@ import type { PersonaGroupIntent } from "@locallab/personas-library";
 import { mobileSpeech } from "../../platform/speech";
 
 import { Text, useTheme } from "react-native-paper";
-import {
-  NativeButton,
-  useWorkspaceLayout,
-  Tappable,
-} from "@locallab/ui-native-primitives";
+import { useWorkspaceLayout, Tappable } from "@locallab/ui-native-primitives";
 
 import type { CapabilityMap, ProviderPort } from "@locallab/contracts/ports";
 import { compactHistory, localCompactSummary } from "@locallab/context";
@@ -89,6 +85,7 @@ import { useDictationState } from "./pages/dictation-state";
 import { HistoryPage } from "./pages/history";
 import { ChatHeader } from "./pages/chat-header";
 import { ChatMenu } from "./pages/chat-menu";
+import { ChatStatusLines } from "./pages/chat-status-lines";
 import { useChatStartup } from "./hooks/use-chat-startup";
 import { useBackgrounding } from "./hooks/use-backgrounding";
 import { useModeSwitch } from "./hooks/use-mode-switch";
@@ -758,70 +755,19 @@ export default function CompleteChatScreen() {
             reportError={setError}
           />
         </View>
-        {generationStage ? (
-          <Text
-            accessibilityLiveRegion="polite"
-            style={{ paddingHorizontal: 12 }}
-          >
-            {generationStage}
-          </Text>
-        ) : null}
-        {answerReady ? (
-          <Text
-            accessibilityLiveRegion="polite"
-            style={{ paddingHorizontal: 12 }}
-          >
-            {answerReady}
-          </Text>
-        ) : null}
-        {error ? (
-          <View style={{ backgroundColor: theme.colors.background }}>
-            <View style={{ padding: 12 }}>
-              <ErrorNotice message={error} maxTextHeight={160} />
-            </View>
-            {!panel && /\bcontext-full\b/.test(error) ? (
-              <NativeButton
-                accessibilityLabel="Adjust context settings"
-                onPress={() => setPanel("settings")}
-              >
-                Open Settings
-              </NativeButton>
-            ) : !panel && /web|search|Reader|Brave|DuckDuckGo/i.test(error) ? (
-              <NativeButton
-                accessibilityLabel="Fix web research"
-                onPress={() => setPanel("research")}
-              >
-                Web research settings
-              </NativeButton>
-            ) : !panel && registration?.endpoint ? (
-              <NativeButton
-                accessibilityLabel="Fix connection"
-                onPress={() => setPanel("providers")}
-              >
-                Open Connections
-              </NativeButton>
-            ) : null}
-          </View>
-        ) : null}
-        {clipboardResult ? (
-          <View style={{ backgroundColor: theme.colors.background }}>
-            <Text
-              accessibilityLiveRegion="polite"
-              accessibilityRole={clipboardResult.failed ? "alert" : "text"}
-              style={clipboardResult.failed ? styles.error : { padding: 12 }}
-            >
-              {clipboardResult.message}
-            </Text>
-          </View>
-        ) : null}
-        {attachmentNotice && !sourceMessageId ? (
-          <Text
-            accessibilityLiveRegion="polite"
-            style={{ paddingHorizontal: 12, paddingVertical: 6 }}
-          >
-            {attachmentNotice}
-          </Text>
-        ) : null}
+        <ChatStatusLines
+          generationStage={generationStage}
+          answerReady={answerReady}
+          error={error}
+          theme={theme}
+          panel={panel}
+          setPanel={setPanel}
+          registration={registration}
+          clipboardResult={clipboardResult}
+          styles={styles}
+          attachmentNotice={attachmentNotice}
+          sourceMessageId={sourceMessageId}
+        />
         {panel === "files" && workspaceFiles ? (
           <FilesPage store={workspaceFiles} refreshKey={assistants.length} />
         ) : panel === "research" ? (
