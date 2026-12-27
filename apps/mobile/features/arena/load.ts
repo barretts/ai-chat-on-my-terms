@@ -119,7 +119,6 @@ function registrationFromConnection(
 async function loadBackends(): Promise<ArenaBackendSource[]> {
   const db = await openMobileDatabase();
   const registry = new SQLiteChatProviderRegistry(db);
-  await registry.initialize();
   const registrations = await registry.list();
   const connections = await new SQLiteConnectionRepository(db).list();
   const backends: ArenaBackendSource[] = [];
@@ -206,7 +205,6 @@ export async function bindingForLane(lane: LaneModel): Promise<ArenaBinding> {
   }
   const db = await openMobileDatabase();
   const registry = new SQLiteChatProviderRegistry(db);
-  await registry.initialize();
   const saved = await registry.get(lane.connectionId);
   const connection = saved
     ? null

@@ -85,7 +85,6 @@ export default function ModelsRoute() {
   const selectLocal = async (model: InstalledLocalModel) => {
     const db = await openMobileDatabase();
     const registry = new SQLiteChatProviderRegistry(db);
-    await registry.initialize();
     await db.withTransactionAsync(async (transaction) => {
       const scoped = transaction ?? db;
       const catalog = new SQLiteChatProviderRegistry(scoped);
@@ -109,7 +108,6 @@ export default function ModelsRoute() {
   const selectApple = async () => {
     const db = await openMobileDatabase();
     const registry = new SQLiteChatProviderRegistry(db);
-    await registry.initialize();
     await db.withTransactionAsync(async (transaction) => {
       const scoped = transaction ?? db;
       const catalog = new SQLiteChatProviderRegistry(scoped);
@@ -150,7 +148,6 @@ export default function ModelsRoute() {
         const registry = await openConnectionCatalog(db);
         const saved = (await registry.list()).filter(isNetworkConnection);
         const selection = new SQLiteModelSelectionRepository(db);
-        await selection.initialize();
         const activeChatId = await readActiveChat(db);
         const activeProvider = activeChatId
           ? await registry.selected(activeChatId)

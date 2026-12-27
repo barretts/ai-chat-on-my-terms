@@ -72,7 +72,6 @@ describe("shared connection catalog", () => {
         credentialRef: credential.ref,
       });
       const selections = new SQLiteModelSelectionRepository(db);
-      await selections.initialize();
       await selections.chooseConnection(saved.id);
       await selections.selectModel(saved.id, "model-before-upgrade");
       const catalog = await openConnectionCatalog(db);

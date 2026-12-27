@@ -10,15 +10,6 @@ export interface SavedModelSelection {
 export class SQLiteModelSelectionRepository {
   constructor(private readonly db: SQLiteDatabasePort) {}
 
-  async initialize(): Promise<void> {
-    await this.db
-      .execAsync(`CREATE TABLE IF NOT EXISTS model_manager_selections_local (
-      connection_id TEXT PRIMARY KEY NOT NULL, model_id TEXT,
-      active INTEGER NOT NULL CHECK(active IN (0,1))
-    ); CREATE UNIQUE INDEX IF NOT EXISTS model_manager_one_active_local
-      ON model_manager_selections_local(active) WHERE active=1`);
-  }
-
   async active(): Promise<SavedModelSelection | null> {
     const row = await this.db.getFirstAsync<{
       connection_id: string;

@@ -98,7 +98,6 @@ async function fixture(
   await identities.personas.select(id(3), persona.id);
   const identity = await identities.personas.snapshotForNextRun(id(3));
   const registry = new SQLiteChatProviderRegistry(db);
-  await registry.initialize();
   await registry.save({
     id: id(4),
     kind: "compatible",

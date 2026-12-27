@@ -94,7 +94,6 @@ test("legacy model and secure header references migrate using the real shared tr
       customHeadersEnabled: true,
     });
     const selection = new SQLiteModelSelectionRepository(db);
-    await selection.initialize();
     await selection.chooseConnection(saved.id);
     await selection.selectModel(saved.id, "fixture-old-model");
     const registry = await completes(openConnectionCatalog(db));
@@ -140,7 +139,6 @@ test("failed queued migration leaves no import marker and succeeds on a later re
       kind: "ollama",
       host: "http://192.168.50.45:11434",
     });
-    await new SQLiteChatProviderRegistry(db).initialize();
     native.exec(
       "CREATE TRIGGER reject_catalog_fixture BEFORE INSERT ON chat_provider_connections BEGIN SELECT RAISE(ABORT, 'fixture migration write failed'); END;",
     );

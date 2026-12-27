@@ -74,7 +74,6 @@ async function fixture(path = ":memory:") {
   const db = adapter(native);
   const history = await initializeFirstRunChat(db);
   const registry = new SQLiteChatProviderRegistry(db);
-  await registry.initialize();
   const conversationId = createChatId();
   await history.allocateConversation({
     allocationKey: conversationId,
@@ -221,7 +220,6 @@ describe("saved chat provider composition", () => {
       await f.registry.save(favorite);
       await f.registry.save(other);
       const reopened = new SQLiteChatProviderRegistry(f.db);
-      await reopened.initialize();
       assert.deepEqual(
         (await reopened.list()).map((item) => item.id),
         [favorite.id, other.id],

@@ -49,10 +49,8 @@ export function savedConnectionRegistration(
 /** Adopt older server settings once; chat and Models then share one catalog. */
 export async function openConnectionCatalog(db: SQLiteDatabasePort) {
   const registry = new SQLiteChatProviderRegistry(db);
-  await registry.initialize();
   const legacy = await new SQLiteConnectionRepository(db).list();
   const selections = new SQLiteModelSelectionRepository(db);
-  await selections.initialize();
   for (const connection of legacy) {
     if (!savedConnectionRegistration(connection, "model-discovery")) continue;
     if (

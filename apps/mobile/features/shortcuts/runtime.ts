@@ -87,7 +87,6 @@ async function pickRemoteModel(): Promise<ShortcutModel | null> {
     ...connections.filter((item) => item.id !== active),
   ];
   const registry = new SQLiteChatProviderRegistry(db);
-  await registry.initialize();
   for (const connection of ordered) {
     const registration = await registry.get(connection.id);
     if (!registration?.modelId || LOCAL_KINDS.has(registration.kind)) continue;
@@ -117,7 +116,6 @@ async function completeRemote(
   }
   const db = await openMobileDatabase();
   const registry = new SQLiteChatProviderRegistry(db);
-  await registry.initialize();
   const registration = await registry.get(model.connectionId);
   if (!registration || registration.modelId !== model.id) {
     throw new Error("That server has no saved model.");

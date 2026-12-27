@@ -45,7 +45,6 @@ export async function seedDefaultChatConnection(
   const modelId = options.modelId?.trim() || STRATA_DEFAULT_MODEL_ID;
   const origin = new URL(baseUrl).origin;
   const registry = new SQLiteChatProviderRegistry(db);
-  await registry.initialize();
   const existing = await registry.get(STRATA_CONNECTION_ID);
   if (existing) {
     if (
@@ -92,7 +91,6 @@ export async function seedDefaultChatConnection(
     STRATA_CONNECTION_ID,
   );
   const selections = new SQLiteModelSelectionRepository(db);
-  await selections.initialize();
   if (!(await selections.active())) {
     await selections.chooseConnection(STRATA_CONNECTION_ID);
     await selections.selectModel(STRATA_CONNECTION_ID, modelId);

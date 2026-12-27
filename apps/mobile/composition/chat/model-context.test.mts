@@ -49,7 +49,6 @@ async function fixture() {
     now: "2026-09-29T18:00:00.000Z",
   });
   const registry = new SQLiteChatProviderRegistry(db);
-  await registry.initialize();
   return { native, registry, conversationId };
 }
 

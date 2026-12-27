@@ -95,8 +95,6 @@ describe("durable exact server/model binding", () => {
       );
       const registry = new SQLiteChatProviderRegistry(db);
       const selection = new SQLiteModelSelectionRepository(db);
-      await registry.initialize();
-      await selection.initialize();
       const ref = "sec_00000000-0000-4000-8000-000000000001" as never;
       const saved = await connections.save({
         name: "Original",
@@ -187,7 +185,6 @@ describe("durable exact server/model binding", () => {
         () => "00000000-0000-7000-8000-000000000072",
       );
       const registry = new SQLiteChatProviderRegistry(db);
-      await registry.initialize();
       const saved = await connections.save({
         name: "Original",
         kind: "llama.cpp",

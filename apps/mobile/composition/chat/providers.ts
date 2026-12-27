@@ -64,18 +64,6 @@ export interface ChatProviderRegistration {
 export class SQLiteChatProviderRegistry {
   constructor(private readonly db: SQLiteDatabasePort) {}
 
-  async initialize() {
-    await this.db
-      .execAsync(`CREATE TABLE IF NOT EXISTS chat_provider_connections (
-      id TEXT PRIMARY KEY NOT NULL, registration_json TEXT NOT NULL CHECK(json_valid(registration_json)),
-      updated_at TEXT NOT NULL
-    ); CREATE TABLE IF NOT EXISTS chat_provider_selections (
-      conversation_id TEXT PRIMARY KEY NOT NULL, connection_id TEXT NOT NULL,
-      FOREIGN KEY(conversation_id) REFERENCES conversations(id) ON DELETE CASCADE,
-      FOREIGN KEY(connection_id) REFERENCES chat_provider_connections(id) ON DELETE RESTRICT
-    )`);
-  }
-
   async save(input: ChatProviderRegistration) {
     EntityIdSchema.parse(input.id);
     if (

@@ -77,7 +77,6 @@ async function fixture() {
   await initializeChatHistory(db);
   await initializeConversationLibrary(db);
   await SQLiteChatSettingsStore.initialize(db);
-  await new SQLiteChatProviderRegistry(db).initialize();
   await readActiveChat(db);
   await db.execAsync(`
     CREATE TABLE IF NOT EXISTS first_run_chat_settings (

@@ -110,7 +110,6 @@ describe("seedDefaultChatConnection", () => {
     try {
       await seedDefaultChatConnection(db, secrets, {});
       const registry = new SQLiteChatProviderRegistry(db);
-      await registry.initialize();
       assert.equal(await registry.get(STRATA_CONNECTION_ID), undefined);
     } finally {
       await close();
