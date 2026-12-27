@@ -94,7 +94,6 @@ export async function createMediaRuntime(
   await serverConfigs.initialize();
   await reviews.initialize();
   const imageForm = new SqliteImageFormStore(db);
-  await imageForm.initialize();
   const scheduler = createMobileJobScheduler(db, MEDIA_DEVICE_ID);
   await scheduler.recover();
   const config = (await serverConfigs.load()) ?? DEFAULT_SERVER;

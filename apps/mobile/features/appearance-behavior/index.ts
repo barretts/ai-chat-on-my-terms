@@ -19,11 +19,6 @@ import {
   type GlobalLook,
 } from "./look";
 
-export const behaviorSql = `CREATE TABLE IF NOT EXISTS appearance_behavior (
-  scope TEXT PRIMARY KEY NOT NULL,
-  doc TEXT NOT NULL
-)`;
-
 function safeJson(text: string): unknown {
   try {
     return JSON.parse(text);

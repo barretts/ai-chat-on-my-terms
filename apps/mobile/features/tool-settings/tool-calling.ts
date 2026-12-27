@@ -126,34 +126,6 @@ export function searchPillCopy(input: {
   };
 }
 
-const TOOL_CALLING_SQL = `
-CREATE TABLE IF NOT EXISTS tool_integrated_mcp (
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  url TEXT NOT NULL,
-  source TEXT NOT NULL CHECK (source IN ('manual', 'import'))
-);
-CREATE TABLE IF NOT EXISTS tool_ephemeral_mcp (
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  url TEXT NOT NULL,
-  headers_json TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS chat_parameter_presets (
-  scope TEXT NOT NULL CHECK(scope IN ('global','model','persona','chat')),
-  model_id TEXT NOT NULL DEFAULT '',
-  persona_id TEXT NOT NULL DEFAULT '',
-  conversation_id TEXT NOT NULL DEFAULT '',
-  values_json TEXT NOT NULL CHECK(json_valid(values_json)),
-  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-  PRIMARY KEY(scope,model_id,persona_id,conversation_id)
-);
-`;
-
-export function ensureToolCallingTables(db: SQLiteDatabasePort): Promise<void> {
-  return db.execAsync(TOOL_CALLING_SQL).then(() => {});
-}
-
 const NAME_PATTERN = /^[\p{L}\p{N} ._'\-/]{1,80}$/u;
 
 export interface IntegratedMcpServer {
@@ -245,7 +217,6 @@ export function parseOptionalHeaders(text: string): Record<string, string> {
 export async function listIntegratedServers(
   db: SQLiteDatabasePort,
 ): Promise<IntegratedMcpServer[]> {
-  await ensureToolCallingTables(db);
   const rows = await db.getAllAsync<{
     id: string;
     name: string;
@@ -259,7 +230,6 @@ export async function addIntegratedServer(
   db: SQLiteDatabasePort,
   input: { name: string; url: string },
 ): Promise<IntegratedMcpServer> {
-  await ensureToolCallingTables(db);
   const row: IntegratedMcpServer = {
     id: newId(),
     name: validateServerName(input.name),
@@ -354,14 +324,12 @@ export async function removeIntegratedServer(
   db: SQLiteDatabasePort,
   id: string,
 ): Promise<void> {
-  await ensureToolCallingTables(db);
   await db.runAsync("DELETE FROM tool_integrated_mcp WHERE id = ?", id);
 }
 
 export async function listEphemeralServers(
   db: SQLiteDatabasePort,
 ): Promise<EphemeralHttpServer[]> {
-  await ensureToolCallingTables(db);
   const rows = await db.getAllAsync<{
     id: string;
     name: string;
@@ -382,7 +350,6 @@ export async function addEphemeralServer(
   db: SQLiteDatabasePort,
   input: { name: string; url: string; headers?: Record<string, string> },
 ): Promise<EphemeralHttpServer> {
-  await ensureToolCallingTables(db);
   const row: EphemeralHttpServer = {
     id: newId(),
     name: validateServerName(input.name),
@@ -403,7 +370,6 @@ export async function removeEphemeralServer(
   db: SQLiteDatabasePort,
   id: string,
 ): Promise<void> {
-  await ensureToolCallingTables(db);
   await db.runAsync("DELETE FROM tool_ephemeral_mcp WHERE id = ?", id);
 }
 
@@ -505,7 +471,6 @@ const GLOBAL_PRESET_SQL =
 export async function readGlobalPreset(
   db: SQLiteDatabasePort,
 ): Promise<Record<string, unknown>> {
-  await ensureToolCallingTables(db);
   const row = await db.getFirstAsync<{ values_json: string }>(
     GLOBAL_PRESET_SQL,
   );

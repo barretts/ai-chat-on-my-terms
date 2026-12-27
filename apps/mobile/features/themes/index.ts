@@ -18,15 +18,6 @@ import type {
 
 /** Versioned live-theme records sharing the app's durable SQLite connection. */
 
-export const themeStateSql = `CREATE TABLE IF NOT EXISTS theme_state (
-  scope TEXT PRIMARY KEY NOT NULL,
-  doc TEXT NOT NULL
-)`;
-export const customThemesSql = `CREATE TABLE IF NOT EXISTS custom_themes (
-  id TEXT PRIMARY KEY NOT NULL,
-  doc TEXT NOT NULL
-)`;
-
 const GLOBAL_SCOPE = "global";
 /** Shared per-chat scope-key prefix; the provider's LIKE scan reuses it. */
 export const CHAT_SCOPE_PREFIX = "chat:";
@@ -85,8 +76,6 @@ const upsertThemeSql =
 export function createThemesStore(db: SQLiteDatabasePort): ThemesStore {
   return {
     async loadState() {
-      await db.execAsync(themeStateSql);
-      await db.execAsync(customThemesSql);
       const [stateRows, themeRows] = await Promise.all([
         db.getAllAsync<{ scope: string; doc: string }>(
           "SELECT scope, doc FROM theme_state",
@@ -115,7 +104,6 @@ export function createThemesStore(db: SQLiteDatabasePort): ThemesStore {
       return { themeId, customThemes };
     },
     async setGlobalThemeId(id) {
-      await db.execAsync(themeStateSql);
       await db.runAsync(
         upsertStateSql,
         GLOBAL_SCOPE,
@@ -130,7 +118,6 @@ export function createThemesStore(db: SQLiteDatabasePort): ThemesStore {
         };
       const parsed = parseThemeImport(theme);
       if (!parsed.ok) return { ok: false as const, reason: parsed.reason };
-      await db.execAsync(customThemesSql);
       await db.runAsync(
         upsertThemeSql,
         parsed.theme.id,
@@ -144,12 +131,10 @@ export function createThemesStore(db: SQLiteDatabasePort): ThemesStore {
           ok: false as const,
           reason: "built-in themes cannot be deleted",
         };
-      await db.execAsync(customThemesSql);
       await db.runAsync("DELETE FROM custom_themes WHERE id=?", id);
       return { ok: true as const };
     },
     async getChatOverride(conversationId) {
-      await db.execAsync(themeStateSql);
       const rows = await db.getAllAsync<{ scope: string; doc: string }>(
         "SELECT scope, doc FROM theme_state WHERE scope=?",
         chatScope(conversationId),
@@ -158,7 +143,6 @@ export function createThemesStore(db: SQLiteDatabasePort): ThemesStore {
       return row === undefined ? null : decodeOverrideDoc(row.doc);
     },
     async setChatOverride(conversationId, override) {
-      await db.execAsync(themeStateSql);
       const scope = chatScope(conversationId);
       if (override === null) {
         await db.runAsync("DELETE FROM theme_state WHERE scope=?", scope);
@@ -176,17 +160,11 @@ export type MobilePaperTheme =
   | typeof nativeTheme
   | typeof nativeDarkTheme;
 
-export const themeStudioSql = `CREATE TABLE IF NOT EXISTS theme_studio (
-  id TEXT PRIMARY KEY NOT NULL,
-  doc TEXT NOT NULL
-)`;
-
 export async function saveStudioRecord(
   db: SQLiteDatabasePort,
   id: string,
   doc: unknown,
 ): Promise<void> {
-  await db.execAsync(themeStudioSql);
   await db.runAsync(
     "INSERT INTO theme_studio(id,doc) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET doc=excluded.doc",
     id,
@@ -198,7 +176,6 @@ export async function loadStudioRecord(
   db: SQLiteDatabasePort,
   id: string,
 ): Promise<unknown | null> {
-  await db.execAsync(themeStudioSql);
   const row = await db.getFirstAsync<{ doc: string }>(
     "SELECT doc FROM theme_studio WHERE id=?",
     id,

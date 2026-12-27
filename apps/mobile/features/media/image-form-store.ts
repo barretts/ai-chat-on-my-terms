@@ -88,14 +88,6 @@ type FormDb = Pick<
 export class SqliteImageFormStore {
   constructor(private readonly db: FormDb) {}
 
-  initialize(): Promise<void> {
-    return this.db.execAsync(`
-CREATE TABLE IF NOT EXISTS media_image_form (
-  id TEXT PRIMARY KEY NOT NULL,
-  value_json TEXT NOT NULL CHECK (json_valid(value_json))
-);`);
-  }
-
   async load(): Promise<ImageForm> {
     const row = await this.db.getFirstAsync<{ value_json: string }>(
       "SELECT value_json FROM media_image_form WHERE id = ?",

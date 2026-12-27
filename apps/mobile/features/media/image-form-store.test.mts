@@ -7,9 +7,10 @@ import {
   savedImageForm,
 } from "./image-form-store";
 import { defaultImageForm, type ImageForm } from "./image-generation";
+import { withStoreTables } from "../../platform/migrated-test-database.mts";
 
 function database() {
-  const native = new DatabaseSync(":memory:");
+  const native = withStoreTables(new DatabaseSync(":memory:"));
   return {
     native,
     port: {
@@ -49,14 +50,12 @@ function edited(): ImageForm {
 describe("image settings form", () => {
   it("opens with the defaults when nothing was saved", async () => {
     const store = new SqliteImageFormStore(database().port);
-    await store.initialize();
     expect(await store.load()).toEqual(defaultImageForm());
   });
 
   it("keeps what was typed and chosen, and drops one visit's state", async () => {
     const { port } = database();
     const store = new SqliteImageFormStore(port);
-    await store.initialize();
     const form = edited();
     await store.save(form);
 
@@ -77,7 +76,6 @@ describe("image settings form", () => {
   it("saves the latest edit over the previous one", async () => {
     const { port } = database();
     const store = new SqliteImageFormStore(port);
-    await store.initialize();
     await store.save(edited());
     await store.save({ ...edited(), url: "http://192.168.1.21:7860" });
     expect((await store.load()).url).toBe("http://192.168.1.21:7860");
@@ -109,7 +107,6 @@ describe("image settings form", () => {
   it("opens with the defaults when the stored row cannot be read", async () => {
     const { native, port } = database();
     const store = new SqliteImageFormStore(port);
-    await store.initialize();
     native
       .prepare(
         "INSERT INTO media_image_form (id, value_json) VALUES ('form', ?)",

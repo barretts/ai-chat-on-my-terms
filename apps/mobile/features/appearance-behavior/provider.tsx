@@ -104,9 +104,6 @@ export function AppearanceBehaviorProvider({
         if (!mounted) return;
         store = createAppearanceBehaviorStore(db);
         lookStoreRef.current = createLookStore(db);
-        return db.execAsync(
-          "CREATE TABLE IF NOT EXISTS appearance_behavior (scope TEXT PRIMARY KEY NOT NULL, doc TEXT NOT NULL)",
-        );
       })
       .then(async () => {
         if (!mounted || store === null || lookStoreRef.current === null) return;
