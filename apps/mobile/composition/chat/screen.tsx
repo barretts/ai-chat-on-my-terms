@@ -133,12 +133,6 @@ import type { BlobStore } from "@locallab/storage-blobs";
 
 import { AdvancedComposer } from "../../features/composer/advanced/composer";
 import { type ComposerSendPayload } from "../../features/composer/advanced";
-import {
-  DEFAULT_DICTATION_PREFERENCES,
-  DictationController,
-  type DictationPreferences,
-} from "./dictation";
-import { dictationInput } from "../audio/dictation-input";
 import { VoiceSettingsPanel } from "../../features/voice/screen";
 
 import {
@@ -291,6 +285,7 @@ import {
 } from "../runtime/create";
 import { planContextBudget } from "./session/budget";
 import { ChatShellProvider, type ChatShell } from "./pages/shell";
+import { useDictationState } from "./pages/dictation-state";
 import { useVoiceState } from "./pages/voice-state";
 import { GroupsPage, useModelConnections } from "./pages/groups";
 import {
@@ -810,77 +805,14 @@ export default function CompleteChatScreen() {
   useEffect(() => {
     liveRuntime.current = runtime;
   }, [runtime]);
-  const dictation = useMemo(
-    () => new DictationController(dictationInput, mobileSpeech),
-    [],
-  );
-  const [dictationPrefs, setDictationPrefs] = useState<DictationPreferences>(
-    DEFAULT_DICTATION_PREFERENCES,
-  );
-  const dictationPrefsRef = useRef(dictationPrefs);
-  dictationPrefsRef.current = dictationPrefs;
-  const [dictationAvailability, setDictationAvailability] = useState<
-    "ready" | "permission" | "unavailable" | "unknown"
-  >("unknown");
-  const [dictationLocales, setDictationLocales] = useState<string[]>([]);
-  useEffect(() => {
-    let active = true;
-    void dictationInput
-      .getAvailability()
-      .then((result) => {
-        if (active)
-          setDictationAvailability(result.ok ? result.value : "unavailable");
-      })
-      .catch((cause: unknown) => {
-        if (active)
-          setError(
-            describeError(cause, {
-              operation: "Check dictation availability",
-              recovery: "Dictation stays unavailable until you reopen chat.",
-            }),
-          );
-      });
-    void dictationInput
-      .getLocales()
-      .then((result) => {
-        if (active && result.ok) setDictationLocales(result.value);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
-  useEffect(() => {
-    if (!runtime) return;
-    let active = true;
-    void runtime.dictation
-      .load()
-      .then((stored) => {
-        if (active && stored) setDictationPrefs(stored);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [runtime]);
-  const saveDictationPrefs = useCallback(
-    (update: Partial<DictationPreferences>) => {
-      const next = { ...dictationPrefsRef.current, ...update };
-      setDictationPrefs(next);
-      const store = liveRuntime.current?.dictation;
-      if (!store) return;
-      void store.save(next).catch((cause: unknown) =>
-        setError(
-          describeError(cause, {
-            operation: "Save dictation preference",
-            recovery:
-              "Choose the option again to retry. It may reset after reopening the app.",
-          }),
-        ),
-      );
-    },
-    [],
-  );
+  const {
+    dictation,
+    dictationPrefs,
+    dictationPrefsRef,
+    dictationAvailability,
+    dictationLocales,
+    saveDictationPrefs,
+  } = useDictationState(runtime, setError);
   const {
     voicePrefs,
     voicePrefsRef,
@@ -969,15 +901,6 @@ export default function CompleteChatScreen() {
     });
     return () => subscription.remove();
   }, []);
-  useEffect(
-    () => () =>
-      void dictation.dispose().catch((cause: unknown) => {
-        traceLog.event("Close dictation session", "failed", {
-          errorName: cause instanceof Error ? cause.name : "Error",
-        });
-      }),
-    [dictation],
-  );
 
   const loadModels = useCallback(async () => {
     if (!runtime) return;
