@@ -324,6 +324,7 @@ import {
   type ChatRuntime,
 } from "../runtime/create";
 import { planContextBudget } from "./session/budget";
+import { ChatActivity } from "./session/activity";
 import { afterReply } from "./session/after-reply";
 import { chooseChatConnection } from "./session/connection";
 import { followReply } from "./session/follow-reply";
@@ -664,11 +665,7 @@ export default function CompleteChatScreen() {
   const compactSaved = useRef<{ visible: string } | null>(null);
   const omissionTold = useRef(false);
   const [generationStage, setGenerationStage] = useState("");
-  const activeRun = useRef<{ runId: string; stop(): Promise<void> } | null>(
-    null,
-  );
-  const runSettled = useRef<Promise<void> | null>(null);
-  const sendPending = useRef(false);
+  const activity = useRef(new ChatActivity()).current;
   const navigationPending = useRef(false);
   const pendingSettingsWrites = useRef(Promise.resolve());
   const trackSettingsWrites = useCallback((completion: Promise<void>) => {
@@ -827,9 +824,9 @@ export default function CompleteChatScreen() {
     const close = async () => {
       if (closed) return;
       closed = true;
-      await activeRun.current?.stop();
+      await activity.stopRun();
       await mobileSpeech.stop();
-      await runSettled.current;
+      await activity.settled;
     };
     setError("");
     appRuntimeListeners.onCleanupError = (cause) => {
@@ -1236,7 +1233,7 @@ export default function CompleteChatScreen() {
             errorName: cause instanceof Error ? cause.name : "Error",
           });
         });
-      const active = activeRun.current;
+      const active = activity.run;
       if (active) {
         if (liveActivityEnabled()) {
           void currentRuntime.lifecycle
@@ -1603,8 +1600,8 @@ export default function CompleteChatScreen() {
   ]);
 
   const selectMode = async (next: FirstRunMode) => {
-    if (sendPending.current || activeRun.current) return;
-    sendPending.current = true;
+    if (activity.busy) return;
+    activity.hold();
     setWorking(true);
     try {
       await runtime?.identities.memoryExtraction.cancelPending();
@@ -1646,7 +1643,7 @@ export default function CompleteChatScreen() {
       setUsers(transcript.users);
       setAssistants(transcript.assistants);
     } finally {
-      sendPending.current = false;
+      activity.release();
       setWorking(false);
     }
   };
@@ -1658,23 +1655,20 @@ export default function CompleteChatScreen() {
       requestedPolicy?: ContextPolicy,
     ) => {
       if (!runtime) throw new Error("Chat is still starting.");
-      if (sendPending.current || activeRun.current)
+      if (activity.busy)
         throw new Error(
           "Stop the current response before sending another message.",
         );
       const admission = foregroundAdmission.begin();
-      sendPending.current = true;
+      activity.hold();
       setActiveStop(() => async () => {
         admission.stop();
-        await activeRun.current?.stop();
+        await activity.stopRun();
       });
       setAttachmentNotice("");
       setAnswerReady("");
       setWorking(true);
-      let finishRun!: () => void;
-      runSettled.current = new Promise<void>((resolve) => {
-        finishRun = resolve;
-      });
+      activity.expectSettle();
       let mcpFinalize: (() => Promise<void>) | null = null;
       try {
         await pendingSettingsWrites.current;
@@ -2171,7 +2165,7 @@ export default function CompleteChatScreen() {
             : "",
         );
         setSourceMessageId(undefined);
-        activeRun.current = handle;
+        activity.runStarted(handle);
         if (
           !screenMounted.current ||
           (AppState.currentState !== "active" && !liveActivityEnabled())
@@ -2304,7 +2298,7 @@ export default function CompleteChatScreen() {
           }
           throw toRecoverableChatError(cause);
         } finally {
-          activeRun.current = null;
+          activity.runEnded();
           await loadTranscript();
         }
       } catch (cause) {
@@ -2321,10 +2315,9 @@ export default function CompleteChatScreen() {
         if (mcpFinalize !== null) await mcpFinalize().catch(() => undefined);
         admission.finish();
         setActiveStop(null);
-        sendPending.current = false;
+        activity.release();
         setWorking(false);
-        finishRun();
-        runSettled.current = null;
+        activity.settle();
       }
     },
     [
@@ -2345,7 +2338,7 @@ export default function CompleteChatScreen() {
     options: { keepPanel?: boolean } = {},
   ) => {
     if (!runtime) return;
-    if (sendPending.current || activeRun.current)
+    if (activity.busy)
       throw new Error(
         "Stop the current response before opening another conversation.",
       );
@@ -2403,13 +2396,13 @@ export default function CompleteChatScreen() {
 
   /** Stops the streaming reply, if any, and waits until the run has fully settled. */
   const stopActiveReply = async () => {
-    const settled = runSettled.current;
+    const settled = activity.settled;
     foregroundAdmission.stop();
-    await activeRun.current?.stop();
+    await activity.stopRun();
     await settled;
   };
 
-  const replyInProgress = () => !!(sendPending.current || activeRun.current);
+  const replyInProgress = () => activity.busy;
 
   const createNewChat = async () => {
     if (!runtime || navigationPending.current || replyInProgress()) return;
@@ -4626,11 +4619,11 @@ export default function CompleteChatScreen() {
                       text: message.text,
                       consume: () => setPromptRevision(null),
                       save: async (text) => {
-                        if (sendPending.current || activeRun.current)
+                        if (activity.busy)
                           throw new Error(
                             "Wait for the current response before editing your prompt.",
                           );
-                        sendPending.current = true;
+                        activity.hold();
                         try {
                           await runtime.history.editUserMessage(
                             runtime.conversationId,
@@ -4656,7 +4649,7 @@ export default function CompleteChatScreen() {
                             ),
                           );
                         } finally {
-                          sendPending.current = false;
+                          activity.release();
                         }
                       },
                     }),
