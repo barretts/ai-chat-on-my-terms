@@ -5,7 +5,6 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type ReactNode,
 } from "react";
 import { chatStartupError } from "./startup-errors";
 import { ErrorNotice } from "../../features/diagnostics/error-notice";
@@ -22,7 +21,6 @@ import {
   Linking,
   Platform,
   ScrollView,
-  StyleSheet,
   View,
 } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -33,7 +31,6 @@ import {
   readChatPage,
   type ChatPage,
 } from "./navigation";
-import { isDesktopBridge } from "../../platform/desktop/bridge";
 
 import {
   discoverRegisteredModelContext,
@@ -66,27 +63,12 @@ import {
 import { listInstalledModels } from "../../platform/model-download";
 import { aboutYouPrompt } from "../../features/data/about";
 
+import { Appbar, Icon, Text, useTheme } from "react-native-paper";
 import {
-  Appbar,
-  Divider,
-  Icon,
-  List,
-  Modal,
-  Portal,
-  Text,
-  useTheme,
-  type MD3Theme,
-} from "react-native-paper";
-import {
-  VisibleIconButton as IconButton,
   VisibleButton as Button,
   NativeButton,
   useWorkspaceLayout,
   Tappable,
-  VisibleListItem,
-  VisibleSegmentedButtons as SegmentedButtons,
-  VisibleListAccordion,
-  containerEdgeColor,
 } from "@locallab/ui-native-primitives";
 
 import type { CapabilityMap, ProviderPort } from "@locallab/contracts/ports";
@@ -191,10 +173,7 @@ import {
   DEFAULT_PERSONA_ID,
   type PersonaRecord,
 } from "@locallab/personas-library";
-import {
-  personaOverrideLabel,
-  selectActivePromptForNewChat,
-} from "../../features/personas/prompts";
+import { selectActivePromptForNewChat } from "../../features/personas/prompts";
 import {
   createManagedPersonaAvatarPort,
   headerFaceFrame,
@@ -230,10 +209,6 @@ import {
 import { readFallbackChatSelection, saveActiveChat } from "./selection";
 import { ForegroundRunAdmission } from "./foreground";
 import { useAppTheme } from "../../features/themes/provider";
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
 import { webAccessFetch } from "../../platform/web-access";
 import { braveSearchFetch } from "../../platform/brave-search-fetch";
 import {
@@ -266,7 +241,9 @@ import { planContextBudget } from "./session/budget";
 import { ChatShellProvider, type ChatShell } from "./pages/shell";
 import { useDictationState } from "./pages/dictation-state";
 import { HistoryPage } from "./pages/history";
+import { ChatMenu } from "./pages/chat-menu";
 import { PersonasPage } from "./pages/personas";
+import { createStyles } from "./styles";
 import { SettingsRootPage } from "./pages/settings";
 import { useVoiceState } from "./pages/voice-state";
 import { nativeChatPort } from "./native-port";
@@ -2664,555 +2641,32 @@ export default function CompleteChatScreen() {
               </NativeButton>
             </View>
           ) : null}
-          <ChatControlsShell
-            phone={layout.phone}
-            visible={
-              layout.phone ? phoneMenuOpen : !workspace.layout.chatCollapsed
-            }
+          <ChatMenu
+            open={phoneMenuOpen}
             onClose={() => setPhoneMenuOpen(false)}
-          >
-            {layout.phone ? (
-              <View style={{ gap: 4 }}>
-                <VisibleListItem
-                  title="Connections"
-                  description={
-                    registration
-                      ? `${registration.label} · ${registration.modelId}`
-                      : "Your PC, LM Studio, Ollama, and cloud providers"
-                  }
-                  descriptionNumberOfLines={2}
-                  left={(props) => <List.Icon {...props} icon="lan-connect" />}
-                  right={(props) => (
-                    <List.Icon {...props} icon="chevron-right" />
-                  )}
-                  accessibilityRole="button"
-                  accessibilityLabel="Connections"
-                  disabled={working}
-                  onPress={() => {
-                    setPanel("providers");
-                    setPhoneMenuOpen(false);
-                  }}
-                />
-                <VisibleListItem
-                  title="Models"
-                  description="Download a model for your iPhone"
-                  left={(props) => <List.Icon {...props} icon="cellphone" />}
-                  accessibilityRole="button"
-                  accessibilityLabel="Models"
-                  onPress={() => {
-                    setPhoneMenuOpen(false);
-                    router.navigate("/models");
-                  }}
-                />
-                <VisibleListItem
-                  title="Voices"
-                  description="Offline voices and read aloud"
-                  left={(props) => <List.Icon {...props} icon="volume-high" />}
-                  accessibilityRole="button"
-                  accessibilityLabel="Voices"
-                  disabled={working}
-                  onPress={() => {
-                    setPanel("voices");
-                    setPhoneMenuOpen(false);
-                  }}
-                />
-                <Divider style={{ marginVertical: 8, marginHorizontal: 16 }} />
-                {(
-                  [
-                    "library",
-                    "files",
-                    "settings",
-                    "search",
-                    "research",
-                    "tools",
-                    "diagnostics",
-                    "archives",
-                    "personas",
-                    "groups",
-                    "media",
-                    "memory",
-                    "voice",
-                  ] as const
-                )
-                  .filter(
-                    (value) =>
-                      setupStyle === "power" ||
-                      showAdvancedTools ||
-                      ["library", "files", "settings", "tools"].includes(value),
-                  )
-                  .map((value) => (
-                    <VisibleListItem
-                      key={value}
-                      title={chatPageLabels[value]}
-                      left={(props) => (
-                        <List.Icon
-                          {...props}
-                          icon={
-                            (
-                              {
-                                library: "bookshelf",
-                                files: "file-document-outline",
-                                settings: "tune",
-                                search: "magnify",
-                                research: "web",
-                                diagnostics: "bug-outline",
-                                archives: "archive-outline",
-                                personas: "account-outline",
-                                groups: "account-group-outline",
-                                media: "image-outline",
-                                tools: "wrench-outline",
-                                memory: "bookmark-outline",
-                                voice: "microphone-outline",
-                              } as const
-                            )[value]
-                          }
-                        />
-                      )}
-                      accessibilityRole="button"
-                      accessibilityLabel={chatPageLabels[value]}
-                      disabled={working}
-                      onPress={() => {
-                        setPanel(value);
-                        setPhoneMenuOpen(false);
-                      }}
-                    />
-                  ))}
-                {setupStyle === "beginner" ? (
-                  <VisibleListItem
-                    title={showAdvancedTools ? "Fewer tools" : "More tools"}
-                    right={() => null}
-                    left={(props) => (
-                      <List.Icon
-                        {...props}
-                        icon={showAdvancedTools ? "chevron-up" : "chevron-down"}
-                      />
-                    )}
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      showAdvancedTools ? "Fewer tools" : "More tools"
-                    }
-                    onPress={() => setShowAdvancedTools((value) => !value)}
-                  />
-                ) : null}
-                <Divider style={{ marginVertical: 8, marginHorizontal: 16 }} />
-                <View
-                  style={{
-                    paddingHorizontal: 16,
-                    paddingVertical: 12,
-                    gap: 12,
-                  }}
-                >
-                  <Text variant="labelLarge">Appearance</Text>
-                  <SegmentedButtons
-                    value={workspace.themePreference}
-                    onValueChange={(value) =>
-                      void workspace
-                        .setThemePreference(
-                          value as "system" | "light" | "dark",
-                        )
-                        .catch((cause) =>
-                          setError(
-                            describeError(cause, {
-                              operation: "Save app theme",
-                              recovery:
-                                "Choose the theme again in Settings to retry.",
-                            }),
-                          ),
-                        )
-                    }
-                    buttons={[
-                      {
-                        value: "system",
-                        label: "System",
-                        style: { minHeight: 44 },
-                      },
-                      {
-                        value: "light",
-                        label: "Light",
-                        style: { minHeight: 44 },
-                      },
-                      {
-                        value: "dark",
-                        label: "Dark",
-                        style: { minHeight: 44 },
-                      },
-                    ]}
-                  />
-                </View>
-                <VisibleListAccordion
-                  title="Conversation details"
-                  theme={{ colors: { background: theme.colors.surface } }}
-                  left={(props) => (
-                    <List.Icon {...props} icon="information-outline" />
-                  )}
-                >
-                  <View
-                    style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 8 }}
-                  >
-                    {persona ? (
-                      <Text variant="bodySmall">Persona: {persona.name}</Text>
-                    ) : null}
-                    {persona && personaOverrideLabel(persona.prompt) ? (
-                      <Text
-                        accessibilityLabel="Persona override"
-                        variant="bodySmall"
-                      >
-                        {persona.prompt}
-                      </Text>
-                    ) : null}
-                    {contextProgress ? (
-                      <Text variant="bodySmall">{contextProgress}</Text>
-                    ) : null}
-                    {Platform.OS === "web" ? (
-                      <Text variant="bodySmall">
-                        {isDesktopBridge()
-                          ? "Provider keys stay in your PC's credential store. PC model servers and cloud providers work here; on-device models need the phone app."
-                          : "Browser keys last for this tab. On-device models run in the iPhone app."}
-                      </Text>
-                    ) : null}
-                    {!registration ? (
-                      <View
-                        style={{
-                          flexDirection: "row",
-                          flexWrap: "wrap",
-                          gap: 8,
-                        }}
-                      >
-                        <Button
-                          mode={mode === "local" ? "contained-tonal" : "text"}
-                          disabled={working}
-                          onPress={() =>
-                            void selectMode("local").catch((cause) =>
-                              setError(
-                                describeError(cause, {
-                                  operation: "Open offline chat",
-                                  recovery:
-                                    "Open Models and choose an installed phone model, then retry.",
-                                }),
-                              ),
-                            )
-                          }
-                        >
-                          Offline
-                        </Button>
-                        <Button
-                          mode={mode === "openai" ? "contained-tonal" : "text"}
-                          disabled={working}
-                          onPress={() =>
-                            void selectMode("openai").catch((cause) =>
-                              setError(
-                                describeError(cause, {
-                                  operation: "Open OpenAI chat",
-                                  recovery:
-                                    "Check the key and selected model in Connections, then retry.",
-                                }),
-                              ),
-                            )
-                          }
-                        >
-                          OpenAI
-                        </Button>
-                        {mode === "openai" ? (
-                          <Button
-                            onPress={() => {
-                              setPhoneMenuOpen(false);
-                              setShowSetup(true);
-                            }}
-                          >
-                            Edit OpenAI setup
-                          </Button>
-                        ) : null}
-                      </View>
-                    ) : null}
-                  </View>
-                </VisibleListAccordion>
-              </View>
-            ) : (
-              <View
-                style={[
-                  styles.headerDetails,
-                  !layout.phone && layout.keyboardVisible && !panel
-                    ? { display: "none" }
-                    : undefined,
-                ]}
-              >
-                {Platform.OS === "web" ? (
-                  <Text variant="bodySmall">
-                    {isDesktopBridge()
-                      ? layout.compact
-                        ? "Desktop · keys stay in the credential store"
-                        : "Desktop app: provider keys stay in your credential store. Connect a PC model server or a cloud provider."
-                      : layout.compact
-                        ? "Browser preview · Keys stay in this tab"
-                        : "Browser preview: provider keys last for this tab. On-device models require the iPhone app."}
-                  </Text>
-                ) : null}
-                <ScrollView
-                  horizontal={!layout.phone}
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={[
-                    styles.modes,
-                    layout.phone && { flexWrap: "wrap" },
-                  ]}
-                  style={{ flexGrow: 0 }}
-                >
-                  {(
-                    [
-                      "library",
-                      "files",
-                      "settings",
-                      "search",
-                      "research",
-                      "tools",
-                      "diagnostics",
-                      "archives",
-                      "providers",
-                      "voices",
-                      "voice",
-                      "personas",
-                      "groups",
-                      "media",
-                      "memory",
-                    ] as const
-                  )
-                    .filter(
-                      (value) =>
-                        setupStyle === "power" ||
-                        showAdvancedTools ||
-                        [
-                          "library",
-                          "files",
-                          "settings",
-                          "providers",
-                          "voices",
-                          "voice",
-                          "tools",
-                        ].includes(value),
-                    )
-                    .map((value) =>
-                      layout.phone ? (
-                        <Button
-                          key={value}
-                          mode="text"
-                          contentStyle={{ minHeight: 44 }}
-                          disabled={working}
-                          onPress={() => {
-                            setPanel(panel === value ? null : value);
-                            setPhoneMenuOpen(false);
-                          }}
-                        >
-                          {chatPageLabels[value]}
-                        </Button>
-                      ) : (
-                        <Tappable
-                          key={value}
-                          accessibilityRole="button"
-                          disabled={working}
-                          onPress={() =>
-                            setPanel(panel === value ? null : value)
-                          }
-                        >
-                          <Text style={styles.link}>
-                            {chatPageLabels[value]}
-                          </Text>
-                        </Tappable>
-                      ),
-                    )}
-                  {layout.phone ? (
-                    <Button
-                      contentStyle={{ minHeight: 44 }}
-                      onPress={() => {
-                        setPhoneMenuOpen(false);
-                        router.navigate("/models");
-                      }}
-                    >
-                      Models
-                    </Button>
-                  ) : (
-                    <LinkButton href="/models" label="Models">
-                      Models
-                    </LinkButton>
-                  )}
-                  {setupStyle === "beginner" ? (
-                    layout.phone ? (
-                      <Button
-                        contentStyle={{ minHeight: 44 }}
-                        onPress={() => setShowAdvancedTools((value) => !value)}
-                      >
-                        {showAdvancedTools ? "Fewer tools" : "More tools"}
-                      </Button>
-                    ) : (
-                      <Tappable
-                        accessibilityRole="button"
-                        onPress={() => setShowAdvancedTools((value) => !value)}
-                      >
-                        <Text style={styles.link}>
-                          {showAdvancedTools ? "Fewer tools" : "More tools"}
-                        </Text>
-                      </Tappable>
-                    )
-                  ) : null}
-                </ScrollView>
-                {layout.phone ? (
-                  <View style={{ gap: 8, paddingVertical: 8 }}>
-                    <Text variant="labelLarge">Appearance</Text>
-                    <SegmentedButtons
-                      value={workspace.themePreference}
-                      onValueChange={(value) => {
-                        void workspace
-                          .setThemePreference(
-                            value as "system" | "light" | "dark",
-                          )
-                          .catch((cause) =>
-                            setError(
-                              describeError(cause, {
-                                operation: "Save app theme",
-                                recovery:
-                                  "Choose the theme again in Settings to retry.",
-                              }),
-                            ),
-                          );
-                      }}
-                      buttons={[
-                        { value: "system", label: "System" },
-                        { value: "light", label: "Light" },
-                        { value: "dark", label: "Dark" },
-                      ]}
-                    />
-                  </View>
-                ) : null}
-                {registration ? (
-                  <Text>
-                    {registration.kind === "local-gguf" ||
-                    registration.kind === "apple-fm"
-                      ? `On-device · ${registration.label}`
-                      : `${registration.label} - ${registration.modelId}`}
-                  </Text>
-                ) : null}
-                {persona ? (
-                  <Text variant="labelSmall">Persona: {persona.name}</Text>
-                ) : null}
-                {persona && personaOverrideLabel(persona.prompt) ? (
-                  <Text
-                    accessibilityLabel="Persona override"
-                    variant="labelSmall"
-                  >
-                    {persona.prompt}
-                  </Text>
-                ) : null}
-                {contextProgress ? (
-                  <Text variant="labelSmall">{contextProgress}</Text>
-                ) : null}
-                {!panel && !registration ? (
-                  <View style={styles.modes}>
-                    <ModeButton
-                      label="Offline"
-                      disabled={working}
-                      selected={!registration && mode === "local"}
-                      onPress={() =>
-                        void selectMode("local").catch((cause) =>
-                          setError(
-                            describeError(cause, {
-                              operation: "Open offline chat",
-                              recovery:
-                                "Choose an installed model in Models, then retry.",
-                            }),
-                          ),
-                        )
-                      }
-                    />
-                    <ModeButton
-                      label="OpenAI"
-                      disabled={working}
-                      selected={!registration && mode === "openai"}
-                      onPress={() =>
-                        void selectMode("openai").catch((cause) =>
-                          setError(
-                            describeError(cause, {
-                              operation: "Open OpenAI chat",
-                              recovery:
-                                "Check the key and model in Connections, then retry.",
-                            }),
-                          ),
-                        )
-                      }
-                    />
-                  </View>
-                ) : null}
-                {panel || registration || sourceMessageId ? null : mode ===
-                  "local" ? (
-                  <Text variant="bodySmall">
-                    {selectedModel
-                      ? `On-device  -  ${models.find((model) => model.id === selectedModel)?.label ?? selectedModel.slice(0, 8)}`
-                      : "Offline model required"}
-                  </Text>
-                ) : (
-                  <Text variant="bodySmall">
-                    {configured
-                      ? Platform.OS === "web"
-                        ? "OpenAI Responses  -  key held in this tab"
-                        : "OpenAI Responses  -  key stored securely"
-                      : "OpenAI endpoint needs setup"}
-                  </Text>
-                )}
-                {!panel &&
-                !sourceMessageId &&
-                !registration &&
-                mode === "local" &&
-                models.length > 1 ? (
-                  <View style={styles.modes}>
-                    {models.map((model) => (
-                      <ModeButton
-                        key={model.id}
-                        label={model.label}
-                        disabled={working}
-                        selected={model.id === selectedModel}
-                        onPress={() => setSelectedModel(model.id)}
-                      />
-                    ))}
-                  </View>
-                ) : null}
-                {!panel &&
-                !sourceMessageId &&
-                !registration &&
-                mode === "local" &&
-                !selectedModel ? (
-                  <View style={styles.recovery}>
-                    <LinkButton href="/models" label="Open Models">
-                      Open Models
-                    </LinkButton>
-                    <Text variant="bodySmall">
-                      Or choose a saved connection in Providers.
-                    </Text>
-                  </View>
-                ) : null}
-                {!panel &&
-                !sourceMessageId &&
-                !registration &&
-                mode === "local" &&
-                selectedModel ? (
-                  <Text selectable variant="labelSmall">
-                    Ready for offline chat.
-                  </Text>
-                ) : null}
-                {!sourceMessageId && !registration && mode === "openai" ? (
-                  <Tappable
-                    accessibilityRole="button"
-                    disabled={working}
-                    onPress={() => setShowSetup((value) => !value)}
-                  >
-                    <Text style={styles.link}>
-                      {showSetup
-                        ? "Back to chat"
-                        : configured
-                          ? "Edit OpenAI setup"
-                          : "Set up OpenAI"}
-                    </Text>
-                  </Tappable>
-                ) : null}
-              </View>
-            )}
-          </ChatControlsShell>
+            panel={panel}
+            onPage={setPanel}
+            registration={registration}
+            persona={persona}
+            working={working}
+            setupStyle={setupStyle}
+            showAdvancedTools={showAdvancedTools}
+            onToggleAdvancedTools={() =>
+              setShowAdvancedTools((value) => !value)
+            }
+            contextProgress={contextProgress}
+            mode={mode}
+            selectMode={selectMode}
+            showSetup={showSetup}
+            configured={configured}
+            onOpenSetup={() => setShowSetup(true)}
+            onToggleSetup={() => setShowSetup((value) => !value)}
+            sourceMessageId={sourceMessageId}
+            models={models}
+            selectedModel={selectedModel}
+            onSelectModel={setSelectedModel}
+            reportError={setError}
+          />
         </View>
         {generationStage ? (
           <Text
@@ -4237,86 +3691,6 @@ export default function CompleteChatScreen() {
   );
 }
 
-function ChatControlsShell({
-  phone,
-  visible,
-  onClose,
-  children,
-}: {
-  phone: boolean;
-  visible: boolean;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  const theme = useTheme();
-  const insets = useSafeAreaInsets();
-  if (!phone) return visible ? <>{children}</> : null;
-  return (
-    <Portal>
-      <Modal
-        testID="chat-menu"
-        visible={visible}
-        onDismiss={onClose}
-        overlayAccessibilityLabel="Dismiss chat menu"
-        style={{
-          marginTop: 0,
-          marginBottom: 0,
-          marginLeft: insets.left,
-          marginRight: insets.right,
-          alignItems: "flex-start",
-        }}
-        contentContainerStyle={{
-          height: "100%",
-          width: "88%",
-          maxWidth: 380,
-          backgroundColor: theme.colors.surface,
-          borderTopRightRadius: 28,
-          borderBottomRightRadius: 28,
-          overflow: "hidden",
-        }}
-      >
-        <SafeAreaView
-          testID="phone-navigation-safe-area"
-          edges={["top", "bottom"]}
-          style={{ flex: 1 }}
-        >
-          <View
-            style={{
-              paddingLeft: 24,
-              paddingRight: 12,
-              paddingVertical: 16,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 8,
-            }}
-          >
-            <Text
-              variant="titleLarge"
-              accessibilityRole="header"
-              style={{ flex: 1, fontWeight: "600" }}
-            >
-              AI Chat on My Terms
-            </Text>
-            <IconButton
-              icon="close"
-              accessibilityLabel="Close chat menu"
-              style={{ width: 44, height: 44, margin: 0 }}
-              onPress={onClose}
-            />
-          </View>
-          <ScrollView
-            style={{ flex: 1 }}
-            contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: 24 }}
-            keyboardShouldPersistTaps="handled"
-          >
-            {children}
-          </ScrollView>
-        </SafeAreaView>
-      </Modal>
-    </Portal>
-  );
-}
-
 function HeaderButton(props: {
   glyph: string;
   label: string;
@@ -4353,126 +3727,8 @@ function HeaderButton(props: {
   );
 }
 
-function ModeButton(props: {
-  label: string;
-  selected: boolean;
-  disabled?: boolean;
-  onPress: () => void;
-}) {
-  const theme = useTheme();
-  const styles = useMemo(
-    () => createStyles(theme.colors, theme.dark),
-    [theme.colors, theme.dark],
-  );
-  return (
-    <Tappable
-      accessibilityRole="button"
-      accessibilityState={{
-        selected: props.selected,
-        disabled: props.disabled ?? false,
-      }}
-      disabled={props.disabled}
-      onPress={props.onPress}
-      style={[styles.mode, props.selected && styles.modeSelected]}
-    >
-      <Text style={props.selected ? styles.modeSelectedText : undefined}>
-        {props.label}
-      </Text>
-    </Tappable>
-  );
-}
-
 function formatBytes(bytes: number) {
   return bytes >= 1024 ** 3
     ? `${(bytes / 1024 ** 3).toFixed(1)} GB`
     : `${Math.ceil(bytes / 1024 ** 2)} MB`;
-}
-
-function createStyles(colors: MD3Theme["colors"], dark = false) {
-  const bevelLight = dark ? "#68737f" : "#ffffff";
-  return StyleSheet.create({
-    page: { flex: 1, backgroundColor: colors.background },
-    center: {
-      flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 12,
-      padding: 24,
-    },
-    header: {
-      paddingTop: 8,
-      paddingHorizontal: 16,
-      paddingBottom: 8,
-      gap: 6,
-      borderBottomWidth: 2,
-      borderBottomColor: colors.outlineVariant,
-    },
-    modes: { flexDirection: "row", gap: 8 },
-    titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-    title: { flex: 1 },
-    headerDetails: { gap: 6 },
-    headerBar: {
-      gap: 6,
-      padding: 10,
-      borderWidth: 1,
-      borderColor: colors.outline,
-      backgroundColor: colors.secondaryContainer,
-    },
-    headerBarActions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-    headerButton: {
-      minHeight: 44,
-      minWidth: 44,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 4,
-      paddingHorizontal: 10,
-      borderWidth: 2,
-      borderTopColor: bevelLight,
-      borderLeftColor: bevelLight,
-      borderRightColor: "#5c6672",
-      borderBottomColor: "#5c6672",
-      backgroundColor: colors.surface,
-    },
-    headerButtonSelected: {
-      backgroundColor: colors.secondaryContainer,
-      borderTopColor: "#5c6672",
-      borderLeftColor: "#5c6672",
-      borderRightColor: bevelLight,
-      borderBottomColor: bevelLight,
-    },
-    headerButtonGlyph: {
-      fontSize: 18,
-      fontWeight: "700",
-      color: colors.onSurface,
-    },
-    headerButtonText: { fontWeight: "700", color: colors.onSurface },
-    mode: {
-      borderRadius: 0,
-      borderWidth: 1,
-      borderColor: colors.outline,
-      paddingHorizontal: 14,
-      paddingVertical: 10,
-    },
-    modeSelected: {
-      backgroundColor: colors.primary,
-      borderColor: colors.primary,
-    },
-    modeSelectedText: { color: colors.onPrimary, fontWeight: "600" },
-    link: {
-      color: colors.primary,
-      fontWeight: "600",
-      fontSize: 12,
-      lineHeight: 18,
-      minHeight: 44,
-      paddingVertical: 12,
-      paddingHorizontal: 7,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: containerEdgeColor(colors),
-    },
-    setup: { flex: 1 },
-    recovery: { gap: 4 },
-    error: { color: colors.error, paddingHorizontal: 16, paddingVertical: 6 },
-  });
 }
