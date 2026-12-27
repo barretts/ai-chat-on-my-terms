@@ -2,7 +2,7 @@
 
 The single current record for this repository. It replaces `handoff.md` and `STATUS-2026-11-03.md` (both now point here; their full text is in git history before this commit). Update it in the same commit as each completed item.
 
-Last updated: 2026-12-23.
+Last updated: 2026-12-26.
 
 ## Release state
 
@@ -20,9 +20,59 @@ Paid readiness, reviewed 2026-12-24 by reading only: nothing in the app can take
 
 **Unknown until the owner checks App Store Connect and TestFlight:** which build, if any, exists for 0.1.1. Every release step below attaches to that answer.
 
-## Planned: architecture refactor (2026-12-26)
+## Current work: architecture refactor (started 2026-12-26, branch `arch-refactor`)
 
-Plan: [plans/architecture-refactor.md](plans/architecture-refactor.md). **Not started; no code changed.** Five phases in fixed order: safety net, chat screen, schema ownership, unreached code, package consolidation. Three owner decisions are listed at the end of the plan; the first is needed before step 1.7, so phases 0 and 1.1–1.6 can begin without them. Next item: step 0.1 (baseline gate run on `main`).
+Plan: [plans/architecture-refactor.md](plans/architecture-refactor.md). Branch off `main` at `f7291d1`, local, not pushed, not merged. Checks run through `npx -y pnpm@8.15.9 <script>`; Playwright on Chromium (`LOCALLAB_UI_BROWSER=chromium`).
+
+How the UI checks are run on this branch: a static web export of the commit (`expo export --platform web`) served on its own port, so edits made while a walk runs cannot change what is tested. `group-chat-stream` needs the dev harness and runs against `expo start --web` with `EXPO_PUBLIC_DEV_GROUP_HTTP` and `tools/fake-model-server.mjs`.
+
+### Completed
+
+| Step      | What                                                                                                                                                                                                                                                                                                                                                                                                                                           | Commit                                     |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| plan      | The plan and this record                                                                                                                                                                                                                                                                                                                                                                                                                       | `04eea40`                                  |
+| 0.1       | Baseline on the unchanged tree: `lint` exit 0; `typecheck` exit 0; `test:mobile` 116 files, 880 pass, 1 todo; `test:release` 10 pass; `test:packages` exit 0. UI specs were not baselined separately on `main`; see "UI checks" below.                                                                                                                                                                                                         | —                                          |
+| 0.2       | `tests/ui/solo-chat.spec.ts`: add a server, choose its model, send, read the streamed reply, regenerate, Stop part-way (text kept, "Response stopped", request closed), reload, send again. Runs against its own streaming server inside the spec. Passes on phone and desktop.                                                                                                                                                                | `09dfb74`, `1762d24`                       |
+| 0.3, 0.5  | `tools/schema-inventory.mts` writes `docs/schema-inventory.md`; `apps/mobile/platform/schema-snapshot.test.mts` pins the full schema (116 tables, 27 named indexes) in `packages/schema/migrations/fixtures/app-schema.snapshot.json`. Found: 98 table statements in 55 files outside the migration package, naming 92 tables; 22 of those tables are also in the migration chain; one in-place table rebuild (`web_research_settings_local`). | `ad93b4c`                                  |
+| 0.4       | Amended in the plan: no checked-in database file; the upgrade case is built inside the test at step 2.1 and checked against the phone's own `sqlite_master`.                                                                                                                                                                                                                                                                                   | `ad93b4c`                                  |
+| 1.1       | Chat startup moved from `screen.tsx` to `composition/runtime/create.ts` (`createAppRuntime`).                                                                                                                                                                                                                                                                                                                                                  | `a559cdd`                                  |
+| 1.2       | One runtime for the life of the app (`composition/runtime/shared.ts`, `acquireAppRuntime`); what belongs to one visit of the chat screen is `openChatSelection`. **Behaviour change, intended:** leaving the chat screen stops its reply and speech but no longer disposes the stores, memory extraction queue, attachment intake or generation session; they now live until the app closes.                                                   | `adb2261`                                  |
+| 1.3       | Dropped as written (plan amended): `openMobileDatabase()` is already one shared connection.                                                                                                                                                                                                                                                                                                                                                    | —                                          |
+| 1.4, part | Four pieces of `send` are now plain functions with tests in `composition/chat/session/`: `planContextBudget` (8 tests), `chooseChatConnection` (8), `openChatTarget` with `ensureModel` (9), `planTurnTools` and `turnFileRequest` (8). `screen.tsx` is 5,534 lines (was 5,974).                                                                                                                                                               | `c459b4a`, `cd4a271`, `7893897`, `7461d8c` |
+
+Spec repairs made on the way, each in its own commit, for failures that predate this branch: the group room model picker now closes itself on a pick (`188298d`); a result notice on a phone lies over the app bar's Back until tapped (`dc539e7`).
+
+### Checks at `1762d24`
+
+- `lint` exit 0; `typecheck` exit 0 (all packages); `test:mobile` 121 files, 915 pass, 1 todo; `test:release` 10 pass; `test:packages` exit 0.
+- UI, static export of `7461d8c`: `solo-chat`, `library-connections`, `openrouter-provider`, phone and desktop: 14 of 14 after the spec fix in `1762d24` (the first run failed `solo-chat` on desktop on a wait that matched a hidden heading; the app was showing the reloaded chat).
+- UI, dev server: `group-chat-stream` phone and desktop: 2 of 2.
+- UI walks, phone, static export of `7461d8c`: edge check 14 of 14, dead-tap walk 24 of 24 (38 passed, 39.5 min).
+
+- iOS simulator ("AI Chat Apple Model Check", iPhone 18 Pro, iOS 27.0, the Debug app already installed, JavaScript from this branch through Metro, driven with `idb`): the app opened on the chat list with its existing chats; an existing chat opened with its history; two messages were answered by Apple's on-device model; the chat was still usable after Home and back; the chat list and reopening the chat worked. Stop mid-reply was not tried there.
+- Correction to earlier results in this session: the first dev server was started with `CI=true`, which turns Metro's file watching off, so `solo-chat` and `group-chat-stream` runs on it between `a559cdd` and `7461d8c` tested a stale bundle and are not evidence. Both were rerun on a freshly started server at `1762d24` (4 of 4), and every export run was unaffected.
+
+### Not checked
+
+- **Nothing on this branch has run on a phone.** Step 1.2 changes what is kept alive when the chat screen goes away. The simulator check below covers leaving and returning; App Lock on resume, a reply continuing in the background, voice chat and a photo need the phone.
+- The UI specs were not run on `main` before the branch, so "unchanged" for the walks rests on the 2026-12-26 results recorded below (edge check 14 of 14, dead-tap walk 23 of 24 with Library passing alone).
+- The 18 parked specs listed under "Open decision" below were not run.
+
+### Found, not fixed
+
+- An error notice on a phone covers the app bar, including Back, until it is tapped away.
+- `docs/schema-inventory.md` shows 22 tables defined twice, once in a migration and once in the package that uses them. The copies are not compared; a difference would be silent because the migration runs first.
+
+- Going Home about twelve seconds after a reply from Apple's on-device model, then returning, shows "The reply is saved, but memory extraction failed. You can add a fact in Memory." It does not appear when the app stays open. Reproduced the same way with the original `screen.tsx` from `f7291d1`, so it predates this branch.
+
+### Next item
+
+Step 1.4, remaining slices of `send` in `composition/chat/screen.tsx`: (c) building the tool list and wrapping the provider for tools, files and web research; (d) starting the run and reading its events; (e) what happens after a reply (timing sample, image request, missing expression, read aloud, memory extraction). Then 1.5 (explicit send state), 1.6 (panels take the runtime themselves).
+
+### Owner
+
+- Before step 1.7: routes or in-screen panels on the phone (plan, decision 1).
+- A device check of the branch is worth doing now rather than at the end of phase 1, because of the 1.2 change above: send and Stop on-device, leave the app mid-reply and return, App Lock on resume, voice chat, a photo. It needs the iPhone connected to this Mac; it was not connected on 2026-12-26.
 
 ## Current work: review follow-ups
 
