@@ -37,7 +37,6 @@ import { isDesktopBridge } from "../../platform/desktop/bridge";
 
 import { testSavedCloudConnection } from "./cloud-connection-test";
 
-import { devGroupLabBaseUrl, devGroupLabChoice } from "./dev-group-lab";
 import {
   discoverRegisteredModelContext,
   modelContextKey,
@@ -46,11 +45,6 @@ import {
 import { retryMobileDatabaseOpen } from "../../platform/database-retry";
 import { readPersonaModelSettings } from "@locallab/personas-bindings";
 import { SQLiteGroupConfigStore } from "@locallab/groups-config";
-import { GroupSetupPanel } from "../../features/group-setup/screen";
-import {
-  groupModelChoices,
-  type GroupModelChoice,
-} from "../../features/group-setup";
 
 import type { PersonaGroupIntent } from "@locallab/personas-library";
 import { createLocalChatPort } from "../../platform/local-chat-provider";
@@ -310,6 +304,7 @@ import {
 } from "../runtime/create";
 import { planContextBudget } from "./session/budget";
 import { ChatShellProvider, type ChatShell } from "./pages/shell";
+import { GroupsPage, useModelConnections } from "./pages/groups";
 import {
   ArchivesPage,
   FilesPage,
@@ -487,33 +482,7 @@ export default function CompleteChatScreen() {
       }),
     );
   }, [panel, runtime]);
-  const [personaConnections, setPersonaConnections] = useState<
-    { id: string; label: string; modelId: string }[]
-  >([]);
-  useEffect(() => {
-    if ((panel !== "personas" && panel !== "groups") || !runtime) return;
-    let active = true;
-    void runtime.registry
-      .list()
-      .then((registrations) => {
-        if (active)
-          setPersonaConnections(
-            registrations
-              .filter(
-                (registration) => registration.modelId !== "model-discovery",
-              )
-              .map((registration) => ({
-                id: registration.id,
-                label: registration.label,
-                modelId: registration.modelId,
-              })),
-          );
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [panel, runtime]);
+  const personaConnections = useModelConnections(runtime, panel === "personas");
   const [imageGenerationLabel, setImageGenerationLabel] = useState("Disabled");
   const [expressionBackend, setExpressionBackend] = useState<
     "a1111" | "comfyui" | "coreml" | "cloud"
@@ -551,33 +520,6 @@ export default function CompleteChatScreen() {
     () => (runtime ? new SQLiteGroupConfigStore(runtime.db) : null),
     [runtime],
   );
-  const [roomModelChoices, setRoomModelChoices] = useState<GroupModelChoice[]>(
-    [],
-  );
-  useEffect(() => {
-    if (panel !== "groups") return;
-    let active = true;
-    void listInstalledModels()
-      .then((installed) => {
-        if (active) {
-          const choices = groupModelChoices(
-            installed.map((model) => ({
-              blobId: model.blobId,
-              name: model.name,
-            })),
-          );
-          // Dev-only harness room model (see ./dev-group-lab); null unless
-          // the dev env is set on a `__DEV__` bundle.
-          const devLabUrl = devGroupLabBaseUrl();
-          if (devLabUrl !== null) choices.push(devGroupLabChoice(devLabUrl));
-          setRoomModelChoices(choices);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [panel]);
   const [mode, setMode] = useState<FirstRunMode>("local");
   const [models, setModels] = useState<LocalModel[]>([]);
   const [selectedModel, setSelectedModel] = useState("");
@@ -4061,21 +4003,10 @@ export default function CompleteChatScreen() {
               setPanel("groups");
             }}
           />
-        ) : panel === "groups" && groupConfigStore ? (
-          <GroupSetupPanel
-            store={groupConfigStore}
-            library={runtime.identities.personas}
-            connections={personaConnections}
-            createId={createChatId}
+        ) : panel === "groups" ? (
+          <GroupsPage
             pendingSeat={pendingGroupSeat}
-            onOpenRoom={(roomId) =>
-              router.push({ pathname: "/group-chat", params: { roomId } })
-            }
             onPendingSeatConsumed={() => setPendingGroupSeat(null)}
-            modelChoices={roomModelChoices}
-            onRoomSaved={(roomId) =>
-              router.push({ pathname: "/group-chat", params: { roomId } })
-            }
           />
         ) : panel === "media" && runtime.media ? (
           <ImagePage />
@@ -4154,10 +4085,7 @@ export default function CompleteChatScreen() {
           <ArchivesPage />
         ) : panel === "tools" ? (
           <ToolsPage />
-        ) : panel &&
-          panel !== "files" &&
-          panel !== "groups" &&
-          panel !== "media" ? (
+        ) : panel && panel !== "files" && panel !== "media" ? (
           <ChatPanels
             panel={panel}
             hideBackButton={layout.phone}
