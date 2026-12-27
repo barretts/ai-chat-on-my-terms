@@ -101,7 +101,10 @@ const stop = (page: Page) =>
 async function reopenChat(page: Page): Promise<void> {
   const message = page.getByRole("textbox", { name: "Message", exact: true });
   const firstQuestion = page.getByText("First question", { exact: true });
-  await expect(message.or(firstQuestion).first()).toBeVisible({
+  // The chat title repeats the first message in a heading that can be hidden.
+  await expect(
+    message.or(firstQuestion).filter({ visible: true }).first(),
+  ).toBeVisible({
     timeout: 120_000,
   });
   if (!(await message.isVisible())) await openChat(page);
