@@ -53,7 +53,6 @@ import {
   requestResearchSharing,
 } from "../../platform/network-sharing-state";
 import { writeClipboardMarkdown } from "../../platform/clipboard";
-import { selectedTranscriptionModel } from "../../features/speech/ladder";
 import { mobileSpeech } from "../../platform/speech";
 import { listInstalledModels } from "../../platform/model-download";
 import { aboutYouPrompt } from "../../features/data/about";
@@ -85,10 +84,7 @@ import {
   createWorkspaceTools,
   validateWorkspacePath,
 } from "../../features/workspace-files";
-import {
-  WORKSPACE_FILES_TOOL,
-  workspaceDocumentInstruction,
-} from "./workspace-file-intent";
+import { workspaceDocumentInstruction } from "./workspace-file-intent";
 import {
   toRecoverableChatError,
   ChatAttachmentIntakeError,
@@ -99,7 +95,6 @@ import type { ContextPolicy } from "@locallab/context";
 
 import { createOpenAIResponsesProvider } from "@locallab/provider-openai-first-run";
 
-import { AdvancedComposer } from "../../features/composer/advanced/composer";
 import { type ComposerSendPayload } from "../../features/composer/advanced";
 
 import {
@@ -109,7 +104,6 @@ import {
   voiceSettingsFromSetup,
 } from "../../features/voice";
 import { VoiceSetupSheet } from "../../features/voice/call-view";
-import { whisperTranscription } from "../../platform/whisper";
 
 import { type SettingsPage } from "../../features/connections/screen";
 import { resolveToolPolicy } from "../../features/tool-settings/settings";
@@ -138,7 +132,6 @@ import {
 } from "../../features/transcript/core/thread";
 import {
   annotateTranscriptFacts,
-  buildToolPills,
   saveMessageInPlace,
 } from "../../features/transcript/core/thread";
 import { OpenAIEndpointSetupScreen } from "../../features/openai-endpoint-setup/screen";
@@ -233,6 +226,7 @@ import { useDictationState } from "./pages/dictation-state";
 import { HistoryPage } from "./pages/history";
 import { ChatHeader } from "./pages/chat-header";
 import { ChatMenu } from "./pages/chat-menu";
+import { ChatComposer } from "./pages/chat-composer";
 import { VoiceCallPage } from "./pages/voice-call";
 import { VoiceSettingsPage, VoicesPage } from "./pages/voice-pages";
 import { PersonasPage } from "./pages/personas";
@@ -3092,119 +3086,26 @@ export default function CompleteChatScreen() {
                 });
             }}
           />
-          <AdvancedComposer
-            chatEmpty={users.length === 0 && assistants.length === 0}
-            {...(sendBlockedText
-              ? { sendUnavailableReason: sendBlockedText }
-              : {})}
-            key={runtime.conversationId}
-            initialDraft={drafts.get(runtime.conversationId)}
-            {...(promptRevision?.conversationId === runtime.conversationId
-              ? { promptRevision }
-              : {})}
-            onDraftChange={(draft) => drafts.put(runtime.conversationId, draft)}
-            {...(dictationAvailability === "unavailable"
-              ? {
-                  dictationUnavailableReason:
-                    "Dictation uses the iPhone's system speech recognizer, which this platform does not expose.",
-                }
-              : {
-                  onDictate: startDictation,
-                  onDictateStop: () => dictation.stop(),
-                  onDictateCancel: () => dictation.cancel(),
-                })}
-            dictationAutosend={dictationPrefs.autosend}
-            onSend={send}
-            onSendError={setError}
-            toolsCollapsed={workspace.layout.composerCollapsed}
-            onToolsCollapsedChange={(collapsed) => {
-              void workspace
-                .setLayoutPreferences({ composerCollapsed: collapsed })
-                .catch((cause) =>
-                  setError(
-                    describeError(cause, {
-                      operation: "Save composer layout",
-                      recovery:
-                        "Try the layout option again. It may reset after reopening the app.",
-                    }),
-                  ),
-                );
-            }}
-            starters={[
-              {
-                id: "explain",
-                title: "Explain a concept",
-                prompt:
-                  "Explain a useful programming concept with a short example.",
-              },
-              {
-                id: "code",
-                title: "Help with code",
-                prompt:
-                  "Help me write a small function. Ask me what it should do.",
-              },
-            ]}
-            tools={[
-              {
-                id: WORKSPACE_FILES_TOOL,
-                label: "Write files",
-                description: "Save Markdown and text in this chat",
-              },
-              {
-                id: WEB_FETCH_TOOL,
-                label: layout.phone ? "Read linked pages" : "Fetch pages",
-                description: "Include content from links in your message",
-              },
-            ]}
-            onOpenWebSettings={() => setPanel("research")}
-            onRemoveAttachment={(item) =>
-              runtime.intake.attachments.release(
-                `draft:${runtime.conversationId}`,
-                item.id,
-              )
-            }
-            isWorking={working}
-            {...(activeStop ? { onStop: activeStop } : {})}
-            preferences={runtime.preferences}
-            toolPills={buildToolPills(toolFacts)}
-            onPickPhoto={() =>
-              acceptAttachment(() =>
-                runtime.intake.pickImage(`draft:${runtime.conversationId}`),
-              )
-            }
-            onTakePhoto={() =>
-              acceptAttachment(() =>
-                runtime.intake.takePhoto(`draft:${runtime.conversationId}`),
-              )
-            }
-            onPickImageFile={() =>
-              acceptAttachment(() =>
-                runtime.intake.pickFile(`draft:${runtime.conversationId}`),
-              )
-            }
-            onPickDocument={() =>
-              acceptAttachment(() =>
-                runtime.intake.pickFile(`draft:${runtime.conversationId}`),
-              )
-            }
-            onTranscribe={async ({ file }) => {
-              const modelId = selectedTranscriptionModel();
-              const snap = whisperTranscription.snapshot();
-              if (
-                modelId &&
-                snap.installedModelIds.includes(modelId) &&
-                snap.modelId !== modelId
-              )
-                await whisperTranscription.setModel(modelId);
-              return {
-                text: await whisperTranscription.transcribeFile(file.uri),
-              };
-            }}
-            onPickAttachment={() =>
-              acceptAttachment(() =>
-                runtime.intake.pickFile(`draft:${runtime.conversationId}`),
-              )
-            }
+          <ChatComposer
+            users={users}
+            assistants={assistants}
+            sendBlockedText={sendBlockedText}
+            runtime={runtime}
+            drafts={drafts}
+            promptRevision={promptRevision}
+            dictationAvailability={dictationAvailability}
+            startDictation={startDictation}
+            dictation={dictation}
+            dictationPrefs={dictationPrefs}
+            send={send}
+            setError={setError}
+            workspace={workspace}
+            layout={layout}
+            setPanel={setPanel}
+            working={working}
+            activeStop={activeStop}
+            toolFacts={toolFacts}
+            acceptAttachment={acceptAttachment}
           />
         </View>
       </View>
