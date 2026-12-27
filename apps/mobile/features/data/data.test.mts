@@ -537,6 +537,10 @@ describe("data screen boundaries", () => {
         new URL("../../composition/chat/pages/settings.tsx", import.meta.url),
         "utf8",
       ),
+      readFile(
+        new URL("../../composition/chat/hooks/use-send.ts", import.meta.url),
+        "utf8",
+      ),
     ]);
     const visible = [
       ...Object.values(DATA_COPY),
@@ -551,7 +555,7 @@ describe("data screen boundaries", () => {
       /FREE|Get Pro|paywall|Cloud Backup|Feature Requests/,
     );
     expect(sources[5]).toContain("dataScreenTarget(id)");
-    expect(sources[3]).toContain("aboutYouPrompt()");
+    expect(sources[6]).toContain("aboutYouPrompt()");
     expect(sources[4]).toContain("loadAboutYou(database)");
     expect(sources[2]).toContain("deleteConversation");
   });
