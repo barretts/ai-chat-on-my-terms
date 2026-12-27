@@ -53,13 +53,8 @@ import {
   requestResearchSharing,
 } from "../../platform/network-sharing-state";
 import { writeClipboardMarkdown } from "../../platform/clipboard";
-import { SpeechPanel } from "../../features/speech/screen";
 import { selectedTranscriptionModel } from "../../features/speech/ladder";
-import {
-  mobileSpeech,
-  speechLanguages,
-  speechVoices,
-} from "../../platform/speech";
+import { mobileSpeech } from "../../platform/speech";
 import { listInstalledModels } from "../../platform/model-download";
 import { aboutYouPrompt } from "../../features/data/about";
 
@@ -106,7 +101,6 @@ import { createOpenAIResponsesProvider } from "@locallab/provider-openai-first-r
 
 import { AdvancedComposer } from "../../features/composer/advanced/composer";
 import { type ComposerSendPayload } from "../../features/composer/advanced";
-import { VoiceSettingsPanel } from "../../features/voice/screen";
 
 import {
   continueVoiceSetup,
@@ -242,6 +236,7 @@ import { useDictationState } from "./pages/dictation-state";
 import { HistoryPage } from "./pages/history";
 import { ChatHeader } from "./pages/chat-header";
 import { ChatMenu } from "./pages/chat-menu";
+import { VoiceSettingsPage, VoicesPage } from "./pages/voice-pages";
 import { PersonasPage } from "./pages/personas";
 import { createStyles } from "./styles";
 import { SettingsRootPage } from "./pages/settings";
@@ -679,39 +674,25 @@ export default function CompleteChatScreen() {
   useEffect(() => {
     liveRuntime.current = runtime;
   }, [runtime]);
+  const dictationState = useDictationState(runtime, setError);
   const {
     dictation,
     dictationPrefs,
     dictationPrefsRef,
     dictationAvailability,
-    dictationLocales,
-    saveDictationPrefs,
-  } = useDictationState(runtime, setError);
+  } = dictationState;
+  const voice = useVoiceState(runtime);
   const {
     voicePrefs,
     voicePrefsRef,
     voiceRoute,
     setVoiceRoute,
     callListening,
-    voiceImports,
-    voiceImportBusy,
-    voicePlaybackId,
     voiceError,
     setVoiceError,
-    voiceNotice,
-    voicePersonas,
-    voiceConnections,
-    voiceWhisper,
     saveVoicePrefs,
-    bindPersonaVoice,
-    importVoiceFile,
-    playVoiceImport,
-    stopVoicePlayback,
-    removeVoiceImport,
-    testVoiceSample,
     openHeaderVoice,
-    saveVoiceKey,
-  } = useVoiceState(runtime);
+  } = voice;
   const startDictation = useCallback(
     (handlers: { onPartial: (text: string) => void }) =>
       dictation.start(handlers, dictationPrefsRef.current.locale, {
@@ -2433,62 +2414,9 @@ export default function CompleteChatScreen() {
         ) : panel === "research" ? (
           <ResearchPage />
         ) : panel === "voices" ? (
-          <SpeechPanel
-            {...(!layout.phone ? { onClose: () => setPanel(null) } : {})}
-            dictation={{
-              statusText:
-                dictationAvailability === "ready"
-                  ? "Dictation is ready. Tap Dictate above the message box."
-                  : dictationAvailability === "permission"
-                    ? "Dictation needs microphone and speech recognition access. Tap Dictate to try again, or allow it in Settings."
-                    : dictationAvailability === "unavailable"
-                      ? "Dictation uses the iPhone's system speech recognizer, which this platform does not expose."
-                      : "Checking dictation availability…",
-              locales: dictationLocales,
-              selectedLocale: dictationPrefs.locale,
-              autosend: dictationPrefs.autosend,
-              onLocaleChange: (locale) => saveDictationPrefs({ locale }),
-              onAutosendChange: (autosend) => saveDictationPrefs({ autosend }),
-            }}
-            transcripts={voiceImports}
-            playingId={voicePlaybackId}
-            onPlayTranscript={(item) => {
-              const match = voiceImports.find((row) => row.id === item.id);
-              if (match) playVoiceImport(match);
-            }}
-            onStopTranscript={stopVoicePlayback}
-          />
+          <VoicesPage voice={voice} dictation={dictationState} />
         ) : panel === "voice" ? (
-          <VoiceSettingsPanel
-            prefs={voicePrefs}
-            onPrefsChange={saveVoicePrefs}
-            voices={speechVoices.map((voice) => ({
-              id: voice.id,
-              name: voice.name,
-            }))}
-            locales={speechLanguages.map((language) => language.tag)}
-            recognitionLocales={dictationLocales}
-            personas={voicePersonas}
-            cloudConnections={voiceConnections}
-            onBinding={bindPersonaVoice}
-            imports={voiceImports}
-            whisper={{
-              phase: voiceWhisper.phase,
-              progress: voiceWhisper.progress,
-              message: voiceWhisper.message,
-              installed: voiceWhisper.installedModelIds.length > 0,
-            }}
-            busy={voiceImportBusy}
-            playingId={voicePlaybackId}
-            error={voiceError}
-            notice={voiceNotice}
-            onImport={importVoiceFile}
-            onPlay={playVoiceImport}
-            onStopPlayback={stopVoicePlayback}
-            onRemove={removeVoiceImport}
-            onTestVoice={testVoiceSample}
-            onSaveKey={saveVoiceKey}
-          />
+          <VoiceSettingsPage voice={voice} dictation={dictationState} />
         ) : panel === "providers" ? (
           <SettingsRootPage
             onPage={setSettingsPage}
