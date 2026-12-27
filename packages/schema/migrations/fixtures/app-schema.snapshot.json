@@ -1,0 +1,860 @@
+[
+  {
+    "type": "index",
+    "name": "arena_contestants_run_position",
+    "tableName": "arena_contestants",
+    "sql": "CREATE INDEX arena_contestants_run_position ON arena_contestants(arena_run_id, position)"
+  },
+  {
+    "type": "index",
+    "name": "arena_runs_state_updated",
+    "tableName": "arena_runs",
+    "sql": "CREATE INDEX arena_runs_state_updated ON arena_runs(state, updated_at)"
+  },
+  {
+    "type": "index",
+    "name": "blob_leases_blob",
+    "tableName": "blob_leases",
+    "sql": "CREATE INDEX blob_leases_blob ON blob_leases(blob_id)"
+  },
+  {
+    "type": "index",
+    "name": "blob_references_owner",
+    "tableName": "blob_references",
+    "sql": "CREATE INDEX blob_references_owner ON blob_references(owner_type, owner_id)"
+  },
+  {
+    "type": "index",
+    "name": "chat_attachment_blob",
+    "tableName": "chat_attachments",
+    "sql": "CREATE INDEX chat_attachment_blob ON chat_attachments(blob_ref)"
+  },
+  {
+    "type": "index",
+    "name": "conversation_folder_memberships_folder",
+    "tableName": "conversation_folder_memberships",
+    "sql": "CREATE INDEX conversation_folder_memberships_folder ON conversation_folder_memberships(folder_id)"
+  },
+  {
+    "type": "index",
+    "name": "first_run_chat_settings_conversation",
+    "tableName": "first_run_chat_settings",
+    "sql": "CREATE INDEX first_run_chat_settings_conversation ON first_run_chat_settings(conversation_id)"
+  },
+  {
+    "type": "index",
+    "name": "generation_lifecycle_conversation_updated",
+    "tableName": "generation_lifecycle",
+    "sql": "CREATE INDEX generation_lifecycle_conversation_updated ON generation_lifecycle(conversation_id, updated_at)"
+  },
+  {
+    "type": "index",
+    "name": "group_rounds_room_idx",
+    "tableName": "group_rounds",
+    "sql": "CREATE INDEX group_rounds_room_idx ON group_rounds(group_room_id, created_at)"
+  },
+  {
+    "type": "index",
+    "name": "group_runs_round_idx",
+    "tableName": "group_runs",
+    "sql": "CREATE INDEX group_runs_round_idx ON group_runs(group_round_id, seat_index)"
+  },
+  {
+    "type": "index",
+    "name": "ios_model_downloads_state",
+    "tableName": "ios_model_downloads",
+    "sql": "CREATE INDEX ios_model_downloads_state ON ios_model_downloads(state, updated_at)"
+  },
+  {
+    "type": "index",
+    "name": "ios_model_downloads_task",
+    "tableName": "ios_model_downloads",
+    "sql": "CREATE INDEX ios_model_downloads_task ON ios_model_downloads(task_id)"
+  },
+  {
+    "type": "index",
+    "name": "jobs_status_available",
+    "tableName": "jobs",
+    "sql": "CREATE INDEX jobs_status_available ON jobs (status, available_at)"
+  },
+  {
+    "type": "index",
+    "name": "memory_items_content_key",
+    "tableName": "memory_items",
+    "sql": "CREATE INDEX memory_items_content_key ON memory_items(namespace,json_extract(metadata_json,'$.contentKey'))"
+  },
+  {
+    "type": "index",
+    "name": "memory_items_namespace_updated",
+    "tableName": "memory_items",
+    "sql": "CREATE INDEX memory_items_namespace_updated ON memory_items (namespace, updated_at)"
+  },
+  {
+    "type": "index",
+    "name": "memory_persona_associations_persona",
+    "tableName": "memory_persona_associations",
+    "sql": "CREATE INDEX memory_persona_associations_persona ON memory_persona_associations(persona_id, memory_id)"
+  },
+  {
+    "type": "index",
+    "name": "memory_revision_log_entity",
+    "tableName": "memory_revision_log",
+    "sql": "CREATE INDEX memory_revision_log_entity ON memory_revision_log(memory_id,sequence)"
+  },
+  {
+    "type": "index",
+    "name": "messages_conversation_created",
+    "tableName": "messages",
+    "sql": "CREATE INDEX messages_conversation_created ON messages (conversation_id, sequence)"
+  },
+  {
+    "type": "index",
+    "name": "model_manager_one_active_local",
+    "tableName": "model_manager_selections_local",
+    "sql": "CREATE UNIQUE INDEX model_manager_one_active_local ON model_manager_selections_local(active) WHERE active=1"
+  },
+  {
+    "type": "index",
+    "name": "pairing_sessions_state_expiry",
+    "tableName": "pairing_sessions",
+    "sql": "CREATE INDEX pairing_sessions_state_expiry ON pairing_sessions (state, expires_at)"
+  },
+  {
+    "type": "index",
+    "name": "persona_run_snapshots_conversation",
+    "tableName": "persona_run_snapshots",
+    "sql": "CREATE INDEX persona_run_snapshots_conversation ON persona_run_snapshots(conversation_id)"
+  },
+  {
+    "type": "index",
+    "name": "personas_single_default",
+    "tableName": "personas",
+    "sql": "CREATE UNIQUE INDEX personas_single_default ON personas (is_default) WHERE is_default = 1"
+  },
+  {
+    "type": "index",
+    "name": "response_variant_selected",
+    "tableName": "response_variants",
+    "sql": "CREATE UNIQUE INDEX response_variant_selected ON response_variants(message_id) WHERE selected = 1"
+  },
+  {
+    "type": "index",
+    "name": "runs_conversation_created",
+    "tableName": "runs",
+    "sql": "CREATE INDEX runs_conversation_created ON runs (conversation_id, created_at)"
+  },
+  {
+    "type": "index",
+    "name": "scheduled_jobs_state_category_created",
+    "tableName": "scheduled_jobs",
+    "sql": "CREATE INDEX scheduled_jobs_state_category_created ON scheduled_jobs (state, category, created_at, id)"
+  },
+  {
+    "type": "index",
+    "name": "semantic_search_conversation",
+    "tableName": "semantic_search_documents",
+    "sql": "CREATE INDEX semantic_search_conversation ON semantic_search_documents(conversation_id)"
+  },
+  {
+    "type": "index",
+    "name": "tool_engine_invocations_run",
+    "tableName": "tool_engine_invocations",
+    "sql": "CREATE INDEX tool_engine_invocations_run ON tool_engine_invocations(run_id)"
+  },
+  {
+    "type": "table",
+    "name": "about_you",
+    "tableName": "about_you",
+    "sql": "CREATE TABLE about_you (singleton INTEGER PRIMARY KEY CHECK (singleton = 1), name TEXT NOT NULL DEFAULT '', blurb TEXT NOT NULL DEFAULT '' CHECK (length(blurb) <= 1500))"
+  },
+  {
+    "type": "table",
+    "name": "app_lock_prefs",
+    "tableName": "app_lock_prefs",
+    "sql": "CREATE TABLE app_lock_prefs (scope TEXT PRIMARY KEY, doc TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "appearance_behavior",
+    "tableName": "appearance_behavior",
+    "sql": "CREATE TABLE appearance_behavior (scope TEXT PRIMARY KEY NOT NULL, doc TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "arena_contestants",
+    "tableName": "arena_contestants",
+    "sql": "CREATE TABLE arena_contestants (id TEXT PRIMARY KEY NOT NULL, arena_run_id TEXT NOT NULL REFERENCES arena_runs(id) ON DELETE CASCADE, position INTEGER NOT NULL CHECK (position BETWEEN 0 AND 3), state TEXT NOT NULL CHECK (state IN ('queued','running','completed','failed','canceled','interrupted')), provider_connection_id TEXT NOT NULL, model_id TEXT NOT NULL, record_json TEXT NOT NULL CHECK (json_valid(record_json)), created_at TEXT NOT NULL, updated_at TEXT NOT NULL, revision_wall_ms INTEGER NOT NULL CHECK (revision_wall_ms >= 0), revision_counter INTEGER NOT NULL CHECK (revision_counter >= 0), revision_device_id TEXT NOT NULL, UNIQUE (arena_run_id, position))"
+  },
+  {
+    "type": "table",
+    "name": "arena_runs",
+    "tableName": "arena_runs",
+    "sql": "CREATE TABLE arena_runs (id TEXT PRIMARY KEY NOT NULL, state TEXT NOT NULL CHECK (state IN ('running','completed','canceled','interrupted')), record_json TEXT NOT NULL CHECK (json_valid(record_json)), created_at TEXT NOT NULL, updated_at TEXT NOT NULL, revision_wall_ms INTEGER NOT NULL CHECK (revision_wall_ms >= 0), revision_counter INTEGER NOT NULL CHECK (revision_counter >= 0), revision_device_id TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "arena_sessions",
+    "tableName": "arena_sessions",
+    "sql": "CREATE TABLE arena_sessions (id TEXT PRIMARY KEY NOT NULL, conversation_id TEXT REFERENCES conversations(id) ON DELETE SET NULL, status TEXT NOT NULL CHECK (status IN ('ready', 'running', 'completed', 'failed', 'canceled')), config_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(config_json)), created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')), updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))"
+  },
+  {
+    "type": "table",
+    "name": "arena_share_pref",
+    "tableName": "arena_share_pref",
+    "sql": "CREATE TABLE arena_share_pref (singleton INTEGER PRIMARY KEY CHECK (singleton = 1), enabled INTEGER NOT NULL CHECK (enabled IN (0, 1)))"
+  },
+  {
+    "type": "table",
+    "name": "blob_import_intents",
+    "tableName": "blob_import_intents",
+    "sql": "CREATE TABLE blob_import_intents (id TEXT PRIMARY KEY NOT NULL, intent_json TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "blob_leases",
+    "tableName": "blob_leases",
+    "sql": "CREATE TABLE blob_leases (token TEXT PRIMARY KEY NOT NULL, blob_id TEXT NOT NULL REFERENCES managed_blobs(id) ON DELETE CASCADE, purpose TEXT NOT NULL, expires_at TEXT)"
+  },
+  {
+    "type": "table",
+    "name": "blob_references",
+    "tableName": "blob_references",
+    "sql": "CREATE TABLE blob_references (blob_id TEXT NOT NULL REFERENCES managed_blobs(id) ON DELETE CASCADE, owner_type TEXT NOT NULL, owner_id TEXT NOT NULL, PRIMARY KEY (blob_id, owner_type, owner_id))"
+  },
+  {
+    "type": "table",
+    "name": "chat_appearance",
+    "tableName": "chat_appearance",
+    "sql": "CREATE TABLE chat_appearance (conversation_id TEXT PRIMARY KEY NOT NULL, appearance_json TEXT NOT NULL CHECK(json_valid(appearance_json)), updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))"
+  },
+  {
+    "type": "table",
+    "name": "chat_attachment_owners",
+    "tableName": "chat_attachment_owners",
+    "sql": "CREATE TABLE chat_attachment_owners (owner_id TEXT NOT NULL, attachment_id TEXT NOT NULL REFERENCES chat_attachments(id) ON DELETE CASCADE, PRIMARY KEY(owner_id,attachment_id))"
+  },
+  {
+    "type": "table",
+    "name": "chat_attachments",
+    "tableName": "chat_attachments",
+    "sql": "CREATE TABLE chat_attachments (id TEXT PRIMARY KEY NOT NULL, blob_ref TEXT NOT NULL REFERENCES managed_blobs(id) ON DELETE CASCADE, descriptor_json TEXT NOT NULL CHECK(json_valid(descriptor_json)))"
+  },
+  {
+    "type": "table",
+    "name": "chat_context_policies",
+    "tableName": "chat_context_policies",
+    "sql": "CREATE TABLE chat_context_policies (conversation_id TEXT PRIMARY KEY NOT NULL, policy TEXT NOT NULL CHECK(policy IN ('stop','roll','cut-middle','summarize')))"
+  },
+  {
+    "type": "table",
+    "name": "chat_history_allocations",
+    "tableName": "chat_history_allocations",
+    "sql": "CREATE TABLE chat_history_allocations (allocation_key TEXT PRIMARY KEY NOT NULL, conversation_id TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "chat_history_metadata",
+    "tableName": "chat_history_metadata",
+    "sql": "CREATE TABLE chat_history_metadata (conversation_id TEXT PRIMARY KEY NOT NULL, model_id TEXT, last_used_at TEXT, FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE)"
+  },
+  {
+    "type": "table",
+    "name": "chat_parameter_presets",
+    "tableName": "chat_parameter_presets",
+    "sql": "CREATE TABLE chat_parameter_presets (scope TEXT NOT NULL CHECK(scope IN ('global','model','persona','chat')), model_id TEXT NOT NULL DEFAULT '', persona_id TEXT NOT NULL DEFAULT '', conversation_id TEXT NOT NULL DEFAULT '', values_json TEXT NOT NULL CHECK(json_valid(values_json)), updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')), PRIMARY KEY(scope,model_id,persona_id,conversation_id))"
+  },
+  {
+    "type": "table",
+    "name": "chat_provider_connections",
+    "tableName": "chat_provider_connections",
+    "sql": "CREATE TABLE chat_provider_connections (id TEXT PRIMARY KEY NOT NULL, registration_json TEXT NOT NULL CHECK(json_valid(registration_json)), updated_at TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "chat_provider_selections",
+    "tableName": "chat_provider_selections",
+    "sql": "CREATE TABLE chat_provider_selections (conversation_id TEXT PRIMARY KEY NOT NULL, connection_id TEXT NOT NULL, FOREIGN KEY(conversation_id) REFERENCES conversations(id) ON DELETE CASCADE, FOREIGN KEY(connection_id) REFERENCES chat_provider_connections(id) ON DELETE RESTRICT)"
+  },
+  {
+    "type": "table",
+    "name": "chat_view_state",
+    "tableName": "chat_view_state",
+    "sql": "CREATE TABLE chat_view_state (singleton INTEGER PRIMARY KEY CHECK(singleton=1), conversation_id TEXT REFERENCES conversations(id) ON DELETE SET NULL)"
+  },
+  {
+    "type": "table",
+    "name": "chat_workspace_files",
+    "tableName": "chat_workspace_files",
+    "sql": "CREATE TABLE chat_workspace_files (conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE, path TEXT NOT NULL COLLATE NOCASE, content TEXT NOT NULL, byte_length INTEGER NOT NULL CHECK(byte_length >= 0 AND byte_length <= 262144), revision INTEGER NOT NULL CHECK(revision >= 1), created_at TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY(conversation_id, path))"
+  },
+  {
+    "type": "table",
+    "name": "composer_preferences",
+    "tableName": "composer_preferences",
+    "sql": "CREATE TABLE composer_preferences (singleton INTEGER PRIMARY KEY CHECK (singleton = 1), mode TEXT NOT NULL CHECK (mode IN ('shine', 'compact')), starter_suggestions INTEGER NOT NULL CHECK (starter_suggestions IN (0, 1)), return_sends INTEGER NOT NULL CHECK (return_sends IN (0, 1)))"
+  },
+  {
+    "type": "table",
+    "name": "connection_active_target_local",
+    "tableName": "connection_active_target_local",
+    "sql": "CREATE TABLE connection_active_target_local (singleton INTEGER PRIMARY KEY CHECK (singleton = 1), target TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "connection_catalog_imports_local",
+    "tableName": "connection_catalog_imports_local",
+    "sql": "CREATE TABLE connection_catalog_imports_local (connection_id TEXT PRIMARY KEY NOT NULL, imported_at TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "connections_advanced_prefs",
+    "tableName": "connections_advanced_prefs",
+    "sql": "CREATE TABLE connections_advanced_prefs (singleton INTEGER PRIMARY KEY CHECK (singleton = 1), value_json TEXT NOT NULL CHECK (json_valid(value_json)))"
+  },
+  {
+    "type": "table",
+    "name": "consent_records",
+    "tableName": "consent_records",
+    "sql": "CREATE TABLE consent_records (id TEXT PRIMARY KEY NOT NULL, account_id TEXT REFERENCES local_accounts(id) ON DELETE CASCADE, purpose TEXT NOT NULL, granted INTEGER NOT NULL CHECK (granted IN (0, 1)), policy_version TEXT NOT NULL, decided_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')), UNIQUE (account_id, purpose, policy_version))"
+  },
+  {
+    "type": "table",
+    "name": "conversation_archive_state",
+    "tableName": "conversation_archive_state",
+    "sql": "CREATE TABLE conversation_archive_state (conversation_id TEXT PRIMARY KEY NOT NULL REFERENCES conversations(id) ON DELETE CASCADE, archived_at TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "conversation_delete_cleanups",
+    "tableName": "conversation_delete_cleanups",
+    "sql": "CREATE TABLE conversation_delete_cleanups (owner_id TEXT PRIMARY KEY NOT NULL, conversation_id TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))"
+  },
+  {
+    "type": "table",
+    "name": "conversation_folder_memberships",
+    "tableName": "conversation_folder_memberships",
+    "sql": "CREATE TABLE conversation_folder_memberships (conversation_id TEXT PRIMARY KEY NOT NULL REFERENCES conversations(id) ON DELETE CASCADE, folder_id TEXT REFERENCES conversation_folders(id) ON DELETE SET NULL)"
+  },
+  {
+    "type": "table",
+    "name": "conversation_folders",
+    "tableName": "conversation_folders",
+    "sql": "CREATE TABLE conversation_folders (id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL CHECK(length(trim(name)) > 0), color TEXT NOT NULL DEFAULT '#6750A4', cover_blob_id TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT)"
+  },
+  {
+    "type": "table",
+    "name": "conversation_personas",
+    "tableName": "conversation_personas",
+    "sql": "CREATE TABLE conversation_personas (conversation_id TEXT PRIMARY KEY NOT NULL REFERENCES conversations(id) ON DELETE CASCADE, persona_id TEXT REFERENCES personas(id) ON DELETE SET NULL, selected_at TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "conversations",
+    "tableName": "conversations",
+    "sql": "CREATE TABLE conversations (id TEXT PRIMARY KEY NOT NULL, title TEXT, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')), updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))"
+  },
+  {
+    "type": "table",
+    "name": "custom_themes",
+    "tableName": "custom_themes",
+    "sql": "CREATE TABLE custom_themes (id TEXT PRIMARY KEY NOT NULL, doc TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "dictation_preferences",
+    "tableName": "dictation_preferences",
+    "sql": "CREATE TABLE dictation_preferences (singleton INTEGER PRIMARY KEY CHECK (singleton = 1), locale TEXT NOT NULL, autosend INTEGER NOT NULL CHECK (autosend IN (0,1)))"
+  },
+  {
+    "type": "table",
+    "name": "first_run_chat_settings",
+    "tableName": "first_run_chat_settings",
+    "sql": "CREATE TABLE first_run_chat_settings (mode TEXT PRIMARY KEY NOT NULL CHECK (mode IN ('local', 'openai')), conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE, model_id TEXT NOT NULL, model_record_id TEXT NOT NULL REFERENCES models(id) ON DELETE RESTRICT, connection_id TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))"
+  },
+  {
+    "type": "table",
+    "name": "generation_lifecycle",
+    "tableName": "generation_lifecycle",
+    "sql": "CREATE TABLE generation_lifecycle (run_id TEXT PRIMARY KEY NOT NULL, conversation_id TEXT NOT NULL, execution TEXT NOT NULL CHECK (execution IN ('local','remote')), remote_job_id TEXT, state TEXT NOT NULL CHECK (state IN ('running','remote_pending','interrupted','completed','canceled','failed')), last_sequence INTEGER NOT NULL DEFAULT -1 CHECK (last_sequence >= -1), partial_text TEXT NOT NULL DEFAULT '', partial_reasoning TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL, last_notified_characters INTEGER NOT NULL DEFAULT 0)"
+  },
+  {
+    "type": "table",
+    "name": "group_members",
+    "tableName": "group_members",
+    "sql": "CREATE TABLE group_members (group_id TEXT NOT NULL REFERENCES local_groups(id) ON DELETE CASCADE, participant_id TEXT NOT NULL, display_name TEXT NOT NULL, role TEXT NOT NULL CHECK (role IN ('owner', 'member', 'guest')), joined_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')), PRIMARY KEY (group_id, participant_id))"
+  },
+  {
+    "type": "table",
+    "name": "group_participant_prefs",
+    "tableName": "group_participant_prefs",
+    "sql": "CREATE TABLE group_participant_prefs (participant_id TEXT PRIMARY KEY NOT NULL REFERENCES group_participants(id) ON DELETE CASCADE, drunk INTEGER NOT NULL DEFAULT 0 CHECK (drunk IN (0, 1)))"
+  },
+  {
+    "type": "table",
+    "name": "group_participants",
+    "tableName": "group_participants",
+    "sql": "CREATE TABLE group_participants (id TEXT PRIMARY KEY NOT NULL, group_room_id TEXT NOT NULL REFERENCES group_rooms(id), persona_id TEXT, provider_connection_id TEXT, model_id TEXT, display_name TEXT NOT NULL, accent_color TEXT NOT NULL, system_prompt TEXT NOT NULL DEFAULT '', voice_json TEXT, tools_enabled INTEGER NOT NULL DEFAULT 0, turn_order INTEGER NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "group_room_conversations",
+    "tableName": "group_room_conversations",
+    "sql": "CREATE TABLE group_room_conversations (conversation_id TEXT PRIMARY KEY NOT NULL REFERENCES conversations(id) ON DELETE CASCADE, group_room_id TEXT NOT NULL REFERENCES group_rooms(id) ON DELETE CASCADE, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))"
+  },
+  {
+    "type": "table",
+    "name": "group_room_prefs",
+    "tableName": "group_room_prefs",
+    "sql": "CREATE TABLE group_room_prefs (room_id TEXT PRIMARY KEY NOT NULL REFERENCES group_rooms(id) ON DELETE CASCADE, reply_timing TEXT NOT NULL DEFAULT 'sequential' CHECK (reply_timing IN ('sequential', 'together')))"
+  },
+  {
+    "type": "table",
+    "name": "group_room_settings",
+    "tableName": "group_room_settings",
+    "sql": "CREATE TABLE group_room_settings (room_id TEXT PRIMARY KEY NOT NULL REFERENCES group_rooms(id) ON DELETE CASCADE, conversation_mode TEXT NOT NULL DEFAULT 'discussion' CHECK (conversation_mode IN ('discussion', 'independent')), speaker_order TEXT NOT NULL DEFAULT 'round-robin' CHECK (speaker_order IN ('round-robin', 'dice', 'topic-interest')), reply_display TEXT NOT NULL DEFAULT 'complete' CHECK (reply_display IN ('complete', 'live')), shared_model_id TEXT, response_limit_tokens INTEGER NOT NULL DEFAULT 256, updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))"
+  },
+  {
+    "type": "table",
+    "name": "group_rooms",
+    "tableName": "group_rooms",
+    "sql": "CREATE TABLE group_rooms (id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, conversation_id TEXT NOT NULL, scenario TEXT NOT NULL DEFAULT '', user_display_name TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))"
+  },
+  {
+    "type": "table",
+    "name": "group_rounds",
+    "tableName": "group_rounds",
+    "sql": "CREATE TABLE group_rounds (id TEXT PRIMARY KEY NOT NULL, group_room_id TEXT NOT NULL REFERENCES group_rooms(id) ON DELETE CASCADE, conversation_id TEXT NOT NULL, trigger_kind TEXT NOT NULL CHECK (trigger_kind IN ('send', 'pass', 'ask')), frozen_order_json TEXT NOT NULL, settings_json TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'completed', 'stopped', 'failed')), seat_cursor INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))"
+  },
+  {
+    "type": "table",
+    "name": "group_runs",
+    "tableName": "group_runs",
+    "sql": "CREATE TABLE group_runs (id TEXT PRIMARY KEY NOT NULL, group_round_id TEXT NOT NULL REFERENCES group_rounds(id) ON DELETE CASCADE, seat_index INTEGER NOT NULL, participant_id TEXT, model_id TEXT, status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'completed', 'failed', 'interrupted')), started_at TEXT, finished_at TEXT)"
+  },
+  {
+    "type": "table",
+    "name": "installed_local_models",
+    "tableName": "installed_local_models",
+    "sql": "CREATE TABLE installed_local_models (catalog_id TEXT PRIMARY KEY NOT NULL, blob_id TEXT NOT NULL UNIQUE REFERENCES managed_blobs(id) ON DELETE CASCADE, name TEXT NOT NULL, size_bytes INTEGER NOT NULL CHECK (size_bytes >= 4), sha256 TEXT NOT NULL, installed_at TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "ios_model_downloads",
+    "tableName": "ios_model_downloads",
+    "sql": "CREATE TABLE ios_model_downloads (id TEXT PRIMARY KEY NOT NULL, record_json TEXT NOT NULL, task_id TEXT, state TEXT NOT NULL, updated_at TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "jobs",
+    "tableName": "jobs",
+    "sql": "CREATE TABLE jobs (id TEXT PRIMARY KEY NOT NULL, run_id TEXT REFERENCES runs(id) ON DELETE CASCADE, kind TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN ('queued', 'running', 'completed', 'failed', 'canceled')), attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0), available_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')), created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')), updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))"
+  },
+  {
+    "type": "table",
+    "name": "live_activity_pref",
+    "tableName": "live_activity_pref",
+    "sql": "CREATE TABLE live_activity_pref (singleton INTEGER PRIMARY KEY CHECK (singleton = 1), enabled INTEGER NOT NULL CHECK (enabled IN (0, 1)))"
+  },
+  {
+    "type": "table",
+    "name": "lmstudio_integrations",
+    "tableName": "lmstudio_integrations",
+    "sql": "CREATE TABLE lmstudio_integrations (id TEXT PRIMARY KEY, name TEXT NOT NULL, label TEXT NOT NULL, enabled INTEGER NOT NULL CHECK (enabled IN (0,1)))"
+  },
+  {
+    "type": "table",
+    "name": "local_accounts",
+    "tableName": "local_accounts",
+    "sql": "CREATE TABLE local_accounts (id TEXT PRIMARY KEY NOT NULL, account_type TEXT NOT NULL CHECK (account_type IN ('local', 'cloud')), subject TEXT, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')), updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')), UNIQUE (account_type, subject))"
+  },
+  {
+    "type": "table",
+    "name": "local_diagnostics",
+    "tableName": "local_diagnostics",
+    "sql": "CREATE TABLE local_diagnostics (id INTEGER PRIMARY KEY CHECK(id=1), enabled INTEGER NOT NULL, entries TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "local_groups",
+    "tableName": "local_groups",
+    "sql": "CREATE TABLE local_groups (id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')), updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))"
+  },
+  {
+    "type": "table",
+    "name": "local_model_download_stages",
+    "tableName": "local_model_download_stages",
+    "sql": "CREATE TABLE local_model_download_stages (blob_id TEXT PRIMARY KEY NOT NULL, catalog_id TEXT NOT NULL, created_at TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "managed_blobs",
+    "tableName": "managed_blobs",
+    "sql": "CREATE TABLE managed_blobs (id TEXT PRIMARY KEY NOT NULL, sha256 TEXT NOT NULL, mime_type TEXT NOT NULL, byte_length INTEGER NOT NULL CHECK (byte_length >= 0), managed_path TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "mcp_servers",
+    "tableName": "mcp_servers",
+    "sql": "CREATE TABLE mcp_servers (id TEXT PRIMARY KEY, settings TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "media_assets",
+    "tableName": "media_assets",
+    "sql": "CREATE TABLE media_assets (id TEXT PRIMARY KEY NOT NULL, media_type TEXT NOT NULL CHECK (media_type IN ('image', 'audio', 'video', 'file')), local_uri TEXT NOT NULL, mime_type TEXT NOT NULL, byte_length INTEGER NOT NULL CHECK (byte_length >= 0), sha256 TEXT, metadata_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(metadata_json)), created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))"
+  },
+  {
+    "type": "table",
+    "name": "media_image_form",
+    "tableName": "media_image_form",
+    "sql": "CREATE TABLE media_image_form (id TEXT PRIMARY KEY NOT NULL, value_json TEXT NOT NULL CHECK (json_valid(value_json)))"
+  },
+  {
+    "type": "table",
+    "name": "media_review_drafts",
+    "tableName": "media_review_drafts",
+    "sql": "CREATE TABLE media_review_drafts (id TEXT PRIMARY KEY NOT NULL, idempotency_key TEXT NOT NULL UNIQUE, snapshot_json TEXT NOT NULL CHECK (json_valid(snapshot_json)), created_at TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "media_server_config",
+    "tableName": "media_server_config",
+    "sql": "CREATE TABLE media_server_config (id TEXT PRIMARY KEY NOT NULL, value_json TEXT NOT NULL CHECK (json_valid(value_json)))"
+  },
+  {
+    "type": "table",
+    "name": "media_server_jobs",
+    "tableName": "media_server_jobs",
+    "sql": "CREATE TABLE media_server_jobs (job_id TEXT PRIMARY KEY NOT NULL, server_job_id TEXT NOT NULL, backend TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))"
+  },
+  {
+    "type": "table",
+    "name": "media_settings",
+    "tableName": "media_settings",
+    "sql": "CREATE TABLE media_settings (id TEXT PRIMARY KEY NOT NULL, value_json TEXT NOT NULL CHECK (json_valid(value_json)))"
+  },
+  {
+    "type": "table",
+    "name": "memory_clock",
+    "tableName": "memory_clock",
+    "sql": "CREATE TABLE memory_clock (device_id TEXT PRIMARY KEY NOT NULL, wall_ms INTEGER NOT NULL CHECK (wall_ms >= 0), counter INTEGER NOT NULL CHECK (counter >= 0))"
+  },
+  {
+    "type": "table",
+    "name": "memory_extraction_runs",
+    "tableName": "memory_extraction_runs",
+    "sql": "CREATE TABLE memory_extraction_runs (run_id TEXT NOT NULL, scope_key TEXT NOT NULL, state TEXT NOT NULL CHECK (state IN ('running','completed','failed','interrupted')), claim_token TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (run_id,scope_key))"
+  },
+  {
+    "type": "table",
+    "name": "memory_items",
+    "tableName": "memory_items",
+    "sql": "CREATE TABLE memory_items (id TEXT PRIMARY KEY NOT NULL, namespace TEXT NOT NULL DEFAULT 'default', content TEXT NOT NULL, metadata_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(metadata_json)), source_conversation_id TEXT REFERENCES conversations(id) ON DELETE SET NULL, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')), updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')), deleted_at TEXT)"
+  },
+  {
+    "type": "table",
+    "name": "memory_persona_associations",
+    "tableName": "memory_persona_associations",
+    "sql": "CREATE TABLE memory_persona_associations (memory_id TEXT NOT NULL, persona_id TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (memory_id, persona_id))"
+  },
+  {
+    "type": "table",
+    "name": "memory_preferences",
+    "tableName": "memory_preferences",
+    "sql": "CREATE TABLE memory_preferences (key TEXT PRIMARY KEY NOT NULL, value_json TEXT NOT NULL CHECK (json_valid(value_json)))"
+  },
+  {
+    "type": "table",
+    "name": "memory_revision_log",
+    "tableName": "memory_revision_log",
+    "sql": "CREATE TABLE memory_revision_log (sequence INTEGER PRIMARY KEY AUTOINCREMENT, memory_id TEXT NOT NULL, operation TEXT NOT NULL CHECK (operation IN ('upsert','tombstone')), payload_json TEXT NOT NULL CHECK (json_valid(payload_json)))"
+  },
+  {
+    "type": "table",
+    "name": "messages",
+    "tableName": "messages",
+    "sql": "CREATE TABLE messages (id TEXT PRIMARY KEY NOT NULL, conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE, role TEXT NOT NULL CHECK (role IN ('system', 'developer', 'user', 'assistant', 'tool')), parts_json TEXT NOT NULL CHECK (json_valid(parts_json)), sequence INTEGER NOT NULL CHECK (sequence >= 0), run_id TEXT, participant_id TEXT, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')), UNIQUE (conversation_id, sequence))"
+  },
+  {
+    "type": "table",
+    "name": "model_manager_selections_local",
+    "tableName": "model_manager_selections_local",
+    "sql": "CREATE TABLE model_manager_selections_local (connection_id TEXT PRIMARY KEY NOT NULL, model_id TEXT, active INTEGER NOT NULL CHECK(active IN (0,1)))"
+  },
+  {
+    "type": "table",
+    "name": "models",
+    "tableName": "models",
+    "sql": "CREATE TABLE models (id TEXT PRIMARY KEY NOT NULL, provider_id TEXT NOT NULL REFERENCES providers(id) ON DELETE RESTRICT, name TEXT NOT NULL, runtime TEXT NOT NULL DEFAULT 'unknown', format TEXT NOT NULL DEFAULT 'unknown', capabilities_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(capabilities_json)), created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')), UNIQUE (provider_id, name))"
+  },
+  {
+    "type": "table",
+    "name": "on_device_model_timings",
+    "tableName": "on_device_model_timings",
+    "sql": "CREATE TABLE on_device_model_timings (id INTEGER PRIMARY KEY AUTOINCREMENT, model_id TEXT NOT NULL, model_name TEXT NOT NULL, messages INTEGER NOT NULL CHECK (messages >= 1), first_token_ms REAL NOT NULL CHECK (first_token_ms >= 0), tokens_per_second REAL NOT NULL CHECK (tokens_per_second >= 0), recorded_at TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "onboarding_state",
+    "tableName": "onboarding_state",
+    "sql": "CREATE TABLE onboarding_state (singleton INTEGER PRIMARY KEY CHECK (singleton = 1), completed INTEGER NOT NULL CHECK (completed IN (0, 1)), mode TEXT NOT NULL CHECK (mode IN ('beginner', 'power')), theme TEXT NOT NULL CHECK (theme IN ('system', 'light', 'dark')), model_id TEXT, completed_at TEXT)"
+  },
+  {
+    "type": "table",
+    "name": "openai_first_run_setup",
+    "tableName": "openai_first_run_setup",
+    "sql": "CREATE TABLE openai_first_run_setup (connection_id TEXT PRIMARY KEY NOT NULL, endpoint_url TEXT NOT NULL, model_id TEXT NOT NULL, api_key_ref TEXT NOT NULL, updated_at TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "pairing_sessions",
+    "tableName": "pairing_sessions",
+    "sql": "CREATE TABLE pairing_sessions (id TEXT PRIMARY KEY NOT NULL, state TEXT NOT NULL CHECK (state IN ('pending', 'paired', 'expired', 'revoked')), peer_device_id TEXT, peer_fingerprint TEXT, expires_at TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))"
+  },
+  {
+    "type": "table",
+    "name": "persona_library_state",
+    "tableName": "persona_library_state",
+    "sql": "CREATE TABLE persona_library_state (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "persona_memory_policy",
+    "tableName": "persona_memory_policy",
+    "sql": "CREATE TABLE persona_memory_policy (persona_id TEXT PRIMARY KEY NOT NULL, extract INTEGER CHECK (extract IN (0,1)), inject INTEGER CHECK (inject IN (0,1)), share INTEGER NOT NULL DEFAULT 0 CHECK (share IN (0,1)), updated_at TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "persona_profiles",
+    "tableName": "persona_profiles",
+    "sql": "CREATE TABLE persona_profiles (persona_id TEXT PRIMARY KEY NOT NULL REFERENCES personas(id) ON DELETE CASCADE, profile_json TEXT NOT NULL CHECK(json_valid(profile_json)), photo_attachment_id TEXT, model_id TEXT, parameter_preset_id TEXT, revision_wall_ms INTEGER NOT NULL CHECK(revision_wall_ms >= 0), revision_counter INTEGER NOT NULL CHECK(revision_counter >= 0), revision_device_id TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "persona_run_snapshots",
+    "tableName": "persona_run_snapshots",
+    "sql": "CREATE TABLE persona_run_snapshots (run_id TEXT PRIMARY KEY NOT NULL, conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE, snapshot_json TEXT NOT NULL CHECK(json_valid(snapshot_json)), captured_at TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "persona_tombstones",
+    "tableName": "persona_tombstones",
+    "sql": "CREATE TABLE persona_tombstones (entity_id TEXT PRIMARY KEY NOT NULL, tombstone_json TEXT NOT NULL CHECK(json_valid(tombstone_json)))"
+  },
+  {
+    "type": "table",
+    "name": "personas",
+    "tableName": "personas",
+    "sql": "CREATE TABLE personas (id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, description TEXT, prompt TEXT NOT NULL DEFAULT '', is_default INTEGER NOT NULL DEFAULT 0 CHECK (is_default IN (0, 1)), created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')), updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))"
+  },
+  {
+    "type": "table",
+    "name": "phone_model_choice_local",
+    "tableName": "phone_model_choice_local",
+    "sql": "CREATE TABLE phone_model_choice_local (singleton INTEGER PRIMARY KEY CHECK(singleton=1), provider_id TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "probe",
+    "tableName": "probe",
+    "sql": "CREATE TABLE probe (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "provider_connections_local",
+    "tableName": "provider_connections_local",
+    "sql": "CREATE TABLE provider_connections_local (id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL, host TEXT NOT NULL, credential_ref TEXT, header_refs_json TEXT NOT NULL, custom_headers_enabled INTEGER NOT NULL DEFAULT 0 CHECK (custom_headers_enabled IN (0, 1)), position INTEGER NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "providers",
+    "tableName": "providers",
+    "sql": "CREATE TABLE providers (id TEXT PRIMARY KEY NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, config_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(config_json)), created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')), UNIQUE (name))"
+  },
+  {
+    "type": "table",
+    "name": "response_variants",
+    "tableName": "response_variants",
+    "sql": "CREATE TABLE response_variants (id TEXT PRIMARY KEY NOT NULL, message_id TEXT NOT NULL, generation INTEGER NOT NULL CHECK (generation >= 0), content_json TEXT NOT NULL CHECK (json_valid(content_json)), model_id TEXT NOT NULL, created_at TEXT NOT NULL, selected INTEGER NOT NULL DEFAULT 0 CHECK (selected IN (0,1)), UNIQUE (message_id, generation))"
+  },
+  {
+    "type": "table",
+    "name": "runs",
+    "tableName": "runs",
+    "sql": "CREATE TABLE runs (id TEXT PRIMARY KEY NOT NULL, conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE, model_id TEXT NOT NULL REFERENCES models(id) ON DELETE RESTRICT, status TEXT NOT NULL CHECK (status IN ('queued', 'running', 'completed', 'failed', 'canceled')), parameters_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(parameters_json)), started_at TEXT, finished_at TEXT, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))"
+  },
+  {
+    "type": "table",
+    "name": "scheduled_jobs",
+    "tableName": "scheduled_jobs",
+    "sql": "CREATE TABLE scheduled_jobs (id TEXT PRIMARY KEY NOT NULL, kind TEXT NOT NULL, category TEXT NOT NULL CHECK (category IN ('streaming', 'download', 'media')), idempotency_key TEXT NOT NULL UNIQUE, input_json TEXT NOT NULL CHECK (json_valid(input_json)), state TEXT NOT NULL CHECK (state IN ('queued', 'running', 'completed', 'canceled', 'failed')), progress REAL CHECK (progress IS NULL OR (progress >= 0 AND progress <= 1)), started_at TEXT, finished_at TEXT, attempt INTEGER NOT NULL DEFAULT 0 CHECK (attempt >= 0), result_json TEXT CHECK (result_json IS NULL OR json_valid(result_json)), error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, revision_wall_ms INTEGER NOT NULL CHECK (revision_wall_ms >= 0), revision_counter INTEGER NOT NULL CHECK (revision_counter >= 0), revision_device_id TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "schema_migrations",
+    "tableName": "schema_migrations",
+    "sql": "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY NOT NULL CHECK (version > 0), name TEXT NOT NULL UNIQUE, applied_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))"
+  },
+  {
+    "type": "table",
+    "name": "semantic_search_documents",
+    "tableName": "semantic_search_documents",
+    "sql": "CREATE TABLE semantic_search_documents (document_key TEXT PRIMARY KEY NOT NULL, conversation_id TEXT NOT NULL, message_id TEXT NOT NULL, variant_id TEXT NOT NULL, role TEXT NOT NULL, text TEXT NOT NULL, active INTEGER NOT NULL, updated_at TEXT NOT NULL, vector_json TEXT NOT NULL, identity TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "semantic_search_fts",
+    "tableName": "semantic_search_fts",
+    "sql": "CREATE VIRTUAL TABLE semantic_search_fts USING fts5(document_key UNINDEXED, text, tokenize='unicode61')"
+  },
+  {
+    "type": "table",
+    "name": "semantic_search_fts_config",
+    "tableName": "semantic_search_fts_config",
+    "sql": "CREATE TABLE 'semantic_search_fts_config'(k PRIMARY KEY, v) WITHOUT ROWID"
+  },
+  {
+    "type": "table",
+    "name": "semantic_search_fts_content",
+    "tableName": "semantic_search_fts_content",
+    "sql": "CREATE TABLE 'semantic_search_fts_content'(id INTEGER PRIMARY KEY, c0, c1)"
+  },
+  {
+    "type": "table",
+    "name": "semantic_search_fts_data",
+    "tableName": "semantic_search_fts_data",
+    "sql": "CREATE TABLE 'semantic_search_fts_data'(id INTEGER PRIMARY KEY, block BLOB)"
+  },
+  {
+    "type": "table",
+    "name": "semantic_search_fts_docsize",
+    "tableName": "semantic_search_fts_docsize",
+    "sql": "CREATE TABLE 'semantic_search_fts_docsize'(id INTEGER PRIMARY KEY, sz BLOB)"
+  },
+  {
+    "type": "table",
+    "name": "semantic_search_fts_idx",
+    "tableName": "semantic_search_fts_idx",
+    "sql": "CREATE TABLE 'semantic_search_fts_idx'(segid, term, pgno, PRIMARY KEY(segid, term)) WITHOUT ROWID"
+  },
+  {
+    "type": "table",
+    "name": "semantic_search_state",
+    "tableName": "semantic_search_state",
+    "sql": "CREATE TABLE semantic_search_state (singleton INTEGER PRIMARY KEY CHECK(singleton=1), identity TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "server_continuations",
+    "tableName": "server_continuations",
+    "sql": "CREATE TABLE server_continuations (message_id TEXT PRIMARY KEY NOT NULL, provider_id TEXT NOT NULL, model_id TEXT NOT NULL, handle TEXT NOT NULL, context_fingerprint TEXT NOT NULL, stale INTEGER NOT NULL DEFAULT 0 CHECK (stale IN (0,1)), updated_at TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "sync_cursors",
+    "tableName": "sync_cursors",
+    "sql": "CREATE TABLE sync_cursors (peer_device_id TEXT PRIMARY KEY NOT NULL, last_sequence INTEGER NOT NULL DEFAULT 0 CHECK (last_sequence >= 0), updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))"
+  },
+  {
+    "type": "table",
+    "name": "sync_operations",
+    "tableName": "sync_operations",
+    "sql": "CREATE TABLE sync_operations (id TEXT PRIMARY KEY NOT NULL, peer_device_id TEXT NOT NULL, sequence INTEGER NOT NULL CHECK (sequence > 0), entity_type TEXT NOT NULL, entity_id TEXT NOT NULL, operation TEXT NOT NULL CHECK (operation IN ('upsert', 'tombstone')), revision_json TEXT NOT NULL CHECK (json_valid(revision_json)), created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')), UNIQUE (peer_device_id, sequence), UNIQUE (peer_device_id, entity_type, entity_id))"
+  },
+  {
+    "type": "table",
+    "name": "theme_state",
+    "tableName": "theme_state",
+    "sql": "CREATE TABLE theme_state (scope TEXT PRIMARY KEY NOT NULL, doc TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "theme_studio",
+    "tableName": "theme_studio",
+    "sql": "CREATE TABLE theme_studio (id TEXT PRIMARY KEY NOT NULL, doc TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "tool_engine_clock",
+    "tableName": "tool_engine_clock",
+    "sql": "CREATE TABLE tool_engine_clock (device_id TEXT PRIMARY KEY NOT NULL, wall_ms INTEGER NOT NULL, counter INTEGER NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "tool_engine_invocations",
+    "tableName": "tool_engine_invocations",
+    "sql": "CREATE TABLE tool_engine_invocations (id TEXT PRIMARY KEY NOT NULL, run_id TEXT NOT NULL, conversation_id TEXT NOT NULL, entity_json TEXT NOT NULL CHECK(json_valid(entity_json)))"
+  },
+  {
+    "type": "table",
+    "name": "tool_ephemeral_mcp",
+    "tableName": "tool_ephemeral_mcp",
+    "sql": "CREATE TABLE tool_ephemeral_mcp (id TEXT PRIMARY KEY, name TEXT NOT NULL, url TEXT NOT NULL, headers_json TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "tool_integrated_mcp",
+    "tableName": "tool_integrated_mcp",
+    "sql": "CREATE TABLE tool_integrated_mcp (id TEXT PRIMARY KEY, name TEXT NOT NULL, url TEXT NOT NULL, source TEXT NOT NULL CHECK (source IN ('manual', 'import')))"
+  },
+  {
+    "type": "table",
+    "name": "tool_settings",
+    "tableName": "tool_settings",
+    "sql": "CREATE TABLE tool_settings (singleton INTEGER PRIMARY KEY CHECK (singleton = 1), settings TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "tool_settings_conversation",
+    "tableName": "tool_settings_conversation",
+    "sql": "CREATE TABLE tool_settings_conversation (conversation_id TEXT PRIMARY KEY, settings TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "transport_probe",
+    "tableName": "transport_probe",
+    "sql": "CREATE TABLE transport_probe (id TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL, created_at TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "voice_preferences",
+    "tableName": "voice_preferences",
+    "sql": "CREATE TABLE voice_preferences (singleton INTEGER PRIMARY KEY CHECK (singleton = 1), settings TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "voice_transcription_imports",
+    "tableName": "voice_transcription_imports",
+    "sql": "CREATE TABLE voice_transcription_imports (id TEXT PRIMARY KEY, name TEXT NOT NULL, audio_path TEXT NOT NULL, transcript TEXT NOT NULL, created_at INTEGER NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "watch_settings",
+    "tableName": "watch_settings",
+    "sql": "CREATE TABLE watch_settings (singleton INTEGER PRIMARY KEY CHECK (singleton = 1), show_personas INTEGER NOT NULL CHECK (show_personas IN (0, 1)), assistant_bubbles INTEGER NOT NULL CHECK (assistant_bubbles IN (0, 1)))"
+  },
+  {
+    "type": "table",
+    "name": "web_research_conversation_overrides",
+    "tableName": "web_research_conversation_overrides",
+    "sql": "CREATE TABLE web_research_conversation_overrides (conversation_id TEXT PRIMARY KEY, mode TEXT NOT NULL CHECK (mode IN ('auto','manual','off')))"
+  },
+  {
+    "type": "table",
+    "name": "web_research_settings_local",
+    "tableName": "web_research_settings_local",
+    "sql": "CREATE TABLE web_research_settings_local (id INTEGER PRIMARY KEY CHECK (id = 1), provider TEXT NOT NULL CHECK (provider IN ('public','brave','searxng')), credential_ref TEXT, mode TEXT CHECK (mode IN ('auto','manual','off')), endpoint TEXT)"
+  },
+  {
+    "type": "table",
+    "name": "widget_prompts",
+    "tableName": "widget_prompts",
+    "sql": "CREATE TABLE widget_prompts (kind TEXT PRIMARY KEY CHECK (kind IN ('background', 'news')), prompt TEXT NOT NULL DEFAULT '', result TEXT, refreshed_at TEXT)"
+  },
+  {
+    "type": "table",
+    "name": "workspace_layout_preferences",
+    "tableName": "workspace_layout_preferences",
+    "sql": "CREATE TABLE workspace_layout_preferences (preference TEXT PRIMARY KEY NOT NULL, collapsed INTEGER NOT NULL CHECK(collapsed IN (0,1)))"
+  }
+]
