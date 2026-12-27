@@ -6,11 +6,9 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { chatStartupError } from "./startup-errors";
 import { ErrorNotice } from "../../features/diagnostics/error-notice";
 import { describeError } from "../../features/diagnostics/errors";
 import { DiagnosticsScreen } from "../../features/diagnostics/screen";
-import { traceLog } from "../../features/diagnostics/trace-log";
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -31,18 +29,10 @@ import {
   type ChatPage,
 } from "./navigation";
 
-import {
-  discoverRegisteredModelContext,
-  modelContextKey,
-  supportsContextDiscovery,
-} from "./model-context";
 import { retryMobileDatabaseOpen } from "../../platform/database-retry";
-import { readPersonaModelSettings } from "@locallab/personas-bindings";
 import { SQLiteGroupConfigStore } from "@locallab/groups-config";
 
 import type { PersonaGroupIntent } from "@locallab/personas-library";
-import { createId as createChatId } from "../../platform/crypto";
-import { providerFetch } from "../../platform/provider-fetch";
 import { mobileSpeech } from "../../platform/speech";
 
 import { Text, useTheme } from "react-native-paper";
@@ -53,7 +43,6 @@ import {
 } from "@locallab/ui-native-primitives";
 
 import type { CapabilityMap, ProviderPort } from "@locallab/contracts/ports";
-import type { FetchLike } from "@locallab/network-http";
 import { compactHistory, localCompactSummary } from "@locallab/context";
 import { SQLiteWorkspaceFiles } from "../../features/workspace-files";
 import { ChatAttachmentIntakeError } from "@locallab/chat-integration";
@@ -78,43 +67,32 @@ import { type BranchState } from "../../features/transcript/core/thread";
 import { OpenAIEndpointSetupScreen } from "../../features/openai-endpoint-setup/screen";
 import type { FirstRunMode } from "../first-run-chat";
 import {
-  allocateChatConversation,
-  managedBlobIdFromModelId,
-} from "../first-run-chat";
-import {
   assistantPlainText,
   type AssistantTranscriptMessage,
   type UserTranscriptMessage,
 } from "../../features/transcript/core";
-import {
-  DEFAULT_PERSONA_ID,
-  type PersonaRecord,
-} from "@locallab/personas-library";
-import {
-  createManagedPersonaAvatarPort,
-  PersonaAvatarError,
-  type FaceCrop,
-} from "../../features/personas/avatar";
+import { type PersonaRecord } from "@locallab/personas-library";
 import { readPersonaStage } from "../../features/personas/stage";
-import { personaHeaderFace } from "./persona-thread";
-import { EntityIdSchema } from "@locallab/contracts/identity";
 import { type MobileChatAttachmentIntake } from "./attachments";
 import { type ChatProviderRegistration } from "./providers";
 import { answerReadiness } from "./checked-server";
 import { DraftShelf, historyDisplayTitle } from "../../features/history";
-import { saveActiveChat } from "./selection";
 import { ForegroundRunAdmission } from "./foreground";
 import { useAppTheme } from "../../features/themes/provider";
 import { type ChatAppearance } from "../../features/chat-settings";
 import { useAnnouncedState } from "../../features/feedback/notice";
 import { LinkButton } from "../../features/feedback/link-button";
 
-import { openChatSelection, type ChatRuntime } from "../runtime/create";
+import { type ChatRuntime } from "../runtime/create";
 import { ChatShellProvider, type ChatShell } from "./pages/shell";
 import { useDictationState } from "./pages/dictation-state";
 import { HistoryPage } from "./pages/history";
 import { ChatHeader } from "./pages/chat-header";
 import { ChatMenu } from "./pages/chat-menu";
+import { useChatStartup } from "./hooks/use-chat-startup";
+import { useBackgrounding } from "./hooks/use-backgrounding";
+import { useModeSwitch } from "./hooks/use-mode-switch";
+import { useChatLook } from "./hooks/use-chat-look";
 import { useChatLoading } from "./hooks/use-chat-loading";
 import { useConversationActions } from "./hooks/use-conversation-actions";
 import type { LocalModel, PendingLeave } from "./types";
@@ -139,11 +117,6 @@ import {
   ToolsPage,
 } from "./pages/simple";
 import { ChatActivity } from "./session/activity";
-import {
-  acquireAppRuntime,
-  appRuntimeListeners,
-  takeInterruptedRuns,
-} from "../runtime/shared";
 
 export default function CompleteChatScreen() {
   const speechState = useSyncExternalStore(
@@ -333,205 +306,47 @@ export default function CompleteChatScreen() {
         : undefined,
     [runtime?.db, runtime?.conversationId],
   );
-  const { connectionId: personaConnectionId } = readPersonaModelSettings(
-    persona?.profile,
-  );
-  const [personaRegistration, setPersonaRegistration] = useState<{
-    connectionId: string;
-    value: ChatProviderRegistration | undefined;
-  }>();
-  useEffect(() => {
-    if (!runtime || !personaConnectionId) return;
-    let active = true;
-    void runtime.registry.get(personaConnectionId).then(
-      (value) => {
-        if (active)
-          setPersonaRegistration({ connectionId: personaConnectionId, value });
-      },
-      () => {
-        if (active)
-          setPersonaRegistration({
-            connectionId: personaConnectionId,
-            value: undefined,
-          });
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [runtime, personaConnectionId, registration, panel]);
-  const personaModelLoaded =
-    personaRegistration?.connectionId === personaConnectionId;
-  const activeRegistration = personaConnectionId
-    ? personaModelLoaded
-      ? personaRegistration?.value
-      : undefined
-    : registration;
-  const settingsModelId =
-    activeRegistration?.modelId ??
-    (personaConnectionId
-      ? undefined
-      : mode === "local"
-        ? selectedModel
-          ? `blob:${selectedModel}`
-          : undefined
-        : (runtime?.fallbackModelId ?? (configuredModel || undefined)));
-  const catalogModelId = models.find(
-    (model) => model.id === managedBlobIdFromModelId(settingsModelId),
-  )?.catalogId;
-  const selectedContextKey = activeRegistration
-    ? modelContextKey(activeRegistration)
-    : null;
-  const currentContextKey = useRef(selectedContextKey);
-  currentContextKey.current = selectedContextKey;
-  const activeServerContext =
-    serverContext?.key === selectedContextKey ? serverContext : undefined;
-
-  useEffect(() => {
-    if (
-      !runtime ||
-      !activeRegistration ||
-      !supportsContextDiscovery(activeRegistration)
-    ) {
-      setServerContext(null);
-      return;
-    }
-    const key = modelContextKey(activeRegistration);
-    const controller = new AbortController();
-    setServerContext((previous) => ({
-      key,
-      status: "checking",
-      ...(previous?.key === key && previous.tokens
-        ? { tokens: previous.tokens }
-        : {}),
-      ...(previous?.key === key && previous.maxOutputTokens
-        ? { maxOutputTokens: previous.maxOutputTokens }
-        : {}),
-    }));
-    void discoverRegisteredModelContext(
-      activeRegistration,
-      { fetch: providerFetch as FetchLike, secrets: runtime.secrets },
-      controller.signal,
-    )
-      .then((detected) => {
-        if (controller.signal.aborted || currentContextKey.current !== key)
-          return;
-        setServerContext({
-          key,
-          status: detected ? "available" : "unavailable",
-          ...(detected?.contextWindowTokens
-            ? { tokens: detected.contextWindowTokens }
-            : {}),
-          ...(detected?.maxOutputTokens
-            ? { maxOutputTokens: detected.maxOutputTokens }
-            : {}),
-          ...(detected?.toolsSupported
-            ? { toolsSupported: true as const }
-            : {}),
-        });
-      })
-      .catch(() => {
-        if (controller.signal.aborted || currentContextKey.current !== key)
-          return;
-        setServerContext({ key, status: "unavailable" });
-      });
-    return () => controller.abort();
-  }, [runtime, selectedContextKey]);
-
-  useEffect(() => {
-    setClipboardResult(null);
-    setAttachmentNotice("");
-    setContextProgress("");
-    setContextUsed(0);
-    setContextBudget(4096);
-    setContinuationText("");
-    setOmissionNote("");
-    setBranches({});
-    compactSaved.current = null;
-    omissionTold.current = false;
-  }, [runtime?.conversationId]);
-
-  useEffect(() => {
-    screenMounted.current = true;
-    let mounted = true;
-    let closed = false;
-    // The stores outlive this screen (composition/runtime/shared.ts); leaving
-    // it only ends what the screen itself started.
-    const close = async () => {
-      if (closed) return;
-      closed = true;
-      await activity.stopRun();
-      await mobileSpeech.stop();
-      await activity.settled;
-    };
-    setError("");
-    appRuntimeListeners.onCleanupError = (cause) => {
-      if (mounted)
-        setError(
-          describeError(cause, {
-            operation: "Clean up unused chat files",
-            recovery:
-              "Your saved chats remain available. Reopen the app to retry cleaning unused files.",
-          }),
-        );
-    };
-    appRuntimeListeners.notifyReady = (message) =>
-      publishAnswerReady.current(message);
-    void acquireAppRuntime()
-      .then(async (app) => {
-        if (!mounted) return;
-        const opened = await openChatSelection(app);
-        if (!mounted) return;
-        setSetupStyle(opened.setupStyle);
-        if (opened.fallbackMode) setMode(opened.fallbackMode);
-        setRuntime({ ...app, ...opened.selection });
-        if (
-          takeInterruptedRuns().some(
-            (run) => run.conversationId === opened.selection.conversationId,
-          )
-        )
-          setError(
-            "A response was interrupted when the app closed. Its saved text remains in this chat.",
-          );
-      })
-      .catch(async (cause: unknown) => {
-        await close().catch((cleanupCause) => {
-          traceLog.event("Clean up failed chat startup", "failed", {
-            errorName:
-              cleanupCause instanceof Error ? cleanupCause.name : "Error",
-          });
-        });
-        if (mounted)
-          setError(
-            describeError(cause, {
-              operation: "Open chat storage",
-              recovery: chatStartupError(cause, Platform.OS),
-            }),
-          );
-      });
-    return () => {
-      mounted = false;
-      screenMounted.current = false;
-      foregroundAdmission.suspend();
-      void close().catch((cause) => {
-        traceLog.event("Close chat runtime", "failed", {
-          errorName: cause instanceof Error ? cause.name : "Error",
-        });
-      });
-      for (const port of providerCache.current.values())
-        void Promise.resolve()
-          .then(() => port.dispose?.())
-          .catch((cause) => {
-            traceLog.event("Close model connection", "failed", {
-              errorName: cause instanceof Error ? cause.name : "Error",
-            });
-          });
-    };
-  }, [openAttempt]);
-
-  useEffect(() => {
-    liveRuntime.current = runtime;
-  }, [runtime]);
+  const {
+    activeRegistration,
+    activeServerContext,
+    personaConnectionId,
+    currentContextKey,
+    settingsModelId,
+    personaModelLoaded,
+    catalogModelId,
+  } = useChatStartup({
+    persona,
+    runtime,
+    registration,
+    panel,
+    mode,
+    selectedModel,
+    configuredModel,
+    models,
+    serverContext,
+    setServerContext,
+    setClipboardResult,
+    setAttachmentNotice,
+    setContextProgress,
+    setContextUsed,
+    setContextBudget,
+    setContinuationText,
+    setOmissionNote,
+    setBranches,
+    compactSaved,
+    omissionTold,
+    screenMounted,
+    activity,
+    setError,
+    publishAnswerReady,
+    setSetupStyle,
+    setMode,
+    setRuntime,
+    foregroundAdmission,
+    providerCache,
+    openAttempt,
+    liveRuntime,
+  });
   const dictationState = useDictationState(runtime, setError);
   const {
     dictation,
@@ -557,61 +372,12 @@ export default function CompleteChatScreen() {
       }),
     [dictation],
   );
-  useEffect(() => {
-    const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") {
-        liveRuntime.current?.lifecycle.noteForeground();
-        return;
-      }
-      void mobileSpeech.stop().catch((cause) => {
-        traceLog.event("Suspend voice playback", "failed", {
-          errorName: cause instanceof Error ? cause.name : "Error",
-        });
-      });
-      // Backgrounding releases the microphone before anything else runs.
-      dictation.cancel();
-      if (!liveActivityEnabled()) foregroundAdmission.suspend();
-      const currentRuntime = liveRuntime.current;
-      if (!currentRuntime) return;
-      void currentRuntime.identities.memoryExtraction
-        .cancelPending({ waitForResources: false })
-        .catch((cause) => {
-          traceLog.event("Suspend memory extraction", "failed", {
-            errorName: cause instanceof Error ? cause.name : "Error",
-          });
-        });
-      const active = activity.run;
-      if (active) {
-        if (liveActivityEnabled()) {
-          void currentRuntime.lifecycle
-            .continueAfterBackground(active.runId)
-            .catch((cause) => {
-              traceLog.event("Continue response in background", "failed", {
-                errorName: cause instanceof Error ? cause.name : "Error",
-              });
-            });
-        } else {
-          void active.stop().catch((cause) => {
-            traceLog.event("Suspend response", "failed", {
-              errorName: cause instanceof Error ? cause.name : "Error",
-            });
-          });
-          void currentRuntime.lifecycle.suspend(active.runId).catch((cause) => {
-            traceLog.event("Save suspended response", "failed", {
-              errorName: cause instanceof Error ? cause.name : "Error",
-            });
-            void active.stop().catch((stopCause) => {
-              traceLog.event("Stop suspended response", "failed", {
-                errorName:
-                  stopCause instanceof Error ? stopCause.name : "Error",
-              });
-            });
-          });
-        }
-      }
-    });
-    return () => subscription.remove();
-  }, []);
+  useBackgrounding({
+    liveRuntime,
+    dictation,
+    foregroundAdmission,
+    activity,
+  });
 
   const { loadTranscript, refreshServerFacts, sendBlockedText } =
     useChatLoading({
@@ -647,55 +413,22 @@ export default function CompleteChatScreen() {
       setCapabilities,
     });
 
-  const selectMode = async (next: FirstRunMode) => {
-    if (activity.busy) return;
-    activity.hold();
-    setWorking(true);
-    try {
-      await runtime?.identities.memoryExtraction.cancelPending();
-      setMode(next);
-      setError("");
-      setShowSetup(false);
-      lastPayload.current = null;
-      lastUserMessageId.current = undefined;
-      lastAssistantMessageId.current = undefined;
-      if (!runtime) return;
-      const conversation = await allocateChatConversation(
-        runtime.history,
-        next,
-        createChatId,
-      );
-      await runtime.registry.clearSelection(conversation.conversation.id);
-      await saveActiveChat(runtime.db, conversation.conversation.id);
-      setRegistration(undefined);
-      setRuntime((current) =>
-        current
-          ? {
-              ...current,
-              conversationId: conversation.conversation.id,
-              fallbackModelId: null,
-            }
-          : current,
-      );
-      const settings = await runtime.db.getFirstAsync<{ model_id: string }>(
-        "SELECT model_id FROM first_run_chat_settings WHERE mode=?",
-        next,
-      );
-      if (next === "local")
-        setSelectedModel(managedBlobIdFromModelId(settings?.model_id));
-      const transcript = await presentTranscript(
-        runtime.db,
-        runtime.engine,
-        conversation.conversation.id,
-      );
-      setUsers(transcript.users);
-      setAssistants(transcript.assistants);
-    } finally {
-      activity.release();
-      setWorking(false);
-    }
-  };
-
+  const { selectMode } = useModeSwitch({
+    activity,
+    setWorking,
+    runtime,
+    setMode,
+    setError,
+    setShowSetup,
+    lastPayload,
+    lastUserMessageId,
+    lastAssistantMessageId,
+    setRegistration,
+    setRuntime,
+    setSelectedModel,
+    setUsers,
+    setAssistants,
+  });
   const { send } = useSend({
     runtime,
     activity,
@@ -773,87 +506,13 @@ export default function CompleteChatScreen() {
     assistants,
     pendingLeave,
   });
-  const avatarPort = useMemo(
-    () =>
-      runtime
-        ? createManagedPersonaAvatarPort({
-            pickImage: (ownerId, signal) =>
-              runtime.intake.pickImage(ownerId, signal),
-            preview: (id) => runtime.intake.preview(id),
-            validateOwnerId: (ownerId) => {
-              // Persona owners are UUIDs; chat avatars are namespaced under the conversation id.
-              if (EntityIdSchema.safeParse(ownerId).success) return;
-              const scoped = /^chat-avatar:(.+)$/.exec(ownerId)?.[1];
-              if (scoped && EntityIdSchema.safeParse(scoped).success) return;
-              throw new PersonaAvatarError(
-                "This chat cannot store an avatar photo.",
-              );
-            },
-            ...(runtime.intake.isManagedPreviewUri
-              ? { isManagedPreviewUri: runtime.intake.isManagedPreviewUri }
-              : {}),
-            release: (id, ownerId) =>
-              runtime.intake.attachments.release(ownerId, id),
-          })
-        : undefined,
-    [runtime],
-  );
-  const handleSettingsChanged = useCallback(
-    (kind: "parameters" | "appearance") => {
-      if (!runtime || kind !== "appearance") return;
-      void runtime.composition
-        .settingsForConversation(runtime.conversationId)
-        .loadAppearance(runtime.conversationId)
-        .then(setAppearance)
-        .catch((cause) =>
-          setError(
-            describeError(cause, {
-              operation: "Load chat appearance",
-              recovery:
-                "Reopen Settings to retry loading your saved appearance.",
-            }),
-          ),
-        );
-    },
-    [runtime],
-  );
-
-  const [headerFace, setHeaderFace] = useState<{
-    uri: string;
-    crop: FaceCrop | null;
-  } | null>(null);
-  useEffect(() => {
-    if (!runtime || !avatarPort) {
-      setHeaderFace(null);
-      return;
-    }
-    const personaPhoto =
-      persona && persona.id !== DEFAULT_PERSONA_ID
-        ? persona.photoAttachmentId
-        : null;
-    const wanted = appearance.avatarAttachmentId ?? personaPhoto;
-    if (!wanted) {
-      setHeaderFace(null);
-      return;
-    }
-    const crop =
-      wanted === personaPhoto
-        ? readPersonaStage(persona?.profile).faceCrop
-        : null;
-    let active = true;
-    void avatarPort
-      .resolve(wanted)
-      .then((uri) => {
-        if (!active) return;
-        setHeaderFace(uri ? personaHeaderFace({ photoUri: uri, crop }) : null);
-      })
-      .catch(() => {
-        if (active) setHeaderFace(null);
-      });
-    return () => {
-      active = false;
-    };
-  }, [runtime, avatarPort, appearance, persona]);
+  const { headerFace, avatarPort, handleSettingsChanged } = useChatLook({
+    runtime,
+    setAppearance,
+    setError,
+    persona,
+    appearance,
+  });
   if (error && !runtime)
     return (
       <ScrollView
