@@ -143,7 +143,6 @@ import {
 import { readPersonaStage } from "../../features/personas/stage";
 import { personaHeaderFace } from "./persona-thread";
 import { EntityIdSchema } from "@locallab/contracts/identity";
-import { ChatPanels } from "./panels";
 import { type MobileChatAttachmentIntake } from "./attachments";
 import {
   createRegisteredChatProvider,
@@ -203,6 +202,7 @@ import { useDictationState } from "./pages/dictation-state";
 import { HistoryPage } from "./pages/history";
 import { ChatHeader } from "./pages/chat-header";
 import { ChatMenu } from "./pages/chat-menu";
+import { ChatSettingsPages } from "./pages/chat-settings-pages";
 import { presentTranscript } from "./present-transcript";
 import { ChatThread } from "./pages/chat-thread";
 import { ChatComposer } from "./pages/chat-composer";
@@ -2428,108 +2428,31 @@ export default function CompleteChatScreen() {
         ) : panel === "tools" ? (
           <ToolsPage />
         ) : panel && panel !== "files" && panel !== "media" ? (
-          <ChatPanels
+          <ChatSettingsPages
             panel={panel}
-            hideBackButton={layout.phone}
-            db={runtime.db}
-            conversationId={runtime.conversationId}
-            {...(settingsModelId ? { modelId: settingsModelId } : {})}
-            {...(activeRegistration
-              ? {
-                  modelLabel: activeRegistration.label,
-                  modelConnectionId: activeRegistration.id,
-                  modelSource: personaConnectionId ? "Persona" : "This chat",
-                }
-              : personaConnectionId
-                ? {
-                    modelLabel: personaModelLoaded
-                      ? "Persona model unavailable"
-                      : "Checking Persona model…",
-                  }
-                : {})}
-            onOpenConnections={() =>
-              setPanel(personaConnectionId ? "personas" : "providers")
-            }
-            onOpenWebSearch={() => setPanel("research")}
-            webSettings={runtime.webSettings}
+            layout={layout}
+            runtime={runtime}
+            settingsModelId={settingsModelId}
+            activeRegistration={activeRegistration}
+            personaConnectionId={personaConnectionId}
+            personaModelLoaded={personaModelLoaded}
+            setPanel={setPanel}
             capabilities={capabilities}
-            {...(activeServerContext?.tokens
-              ? { serverContextWindow: activeServerContext.tokens }
-              : {})}
-            {...(activeServerContext?.maxOutputTokens
-              ? { serverMaxOutputTokens: activeServerContext.maxOutputTokens }
-              : {})}
-            {...(activeServerContext
-              ? { serverContextStatus: activeServerContext.status }
-              : {})}
-            {...(catalogModelId ? { catalogModelId } : {})}
-            {...(persona
-              ? {
-                  personaId: persona.id,
-                  personaEnabled: persona.id !== DEFAULT_PERSONA_ID,
-                }
-              : {})}
-            createId={createChatId}
-            library={runtime.composition.library}
-            onOpenConversation={(conversationId, source) =>
-              openConversation(conversationId, source?.messageId)
-            }
-            onClose={() => setPanel(null)}
+            activeServerContext={activeServerContext}
+            catalogModelId={catalogModelId}
+            persona={persona}
+            openConversation={openConversation}
             contextProgress={contextProgress}
             contextPolicy={contextPolicy}
-            refreshKey={assistants.length}
-            onSettingsChanged={handleSettingsChanged}
-            onPendingSettingsWrites={trackSettingsWrites}
-            {...(avatarPort ? { avatarPort } : {})}
-            compactActionLabel={
-              lastPayload.current && lastUserMessageId.current
-                ? "Compact and retry"
-                : "Save context policy"
-            }
-            summaryUnavailableReason="Summary compaction is not available in this build."
-            {...(!lastPayload.current || !lastUserMessageId.current
-              ? {
-                  retryUnavailableReason:
-                    "Send a message in this session before retrying its response.",
-                }
-              : {})}
-            onContextReload={() => {
-              setContextProgress(
-                "Saved context settings will apply to your next message.",
-              );
-            }}
-            onContextPolicyChange={async (policy) => {
-              await runtime.composition
-                .settingsForConversation(runtime.conversationId)
-                .saveContextPolicy(policy);
-              setContextPolicy(policy);
-            }}
-            onCompact={async (policy) => {
-              if (policy === "summarize")
-                throw new Error(
-                  "Summary compaction is not available in this build.",
-                );
-              await runtime.composition
-                .settingsForConversation(runtime.conversationId)
-                .saveContextPolicy(policy);
-              setContextPolicy(policy);
-              setContextProgress(
-                "Context packing policy saved for the next message.",
-              );
-              if (lastPayload.current && lastUserMessageId.current) {
-                setPanel(null);
-                await send(
-                  lastPayload.current,
-                  lastUserMessageId.current,
-                  policy,
-                );
-              }
-            }}
-            onRetry={async () => {
-              if (!lastPayload.current || !lastUserMessageId.current) return;
-              setPanel(null);
-              await send(lastPayload.current, lastUserMessageId.current);
-            }}
+            assistants={assistants}
+            handleSettingsChanged={handleSettingsChanged}
+            trackSettingsWrites={trackSettingsWrites}
+            avatarPort={avatarPort}
+            lastPayload={lastPayload}
+            lastUserMessageId={lastUserMessageId}
+            setContextProgress={setContextProgress}
+            setContextPolicy={setContextPolicy}
+            send={send}
           />
         ) : !registration && showSetup && mode === "openai" ? (
           <View style={styles.setup}>
