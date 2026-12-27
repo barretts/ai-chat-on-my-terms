@@ -1,90 +1,40 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useCallback } from "react";
 import { ErrorNotice } from "../../features/diagnostics/error-notice";
 import { describeError } from "../../features/diagnostics/errors";
 import { DiagnosticsScreen } from "../../features/diagnostics/screen";
-import {
-  AccessibilityInfo,
-  ActivityIndicator,
-  AppState,
-  BackHandler,
-  Image,
-  Keyboard,
-  Platform,
-  ScrollView,
-  View,
-} from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import {
-  chatPageLabels,
-  chatPageParam,
-  readSettingsStart,
-  readChatPage,
-  type ChatPage,
-} from "./navigation";
+import { ActivityIndicator, Image, ScrollView, View } from "react-native";
+import { chatPageLabels } from "./navigation";
 
 import { retryMobileDatabaseOpen } from "../../platform/database-retry";
-import { SQLiteGroupConfigStore } from "@locallab/groups-config";
 
-import type { PersonaGroupIntent } from "@locallab/personas-library";
 import { mobileSpeech } from "../../platform/speech";
 
-import { Text, useTheme } from "react-native-paper";
-import { useWorkspaceLayout, Tappable } from "@locallab/ui-native-primitives";
+import { Text } from "react-native-paper";
+import { Tappable } from "@locallab/ui-native-primitives";
 
-import type { CapabilityMap, ProviderPort } from "@locallab/contracts/ports";
 import { compactHistory, localCompactSummary } from "@locallab/context";
-import { SQLiteWorkspaceFiles } from "../../features/workspace-files";
 import { ChatAttachmentIntakeError } from "@locallab/chat-integration";
 
-import { liveActivityEnabled } from "../../features/live-activity/preference";
-import type { ContextPolicy } from "@locallab/context";
-
-import { type ComposerSendPayload } from "../../features/composer/advanced";
-
-import { type SettingsPage } from "../../features/connections/screen";
-
-import { useAppearanceBehavior } from "../../features/appearance-behavior/provider";
 import {
-  holdReplyWake,
   moodArtUri,
-  sharedReplyWakeLock,
   threadPictureLayout,
   visibleWallpaper,
 } from "../../features/appearance-behavior/look";
 import { ContextBar } from "../../features/transcript/context-bar";
-import { type BranchState } from "../../features/transcript/core/thread";
 import { OpenAIEndpointSetupScreen } from "../../features/openai-endpoint-setup/screen";
-import type { FirstRunMode } from "../first-run-chat";
-import {
-  assistantPlainText,
-  type AssistantTranscriptMessage,
-  type UserTranscriptMessage,
-} from "../../features/transcript/core";
-import { type PersonaRecord } from "@locallab/personas-library";
+import { assistantPlainText } from "../../features/transcript/core";
 import { readPersonaStage } from "../../features/personas/stage";
 import { type MobileChatAttachmentIntake } from "./attachments";
-import { type ChatProviderRegistration } from "./providers";
 import { answerReadiness } from "./checked-server";
-import { DraftShelf, historyDisplayTitle } from "../../features/history";
-import { ForegroundRunAdmission } from "./foreground";
-import { useAppTheme } from "../../features/themes/provider";
-import { type ChatAppearance } from "../../features/chat-settings";
-import { useAnnouncedState } from "../../features/feedback/notice";
+import { historyDisplayTitle } from "../../features/history";
 import { LinkButton } from "../../features/feedback/link-button";
 
-import { type ChatRuntime } from "../runtime/create";
 import { ChatShellProvider, type ChatShell } from "./pages/shell";
 import { useDictationState } from "./pages/dictation-state";
 import { HistoryPage } from "./pages/history";
 import { ChatHeader } from "./pages/chat-header";
 import { ChatMenu } from "./pages/chat-menu";
+import { useChatState } from "./hooks/use-chat-state";
 import { ChatStatusLines } from "./pages/chat-status-lines";
 import { useChatStartup } from "./hooks/use-chat-startup";
 import { useBackgrounding } from "./hooks/use-backgrounding";
@@ -92,7 +42,6 @@ import { useModeSwitch } from "./hooks/use-mode-switch";
 import { useChatLook } from "./hooks/use-chat-look";
 import { useChatLoading } from "./hooks/use-chat-loading";
 import { useConversationActions } from "./hooks/use-conversation-actions";
-import type { LocalModel, PendingLeave } from "./types";
 import { useSend } from "./hooks/use-send";
 import { ChatSettingsPages } from "./pages/chat-settings-pages";
 import { presentTranscript } from "./present-transcript";
@@ -101,7 +50,6 @@ import { ChatComposer } from "./pages/chat-composer";
 import { VoiceCallPage } from "./pages/voice-call";
 import { VoiceSettingsPage, VoicesPage } from "./pages/voice-pages";
 import { PersonasPage } from "./pages/personas";
-import { createStyles } from "./styles";
 import { SettingsRootPage } from "./pages/settings";
 import { useVoiceState } from "./pages/voice-state";
 import { GroupsPage } from "./pages/groups";
@@ -113,196 +61,72 @@ import {
   ResearchPage,
   ToolsPage,
 } from "./pages/simple";
-import { ChatActivity } from "./session/activity";
 
 export default function CompleteChatScreen() {
-  const speechState = useSyncExternalStore(
-    mobileSpeech.subscribe,
-    mobileSpeech.snapshot,
-    mobileSpeech.snapshot,
-  );
-  const theme = useTheme();
-  const layout = useWorkspaceLayout();
-  const workspace = useAppTheme();
-  const appearanceBehavior = useAppearanceBehavior();
-  const appearanceLookRef = useRef(appearanceBehavior.look);
-  appearanceLookRef.current = appearanceBehavior.look;
-  const [customizeOpen, setCustomizeOpen] = useState(false);
-  const router = useRouter();
-  const params = useLocalSearchParams<{
-    panel?: string | string[];
-    start?: string | string[];
-  }>();
-  const panelParam = params.panel;
-  const panelName = Array.isArray(panelParam) ? panelParam[0] : panelParam;
-  const panel: ChatPage | null =
-    panelName === undefined ? "history" : readChatPage(panelName);
-  const setPanel = useCallback(
-    (
-      next: ChatPage | null | ((current: ChatPage | null) => ChatPage | null),
-    ) => {
-      router.setParams({
-        panel: chatPageParam(typeof next === "function" ? next(panel) : next),
-      });
-    },
-    [router, panel],
-  );
-  const [phoneMenuOpen, setPhoneMenuOpen] = useState(false);
-  const [settingsPage, setSettingsPage] = useState<SettingsPage | null>(null);
-  // "Connect a model" opens Settings on Add Server; any other way in opens
-  // the root, so the request is dropped once Settings is left.
-  const [settingsStart, setSettingsStart] = useState(() =>
-    readSettingsStart(params.start),
-  );
-  useEffect(() => {
-    if (panel !== "providers") setSettingsStart(null);
-  }, [panel]);
-  useEffect(() => {
-    // react-native-web throws on BackHandler ("not supported on web");
-    // browser history is the back affordance there.
-    if (Platform.OS === "web") return;
-    const listener = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (phoneMenuOpen) {
-        setPhoneMenuOpen(false);
-        return true;
-      }
-      if (panel) {
-        setPanel(null);
-        return true;
-      }
-      return false;
-    });
-    return () => listener.remove();
-  }, [phoneMenuOpen, panel, setPanel]);
-  const styles = useMemo(
-    () => createStyles(theme.colors, theme.dark),
-    [theme.colors, theme.dark],
-  );
-  const [openAttempt, setOpenAttempt] = useState(0);
-  const [setupStyle, setSetupStyle] = useState<"beginner" | "power">(
-    "beginner",
-  );
-  const [showAdvancedTools, setShowAdvancedTools] = useState(false);
-  const [runtime, setRuntime] = useState<ChatRuntime | null>(null);
-  const [pendingGroupSeat, setPendingGroupSeat] =
-    useState<PersonaGroupIntent | null>(null);
-  const groupConfigStore = useMemo(
-    () => (runtime ? new SQLiteGroupConfigStore(runtime.db) : null),
-    [runtime],
-  );
-  const [mode, setMode] = useState<FirstRunMode>("local");
-  const [models, setModels] = useState<LocalModel[]>([]);
-  const [selectedModel, setSelectedModel] = useState("");
-  const [users, setUsers] = useState<UserTranscriptMessage[]>([]);
-  const [assistants, setAssistants] = useState<AssistantTranscriptMessage[]>(
-    [],
-  );
-  const [working, setWorking] = useState(false);
-  useEffect(() => {
-    const lock = sharedReplyWakeLock();
-    const hold = appearanceBehavior.look.lowBattery && working;
-    holdReplyWake(lock, hold);
-    return () => {
-      if (hold) holdReplyWake(lock, false);
-    };
-  }, [appearanceBehavior.look.lowBattery, working]);
-  const [promptRevision, setPromptRevision] = useState<{
-    conversationId: string;
-    text: string;
-    consume(): void;
-    save(text: string): Promise<void>;
-  } | null>(null);
-  const [showSetup, setShowSetup] = useState(false);
-  const [configured, setConfigured] = useState(false);
-  const [serverFacts, setServerFacts] = useState<{
-    storedTarget: string | null;
-    registrations: ChatProviderRegistration[];
-  } | null>(null);
-  const [configuredModel, setConfiguredModel] = useState("");
-  const [error, setError] = useAnnouncedState("", "error");
-  const [serverContext, setServerContext] = useState<{
-    key: string;
-    status: "checking" | "available" | "unavailable";
-    tokens?: number;
-    maxOutputTokens?: number;
-    toolsSupported?: true;
-  } | null>(null);
-  useEffect(() => {
-    if (error) Keyboard.dismiss();
-  }, [error]);
-  const [attachmentNotice, setAttachmentNotice] = useAnnouncedState("");
-  const [clipboardResult, setClipboardResult] = useState<{
-    message: string;
-    failed: boolean;
-  } | null>(null);
-  const [activeStop, setActiveStop] = useState<(() => Promise<void>) | null>(
-    null,
-  );
-  const [conversationTitle, setConversationTitle] = useState<string | null>(
-    null,
-  );
-  const [pendingLeave, setPendingLeave] = useState<PendingLeave | null>(null);
-  const [headerNotice, setHeaderNotice] = useAnnouncedState("");
-  const drafts = useRef(new DraftShelf()).current;
-  const [persona, setPersona] = useState<PersonaRecord | null>(null);
-  const [personaOpen, setPersonaOpen] = useState<
-    { personaId: string } | { create: true } | null
-  >(null);
-  const [toolFacts, setToolFacts] = useState({
-    webSearch: false,
-    searxng: false,
-    sandbox: false,
-    think: false,
-  });
-  const [chatOverridesGlobal, setChatOverridesGlobal] = useState(false);
-  const [sourceMessageId, setSourceMessageId] = useState<string | undefined>();
-  const [registration, setRegistration] = useState<
-    ChatProviderRegistration | undefined
-  >();
-  const [capabilities, setCapabilities] = useState<CapabilityMap>({});
-  const [appearance, setAppearance] = useState<ChatAppearance>({});
-  const [contextPolicy, setContextPolicy] = useState<ContextPolicy>("roll");
-  const [contextProgress, setContextProgress] = useState("");
-  const [contextUsed, setContextUsed] = useState(0);
-  const [contextBudget, setContextBudget] = useState(4096);
-  const [continuationText, setContinuationText] = useState("");
-  const [omissionNote, setOmissionNote] = useState("");
-  const [branches, setBranches] = useState<Record<string, BranchState>>({});
-  const compactSaved = useRef<{ visible: string } | null>(null);
-  const omissionTold = useRef(false);
-  const [generationStage, setGenerationStage] = useState("");
-  const activity = useRef(new ChatActivity()).current;
-  const navigationPending = useRef(false);
-  const pendingSettingsWrites = useRef(Promise.resolve());
-  const trackSettingsWrites = useCallback((completion: Promise<void>) => {
-    pendingSettingsWrites.current = completion;
-  }, []);
-  const screenMounted = useRef(true);
-  const [answerReady, setAnswerReady] = useState("");
-  const publishAnswerReady = useRef<(message: string) => void>(() => {});
-  publishAnswerReady.current = (message: string) => {
-    setAnswerReady(message);
-    void AccessibilityInfo.announceForAccessibility(message);
-  };
-  const foregroundAdmission = useRef(
-    new ForegroundRunAdmission(
-      () =>
-        screenMounted.current &&
-        (AppState.currentState === "active" || liveActivityEnabled()),
-    ),
-  ).current;
-  const liveRuntime = useRef<ChatRuntime | null>(null);
-  const lastPayload = useRef<ComposerSendPayload | null>(null);
-  const lastUserMessageId = useRef<string | undefined>(undefined);
-  const lastAssistantMessageId = useRef<string | undefined>(undefined);
-  const providerCache = useRef(new Map<string, ProviderPort>());
-  const workspaceFiles = useMemo(
-    () =>
-      runtime
-        ? new SQLiteWorkspaceFiles(runtime.db, runtime.conversationId)
-        : undefined,
-    [runtime?.db, runtime?.conversationId],
-  );
+  const chat = useChatState({});
+  const {
+    persona,
+    runtime,
+    registration,
+    panel,
+    mode,
+    selectedModel,
+    setContinuationText,
+    compactSaved,
+    activity,
+    setError,
+    setRuntime,
+    foregroundAdmission,
+    providerCache,
+    liveRuntime,
+    setModels,
+    setSelectedModel,
+    setUsers,
+    setAssistants,
+    setRegistration,
+    setPersona,
+    setAppearance,
+    setContextPolicy,
+    setConfigured,
+    setConfiguredModel,
+    setToolFacts,
+    setChatOverridesGlobal,
+    setConversationTitle,
+    users,
+    assistants,
+    setServerFacts,
+    layout,
+    configured,
+    serverFacts,
+    setCapabilities,
+    setShowSetup,
+    workspaceFiles,
+    setPanel,
+    setPendingLeave,
+    setHeaderNotice,
+    appearance,
+    error,
+    setOpenAttempt,
+    theme,
+    styles,
+    settingsPage,
+    conversationTitle,
+    appearanceBehavior,
+    working,
+    setPhoneMenuOpen,
+    phoneMenuOpen,
+    setShowAdvancedTools,
+    showSetup,
+    setSettingsPage,
+    settingsStart,
+    personaOpen,
+    setPersonaOpen,
+    setPendingGroupSeat,
+    pendingGroupSeat,
+    speechState,
+    contextUsed,
+    contextBudget,
+  } = chat;
   const {
     activeRegistration,
     activeServerContext,
@@ -312,37 +136,7 @@ export default function CompleteChatScreen() {
     personaModelLoaded,
     catalogModelId,
   } = useChatStartup({
-    persona,
-    runtime,
-    registration,
-    panel,
-    mode,
-    selectedModel,
-    configuredModel,
-    models,
-    serverContext,
-    setServerContext,
-    setClipboardResult,
-    setAttachmentNotice,
-    setContextProgress,
-    setContextUsed,
-    setContextBudget,
-    setContinuationText,
-    setOmissionNote,
-    setBranches,
-    compactSaved,
-    omissionTold,
-    screenMounted,
-    activity,
-    setError,
-    publishAnswerReady,
-    setSetupStyle,
-    setMode,
-    setRuntime,
-    foregroundAdmission,
-    providerCache,
-    openAttempt,
-    liveRuntime,
+    ...chat,
   });
   const dictationState = useDictationState(runtime, setError);
   const {
@@ -411,61 +205,13 @@ export default function CompleteChatScreen() {
     });
 
   const { selectMode } = useModeSwitch({
-    activity,
-    setWorking,
-    runtime,
-    setMode,
-    setError,
-    setShowSetup,
-    lastPayload,
-    lastUserMessageId,
-    lastAssistantMessageId,
-    setRegistration,
-    setRuntime,
-    setSelectedModel,
-    setUsers,
-    setAssistants,
+    ...chat,
   });
   const { send } = useSend({
-    runtime,
-    activity,
-    foregroundAdmission,
-    setActiveStop,
-    setAttachmentNotice,
-    setAnswerReady,
-    setWorking,
-    pendingSettingsWrites,
-    setError,
-    setRegistration,
-    screenMounted,
+    ...chat,
     currentContextKey,
-    setServerContext,
-    mode,
-    workspaceFiles,
-    providerCache,
-    selectedModel,
-    setShowSetup,
-    users,
-    setCapabilities,
-    models,
-    contextPolicy,
-    compactSaved,
-    lastPayload,
-    lastUserMessageId,
-    lastAssistantMessageId,
-    setSourceMessageId,
-    appearanceLookRef,
-    setContextUsed,
-    setContextBudget,
-    omissionTold,
-    setOmissionNote,
-    setContextProgress,
-    setGenerationStage,
-    setUsers,
-    setAssistants,
     voicePrefsRef,
     callListening,
-    persona,
     loadTranscript,
   });
 
@@ -476,39 +222,10 @@ export default function CompleteChatScreen() {
     openFromHistory,
     deleteFromHistory,
   } = useConversationActions({
-    runtime,
-    activity,
-    drafts,
-    groupConfigStore,
-    setPanel,
-    setError,
-    setPendingLeave,
-    router,
-    setRegistration,
-    setMode,
-    setSelectedModel,
-    setRuntime,
-    lastPayload,
-    lastUserMessageId,
-    lastAssistantMessageId,
-    setContextProgress,
-    setShowSetup,
-    setSourceMessageId,
-    setHeaderNotice,
-    foregroundAdmission,
-    navigationPending,
-    setWorking,
-    registration,
-    users,
-    assistants,
-    pendingLeave,
+    ...chat,
   });
   const { headerFace, avatarPort, handleSettingsChanged } = useChatLook({
-    runtime,
-    setAppearance,
-    setError,
-    persona,
-    appearance,
+    ...chat,
   });
   if (error && !runtime)
     return (
@@ -705,69 +422,36 @@ export default function CompleteChatScreen() {
           ]}
         >
           <ChatHeader
-            panel={panel}
+            {...chat}
             onPage={setPanel}
-            settingsPage={settingsPage}
             chatTitle={chatTitle}
             phoneTitle={phoneTitle}
             settingsTitle={settingsTitle}
-            conversationTitle={conversationTitle}
-            registration={registration}
-            selectedModel={selectedModel}
-            configured={configured}
-            configuredModel={configuredModel}
-            working={working}
             threadFace={threadFace}
             avatar={appearance.avatar}
             onOpenMenu={() => setPhoneMenuOpen(true)}
             onNewChat={requestNewChat}
-            pendingLeave={pendingLeave}
             onConfirmLeave={confirmLeave}
             onCancelLeave={() => setPendingLeave(null)}
-            headerNotice={headerNotice}
             onDismissNotice={() => setHeaderNotice("")}
             reportError={setError}
           />
           <ChatMenu
+            {...chat}
             open={phoneMenuOpen}
             onClose={() => setPhoneMenuOpen(false)}
-            panel={panel}
             onPage={setPanel}
-            registration={registration}
-            persona={persona}
-            working={working}
-            setupStyle={setupStyle}
-            showAdvancedTools={showAdvancedTools}
             onToggleAdvancedTools={() =>
               setShowAdvancedTools((value) => !value)
             }
-            contextProgress={contextProgress}
-            mode={mode}
             selectMode={selectMode}
-            showSetup={showSetup}
-            configured={configured}
             onOpenSetup={() => setShowSetup(true)}
             onToggleSetup={() => setShowSetup((value) => !value)}
-            sourceMessageId={sourceMessageId}
-            models={models}
-            selectedModel={selectedModel}
             onSelectModel={setSelectedModel}
             reportError={setError}
           />
         </View>
-        <ChatStatusLines
-          generationStage={generationStage}
-          answerReady={answerReady}
-          error={error}
-          theme={theme}
-          panel={panel}
-          setPanel={setPanel}
-          registration={registration}
-          clipboardResult={clipboardResult}
-          styles={styles}
-          attachmentNotice={attachmentNotice}
-          sourceMessageId={sourceMessageId}
-        />
+        <ChatStatusLines {...chat} />
         {panel === "files" && workspaceFiles ? (
           <FilesPage store={workspaceFiles} refreshKey={assistants.length} />
         ) : panel === "research" ? (
@@ -828,29 +512,18 @@ export default function CompleteChatScreen() {
           <ToolsPage />
         ) : panel && panel !== "files" && panel !== "media" ? (
           <ChatSettingsPages
+            {...chat}
             panel={panel}
-            layout={layout}
             runtime={runtime}
             settingsModelId={settingsModelId}
             activeRegistration={activeRegistration}
             personaConnectionId={personaConnectionId}
             personaModelLoaded={personaModelLoaded}
-            setPanel={setPanel}
-            capabilities={capabilities}
             activeServerContext={activeServerContext}
             catalogModelId={catalogModelId}
-            persona={persona}
             openConversation={openConversation}
-            contextProgress={contextProgress}
-            contextPolicy={contextPolicy}
-            assistants={assistants}
             handleSettingsChanged={handleSettingsChanged}
-            trackSettingsWrites={trackSettingsWrites}
             avatarPort={avatarPort}
-            lastPayload={lastPayload}
-            lastUserMessageId={lastUserMessageId}
-            setContextProgress={setContextProgress}
-            setContextPolicy={setContextPolicy}
             send={send}
           />
         ) : !registration && showSetup && mode === "openai" ? (
@@ -892,55 +565,18 @@ export default function CompleteChatScreen() {
           />
         ) : (
           <ChatThread
-            conversationTitle={conversationTitle}
-            persona={persona}
+            {...chat}
+            runtime={runtime}
             threadFace={threadFace}
-            appearanceBehavior={appearanceBehavior}
-            setCustomizeOpen={setCustomizeOpen}
             activeRegistration={activeRegistration}
             settingsModelId={settingsModelId}
-            chatOverridesGlobal={chatOverridesGlobal}
-            error={error}
-            registration={registration}
-            assistants={assistants}
-            users={users}
-            runtime={runtime}
-            setPanel={setPanel}
             openHeaderVoice={openHeaderVoice}
-            setConversationTitle={setConversationTitle}
-            setPhoneMenuOpen={setPhoneMenuOpen}
-            customizeOpen={customizeOpen}
             voiceRoute={voiceRoute}
-            speechState={speechState}
             setVoiceRoute={setVoiceRoute}
             saveVoicePrefs={saveVoicePrefs}
             chatLookFrame={chatLookFrame}
-            working={working}
-            setUsers={setUsers}
-            setAssistants={setAssistants}
-            setError={setError}
-            setPromptRevision={setPromptRevision}
-            activity={activity}
-            liveRuntime={liveRuntime}
-            lastUserMessageId={lastUserMessageId}
-            lastPayload={lastPayload}
-            lastAssistantMessageId={lastAssistantMessageId}
             send={send}
-            layout={layout}
-            theme={theme}
-            mode={mode}
-            selectedModel={selectedModel}
-            configured={configured}
-            setSettingsStart={setSettingsStart}
-            router={router}
             voicePrefsRef={voicePrefsRef}
-            setClipboardResult={setClipboardResult}
-            continuationText={continuationText}
-            omissionNote={omissionNote}
-            branches={branches}
-            setBranches={setBranches}
-            sourceMessageId={sourceMessageId}
-            activeStop={activeStop}
           />
         )}
         {!panel && speechState.phase === "error" && !error ? (
@@ -1020,24 +656,14 @@ export default function CompleteChatScreen() {
             }}
           />
           <ChatComposer
-            users={users}
-            assistants={assistants}
-            sendBlockedText={sendBlockedText}
+            {...chat}
             runtime={runtime}
-            drafts={drafts}
-            promptRevision={promptRevision}
+            sendBlockedText={sendBlockedText}
             dictationAvailability={dictationAvailability}
             startDictation={startDictation}
             dictation={dictation}
             dictationPrefs={dictationPrefs}
             send={send}
-            setError={setError}
-            workspace={workspace}
-            layout={layout}
-            setPanel={setPanel}
-            working={working}
-            activeStop={activeStop}
-            toolFacts={toolFacts}
             acceptAttachment={acceptAttachment}
           />
         </View>
