@@ -76,7 +76,6 @@ import {
 } from "../../platform/speech";
 import { listInstalledModels } from "../../platform/model-download";
 import { aboutYouPrompt } from "../../features/data/about";
-import { createReplyTimer } from "../../features/data/reply-timing";
 import {
   dataScreenTarget,
   platformScreenHref,
@@ -108,7 +107,6 @@ import {
 import type { CapabilityMap, ProviderPort } from "@locallab/contracts/ports";
 import type { FetchLike } from "@locallab/network-http";
 import { AdvancedChatEngine } from "@locallab/chat-engine-advanced";
-import { isOutputLimitFinish } from "@locallab/contracts/run-events";
 import {
   compactHistory,
   ContextBudgetError,
@@ -134,7 +132,6 @@ import { ProviderPersonaGenerator } from "@locallab/personas-generator";
 import { mobileArchiveZip } from "./archives/zip";
 import {
   toRecoverableChatError,
-  chatFailureCause,
   ChatAttachmentIntakeError,
 } from "@locallab/chat-integration";
 
@@ -314,9 +311,6 @@ import {
   catalogPublisherDefaults,
   EMPTY_PRESETS,
   formatContextSummary,
-  formatNativeContextReduction,
-  formatNativePromptBudget,
-  OUTPUT_LIMIT_NOTICE,
   resolveSettings,
   type ChatAppearance,
 } from "../../features/chat-settings";
@@ -332,6 +326,7 @@ import {
 import { planContextBudget } from "./session/budget";
 import { afterReply } from "./session/after-reply";
 import { chooseChatConnection } from "./session/connection";
+import { followReply } from "./session/follow-reply";
 import { wrapProviderForTurn } from "./session/provider-wrap";
 import { planTurnTools, turnFileRequest } from "./session/turn-tools";
 import {
@@ -2242,85 +2237,30 @@ export default function CompleteChatScreen() {
               omittedMessages: handle.contextUsage.omittedMessageIds.length,
             }) ?? "",
           );
-          let runFailed = false;
-          let runCanceled = false;
-          let finalAssistant = "";
-          let showingGenerationStage = false;
-          const replyTimer = createReplyTimer();
-          for await (const event of handle.events) {
-            replyTimer.observe(event);
-            if (event.type === "RunFailed") runFailed = true;
-            if (
-              nativeGguf &&
-              (event.type === "LoadProgress" || event.type === "PromptProgress")
-            ) {
-              if (event.detail) {
-                showingGenerationStage = true;
-                setGenerationStage(event.detail);
-              }
-              const budgetDetail =
-                event.type === "LoadProgress"
-                  ? formatNativeContextReduction(event.contextAllocation)
-                  : formatNativePromptBudget(event.nativeBudget);
-              if (budgetDetail)
-                setContextProgress((usage) =>
-                  usage.includes(budgetDetail)
-                    ? usage
-                    : `${usage} ${budgetDetail}`,
-                );
-              traceLog.event(
-                event.type === "PromptProgress"
-                  ? "Prepare on-device prompt"
-                  : event.fraction === 1
-                    ? "Prepare on-device generation"
-                    : "Load on-device model",
-                "start",
-              );
-            }
-            if (
-              showingGenerationStage &&
-              (event.type === "TextDelta" || event.type === "ReasoningDelta")
-            ) {
-              showingGenerationStage = false;
-              setGenerationStage("");
-            }
-            if (event.type === "RunStarted")
-              traceLog.event("Generate response", "start");
-            if (event.type === "RunCompleted") {
-              traceLog.event("Generate response", "complete");
-              if (isOutputLimitFinish(event.finishReason))
-                setContextProgress(
-                  (usage) => `${usage} ${OUTPUT_LIMIT_NOTICE}`,
-                );
-            }
-            if (event.type === "RunCanceled") {
-              runCanceled = true;
-              traceLog.event("Generate response", "cancelled");
-            }
-            if (event.type === "RunFailed")
-              setError(
-                describeError(chatFailureCause(event.error), {
-                  operation: "Generate response",
-                  recovery:
-                    "Check the model and connection, then retry your saved message.",
-                }),
-              );
-            const transcript = await presentTranscript(
-              runtime.db,
-              runtime.engine,
-              runtime.conversationId,
+          const { runFailed, runCanceled, finalAssistant, replyTiming } =
+            await followReply(
+              handle.events,
+              { nativeGguf },
+              {
+                stage: setGenerationStage,
+                contextNote: setContextProgress,
+                error: setError,
+                refresh: async () => {
+                  const transcript = await presentTranscript(
+                    runtime.db,
+                    runtime.engine,
+                    runtime.conversationId,
+                  );
+                  setUsers(transcript.users);
+                  setAssistants(transcript.assistants);
+                  const lastAssistant = transcript.assistants.at(-1);
+                  return lastAssistant
+                    ? assistantPlainText(lastAssistant)
+                    : undefined;
+                },
+              },
             );
-            setUsers(transcript.users);
-            setAssistants(transcript.assistants);
-            const lastAssistant = transcript.assistants.at(-1);
-            if (lastAssistant)
-              finalAssistant = assistantPlainText(lastAssistant);
-          }
           if (runFailed) return false;
-          // The Analytics chart is built from these on-device samples. Nothing
-          // is recorded for a stopped reply or one that reported no tokens.
-          const replyTiming =
-            nativeGguf && !runCanceled ? replyTimer.sample() : null;
           await afterReply(
             {
               runtime,
