@@ -295,9 +295,6 @@ export async function openChatSelection(app: AppRuntime) {
     activeConversationId,
   );
   const registry = app.registry;
-  await database.execAsync(
-    "CREATE TABLE IF NOT EXISTS phone_model_choice_local (singleton INTEGER PRIMARY KEY CHECK(singleton=1), provider_id TEXT NOT NULL)",
-  );
   if (!(await registry.selected(activeConversationId))) {
     const phoneChoice = await database.getFirstAsync<{
       provider_id: string;

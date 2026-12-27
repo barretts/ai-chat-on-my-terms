@@ -33,17 +33,6 @@ export interface StoredChatRow {
 export async function initializeFirstRunChat(database: SQLiteDatabasePort) {
   const db = sharedMobileDatabase(database);
   await migrateEmbeddedSQLite(mobileMigrationDatabase(db));
-  await db.execAsync(`
-    CREATE TABLE IF NOT EXISTS first_run_chat_settings (
-      mode TEXT PRIMARY KEY NOT NULL CHECK (mode IN ('local', 'openai')),
-      conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
-      model_id TEXT NOT NULL,
-      model_record_id TEXT NOT NULL REFERENCES models(id) ON DELETE RESTRICT,
-      connection_id TEXT NOT NULL,
-      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-    );
-    CREATE INDEX IF NOT EXISTS first_run_chat_settings_conversation ON first_run_chat_settings(conversation_id);
-  `);
   const history = new SQLiteChatHistory(db);
   await initializeChatHistory(db);
   return history;

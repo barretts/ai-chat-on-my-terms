@@ -13,6 +13,7 @@ import {
   localHttpNotice,
   localHttpPermissionNeeded,
 } from "./local-http";
+import { withStoreTables } from "../../platform/migrated-test-database.mts";
 
 function database(native: DatabaseSync): SQLiteDatabasePort {
   return {
@@ -85,7 +86,7 @@ describe("permission for a saved http:// server", () => {
   });
 
   it("lets a server saved in Settings list its models once the person allows it", async () => {
-    const native = new DatabaseSync(":memory:");
+    const native = withStoreTables(new DatabaseSync(":memory:"));
     const db = database(native);
     try {
       native.exec("CREATE TABLE conversations(id TEXT PRIMARY KEY)");
@@ -131,7 +132,7 @@ describe("permission for a saved http:// server", () => {
   });
 
   it("does not carry the permission to a different address", async () => {
-    const native = new DatabaseSync(":memory:");
+    const native = withStoreTables(new DatabaseSync(":memory:"));
     const db = database(native);
     try {
       native.exec("CREATE TABLE conversations(id TEXT PRIMARY KEY)");

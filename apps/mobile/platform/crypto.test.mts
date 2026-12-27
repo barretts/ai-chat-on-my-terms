@@ -9,6 +9,7 @@ import type {
 import { SQLiteConnectionRepository } from "../features/connections";
 import { uuidv7 } from "./crypto-core";
 import * as browserCrypto from "./crypto.web";
+import { withStoreTables } from "./migrated-test-database.mts";
 
 // SDK fixture: exercise the native facade without loading a native bridge under Node.
 vi.mock("expo-crypto", async () => {
@@ -69,7 +70,7 @@ test("native facade uses the SDK port when global crypto is absent (SDK fixture)
 });
 
 test("connection creation uses its injected ID factory without a browser crypto global", async () => {
-  const native = new DatabaseSync(":memory:");
+  const native = withStoreTables(new DatabaseSync(":memory:"));
   const original = Object.getOwnPropertyDescriptor(globalThis, "crypto");
   const db: SQLiteDatabasePort = {
     execAsync: async (sql) => native.exec(sql),

@@ -2,10 +2,6 @@ import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import type { FirstRunMode } from "../first-run-chat";
 
 export async function readActiveChat(db: SQLiteDatabasePort) {
-  await db.execAsync(`CREATE TABLE IF NOT EXISTS chat_view_state (
-    singleton INTEGER PRIMARY KEY CHECK(singleton=1),
-    conversation_id TEXT REFERENCES conversations(id) ON DELETE SET NULL
-  )`);
   const row = await db.getFirstAsync<{ conversation_id: string | null }>(
     "SELECT conversation_id FROM chat_view_state WHERE singleton=1",
   );

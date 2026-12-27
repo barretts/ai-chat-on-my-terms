@@ -1,17 +1,5 @@
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 
-const ANALYTICS_SQL = `
-CREATE TABLE IF NOT EXISTS on_device_model_timings (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  model_id TEXT NOT NULL,
-  model_name TEXT NOT NULL,
-  messages INTEGER NOT NULL CHECK (messages >= 1),
-  first_token_ms REAL NOT NULL CHECK (first_token_ms >= 0),
-  tokens_per_second REAL NOT NULL CHECK (tokens_per_second >= 0),
-  recorded_at TEXT NOT NULL
-);
-`;
-
 export interface ModelTiming {
   modelId: string;
   modelName: string;
@@ -50,9 +38,7 @@ interface AggregateRow {
   speed_weight: number;
 }
 
-async function ensure(db: SQLiteDatabasePort): Promise<void> {
-  await db.execAsync(ANALYTICS_SQL);
-}
+async function ensure(db: SQLiteDatabasePort): Promise<void> {}
 
 export function formatFirstToken(ms: number): string {
   if (ms >= 1000) {

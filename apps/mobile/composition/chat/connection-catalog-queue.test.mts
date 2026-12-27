@@ -11,6 +11,7 @@ import { SQLiteModelSelectionRepository } from "../../features/models/selection"
 import { sharedMobileDatabase } from "../../platform/database";
 import { openConnectionCatalog } from "./connection-catalog";
 import { SQLiteChatProviderRegistry } from "./providers";
+import { withStoreTables } from "../../platform/migrated-test-database.mts";
 
 function queuedDatabase(native: DatabaseSync): SQLiteDatabasePort {
   const raw: SQLiteDatabasePort = {
@@ -49,7 +50,7 @@ async function completes<T>(operation: Promise<T>): Promise<T> {
 }
 
 test("legacy model and secure header references migrate using the real shared transaction queue", async () => {
-  const native = new DatabaseSync(":memory:");
+  const native = withStoreTables(new DatabaseSync(":memory:"));
   const db = queuedDatabase(native);
   const values = new Map<string, string>();
   let sequence = 40;
@@ -126,7 +127,7 @@ test("legacy model and secure header references migrate using the real shared tr
 });
 
 test("failed queued migration leaves no import marker and succeeds on a later retry", async () => {
-  const native = new DatabaseSync(":memory:");
+  const native = withStoreTables(new DatabaseSync(":memory:"));
   const db = queuedDatabase(native);
   try {
     native.exec("CREATE TABLE conversations(id TEXT PRIMARY KEY);");

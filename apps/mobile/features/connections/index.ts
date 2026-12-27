@@ -133,24 +133,6 @@ type ConnectionRow = {
   updated_at: string;
 };
 
-const CREATE_CONNECTIONS = `CREATE TABLE IF NOT EXISTS provider_connections_local (
-  id TEXT PRIMARY KEY NOT NULL,
-  name TEXT NOT NULL,
-  kind TEXT NOT NULL,
-  host TEXT NOT NULL,
-  credential_ref TEXT,
-  header_refs_json TEXT NOT NULL,
-  custom_headers_enabled INTEGER NOT NULL DEFAULT 0 CHECK (custom_headers_enabled IN (0, 1)),
-  position INTEGER NOT NULL,
-  created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL
-)`;
-
-const CREATE_ACTIVE_TARGET = `CREATE TABLE IF NOT EXISTS connection_active_target_local (
-  singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
-  target TEXT NOT NULL
-)`;
-
 /** Persistent app-local connection CRUD. The row shape deliberately has no raw header value column. */
 export class SQLiteConnectionRepository implements ConnectionRepository {
   private ready: Promise<void> | null = null;
@@ -382,10 +364,7 @@ export class SQLiteConnectionRepository implements ConnectionRepository {
   }
 
   private ensureSchema(): Promise<void> {
-    this.ready ??= (async () => {
-      await this.db.execAsync(CREATE_CONNECTIONS);
-      await this.db.execAsync(CREATE_ACTIVE_TARGET);
-    })();
+    this.ready ??= (async () => {})();
     return this.ready;
   }
 }

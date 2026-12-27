@@ -4,14 +4,6 @@ import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 export const ABOUT_YOU_LIMIT = 1500;
 export const ABOUT_YOU_NAME_LIMIT = 200;
 
-const ABOUT_YOU_SQL = `
-CREATE TABLE IF NOT EXISTS about_you (
-  singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
-  name TEXT NOT NULL DEFAULT '',
-  blurb TEXT NOT NULL DEFAULT '' CHECK (length(blurb) <= 1500)
-);
-`;
-
 export interface AboutYou {
   name: string;
   blurb: string;
@@ -58,9 +50,7 @@ export function newChatContext(profile: AboutYou = current): ChatContextLine[] {
   return [{ role: "system", text }];
 }
 
-async function ensure(db: SQLiteDatabasePort): Promise<void> {
-  await db.execAsync(ABOUT_YOU_SQL);
-}
+async function ensure(db: SQLiteDatabasePort): Promise<void> {}
 
 export async function loadAboutYou(db: SQLiteDatabasePort): Promise<AboutYou> {
   await ensure(db);

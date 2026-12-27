@@ -42,12 +42,13 @@ import {
   publishArenaShares,
   saveArenaSharing,
 } from "./share";
+import { withStoreTables } from "../../platform/migrated-test-database.mts";
 
 const id = (value: number) =>
   `019a0000-0000-7000-8000-${String(value).padStart(12, "0")}`;
 
 function database(): SQLiteDatabasePort {
-  const native = new DatabaseSync(":memory:");
+  const native = withStoreTables(new DatabaseSync(":memory:"));
   native.exec("PRAGMA foreign_keys=ON");
   return {
     execAsync: async (sql) => {

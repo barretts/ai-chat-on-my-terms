@@ -50,9 +50,6 @@ export function savedConnectionRegistration(
 export async function openConnectionCatalog(db: SQLiteDatabasePort) {
   const registry = new SQLiteChatProviderRegistry(db);
   await registry.initialize();
-  await db.execAsync(`CREATE TABLE IF NOT EXISTS connection_catalog_imports_local (
-    connection_id TEXT PRIMARY KEY NOT NULL, imported_at TEXT NOT NULL
-  )`);
   const legacy = await new SQLiteConnectionRepository(db).list();
   const selections = new SQLiteModelSelectionRepository(db);
   await selections.initialize();

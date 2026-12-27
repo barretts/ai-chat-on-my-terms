@@ -87,9 +87,6 @@ export async function seedDefaultChatConnection(
     allowCrossProviderRouting: false,
     favorite: true,
   });
-  await db.execAsync(
-    "CREATE TABLE IF NOT EXISTS phone_model_choice_local (singleton INTEGER PRIMARY KEY CHECK(singleton=1), provider_id TEXT NOT NULL)",
-  );
   await db.runAsync(
     "INSERT INTO phone_model_choice_local(singleton,provider_id) VALUES(1,?) ON CONFLICT(singleton) DO NOTHING",
     STRATA_CONNECTION_ID,

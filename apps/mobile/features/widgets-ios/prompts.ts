@@ -26,15 +26,6 @@ export interface WidgetPageCopy {
 
 const RESULT_MAX = 2000;
 
-const WIDGET_SQL = `
-CREATE TABLE IF NOT EXISTS widget_prompts (
-  kind TEXT PRIMARY KEY CHECK (kind IN ('background', 'news')),
-  prompt TEXT NOT NULL DEFAULT '',
-  result TEXT,
-  refreshed_at TEXT
-);
-`;
-
 function emptySlot(kind: WidgetKind): WidgetPrompt {
   return { kind, prompt: "", result: null, refreshedAt: null };
 }
@@ -80,9 +71,7 @@ export function latestWidgetValue(
   return "never";
 }
 
-async function ensure(db: SQLiteDatabasePort): Promise<void> {
-  await db.execAsync(WIDGET_SQL);
-}
+async function ensure(db: SQLiteDatabasePort): Promise<void> {}
 
 function slotFrom(kind: WidgetKind, row: WidgetRow | null): WidgetPrompt {
   if (!row) return emptySlot(kind);

@@ -13,9 +13,10 @@ import {
   sanitizeDiagnosticText,
 } from "./sanitization";
 import { TRACE_LIMIT, TraceLogger, type TraceMetadata } from "./trace-log";
+import { withStoreTables } from "../../platform/migrated-test-database.mts";
 
 function databaseFixture() {
-  const native = new DatabaseSync(":memory:");
+  const native = withStoreTables(new DatabaseSync(":memory:"));
   const raw: SQLiteDatabasePort = {
     execAsync: async (sql) => native.exec(sql),
     runAsync: async (sql, ...params: SqliteBindValue[]) =>
@@ -421,7 +422,7 @@ test("an unreadable saved trace remains recoverable through a visible storage er
   const reopened = new TraceLogger();
   try {
     fixture.native.exec(
-      "CREATE TABLE local_diagnostics (id INTEGER PRIMARY KEY CHECK(id=1), enabled INTEGER NOT NULL, entries TEXT NOT NULL); INSERT INTO local_diagnostics VALUES (1, 1, '{');",
+      "DROP TABLE IF EXISTS local_diagnostics; CREATE TABLE local_diagnostics (id INTEGER PRIMARY KEY CHECK(id=1), enabled INTEGER NOT NULL, entries TEXT NOT NULL); INSERT INTO local_diagnostics VALUES (1, 1, '{');",
     );
     await log.initialize(fixture.database);
     assert.equal(log.getSnapshot().ready, true);
@@ -444,7 +445,7 @@ test("previously saved trace entries are re-sanitized before display and export"
   const log = new TraceLogger();
   try {
     fixture.native.exec(
-      "CREATE TABLE local_diagnostics (id INTEGER PRIMARY KEY CHECK(id=1), enabled INTEGER NOT NULL, entries TEXT NOT NULL);",
+      "DROP TABLE IF EXISTS local_diagnostics; CREATE TABLE local_diagnostics (id INTEGER PRIMARY KEY CHECK(id=1), enabled INTEGER NOT NULL, entries TEXT NOT NULL);",
     );
     const entries = [
       {

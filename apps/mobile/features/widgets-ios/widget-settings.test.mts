@@ -16,9 +16,10 @@ import {
   widgetBackgroundAvailable,
   widgetPageCopy,
 } from "./prompts";
+import { withStoreTables } from "../../platform/migrated-test-database.mts";
 
 function database(): { native: DatabaseSync; db: SQLiteDatabasePort } {
-  const native = new DatabaseSync(":memory:");
+  const native = withStoreTables(new DatabaseSync(":memory:"));
   return {
     native,
     db: {

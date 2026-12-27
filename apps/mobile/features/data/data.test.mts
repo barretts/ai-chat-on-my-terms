@@ -37,6 +37,7 @@ import {
   readChats,
   readExportZip,
 } from "./transfer";
+import { withStoreTables } from "../../platform/migrated-test-database.mts";
 
 function sqlitePort(native: DatabaseSync): SQLiteDatabasePort {
   return {
@@ -63,7 +64,7 @@ function sqlitePort(native: DatabaseSync): SQLiteDatabasePort {
 }
 
 function database(): { native: DatabaseSync; db: SQLiteDatabasePort } {
-  const native = new DatabaseSync(":memory:");
+  const native = withStoreTables(new DatabaseSync(":memory:"));
   native.exec("PRAGMA foreign_keys = ON");
   return { native, db: sqlitePort(native) };
 }
@@ -260,11 +261,11 @@ describe("storage inventory", () => {
   it("lists a picked photo and leaves the starter persona pictures out", async () => {
     const { native, db } = database();
     native.exec(`
-      CREATE TABLE managed_blobs (
+      DROP TABLE IF EXISTS managed_blobs; CREATE TABLE managed_blobs (
         id TEXT PRIMARY KEY NOT NULL, sha256 TEXT NOT NULL, mime_type TEXT NOT NULL,
         byte_length INTEGER NOT NULL, managed_path TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL
       );
-      CREATE TABLE chat_attachments (
+      DROP TABLE IF EXISTS chat_attachments; CREATE TABLE chat_attachments (
         id TEXT PRIMARY KEY NOT NULL,
         blob_ref TEXT NOT NULL REFERENCES managed_blobs(id) ON DELETE CASCADE,
         descriptor_json TEXT NOT NULL CHECK(json_valid(descriptor_json))

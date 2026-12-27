@@ -17,6 +17,7 @@ import {
   seedDefaultChatConnection,
 } from "./default-chat-connection";
 import { SQLiteChatProviderRegistry } from "./providers";
+import { withStoreTables } from "../../platform/migrated-test-database.mts";
 
 const apiKey = "fixture-strata-key-never-persist";
 
@@ -45,7 +46,7 @@ function adapter(native: DatabaseSync): SQLiteDatabasePort {
 async function fixture() {
   const directory = await mkdtemp(join(tmpdir(), "locallab-default-conn-"));
   const filename = join(directory, "chat.sqlite");
-  const native = new DatabaseSync(filename);
+  const native = withStoreTables(new DatabaseSync(filename));
   const secureValues = new Map<string, string>();
   const secrets = new HostScopedSecretStore(
     {

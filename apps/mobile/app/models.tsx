@@ -96,9 +96,6 @@ export default function ModelsRoute() {
         modelId: "blob:" + model.blobId,
         allowCrossProviderRouting: false,
       });
-      await scoped.execAsync(
-        "CREATE TABLE IF NOT EXISTS phone_model_choice_local (singleton INTEGER PRIMARY KEY CHECK(singleton=1), provider_id TEXT NOT NULL)",
-      );
       await scoped.runAsync(
         "INSERT INTO phone_model_choice_local(singleton,provider_id) VALUES(1,?) ON CONFLICT(singleton) DO UPDATE SET provider_id=excluded.provider_id",
         model.blobId,
@@ -117,9 +114,6 @@ export default function ModelsRoute() {
       const scoped = transaction ?? db;
       const catalog = new SQLiteChatProviderRegistry(scoped);
       await catalog.save(APPLE_MODEL_REGISTRATION);
-      await scoped.execAsync(
-        "CREATE TABLE IF NOT EXISTS phone_model_choice_local (singleton INTEGER PRIMARY KEY CHECK(singleton=1), provider_id TEXT NOT NULL)",
-      );
       await scoped.runAsync(
         "INSERT INTO phone_model_choice_local(singleton,provider_id) VALUES(1,?) ON CONFLICT(singleton) DO UPDATE SET provider_id=excluded.provider_id",
         APPLE_MODEL_REGISTRATION.id,
@@ -165,9 +159,6 @@ export default function ModelsRoute() {
         if (activeProvider?.kind === "local-gguf") {
           setSelectedLocalBlobId(activeProvider.id);
         } else if (!activeProvider) {
-          await db.execAsync(
-            "CREATE TABLE IF NOT EXISTS phone_model_choice_local (singleton INTEGER PRIMARY KEY CHECK(singleton=1), provider_id TEXT NOT NULL)",
-          );
           const phoneChoice = await db.getFirstAsync<{ provider_id: string }>(
             "SELECT provider_id FROM phone_model_choice_local WHERE singleton=1",
           );

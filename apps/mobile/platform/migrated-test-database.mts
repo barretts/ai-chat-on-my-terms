@@ -4,6 +4,7 @@ import type {
   SQLiteDatabasePort,
   SqliteBindValue,
 } from "@locallab/storage-sqlite-core";
+import { EMBEDDED_MIGRATIONS } from "../../../packages/schema/migrations/embedded-data.generated";
 import { mobileMigrationDatabase } from "./migrations";
 
 /**
@@ -37,4 +38,29 @@ export async function migratedTestDatabase(): Promise<{
   };
   await migrateEmbeddedSQLite(mobileMigrationDatabase(db));
   return { native, db };
+}
+
+/**
+ * For tests that build their own port around `node:sqlite` and their own
+ * cut-down core tables: adds only the tables that stores used to create
+ * for themselves and migration 0011 now owns. Safe to call again on a
+ * reopened file.
+ */
+export function withStoreTables(native: DatabaseSync): DatabaseSync {
+  const adopted = EMBEDDED_MIGRATIONS.find(
+    (migration) => migration.name === "0011-adopt-local-tables",
+  );
+  if (!adopted) throw new Error("Migration 0011 is not registered.");
+  for (const statement of adopted.sql.split(";\n")) {
+    const sql = statement.replace(/^\s*--[^\n]*\n/gm, "").trim();
+    if (!sql) continue;
+    try {
+      native.exec(sql);
+    } catch (cause) {
+      // An index on a table from an earlier migration, which this test did
+      // not build.
+      if (!/^CREATE (UNIQUE )?INDEX/i.test(sql)) throw cause;
+    }
+  }
+  return native;
 }

@@ -23,6 +23,7 @@ import {
 import { supportsContextDiscovery } from "./model-context";
 import { putProviderCredential } from "./provider-setup-helpers";
 import { createRegisteredChatProvider } from "./providers";
+import { withStoreTables } from "../../platform/migrated-test-database.mts";
 
 const KEY = "fixture-key-never-sent-anywhere";
 
@@ -283,7 +284,7 @@ describe("cloud providers saved in Settings", () => {
 
   it("keeps the key out of the database, reads it back after a restart, and deletes it", async () => {
     const device = keychain();
-    const native = new DatabaseSync(":memory:");
+    const native = withStoreTables(new DatabaseSync(":memory:"));
     const db = sqlitePort(native);
     native.exec(
       "CREATE TABLE conversations (id TEXT PRIMARY KEY NOT NULL, title TEXT)",
@@ -344,7 +345,7 @@ describe("cloud providers saved in Settings", () => {
 
   it("follows a later key or name change into the chat registration", async () => {
     const device = keychain();
-    const native = new DatabaseSync(":memory:");
+    const native = withStoreTables(new DatabaseSync(":memory:"));
     const db = sqlitePort(native);
     native.exec(
       "CREATE TABLE conversations (id TEXT PRIMARY KEY NOT NULL, title TEXT)",

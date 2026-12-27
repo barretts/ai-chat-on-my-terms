@@ -23,6 +23,7 @@ import { SQLiteChatProviderRegistry } from "../../composition/chat/providers";
 import { SQLiteModelSelectionRepository } from "./selection";
 import { createConnectionModels } from "./connections";
 import type { SecretStore } from "@locallab/security-secrets";
+import { withStoreTables } from "../../platform/migrated-test-database.mts";
 
 describe("model manager actions", () => {
   it("moves selection and retains downloaded/loaded server states", () => {
@@ -82,7 +83,7 @@ function sqlitePort(database: DatabaseSync): SQLiteDatabasePort {
 
 describe("durable exact server/model binding", () => {
   it("updates linked chat settings, rejects moving credentials, invalidates changed kinds and deletes selections atomically", async () => {
-    const database = new DatabaseSync(":memory:");
+    const database = withStoreTables(new DatabaseSync(":memory:"));
     database.exec(
       "PRAGMA foreign_keys=ON; CREATE TABLE conversations(id TEXT PRIMARY KEY); INSERT INTO conversations VALUES('chat')",
     );
@@ -178,7 +179,7 @@ describe("durable exact server/model binding", () => {
   });
 
   it("rolls back both connection and linked registration when a registry update fails", async () => {
-    const database = new DatabaseSync(":memory:");
+    const database = withStoreTables(new DatabaseSync(":memory:"));
     try {
       const db = sqlitePort(database);
       const connections = new SQLiteConnectionRepository(

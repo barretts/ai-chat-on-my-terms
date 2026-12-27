@@ -1,12 +1,5 @@
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 
-const SHARE_SQL = `
-CREATE TABLE IF NOT EXISTS arena_share_pref (
-  singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
-  enabled INTEGER NOT NULL CHECK (enabled IN (0, 1))
-);
-`;
-
 export interface ArenaSpeedShare {
   readonly deviceClass: string;
   readonly model: string;
@@ -16,7 +9,6 @@ export interface ArenaSpeedShare {
 export async function loadArenaSharing(
   db: SQLiteDatabasePort,
 ): Promise<boolean> {
-  await db.execAsync(SHARE_SQL);
   const row = await db.getFirstAsync<{ enabled: number }>(
     "SELECT enabled FROM arena_share_pref WHERE singleton = 1",
   );
@@ -27,7 +19,6 @@ export async function saveArenaSharing(
   db: SQLiteDatabasePort,
   on: boolean,
 ): Promise<void> {
-  await db.execAsync(SHARE_SQL);
   await db.runAsync(
     `INSERT INTO arena_share_pref (singleton, enabled) VALUES (1, ?)
      ON CONFLICT(singleton) DO UPDATE SET enabled = excluded.enabled`,

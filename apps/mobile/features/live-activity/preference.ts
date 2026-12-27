@@ -5,13 +5,6 @@ import type {
 } from "@locallab/generation-lifecycle-ios";
 import { createWidgetSnapshotPublisher } from "../widgets-ios/snapshot-publisher";
 
-const PREF_SQL = `
-CREATE TABLE IF NOT EXISTS live_activity_pref (
-  singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
-  enabled INTEGER NOT NULL CHECK (enabled IN (0, 1))
-);
-`;
-
 let enabled = false;
 let pending: boolean | null = null;
 let persist: ((on: boolean) => Promise<void>) | null = null;
@@ -89,9 +82,7 @@ export function bindLiveActivityPersistence(
   void save(on);
 }
 
-async function ensure(db: SQLiteDatabasePort): Promise<void> {
-  await db.execAsync(PREF_SQL);
-}
+async function ensure(db: SQLiteDatabasePort): Promise<void> {}
 
 export async function loadLiveActivity(
   db: SQLiteDatabasePort,

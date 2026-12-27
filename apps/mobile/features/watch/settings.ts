@@ -12,14 +12,6 @@ export interface WatchReach {
   applies: "next-reach";
 }
 
-const WATCH_SQL = `
-CREATE TABLE IF NOT EXISTS watch_settings (
-  singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
-  show_personas INTEGER NOT NULL CHECK (show_personas IN (0, 1)),
-  assistant_bubbles INTEGER NOT NULL CHECK (assistant_bubbles IN (0, 1))
-);
-`;
-
 export function defaultWatchSettings(): WatchSettings {
   return { showPersonas: true, assistantBubbles: true };
 }
@@ -33,9 +25,7 @@ export function watchReach(settings: WatchSettings): WatchReach {
   };
 }
 
-async function ensure(db: SQLiteDatabasePort): Promise<void> {
-  await db.execAsync(WATCH_SQL);
-}
+async function ensure(db: SQLiteDatabasePort): Promise<void> {}
 
 export async function loadWatchSettings(
   db: SQLiteDatabasePort,

@@ -59,6 +59,7 @@ import {
   settingsSectionHeaders,
   type SettingsModelInput,
 } from "./settings-root";
+import { withStoreTables } from "../../platform/migrated-test-database.mts";
 
 const ROOT_IDS = [
   "guest",
@@ -240,7 +241,7 @@ describe("servers", () => {
     const path = join(directory, "connections.sqlite");
     const home = id(1);
     const office = id(2);
-    const db = new DatabaseSync(path);
+    const db = withStoreTables(new DatabaseSync(path));
     try {
       const repo = new SQLiteConnectionRepository(sqlitePort(db));
       await repo.save({
@@ -283,7 +284,7 @@ describe("servers", () => {
         hostEditedByPencil(saved, office),
       );
       db.close();
-      const reopenedDb = new DatabaseSync(path);
+      const reopenedDb = withStoreTables(new DatabaseSync(path));
       try {
         const reopened = new SQLiteConnectionRepository(sqlitePort(reopenedDb));
         expect(await reopened.readActiveTarget()).toBe(home);
@@ -660,7 +661,9 @@ describe("cloud provider kinds and endpoints", () => {
 
   it("refuses to save a cloud provider over http", async () => {
     const directory = await mkdtemp(join(tmpdir(), "locallab-cloud-save-"));
-    const db = new DatabaseSync(join(directory, "connections.sqlite"));
+    const db = withStoreTables(
+      new DatabaseSync(join(directory, "connections.sqlite")),
+    );
     try {
       const repo = new SQLiteConnectionRepository(sqlitePort(db));
       await expect(
@@ -780,7 +783,9 @@ describe("add server", () => {
     );
 
     const directory = await mkdtemp(join(tmpdir(), "locallab-add-server-"));
-    const db = new DatabaseSync(join(directory, "connections.sqlite"));
+    const db = withStoreTables(
+      new DatabaseSync(join(directory, "connections.sqlite")),
+    );
     try {
       const repo = new SQLiteConnectionRepository(sqlitePort(db));
       const created = new Set<string>();

@@ -74,10 +74,6 @@ const initialLayout: LayoutPreferences = {
   chatCollapsed: false,
   composerCollapsed: false,
 };
-const layoutSql = `CREATE TABLE IF NOT EXISTS workspace_layout_preferences (
-  preference TEXT PRIMARY KEY NOT NULL,
-  collapsed INTEGER NOT NULL CHECK(collapsed IN (0,1))
-)`;
 
 /** The schema always ships this theme; the guard keeps the invariant checked. */
 function builtinDefaultTheme() {
@@ -111,7 +107,6 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
     let mounted = true;
     void openMobileDatabase()
       .then(async (db) => {
-        await db.execAsync(layoutSql);
         const rows = await db.getAllAsync<{
           preference: string;
           collapsed: number;
@@ -225,7 +220,6 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
         for (const key of keys) layoutChanged.current.add(key);
         const write = layoutWrites.current.then(async () => {
           const db = await openMobileDatabase();
-          await db.execAsync(layoutSql);
           await db.withTransactionAsync(async (transaction) => {
             for (const key of keys)
               await (transaction ?? db).runAsync(

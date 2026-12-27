@@ -141,9 +141,6 @@ export class TraceLogger {
   }
   async initialize(database: SQLiteDatabasePort): Promise<void> {
     if (this.snapshot.ready) return;
-    await database.execAsync(
-      "CREATE TABLE IF NOT EXISTS local_diagnostics (id INTEGER PRIMARY KEY CHECK(id=1), enabled INTEGER NOT NULL, entries TEXT NOT NULL)",
-    );
     const row = await database.getFirstAsync<{
       enabled: number;
       entries: string;

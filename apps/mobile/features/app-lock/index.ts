@@ -80,13 +80,6 @@ export function noteAppActivity(
   return false;
 }
 
-const prefsSql = `
-CREATE TABLE IF NOT EXISTS app_lock_prefs (
-  scope TEXT PRIMARY KEY,
-  doc TEXT NOT NULL
-);
-`;
-
 export interface LockPreferencesDoc {
   version: 1;
   grace: GracePeriod;
@@ -104,9 +97,7 @@ export interface LockPrefsStore {
 
 export async function ensureAppLockSchema(
   db: SQLiteDatabasePort,
-): Promise<void> {
-  await db.execAsync(prefsSql);
-}
+): Promise<void> {}
 
 export function createLockPrefsStore(db: SQLiteDatabasePort): LockPrefsStore {
   return {

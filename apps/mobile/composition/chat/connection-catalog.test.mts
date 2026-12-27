@@ -10,6 +10,7 @@ import { SQLiteConnectionRepository } from "../../features/connections";
 import { SQLiteModelSelectionRepository } from "../../features/models/selection";
 import { openConnectionCatalog } from "./connection-catalog";
 import { createRegisteredConnectionModels } from "../../features/models/registered-connections";
+import { withStoreTables } from "../../platform/migrated-test-database.mts";
 
 function database(native: DatabaseSync): SQLiteDatabasePort {
   return {
@@ -35,7 +36,7 @@ function database(native: DatabaseSync): SQLiteDatabasePort {
 
 describe("shared connection catalog", () => {
   it("adopts a legacy connection and its host-bound credentials once, without resurrecting removed entries", async () => {
-    const native = new DatabaseSync(":memory:");
+    const native = withStoreTables(new DatabaseSync(":memory:"));
     const db = database(native);
     const values = new Map<string, string>();
     const secrets = new HostScopedSecretStore(
@@ -113,7 +114,7 @@ describe("shared connection catalog", () => {
   });
 
   it("loads Models from the exact saved chat endpoint using its secure headers", async () => {
-    const native = new DatabaseSync(":memory:");
+    const native = withStoreTables(new DatabaseSync(":memory:"));
     try {
       native.exec("CREATE TABLE conversations(id TEXT PRIMARY KEY)");
       const catalog = await openConnectionCatalog(database(native));

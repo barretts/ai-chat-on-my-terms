@@ -21,28 +21,7 @@ export class SQLiteChatSettingsStore implements ChatSettingsStore {
       throw new TypeError("Conversation ID is required");
   }
 
-  static async initialize(db: SQLiteDatabasePort): Promise<void> {
-    await db.execAsync(`
-      CREATE TABLE IF NOT EXISTS chat_parameter_presets (
-        scope TEXT NOT NULL CHECK(scope IN ('global','model','persona','chat')),
-        model_id TEXT NOT NULL DEFAULT '',
-        persona_id TEXT NOT NULL DEFAULT '',
-        conversation_id TEXT NOT NULL DEFAULT '',
-        values_json TEXT NOT NULL CHECK(json_valid(values_json)),
-        updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-        PRIMARY KEY(scope,model_id,persona_id,conversation_id)
-      );
-      CREATE TABLE IF NOT EXISTS chat_appearance (
-        conversation_id TEXT PRIMARY KEY NOT NULL,
-        appearance_json TEXT NOT NULL CHECK(json_valid(appearance_json)),
-        updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
-      );
-      CREATE TABLE IF NOT EXISTS chat_context_policies (
-        conversation_id TEXT PRIMARY KEY NOT NULL,
-        policy TEXT NOT NULL CHECK(policy IN ('stop','roll','cut-middle','summarize'))
-      );
-    `);
-  }
+  static async initialize(db: SQLiteDatabasePort): Promise<void> {}
 
   async loadPresets(
     identity: SettingsIdentity,
