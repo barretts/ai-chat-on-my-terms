@@ -49,6 +49,10 @@ export async function saveServer(page: Page): Promise<void> {
 }
 
 export async function backToSettings(page: Page): Promise<void> {
+  // A result shown at the top of a phone screen lies over the app bar until
+  // it is tapped away.
+  const notice = page.getByTestId("app-notice");
+  if (await notice.isVisible()) await notice.click();
   await button(page, "Back to settings").click();
   await expect(
     page.getByRole("region", { name: "server", exact: true }),
