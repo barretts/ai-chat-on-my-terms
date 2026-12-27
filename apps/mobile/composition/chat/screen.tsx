@@ -63,7 +63,7 @@ import {
 import { listInstalledModels } from "../../platform/model-download";
 import { aboutYouPrompt } from "../../features/data/about";
 
-import { Appbar, Icon, Text, useTheme } from "react-native-paper";
+import { Icon, Text, useTheme } from "react-native-paper";
 import {
   VisibleButton as Button,
   NativeButton,
@@ -176,7 +176,6 @@ import {
 import { selectActivePromptForNewChat } from "../../features/personas/prompts";
 import {
   createManagedPersonaAvatarPort,
-  headerFaceFrame,
   PersonaAvatarError,
   type FaceCrop,
 } from "../../features/personas/avatar";
@@ -241,6 +240,7 @@ import { planContextBudget } from "./session/budget";
 import { ChatShellProvider, type ChatShell } from "./pages/shell";
 import { useDictationState } from "./pages/dictation-state";
 import { HistoryPage } from "./pages/history";
+import { ChatHeader } from "./pages/chat-header";
 import { ChatMenu } from "./pages/chat-menu";
 import { PersonasPage } from "./pages/personas";
 import { createStyles } from "./styles";
@@ -2313,334 +2313,30 @@ export default function CompleteChatScreen() {
             { backgroundColor: theme.colors.background },
           ]}
         >
-          {layout.phone ? (
-            <Appbar
-              mode="small"
-              style={{
-                backgroundColor: theme.colors.background,
-                display: panel ? "flex" : "none",
-              }}
-            >
-              {panel ? (
-                <Appbar.BackAction
-                  mode="outlined"
-                  style={{ width: 44, height: 44, margin: 4 }}
-                  accessibilityLabel={
-                    panel === "providers" && settingsPage?.back
-                      ? "Back to settings"
-                      : "Return to conversation"
-                  }
-                  onPress={() => {
-                    if (panel === "providers" && settingsPage?.back)
-                      settingsPage.back();
-                    else setPanel(null);
-                  }}
-                />
-              ) : (
-                <Appbar.Action
-                  mode="outlined"
-                  icon="menu"
-                  style={{ width: 44, height: 44, margin: 4 }}
-                  accessibilityLabel="Open chat menu"
-                  onPress={() => {
-                    Keyboard.dismiss();
-                    setPhoneMenuOpen(true);
-                  }}
-                />
-              )}
-              <Appbar.Content
-                accessibilityValue={{
-                  text:
-                    registration?.label ??
-                    (selectedModel
-                      ? "On-device model"
-                      : configured
-                        ? configuredModel
-                        : "No model connected"),
-                }}
-                disabled={working}
-                style={{
-                  minHeight: 44,
-                  justifyContent: "center",
-                  paddingHorizontal: 4,
-                }}
-                {...(!panel
-                  ? {
-                      accessibilityLabel: "Choose chat connection",
-                      onPress: () => {
-                        Keyboard.dismiss();
-                        setPanel("providers");
-                      },
-                    }
-                  : {})}
-                title={
-                  <View style={{ minWidth: 0 }}>
-                    <Text
-                      numberOfLines={1}
-                      variant="titleMedium"
-                      style={{ fontSize: 18, fontWeight: "600" }}
-                      {...(panel === "history"
-                        ? { accessible: false }
-                        : { accessibilityRole: "header" as const })}
-                    >
-                      {panel === "history"
-                        ? ""
-                        : panel
-                          ? chatTitle
-                          : phoneTitle}
-                    </Text>
-                    {!panel ? (
-                      <View
-                        style={{
-                          flexDirection: "row",
-                          alignItems: "center",
-                          gap: 4,
-                        }}
-                      >
-                        <Text
-                          numberOfLines={1}
-                          variant="bodySmall"
-                          style={{
-                            color: theme.colors.onSurfaceVariant,
-                            flexShrink: 1,
-                          }}
-                        >
-                          {registration?.label ??
-                            (selectedModel
-                              ? "On-device model"
-                              : configured
-                                ? configuredModel
-                                : "Choose a model")}
-                        </Text>
-                        <Icon
-                          source="chevron-down"
-                          size={16}
-                          color={theme.colors.onSurfaceVariant}
-                        />
-                      </View>
-                    ) : null}
-                  </View>
-                }
-              />
-              {!panel ? (
-                <>
-                  <Appbar.Action
-                    mode="outlined"
-                    icon="history"
-                    style={{ width: 44, height: 44, margin: 4 }}
-                    accessibilityLabel={
-                      panel === "history"
-                        ? "Close chat history"
-                        : "Open chat history"
-                    }
-                    onPress={() =>
-                      setPanel(panel === "history" ? null : "history")
-                    }
-                    testID="header-history"
-                  />
-                  <Appbar.Action
-                    mode="outlined"
-                    icon="square-edit-outline"
-                    style={{ width: 44, height: 44, margin: 4 }}
-                    accessibilityLabel="Start a new chat"
-                    onPress={requestNewChat}
-                    testID="header-new-chat"
-                  />
-                </>
-              ) : (
-                <Appbar.Action
-                  mode="outlined"
-                  icon="menu"
-                  accessibilityLabel="Open chat menu"
-                  onPress={() => {
-                    Keyboard.dismiss();
-                    setPhoneMenuOpen(true);
-                  }}
-                />
-              )}
-            </Appbar>
-          ) : (
-            <View
-              style={[styles.titleRow, !panel ? { display: "none" } : null]}
-            >
-              <Tappable
-                accessibilityRole="button"
-                accessibilityLabel={
-                  workspace.layout.chatCollapsed
-                    ? "Show chat controls"
-                    : "Hide chat controls"
-                }
-                accessibilityState={{
-                  expanded: !workspace.layout.chatCollapsed,
-                }}
-                onPress={() => {
-                  void workspace
-                    .setLayoutPreferences({
-                      chatCollapsed: !workspace.layout.chatCollapsed,
-                    })
-                    .catch((cause) =>
-                      setError(
-                        describeError(cause, {
-                          operation: "Save chat layout",
-                          recovery:
-                            "Try changing the layout again. Reopen Settings if this keeps failing.",
-                        }),
-                      ),
-                    );
-                }}
-                style={{
-                  minWidth: 44,
-                  minHeight: 44,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Text style={{ color: theme.colors.primary, fontSize: 18 }}>
-                  {workspace.layout.chatCollapsed ? "▸" : "▾"}
-                </Text>
-              </Tappable>
-              {threadFace ? (
-                threadFace.crop ? (
-                  <View
-                    accessibilityLabel={`Conversation avatar photo for ${chatTitle}`}
-                    style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: 18,
-                      overflow: "hidden",
-                    }}
-                  >
-                    <Image
-                      source={{ uri: threadFace.uri }}
-                      resizeMode="stretch"
-                      style={headerFaceFrame(threadFace.crop, 36)}
-                    />
-                  </View>
-                ) : (
-                  <Image
-                    source={{ uri: threadFace.uri }}
-                    accessibilityLabel={`Conversation avatar photo for ${chatTitle}`}
-                    style={{ width: 36, height: 36, borderRadius: 18 }}
-                  />
-                )
-              ) : appearance.avatar ? (
-                <View
-                  accessible
-                  accessibilityLabel={`Conversation avatar ${appearance.avatar}`}
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 18,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    backgroundColor: theme.colors.primaryContainer,
-                  }}
-                >
-                  <Text style={{ color: theme.colors.onPrimaryContainer }}>
-                    {appearance.avatar.slice(0, 2).toUpperCase()}
-                  </Text>
-                </View>
-              ) : null}
-              <Text
-                accessibilityRole="header"
-                variant="titleMedium"
-                numberOfLines={1}
-                style={styles.title}
-              >
-                {panel === "history"
-                  ? ""
-                  : panel === "providers"
-                    ? settingsTitle
-                    : panel
-                      ? `${panel[0]!.toUpperCase()}${panel.slice(1)}`
-                      : historyDisplayTitle({ title: conversationTitle })}
-              </Text>
-              <HeaderButton
-                glyph="☰"
-                label="History"
-                accessibilityLabel={
-                  panel === "history"
-                    ? "Close chat history"
-                    : "Open chat history"
-                }
-                selected={panel === "history"}
-                onPress={() => setPanel(panel === "history" ? null : "history")}
-                testID="header-history"
-              />
-              <HeaderButton
-                glyph="+"
-                label="New"
-                accessibilityLabel="Start a new chat"
-                onPress={requestNewChat}
-                testID="header-new-chat"
-              />
-            </View>
-          )}
-          {pendingLeave ? (
-            <View accessibilityRole="alert" style={styles.headerBar}>
-              <Text>
-                {working
-                  ? pendingLeave.kind === "new"
-                    ? "A reply is still being written. Stop it and start a new chat?"
-                    : "A reply is still being written. Stop it and open the other chat?"
-                  : "The reply finished."}
-              </Text>
-              <View style={styles.headerBarActions}>
-                <NativeButton
-                  accessibilityLabel={
-                    pendingLeave.kind === "new"
-                      ? working
-                        ? "Stop reply and start new chat"
-                        : "Start new chat"
-                      : working
-                        ? "Stop reply and open chat"
-                        : "Open chat"
-                  }
-                  onPress={() =>
-                    void confirmLeave().catch((cause) =>
-                      setError(
-                        describeError(cause, {
-                          operation:
-                            pendingLeave.kind === "new"
-                              ? "Create new conversation"
-                              : "Open saved conversation",
-                          recovery:
-                            "Retry the action. The saved chat remains available in Recent chats.",
-                        }),
-                      ),
-                    )
-                  }
-                >
-                  {pendingLeave.kind === "new"
-                    ? working
-                      ? "Stop reply and start new chat"
-                      : "Start new chat"
-                    : working
-                      ? "Stop reply and open chat"
-                      : "Open chat"}
-                </NativeButton>
-                <NativeButton
-                  accessibilityLabel={working ? "Keep waiting" : "Stay here"}
-                  mode="text"
-                  onPress={() => setPendingLeave(null)}
-                >
-                  {working ? "Keep waiting" : "Stay here"}
-                </NativeButton>
-              </View>
-            </View>
-          ) : null}
-          {headerNotice && !pendingLeave ? (
-            <View style={styles.headerBar}>
-              <Text style={{ flex: 1 }}>{headerNotice}</Text>
-              <NativeButton
-                accessibilityLabel="Dismiss message"
-                mode="text"
-                onPress={() => setHeaderNotice("")}
-              >
-                OK
-              </NativeButton>
-            </View>
-          ) : null}
+          <ChatHeader
+            panel={panel}
+            onPage={setPanel}
+            settingsPage={settingsPage}
+            chatTitle={chatTitle}
+            phoneTitle={phoneTitle}
+            settingsTitle={settingsTitle}
+            conversationTitle={conversationTitle}
+            registration={registration}
+            selectedModel={selectedModel}
+            configured={configured}
+            configuredModel={configuredModel}
+            working={working}
+            threadFace={threadFace}
+            avatar={appearance.avatar}
+            onOpenMenu={() => setPhoneMenuOpen(true)}
+            onNewChat={requestNewChat}
+            pendingLeave={pendingLeave}
+            onConfirmLeave={confirmLeave}
+            onCancelLeave={() => setPendingLeave(null)}
+            headerNotice={headerNotice}
+            onDismissNotice={() => setHeaderNotice("")}
+            reportError={setError}
+          />
           <ChatMenu
             open={phoneMenuOpen}
             onClose={() => setPhoneMenuOpen(false)}
@@ -3688,42 +3384,6 @@ export default function CompleteChatScreen() {
         </View>
       </View>
     </ChatShellProvider>
-  );
-}
-
-function HeaderButton(props: {
-  glyph: string;
-  label: string;
-  accessibilityLabel: string;
-  selected?: boolean;
-  onPress: () => void;
-  testID?: string;
-}) {
-  const theme = useTheme();
-  const styles = useMemo(
-    () => createStyles(theme.colors, theme.dark),
-    [theme.colors, theme.dark],
-  );
-  return (
-    <Tappable
-      accessibilityRole="button"
-      accessibilityLabel={props.accessibilityLabel}
-      {...(props.selected !== undefined
-        ? { accessibilityState: { selected: props.selected } }
-        : {})}
-      hitSlop={4}
-      onPress={props.onPress}
-      style={({ pressed }) => [
-        styles.headerButton,
-        (props.selected || pressed) && styles.headerButtonSelected,
-      ]}
-      {...(props.testID ? { testID: props.testID } : {})}
-    >
-      <Text importantForAccessibility="no" style={styles.headerButtonGlyph}>
-        {props.glyph}
-      </Text>
-      <Text style={styles.headerButtonText}>{props.label}</Text>
-    </Tappable>
   );
 }
 
