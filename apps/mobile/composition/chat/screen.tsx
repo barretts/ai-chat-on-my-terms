@@ -229,7 +229,6 @@ import {
   ON_DEVICE_TARGET,
   sendBlockedReason,
 } from "../../features/connections/servers";
-import { HistoryScreen } from "../../features/history/screen";
 import {
   DraftShelf,
   historyDisplayTitle,
@@ -278,6 +277,7 @@ import {
 import { planContextBudget } from "./session/budget";
 import { ChatShellProvider, type ChatShell } from "./pages/shell";
 import { useDictationState } from "./pages/dictation-state";
+import { HistoryPage } from "./pages/history";
 import { PersonasPage } from "./pages/personas";
 import { useVoiceState } from "./pages/voice-state";
 import { nativeChatPort } from "./native-port";
@@ -3502,71 +3502,13 @@ export default function CompleteChatScreen() {
         ) : panel === "diagnostics" ? (
           <DiagnosticsScreen />
         ) : panel === "history" ? (
-          <HistoryScreen
-            hideBackButton={layout.phone}
-            history={runtime.composition.library}
-            currentConversationId={runtime.conversationId}
+          <HistoryPage
             working={working}
             onOpenConversation={openFromHistory}
             onDeleteConversation={deleteFromHistory}
-            onOpenLibrary={() => setPanel("library")}
-            onOpenSettings={() => setPanel("settings")}
             onStartSoloChat={requestNewChat}
-            onStartGroup={() => setPanel("groups")}
-            onOpenArena={() =>
-              router.push(
-                "/arena" as unknown as Parameters<typeof router.push>[0],
-              )
-            }
-            loadPersonas={async () => {
-              const records = await runtime.identities.personas.list();
-              return Promise.all(
-                records.map(async (record) => {
-                  const photoUri =
-                    record.photoAttachmentId && avatarPort
-                      ? await avatarPort
-                          .resolve(record.photoAttachmentId)
-                          .catch(() => undefined)
-                      : undefined;
-                  return {
-                    id: record.id,
-                    name: record.name,
-                    ...(photoUri ? { photoUri } : {}),
-                  };
-                }),
-              );
-            }}
-            onOpenPersona={(personaId) => {
-              setPersonaOpen({ personaId });
-              setPanel("personas");
-            }}
-            onCreatePersona={() => {
-              setPersonaOpen({ create: true });
-              setPanel("personas");
-            }}
-            loadFolders={() => runtime.composition.library.listFolders()}
-            onMoveToFolder={async (ids, folderId) => {
-              for (const id of ids)
-                await runtime.composition.library.moveConversation(
-                  id,
-                  folderId,
-                );
-            }}
-            onRenameConversation={async (id, title) => {
-              await runtime.db.runAsync(
-                "UPDATE conversations SET title=?, updated_at=? WHERE id=?",
-                title,
-                new Date().toISOString(),
-                id,
-              );
-            }}
-            {...(avatarPort
-              ? {
-                  resolveAvatarUri: (attachmentId: string) =>
-                    avatarPort.resolve(attachmentId),
-                }
-              : {})}
-            onClose={() => setPanel(null)}
+            onOpenPersona={setPersonaOpen}
+            avatarPort={avatarPort}
           />
         ) : panel === "archives" ? (
           <ArchivesPage />
