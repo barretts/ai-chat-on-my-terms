@@ -43,7 +43,6 @@ import {
   modelContextKey,
   supportsContextDiscovery,
 } from "./model-context";
-import { openMobileDatabase } from "../../platform/database-open";
 import { retryMobileDatabaseOpen } from "../../platform/database-retry";
 import { memoryModelControlPrompt } from "./persona-memory";
 import {
@@ -88,7 +87,6 @@ import {
   dataScreenTarget,
   platformScreenHref,
 } from "../../features/connections/settings-root";
-import { type GenerationSession } from "../../platform/generation-session";
 
 import {
   Appbar,
@@ -350,9 +348,14 @@ import { LinkButton } from "../../features/feedback/link-button";
 
 import {
   conversationCleanupPorts,
-  createAppRuntime,
+  openChatSelection,
   type ChatRuntime,
 } from "../runtime/create";
+import {
+  acquireAppRuntime,
+  appRuntimeListeners,
+  takeInterruptedRuns,
+} from "../runtime/shared";
 type LocalModel = {
   id: string;
   label: string;
@@ -836,55 +839,39 @@ export default function CompleteChatScreen() {
     screenMounted.current = true;
     let mounted = true;
     let closed = false;
-    let generationSession: GenerationSession | undefined;
+    // The stores outlive this screen (composition/runtime/shared.ts); leaving
+    // it only ends what the screen itself started.
     const close = async () => {
       if (closed) return;
       closed = true;
-      try {
-        await activeRun.current?.stop();
-        await mobileSpeech.stop();
-        await runSettled.current;
-        await liveRuntime.current?.identities.memoryExtraction.dispose();
-        liveRuntime.current?.intake.dispose?.();
-      } finally {
-        await generationSession?.dispose();
-      }
+      await activeRun.current?.stop();
+      await mobileSpeech.stop();
+      await runSettled.current;
     };
     setError("");
-    void openMobileDatabase()
-      .then(async (database) => {
+    appRuntimeListeners.onCleanupError = (cause) => {
+      if (mounted)
+        setError(
+          describeError(cause, {
+            operation: "Clean up unused chat files",
+            recovery:
+              "Your saved chats remain available. Reopen the app to retry cleaning unused files.",
+          }),
+        );
+    };
+    appRuntimeListeners.notifyReady = (message) =>
+      publishAnswerReady.current(message);
+    void acquireAppRuntime()
+      .then(async (app) => {
         if (!mounted) return;
-        const created = await createAppRuntime(database, {
-          active: () => mounted,
-          onGenerationSession: (session) => {
-            generationSession = session;
-          },
-          onSetupStyle: (style) => {
-            if (mounted) setSetupStyle(style);
-          },
-          onFallbackMode: (next) => {
-            if (mounted) setMode(next);
-          },
-          onCleanupError: (cause) => {
-            if (mounted)
-              setError(
-                describeError(cause, {
-                  operation: "Clean up unused chat files",
-                  recovery:
-                    "Your saved chats remain available. Reopen the app to retry cleaning unused files.",
-                }),
-              );
-          },
-          notifyReady: (message) => publishAnswerReady.current(message),
-        });
-        if (!created) {
-          await close();
-          return;
-        }
-        setRuntime(created.runtime);
+        const opened = await openChatSelection(app);
+        if (!mounted) return;
+        setSetupStyle(opened.setupStyle);
+        if (opened.fallbackMode) setMode(opened.fallbackMode);
+        setRuntime({ ...app, ...opened.selection });
         if (
-          created.recovery.recovered.some(
-            (run) => run.conversationId === created.runtime.conversationId,
+          takeInterruptedRuns().some(
+            (run) => run.conversationId === opened.selection.conversationId,
           )
         )
           setError(
