@@ -3,9 +3,10 @@ import { expect, it } from "vitest";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import { enabledLmStudioIntegrationRefs } from "@locallab/tools-mcp-lmstudio";
 import { SQLiteLmStudioIntegrationStore } from "./lmstudio-integrations";
+import { withStoreTables } from "../../platform/migrated-test-database.mts";
 
 function memorySqlite(): SQLiteDatabasePort {
-  const database = new DatabaseSync(":memory:");
+  const database = withStoreTables(new DatabaseSync(":memory:"));
   return {
     execAsync: async (sql) => {
       database.exec(sql);

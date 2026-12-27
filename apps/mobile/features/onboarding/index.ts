@@ -10,21 +10,10 @@ export interface OnboardingState {
   readonly completedAt: string | null;
 }
 
-const CREATE_STATE = `CREATE TABLE IF NOT EXISTS onboarding_state (
-  singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
-  completed INTEGER NOT NULL CHECK (completed IN (0, 1)),
-  mode TEXT NOT NULL CHECK (mode IN ('beginner', 'power')),
-  theme TEXT NOT NULL CHECK (theme IN ('system', 'light', 'dark')),
-  model_id TEXT,
-  completed_at TEXT
-)`;
-
 export class SQLiteOnboardingRepository {
-  private ready: Promise<void> | null = null;
   constructor(private readonly db: SQLiteDatabasePort) {}
 
   async get(): Promise<OnboardingState> {
-    await this.ensureSchema();
     const row = await this.db.getFirstAsync<{
       completed: number;
       mode: FitMode;
@@ -56,7 +45,6 @@ export class SQLiteOnboardingRepository {
     theme: OnboardingTheme;
     modelId?: string | null;
   }): Promise<void> {
-    await this.ensureSchema();
     const timestamp = new Date().toISOString();
     await this.db.runAsync(
       `INSERT INTO onboarding_state (singleton, completed, mode, theme, model_id, completed_at)
@@ -75,7 +63,6 @@ export class SQLiteOnboardingRepository {
     mode?: FitMode;
     theme?: OnboardingTheme;
   }): Promise<void> {
-    await this.ensureSchema();
     await this.db.runAsync(
       `INSERT INTO onboarding_state (singleton, completed, mode, theme, model_id, completed_at)
        VALUES (1, 0, ?, ?, NULL, NULL)
@@ -86,11 +73,6 @@ export class SQLiteOnboardingRepository {
       input.mode ?? null,
       input.theme ?? null,
     );
-  }
-
-  private ensureSchema(): Promise<void> {
-    this.ready ??= this.db.execAsync(CREATE_STATE);
-    return this.ready;
   }
 }
 

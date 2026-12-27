@@ -24,23 +24,7 @@ function entityToken(value: string): string {
 /** Newest-first list of retained transcripts and their playable copies. */
 export class SQLiteTranscriptionImportStore {
   constructor(private readonly database: SQLiteDatabasePort) {}
-  private ready: Promise<void> | null = null;
-  private ensureSchema(): Promise<void> {
-    this.ready ??= this.database
-      .execAsync(
-        `CREATE TABLE IF NOT EXISTS ${TABLE} (
-           id TEXT PRIMARY KEY,
-           name TEXT NOT NULL,
-           audio_path TEXT NOT NULL,
-           transcript TEXT NOT NULL,
-           created_at INTEGER NOT NULL
-         )`,
-      )
-      .then(() => {});
-    return this.ready;
-  }
   async list(): Promise<ImportedTranscription[]> {
-    await this.ensureSchema();
     const rows = await this.database.getAllAsync<ImportedTranscription>(
       `SELECT id, name, audio_path AS audioUri, transcript AS text,
               created_at AS createdAt
@@ -55,7 +39,6 @@ export class SQLiteTranscriptionImportStore {
     }));
   }
   async add(record: ImportedTranscription): Promise<void> {
-    await this.ensureSchema();
     const name = record.name.trim().slice(0, 200);
     if (!name) throw new Error("Transcription name is required.");
     if (!record.audioUri.trim())
@@ -75,7 +58,6 @@ export class SQLiteTranscriptionImportStore {
   }
   /** Removes the row only; the caller deletes the audio file. */
   async remove(id: string): Promise<void> {
-    await this.ensureSchema();
     await this.database.runAsync(
       `DELETE FROM ${TABLE} WHERE id = ?`,
       entityToken(id),

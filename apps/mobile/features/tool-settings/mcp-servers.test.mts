@@ -20,9 +20,10 @@ import {
   validateMcpUrl,
 } from "./mcp-servers";
 import type { McpServerRow } from "./mcp-servers";
+import { withStoreTables } from "../../platform/migrated-test-database.mts";
 
 function memorySqlite(): SQLiteDatabasePort {
-  const database = new DatabaseSync(":memory:");
+  const database = withStoreTables(new DatabaseSync(":memory:"));
   return {
     execAsync: async (sql) => {
       database.exec(sql);

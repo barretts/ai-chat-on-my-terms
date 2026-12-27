@@ -27,21 +27,11 @@ export interface ComposerPreferenceStore {
   save(value: ComposerPreferences): Promise<void>;
 }
 
-const CREATE_PREFERENCES = `CREATE TABLE IF NOT EXISTS composer_preferences (
-  singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
-  mode TEXT NOT NULL CHECK (mode IN ('shine', 'compact')),
-  starter_suggestions INTEGER NOT NULL CHECK (starter_suggestions IN (0, 1)),
-  return_sends INTEGER NOT NULL CHECK (return_sends IN (0, 1))
-)`;
-
 /** Durable app SQLite adapter; callers can share the same database as chat history. */
 export class SQLiteComposerPreferenceStore implements ComposerPreferenceStore {
-  private ready: Promise<void> | null = null;
-
   constructor(private readonly db: SQLiteDatabasePort) {}
 
   async load(): Promise<Partial<ComposerPreferences> | null> {
-    await this.ensureSchema();
     const row = await this.db.getFirstAsync<{
       mode: ComposerMode;
       starter_suggestions: number;
@@ -59,7 +49,6 @@ export class SQLiteComposerPreferenceStore implements ComposerPreferenceStore {
   }
 
   async save(value: ComposerPreferences): Promise<void> {
-    await this.ensureSchema();
     await this.db.runAsync(
       `INSERT INTO composer_preferences (singleton, mode, starter_suggestions, return_sends)
        VALUES (1, ?, ?, ?)
@@ -69,11 +58,6 @@ export class SQLiteComposerPreferenceStore implements ComposerPreferenceStore {
       value.starterSuggestions ? 1 : 0,
       value.returnSends ? 1 : 0,
     );
-  }
-
-  private ensureSchema(): Promise<void> {
-    this.ready ??= this.db.execAsync(CREATE_PREFERENCES);
-    return this.ready;
   }
 }
 

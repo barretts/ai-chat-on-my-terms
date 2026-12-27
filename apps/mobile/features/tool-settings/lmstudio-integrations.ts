@@ -5,15 +5,6 @@ import {
 } from "@locallab/tools-mcp-lmstudio";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 
-const LMSTUDIO_INTEGRATIONS_SQL = `
-CREATE TABLE IF NOT EXISTS lmstudio_integrations (
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  label TEXT NOT NULL,
-  enabled INTEGER NOT NULL CHECK (enabled IN (0,1))
-);
-`;
-
 const LABEL_PATTERN = /^[\p{L}\p{N} ._'\-()]{1,80}$/u;
 
 /**
@@ -23,14 +14,8 @@ const LABEL_PATTERN = /^[\p{L}\p{N} ._'\-()]{1,80}$/u;
  * stored `name`, and disabled rows are never sent at all.
  */
 export class SQLiteLmStudioIntegrationStore {
-  private ready: Promise<void> | undefined;
   constructor(private readonly db: SQLiteDatabasePort) {}
-  private ensureSchema(): Promise<void> {
-    this.ready ??= this.db.execAsync(LMSTUDIO_INTEGRATIONS_SQL);
-    return this.ready;
-  }
   async load(): Promise<LmStudioIntegration[]> {
-    await this.ensureSchema();
     const rows = await this.db.getAllAsync<{
       id: string;
       name: string;
@@ -57,7 +42,6 @@ export class SQLiteLmStudioIntegrationStore {
     });
   }
   async save(row: LmStudioIntegration): Promise<void> {
-    await this.ensureSchema();
     if (!/^[0-9a-f-]{36}$/i.test(row.id))
       throw new Error(
         "The LM Studio integration id is invalid. Remove and re-add it.",
@@ -95,7 +79,6 @@ export class SQLiteLmStudioIntegrationStore {
     return row;
   }
   async remove(id: string): Promise<void> {
-    await this.ensureSchema();
     await this.db.runAsync(
       "DELETE FROM lmstudio_integrations WHERE id = ?",
       id,

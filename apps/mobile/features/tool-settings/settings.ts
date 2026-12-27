@@ -225,29 +225,12 @@ function serializeSettings(value: unknown, what: string): string {
  * happens here: everything is local SQLite only.
  */
 export class SQLiteToolSettingsStore {
-  private ready: Promise<void> | undefined;
   constructor(private readonly db: SQLiteDatabasePort) {}
-  private ensureSchema() {
-    this.ready ??= this.db
-      .execAsync(
-        `CREATE TABLE IF NOT EXISTS tool_settings (
-      singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
-      settings TEXT NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS tool_settings_conversation (
-      conversation_id TEXT PRIMARY KEY,
-      settings TEXT NOT NULL
-    )`,
-      )
-      .then(() => ensureToolCallingTables(this.db));
-    return this.ready;
-  }
   /** The on-device database these tool rows already use. */
   database(): SQLiteDatabasePort {
     return this.db;
   }
   async load(): Promise<ToolGlobalSettings> {
-    await this.ensureSchema();
     const row = await this.db.getFirstAsync<{ settings: string }>(
       "SELECT settings FROM tool_settings WHERE singleton=1",
     );
@@ -255,7 +238,6 @@ export class SQLiteToolSettingsStore {
     return parseToolGlobalSettings(row.settings);
   }
   async save(settings: ToolGlobalSettings): Promise<void> {
-    await this.ensureSchema();
     // Round-trip through the real parser before persisting.
     const text = serializeSettings(settings, "tool settings");
     parseToolGlobalSettings(text);
@@ -267,7 +249,6 @@ export class SQLiteToolSettingsStore {
   async loadConversation(
     conversationId: string,
   ): Promise<ToolConversationSettings> {
-    await this.ensureSchema();
     const row = await this.db.getFirstAsync<{ settings: string }>(
       "SELECT settings FROM tool_settings_conversation WHERE conversation_id=?",
       conversationId,
@@ -279,7 +260,6 @@ export class SQLiteToolSettingsStore {
     conversationId: string,
     settings: ToolConversationSettings,
   ): Promise<void> {
-    await this.ensureSchema();
     const text = serializeSettings(
       settings,
       `conversation ${conversationId} tool settings`,
@@ -292,7 +272,6 @@ export class SQLiteToolSettingsStore {
     );
   }
   async clearConversation(conversationId: string): Promise<void> {
-    await this.ensureSchema();
     await this.db.runAsync(
       "DELETE FROM tool_settings_conversation WHERE conversation_id=?",
       conversationId,

@@ -30,6 +30,7 @@ import {
   writeSharedReasoning,
   writeStructuredOutputFlag,
 } from "./tool-calling";
+import { withStoreTables } from "../../platform/migrated-test-database.mts";
 
 function sqlitePort(database: DatabaseSync): SQLiteDatabasePort {
   return {
@@ -185,7 +186,7 @@ describe("SearXNG search", () => {
 
 describe("integrated and ephemeral MCP servers", () => {
   it("imports mcp.json and lets an ephemeral server come and go", async () => {
-    const database = new DatabaseSync(":memory:");
+    const database = withStoreTables(new DatabaseSync(":memory:"));
     try {
       const port = sqlitePort(database);
       const store = new SQLiteToolSettingsStore(port);
@@ -244,7 +245,7 @@ describe("integrated and ephemeral MCP servers", () => {
 
 describe("shared reasoning and structured output", () => {
   it("writes reasoning into the parameter preset and fails a non-JSON reply", async () => {
-    const database = new DatabaseSync(":memory:");
+    const database = withStoreTables(new DatabaseSync(":memory:"));
     try {
       const port = sqlitePort(database);
       const store = new SQLiteToolSettingsStore(port);

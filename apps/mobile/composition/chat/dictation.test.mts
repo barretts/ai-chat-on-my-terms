@@ -13,6 +13,7 @@ import {
   resolveDictationPreferences,
 } from "./dictation";
 import { dictationInput as webDictationInput } from "../audio/dictation-input.web";
+import { withStoreTables } from "../../platform/migrated-test-database.mts";
 
 interface Capture {
   signal: AbortSignal;
@@ -246,7 +247,7 @@ it("after dispose no capture can start", async () => {
 });
 
 it("dictation locale and autosend survive reopening through SQLite", async () => {
-  const database = new DatabaseSync(":memory:");
+  const database = withStoreTables(new DatabaseSync(":memory:"));
   try {
     const port: SQLiteDatabasePort = {
       execAsync: async (sql) => {

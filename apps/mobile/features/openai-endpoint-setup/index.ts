@@ -36,24 +36,15 @@ type SetupRow = {
   model_id: string;
   api_key_ref: string;
 };
-const CREATE_TABLE = `CREATE TABLE IF NOT EXISTS openai_first_run_setup (
-  connection_id TEXT PRIMARY KEY NOT NULL,
-  endpoint_url TEXT NOT NULL,
-  model_id TEXT NOT NULL,
-  api_key_ref TEXT NOT NULL,
-  updated_at TEXT NOT NULL
-)`;
 
 /** Small durable setup repository; credential bytes remain in the OS secure store. */
 export class SQLiteOpenAIEndpointSetupRepository
   implements OpenAIEndpointSetupRepository
 {
-  private ready: Promise<void> | undefined;
   constructor(private readonly db: SQLiteDatabasePort) {}
 
   async get(connectionId: string): Promise<OpenAIEndpointSetup | null> {
     EntityIdSchema.parse(connectionId);
-    await this.ensureSchema();
     const row = await this.db.getFirstAsync<SetupRow>(
       "SELECT connection_id, endpoint_url, model_id, api_key_ref FROM openai_first_run_setup WHERE connection_id = ?",
       connectionId,
@@ -68,7 +59,6 @@ export class SQLiteOpenAIEndpointSetupRepository
     if (!model || model.length > 200) throw new Error("Enter a valid model ID");
     if (!/^sec_[0-9a-f-]{36}$/i.test(setup.apiKeyRef))
       throw new Error("A secure API key reference is required");
-    await this.ensureSchema();
     await this.db.withTransactionAsync(async (transaction) => {
       const scopedDb = transaction ?? this.db;
       await scopedDb.runAsync(
@@ -83,11 +73,6 @@ export class SQLiteOpenAIEndpointSetupRepository
         new Date().toISOString(),
       );
     });
-  }
-
-  private ensureSchema(): Promise<void> {
-    this.ready ??= this.db.execAsync(CREATE_TABLE);
-    return this.ready;
   }
 }
 

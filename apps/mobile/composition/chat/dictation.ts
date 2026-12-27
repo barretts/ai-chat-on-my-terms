@@ -27,22 +27,8 @@ export function resolveDictationPreferences(
 
 /** Locale and autosend survive reopening the app. */
 export class SQLiteDictationPreferenceStore {
-  private ready: Promise<void> | undefined;
   constructor(private readonly database: SQLiteDatabasePort) {}
-  private ensureSchema() {
-    this.ready ??= this.database
-      .execAsync(
-        `CREATE TABLE IF NOT EXISTS dictation_preferences (
-      singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
-      locale TEXT NOT NULL,
-      autosend INTEGER NOT NULL CHECK (autosend IN (0,1))
-    )`,
-      )
-      .then(() => {});
-    return this.ready;
-  }
   async load(): Promise<DictationPreferences | null> {
-    await this.ensureSchema();
     const row = await this.database.getFirstAsync<{
       locale: string;
       autosend: number;
@@ -54,7 +40,6 @@ export class SQLiteDictationPreferenceStore {
     });
   }
   async save(value: DictationPreferences): Promise<void> {
-    await this.ensureSchema();
     await this.database.runAsync(
       "INSERT INTO dictation_preferences (singleton,locale,autosend) VALUES (1,?,?) ON CONFLICT(singleton) DO UPDATE SET locale=excluded.locale,autosend=excluded.autosend",
       value.locale,

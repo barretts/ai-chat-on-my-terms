@@ -254,20 +254,7 @@ const TABLE = "voice_preferences";
 /** Singleton-row store mirroring SQLiteDictationPreferenceStore. */
 export class SQLiteVoicePreferenceStore {
   constructor(private readonly database: SQLiteDatabasePort) {}
-  private ready: Promise<void> | null = null;
-  private ensureSchema(): Promise<void> {
-    this.ready ??= this.database
-      .execAsync(
-        `CREATE TABLE IF NOT EXISTS ${TABLE} (
-           singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
-           settings TEXT NOT NULL
-         )`,
-      )
-      .then(() => {});
-    return this.ready;
-  }
   async load(): Promise<VoicePreferences | null> {
-    await this.ensureSchema();
     const row = await this.database.getFirstAsync<{ settings: string }>(
       `SELECT settings FROM ${TABLE} WHERE singleton = 1`,
     );
@@ -275,7 +262,6 @@ export class SQLiteVoicePreferenceStore {
     return parseVoicePreferences(row.settings);
   }
   async save(value: VoicePreferences): Promise<void> {
-    await this.ensureSchema();
     await this.database.runAsync(
       `INSERT INTO ${TABLE} (singleton, settings) VALUES (1, ?)
        ON CONFLICT(singleton) DO UPDATE SET settings = excluded.settings`,

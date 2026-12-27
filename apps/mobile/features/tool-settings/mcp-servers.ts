@@ -34,13 +34,6 @@ export interface McpServerOutcome {
   readonly error?: string;
 }
 
-const MCP_SERVERS_SQL = `
-CREATE TABLE IF NOT EXISTS mcp_servers (
-  id TEXT PRIMARY KEY,
-  settings TEXT NOT NULL
-);
-`;
-
 const LABEL_PATTERN = /^[\p{L}\p{N} ._'\-()]{1,80}$/u;
 const NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_-]{0,63}$/;
 
@@ -107,21 +100,14 @@ export function validateMcpUrl(url: string): string {
 }
 
 export class SQLiteMcpServerStore {
-  private ready: Promise<void> | undefined;
   constructor(private readonly db: SQLiteDatabasePort) {}
-  private ensureSchema(): Promise<void> {
-    this.ready ??= this.db.execAsync(MCP_SERVERS_SQL);
-    return this.ready;
-  }
   async load(): Promise<McpServerRow[]> {
-    await this.ensureSchema();
     const rows = await this.db.getAllAsync<{ id: string; settings: string }>(
       "SELECT id, settings FROM mcp_servers ORDER BY rowid",
     );
     return rows.map((row) => ({ ...parseStoredRow(row.settings), id: row.id }));
   }
   async save(row: McpServerRow): Promise<void> {
-    await this.ensureSchema();
     if (!/^[0-9a-f-]{36}$/i.test(row.id))
       throw new Error(
         "The MCP server id is invalid. Remove and re-add the server.",
@@ -155,7 +141,6 @@ export class SQLiteMcpServerStore {
     );
   }
   async remove(id: string): Promise<void> {
-    await this.ensureSchema();
     await this.db.runAsync("DELETE FROM mcp_servers WHERE id = ?", id);
   }
 }

@@ -7,6 +7,7 @@ import {
   TOOL_SETTINGS_CATALOG,
   resolveToolPolicy,
 } from "./settings";
+import { withStoreTables } from "../../platform/migrated-test-database.mts";
 
 function sqlitePort(database: DatabaseSync): SQLiteDatabasePort {
   return {
@@ -30,7 +31,7 @@ function sqlitePort(database: DatabaseSync): SQLiteDatabasePort {
 
 describe("tool settings store", () => {
   it("defaults load with no row and a saved roundtrip survives reopening", async () => {
-    const database = new DatabaseSync(":memory:");
+    const database = withStoreTables(new DatabaseSync(":memory:"));
     try {
       const port = sqlitePort(database);
       const store = new SQLiteToolSettingsStore(port);
@@ -55,7 +56,7 @@ describe("tool settings store", () => {
   });
 
   it("rejects invalid round limits in raw JSON on load and on save", async () => {
-    const database = new DatabaseSync(":memory:");
+    const database = withStoreTables(new DatabaseSync(":memory:"));
     try {
       const port = sqlitePort(database);
       const store = new SQLiteToolSettingsStore(port);
@@ -81,7 +82,7 @@ describe("tool settings store", () => {
   });
 
   it("rejects unknown tool keys in stored settings", async () => {
-    const database = new DatabaseSync(":memory:");
+    const database = withStoreTables(new DatabaseSync(":memory:"));
     try {
       const port = sqlitePort(database);
       const store = new SQLiteToolSettingsStore(port);
@@ -102,7 +103,7 @@ describe("tool settings store", () => {
   });
 
   it("rejects oversized settings instead of storing them", async () => {
-    const database = new DatabaseSync(":memory:");
+    const database = withStoreTables(new DatabaseSync(":memory:"));
     try {
       const port = sqlitePort(database);
       const store = new SQLiteToolSettingsStore(port);
@@ -123,7 +124,7 @@ describe("tool settings store", () => {
   });
 
   it("rejects control-char labels but accepts plain display names", async () => {
-    const database = new DatabaseSync(":memory:");
+    const database = withStoreTables(new DatabaseSync(":memory:"));
     try {
       const port = sqlitePort(database);
       const store = new SQLiteToolSettingsStore(port);
@@ -146,7 +147,7 @@ describe("tool settings store", () => {
   });
 
   it("conversation overrides save, load, and clear back to inherit", async () => {
-    const database = new DatabaseSync(":memory:");
+    const database = withStoreTables(new DatabaseSync(":memory:"));
     try {
       const port = sqlitePort(database);
       const store = new SQLiteToolSettingsStore(port);
