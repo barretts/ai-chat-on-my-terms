@@ -3,7 +3,7 @@
 Run the controlled network fixture and SQLite restart checks:
 
 ```powershell
-pnpm --filter @locallab/models-imports exec vitest run --root C:/code/cht tests/smoke/iphone-openai
+pnpm test:iphone-openai
 ```
 
 The fake Responses endpoint emits SSE through the production OpenAI adapter. Tests cover streamed answer and usage, persisted setup/conversation/transcript reopening after closing SQLite, early stop, and invalid-key redaction. This is **fixture** evidence; it does not contact OpenAI or prove iPhone networking.

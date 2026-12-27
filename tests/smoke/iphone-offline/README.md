@@ -3,7 +3,7 @@
 Run the deterministic managed-GGUF adapter fixture on any development host:
 
 ```powershell
-pnpm --filter @locallab/models-imports exec vitest run --root C:/code/cht tests/smoke/iphone-offline
+pnpm test:iphone-offline
 ```
 
 This proves that the app adapter accepts a managed `blob:<UUIDv7>` identity, emits bounded streaming events, releases its model lease, and rejects arbitrary file paths. The test injects a fake `llama.rn` context; it is fixture evidence, not an on-device inference result.
