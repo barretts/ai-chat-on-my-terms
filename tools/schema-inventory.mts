@@ -208,9 +208,7 @@ export async function renderInventory(
   ];
   for (const name of names) {
     const entries = byName.get(name)!;
-    const where = entries
-      .map((entry) => `\`${entry.file}:${entry.line}\``)
-      .join("<br>");
+    const where = entries.map((entry) => `\`${entry.file}\``).join("<br>");
     const readers = readersOf(name);
     lines.push(
       `| \`${name}\`${conflicts.includes(name) ? " **(definitions differ)**" : ""} | ${where} | ${migrated.has(name) ? "yes" : "no"} | ${readers.length ? readers.map((file) => `\`${file}\``).join("<br>") : "no"} |`,
@@ -218,13 +216,13 @@ export async function renderInventory(
   }
   lines.push("", "## Indexes", "", "| Index | Created in |", "| --- | --- |");
   for (const entry of [...indexes].sort((a, b) => a.name.localeCompare(b.name)))
-    lines.push(`| \`${entry.name}\` | \`${entry.file}:${entry.line}\` |`);
+    lines.push(`| \`${entry.name}\` | \`${entry.file}\` |`);
   const odd = statements.filter((entry) => !entry.ifNotExists || entry.dynamic);
   if (odd.length) {
     lines.push("", "## Needs a hand-written migration", "");
     for (const entry of odd)
       lines.push(
-        `- \`${entry.name}\` at \`${entry.file}:${entry.line}\`: ${entry.dynamic ? "SQL built at run time" : "created without `IF NOT EXISTS`"}.`,
+        `- \`${entry.name}\` at \`${entry.file}\`: ${entry.dynamic ? "SQL built at run time" : "created without `IF NOT EXISTS`"}.`,
       );
   }
   if (conflicts.length) {
@@ -232,14 +230,7 @@ export async function renderInventory(
     for (const name of conflicts) {
       lines.push(`### \`${name}\``, "");
       for (const entry of byName.get(name)!)
-        lines.push(
-          `\`${entry.file}:${entry.line}\``,
-          "",
-          "```sql",
-          entry.sql,
-          "```",
-          "",
-        );
+        lines.push(`\`${entry.file}\``, "", "```sql", entry.sql, "```", "");
     }
   }
   const { format } = await import("prettier");

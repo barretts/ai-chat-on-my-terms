@@ -34,9 +34,9 @@ import {
   type ChatPage,
 } from "./navigation";
 import { isDesktopBridge } from "../../platform/desktop/bridge";
-import { openConnectionCatalog } from "./connection-catalog";
+
 import { testSavedCloudConnection } from "./cloud-connection-test";
-import { seedDefaultChatConnection } from "./default-chat-connection";
+
 import { devGroupLabBaseUrl, devGroupLabChoice } from "./dev-group-lab";
 import {
   discoverRegisteredModelContext,
@@ -56,7 +56,7 @@ import {
   groupModelChoices,
   type GroupModelChoice,
 } from "../../features/group-setup";
-import { createMediaRuntime, type MediaRuntime } from "../media/providers";
+
 import { MediaPanel } from "../../features/media/screen";
 import { DEFAULT_WORKFLOW as DEFAULT_MEDIA_WORKFLOW } from "../../features/media";
 import { onChatTurnCompleted } from "@locallab/chat-media-hooks";
@@ -81,21 +81,17 @@ import {
   speechVoices,
 } from "../../platform/speech";
 import { listInstalledModels } from "../../platform/model-download";
-import { aboutYouPrompt, loadAboutYou } from "../../features/data/about";
+import { aboutYouPrompt } from "../../features/data/about";
 import { recordModelTiming } from "../../features/data/analytics";
 import { createReplyTimer } from "../../features/data/reply-timing";
 import {
   dataScreenTarget,
   platformScreenHref,
 } from "../../features/connections/settings-root";
-import {
-  createGenerationSession,
-  type GenerationSession,
-} from "../../platform/generation-session";
-import { recoverInterruptedChatRuns } from "./recovery";
+import { type GenerationSession } from "../../platform/generation-session";
+
 import {
   Appbar,
-  Dialog,
   Divider,
   Icon,
   List,
@@ -116,17 +112,13 @@ import {
   VisibleListAccordion,
   containerEdgeColor,
 } from "@locallab/ui-native-primitives";
-import { SQLiteOnboardingRepository } from "../../features/onboarding";
+
 import type { CapabilityMap, ProviderPort } from "@locallab/contracts/ports";
 import type { FetchLike } from "@locallab/network-http";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import { AdvancedChatEngine } from "@locallab/chat-engine-advanced";
 import { isOutputLimitFinish } from "@locallab/contracts/run-events";
-import {
-  ToolLoopEngine,
-  ToolRegistry,
-  SQLiteToolInvocationStore,
-} from "@locallab/tools-engine";
+import { ToolLoopEngine, ToolRegistry } from "@locallab/tools-engine";
 import {
   compactHistory,
   conservativeTokenCount,
@@ -158,39 +150,22 @@ import {
 import { ProviderPersonaGenerator } from "@locallab/personas-generator";
 import { mobileArchiveZip } from "./archives/zip";
 import {
-  createSQLiteChatFeatureBindings,
   toRecoverableChatError,
   chatFailureCause,
   ChatAttachmentIntakeError,
 } from "@locallab/chat-integration";
-import { SQLiteGenerationLifecycle } from "@locallab/generation-lifecycle-ios";
-import { createWidgetSnapshotPublisher } from "../../features/widgets-ios/snapshot-publisher";
-import { republishStoredWidgets } from "../../features/widgets-ios/prompts";
-import {
-  bindLiveActivityPersistence,
-  generationHost,
-  liveActivityEnabled,
-  loadLiveActivity,
-  rememberGenerationHost,
-  saveLiveActivity,
-  showGenerationActivity,
-} from "../../features/live-activity/preference";
+
+import { liveActivityEnabled } from "../../features/live-activity/preference";
 import type { ContextPolicy } from "@locallab/context";
-import { SQLiteChatHistory } from "@locallab/chat-history";
+
 import { createOpenAIResponsesProvider } from "@locallab/provider-openai-first-run";
 import type { BlobStore } from "@locallab/storage-blobs";
-import { createNativeMobileSecretStore } from "../../platform/secrets";
-import { openMobileBlobStore } from "../../platform/files";
+
 import { AdvancedComposer } from "../../features/composer/advanced/composer";
-import {
-  SQLiteComposerPreferenceStore,
-  type ComposerSendPayload,
-} from "../../features/composer/advanced";
+import { type ComposerSendPayload } from "../../features/composer/advanced";
 import {
   DEFAULT_DICTATION_PREFERENCES,
   DictationController,
-  SQLiteDictationPreferenceStore,
-  resolveDictationPreferences,
   type DictationPreferences,
 } from "./dictation";
 import { dictationInput } from "../audio/dictation-input";
@@ -198,10 +173,7 @@ import {
   VoiceSettingsPanel,
   type VoiceStudioPersona,
 } from "../../features/voice/screen";
-import {
-  createVoiceStudio,
-  type VoiceStudio,
-} from "../../features/voice/container";
+
 import {
   DEFAULT_VOICE_PREFERENCES,
   continueVoiceSetup,
@@ -210,8 +182,6 @@ import {
   personaVoicePatch,
   resolveReadAloudTarget,
   speakingVoiceReady,
-  SQLiteTranscriptionImportStore,
-  SQLiteVoicePreferenceStore,
   storeVoiceProviderKey,
   voiceSettingsFromSetup,
   type ImportedTranscription,
@@ -223,29 +193,22 @@ import {
   VoiceSetupSheet,
 } from "../../features/voice/call-view";
 import { whisperTranscription } from "../../platform/whisper";
-import { systemSpeechOutput } from "../audio/system-speech-output";
-import {
-  createManualRedirectConnectionRequest,
-  SQLiteConnectionRepository,
-} from "../../features/connections";
+
+import { createManualRedirectConnectionRequest } from "../../features/connections";
 import {
   ConnectionsScreen,
   type SettingsPage,
 } from "../../features/connections/screen";
 import { createUnauthenticatedHttpProbe } from "../../../../modules/lan-discovery/src";
 import * as FileSystem from "expo-file-system/legacy";
-import {
-  SQLiteToolSettingsStore,
-  resolveToolPolicy,
-} from "../../features/tool-settings/settings";
+import { resolveToolPolicy } from "../../features/tool-settings/settings";
 import { ToolSettingsPanel } from "../../features/tool-settings/screen";
 import { createCurrentTimeTool } from "@locallab/tools-builtins";
 import {
-  SQLiteMcpServerStore,
   eligibleMcpServers,
   prepareMcpToolsForRun,
 } from "../../features/tool-settings/mcp-servers";
-import { SQLiteLmStudioIntegrationStore } from "../../features/tool-settings/lmstudio-integrations";
+
 import { Transcript } from "../../features/transcript/core/transcript";
 import { useAppearanceBehavior } from "../../features/appearance-behavior/provider";
 import {
@@ -271,15 +234,11 @@ import {
   saveMessageInPlace,
 } from "../../features/transcript/core/thread";
 import { OpenAIEndpointSetupScreen } from "../../features/openai-endpoint-setup/screen";
-import {
-  resolveOpenAIEndpointConnection,
-  SQLiteOpenAIEndpointSetupRepository,
-} from "../../features/openai-endpoint-setup";
+import { resolveOpenAIEndpointConnection } from "../../features/openai-endpoint-setup";
 import type { FirstRunMode } from "../first-run-chat";
 import {
   allocateChatConversation,
   createProviderBinding,
-  initializeFirstRunChat,
   managedBlobIdFromModelId,
   readTranscript,
 } from "../first-run-chat";
@@ -289,9 +248,7 @@ import {
   type UserTranscriptMessage,
 } from "../../features/transcript/core";
 import {
-  initializeMobileChatComposition,
   createMobileChatIntegration,
-  initializePersonaMemoryChat,
   personaMemoryPolicy,
   personaSystemPrompt,
 } from "./index";
@@ -322,20 +279,15 @@ import { MemoryScreen } from "../../features/memory/screen";
 import { ChatPanels } from "./panels";
 import {
   createExpoChatAttachmentExtraction,
-  createMobileChatAttachmentIntake,
   type MobileChatAttachmentIntake,
 } from "./attachments";
-import {
-  ensureStarterTropePack,
-  reloadStarterTropePack,
-} from "./starter-pack-boot";
+import { reloadStarterTropePack } from "./starter-pack-boot";
 import {
   createNativeMobileArchivePorts,
   nativeArchiveFiles,
 } from "./archives/native";
 import { ArchivesScreen } from "../../features/archives/screen";
 import {
-  SQLiteChatProviderRegistry,
   createRegisteredChatProvider,
   registeredSharingEndpoint,
   safeChatProvider,
@@ -356,13 +308,8 @@ import {
 import {
   deleteConversation,
   runConversationCleanups,
-  type ConversationCleanupPorts,
 } from "./conversation-lifecycle";
-import {
-  readActiveChat,
-  readFallbackChatSelection,
-  saveActiveChat,
-} from "./selection";
+import { readFallbackChatSelection, saveActiveChat } from "./selection";
 import { ForegroundRunAdmission } from "./foreground";
 import { useAppTheme } from "../../features/themes/provider";
 import {
@@ -373,7 +320,6 @@ import { webAccessFetch } from "../../platform/web-access";
 import { braveSearchFetch } from "../../platform/brave-search-fetch";
 import {
   DEFAULT_WEB_RESEARCH_MODE,
-  SQLiteWebResearchSettings,
   createConfiguredWebResearchClient,
   resolveEffectiveWebResearchMode,
   resolveWebResearchPolicy,
@@ -402,36 +348,11 @@ import { notifyTodo, useAnnouncedState } from "../../features/feedback/notice";
 import { requestAppLockFocus } from "../../features/app-lock/focus";
 import { LinkButton } from "../../features/feedback/link-button";
 
-type ChatRuntime = {
-  generationSession: GenerationSession;
-  db: SQLiteDatabasePort;
-  history: SQLiteChatHistory;
-  engine: AdvancedChatEngine;
-  blobs: BlobStore;
-  connectionId: string;
-  fallbackModelId: string | null;
-  conversationId: string;
-  secrets: ReturnType<typeof createNativeMobileSecretStore>;
-  setup: SQLiteOpenAIEndpointSetupRepository;
-  composition: Awaited<ReturnType<typeof initializeMobileChatComposition>>;
-  intake: MobileChatAttachmentIntake;
-  features: ReturnType<typeof createSQLiteChatFeatureBindings>;
-  lifecycle: SQLiteGenerationLifecycle;
-  registry: SQLiteChatProviderRegistry;
-  webSettings: SQLiteWebResearchSettings;
-  preferences: SQLiteComposerPreferenceStore;
-  dictation: SQLiteDictationPreferenceStore;
-  voice: SQLiteVoicePreferenceStore;
-  voiceImports: SQLiteTranscriptionImportStore;
-  voiceStudio: VoiceStudio;
-  connectionRepo: SQLiteConnectionRepository;
-  toolSettings: SQLiteToolSettingsStore;
-  mcpServers: SQLiteMcpServerStore;
-  lmStudioIntegrations: SQLiteLmStudioIntegrationStore;
-  toolInvocations: SQLiteToolInvocationStore;
-  identities: Awaited<ReturnType<typeof initializePersonaMemoryChat>>;
-  media: MediaRuntime;
-};
+import {
+  conversationCleanupPorts,
+  createAppRuntime,
+  type ChatRuntime,
+} from "../runtime/create";
 type LocalModel = {
   id: string;
   label: string;
@@ -448,18 +369,6 @@ const nativeChatPort =
       : registration.kind === "apple-fm"
         ? createAppleModelChatPort()
         : undefined;
-
-function conversationCleanupPorts(
-  intake: MobileChatAttachmentIntake,
-  blobs: BlobStore,
-): ConversationCleanupPorts {
-  return {
-    releaseAttachment: (ownerId, attachmentId) =>
-      intake.attachments.release(ownerId, attachmentId),
-    removeBlobReference: (blobId, owner) =>
-      blobs.removeReference(blobId, owner),
-  };
-}
 
 function toVoiceStudioPersonas(
   personas: readonly PersonaRecord[],
@@ -945,190 +854,37 @@ export default function CompleteChatScreen() {
     void openMobileDatabase()
       .then(async (database) => {
         if (!mounted) return;
-        await loadAboutYou(database);
-        generationSession = await createGenerationSession();
-        const onboarding = await new SQLiteOnboardingRepository(database).get();
-        if (mounted) setSetupStyle(onboarding.mode);
-        const history = await initializeFirstRunChat(database);
-        const toolInvocations = new SQLiteToolInvocationStore(
-          database,
-          "00000000-0000-7000-8000-000000000076",
-        );
-        await toolInvocations.initialize();
-        const conversation = await allocateChatConversation(
-          history,
-          "local",
-          createChatId,
-        );
-        const activeConversationId =
-          (await readActiveChat(database)) ?? conversation.conversation.id;
-        await saveActiveChat(database, activeConversationId);
-        await new SQLiteWorkspaceFiles(
-          database,
-          activeConversationId,
-        ).initialize();
-        const fallback = await readFallbackChatSelection(
-          database,
-          activeConversationId,
-        );
-        if (mounted && fallback) setMode(fallback.mode);
-        const connectionId = "00000000-0000-7000-8000-000000000158";
-        const secretStore = createNativeMobileSecretStore();
-        const setup = new SQLiteOpenAIEndpointSetupRepository(database);
-        const blobs = await openMobileBlobStore(database);
-        await blobs.recoverImports();
-        const media = await createMediaRuntime({
-          db: database,
-          blobs,
-          fetchImpl: providerFetch,
-        });
-        const composition = await initializeMobileChatComposition(database);
-        const identities = await initializePersonaMemoryChat(
-          database,
-          createChatId,
-        );
-        const intake = await createMobileChatAttachmentIntake({
-          db: database,
-          blobs,
-          createId: createChatId,
-        });
-        // T184: install the shipped starter trope pack once per device
-        // (persona_library_state marker); failures never abort boot.
-        try {
-          await ensureStarterTropePack({
-            library: identities.personas,
-            db: database,
-            attachments: intake.attachments,
-            extraction: createExpoChatAttachmentExtraction(),
-            log: (message) => console.warn(message),
-          });
-        } catch (cause) {
-          console.warn(`starter trope pack seeding failed: ${String(cause)}`);
-        }
-
-        // Finish file cleanup for chats deleted before the app last closed.
-        void runConversationCleanups(
-          database,
-          conversationCleanupPorts(intake, blobs),
-        ).catch((cause) => {
-          if (mounted)
-            setError(
-              describeError(cause, {
-                operation: "Clean up unused chat files",
-                recovery:
-                  "Your saved chats remain available. Reopen the app to retry cleaning unused files.",
-              }),
-            );
-        });
-        await loadLiveActivity(database);
-        bindLiveActivityPersistence((on) => saveLiveActivity(database, on));
-        rememberGenerationHost(generationHost(Platform.OS, isDesktopBridge()));
-        await republishStoredWidgets(
-          database,
-          createWidgetSnapshotPublisher({}),
-        );
-        const lifecycle = new SQLiteGenerationLifecycle(database, {
-          liveActivity: {
-            enabled: () => liveActivityEnabled(),
-            host: () => generationHost(Platform.OS, isDesktopBridge()),
-            showLockScreen: (progress) => {
-              showGenerationActivity(progress);
-            },
-            notifyReady: () => {
-              publishAnswerReady.current("Your reply is ready.");
-            },
+        const created = await createAppRuntime(database, {
+          active: () => mounted,
+          onGenerationSession: (session) => {
+            generationSession = session;
           },
+          onSetupStyle: (style) => {
+            if (mounted) setSetupStyle(style);
+          },
+          onFallbackMode: (next) => {
+            if (mounted) setMode(next);
+          },
+          onCleanupError: (cause) => {
+            if (mounted)
+              setError(
+                describeError(cause, {
+                  operation: "Clean up unused chat files",
+                  recovery:
+                    "Your saved chats remain available. Reopen the app to retry cleaning unused files.",
+                }),
+              );
+          },
+          notifyReady: (message) => publishAnswerReady.current(message),
         });
-        await lifecycle.initialize();
-        const features = createSQLiteChatFeatureBindings({
-          db: database,
-          attachments: intake.attachments,
-          lifecycle,
-        });
-        const registry = await openConnectionCatalog(database);
-        await seedDefaultChatConnection(database, secretStore, {
-          apiKey: process.env.EXPO_PUBLIC_STRATA_API_KEY,
-          baseUrl: process.env.EXPO_PUBLIC_STRATA_BASE_URL,
-          modelId: process.env.EXPO_PUBLIC_STRATA_MODEL_ID,
-        });
-        const webSettings = new SQLiteWebResearchSettings(database);
-        const voiceImports = new SQLiteTranscriptionImportStore(database);
-        const connectionRepo = new SQLiteConnectionRepository(database);
-        await database.execAsync(
-          "CREATE TABLE IF NOT EXISTS phone_model_choice_local (singleton INTEGER PRIMARY KEY CHECK(singleton=1), provider_id TEXT NOT NULL)",
-        );
-        if (!(await registry.selected(activeConversationId))) {
-          const phoneChoice = await database.getFirstAsync<{
-            provider_id: string;
-          }>(
-            "SELECT provider_id FROM phone_model_choice_local WHERE singleton=1",
-          );
-          if (phoneChoice && (await registry.get(phoneChoice.provider_id)))
-            await registry.select(
-              activeConversationId,
-              phoneChoice.provider_id,
-            );
-        }
-        const recovery = await recoverInterruptedChatRuns(
-          database,
-          generationSession,
-        );
-        if (!mounted) {
-          await identities.memoryExtraction.dispose();
-          intake.dispose?.();
-          await generationSession.dispose();
+        if (!created) {
           await close();
           return;
         }
-        setRuntime({
-          generationSession,
-          db: database,
-          history,
-          engine: new AdvancedChatEngine({
-            db: database,
-            createId: createChatId,
-            generationOwner: generationSession.owner,
-            context: {
-              tokenBudget: 4096,
-              reservedOutputTokens: 512,
-              policy: "roll",
-            },
-          }),
-          blobs,
-          media,
-          connectionId: fallback?.connectionId ?? connectionId,
-          fallbackModelId: fallback?.modelId ?? null,
-          conversationId: activeConversationId,
-          secrets: secretStore,
-          setup,
-          composition,
-          intake,
-          lifecycle,
-          features,
-          registry,
-          webSettings,
-          preferences: new SQLiteComposerPreferenceStore(database),
-          dictation: new SQLiteDictationPreferenceStore(database),
-          voice: new SQLiteVoicePreferenceStore(database),
-          voiceImports,
-          voiceStudio: createVoiceStudio({
-            whisper: whisperTranscription,
-            imports: voiceImports,
-            offlineSpeech: mobileSpeech,
-            systemSpeech: systemSpeechOutput,
-            secrets: secretStore,
-            connections: connectionRepo,
-          }),
-          connectionRepo,
-          toolSettings: new SQLiteToolSettingsStore(database),
-          mcpServers: new SQLiteMcpServerStore(database),
-          lmStudioIntegrations: new SQLiteLmStudioIntegrationStore(database),
-          toolInvocations,
-          identities,
-        });
+        setRuntime(created.runtime);
         if (
-          recovery.recovered.some(
-            (run) => run.conversationId === activeConversationId,
+          created.recovery.recovered.some(
+            (run) => run.conversationId === created.runtime.conversationId,
           )
         )
           setError(
