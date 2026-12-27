@@ -2,7 +2,14 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { migrateEmbeddedSQLite } from "@locallab/schema/embedded";
+import {
+  applySQLiteMigrations,
+  migrateEmbeddedSQLite,
+} from "@locallab/schema/embedded";
+import {
+  EMBEDDED_CORE_BASELINE,
+  EMBEDDED_MIGRATIONS,
+} from "../../../packages/schema/migrations/embedded-data.generated";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
@@ -51,6 +58,24 @@ function port(native: DatabaseSync): SQLiteDatabasePort {
   };
 }
 
+function readSchema(native: DatabaseSync) {
+  const rows = native
+    .prepare(
+      "SELECT type, name, tbl_name AS tableName, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name",
+    )
+    .all() as { type: string; name: string; tableName: string; sql: string }[];
+  return rows.map((row) => ({
+    ...row,
+    sql: row.sql ? normaliseSql(row.sql) : null,
+  }));
+}
+
+/** Every statement application code still runs for itself, as a used install would have run them. */
+function runLocalStatements(native: DatabaseSync) {
+  for (const statement of collectLocalStatements())
+    if (statement.ifNotExists && !statement.dynamic) native.exec(statement.sql);
+}
+
 export async function appSchema(native: DatabaseSync) {
   await migrateEmbeddedSQLite(mobileMigrationDatabase(port(native)));
   const failures: string[] = [];
@@ -64,18 +89,7 @@ export async function appSchema(native: DatabaseSync) {
       );
     }
   }
-  const rows = native
-    .prepare(
-      "SELECT type, name, tbl_name AS tableName, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name",
-    )
-    .all() as { type: string; name: string; tableName: string; sql: string }[];
-  return {
-    failures,
-    schema: rows.map((row) => ({
-      ...row,
-      sql: row.sql ? normaliseSql(row.sql) : null,
-    })),
-  };
+  return { failures, schema: readSchema(native) };
 }
 
 describe("application schema", () => {
@@ -88,6 +102,60 @@ describe("application schema", () => {
       if (update || !existsSync(snapshotPath))
         writeFileSync(snapshotPath, rendered);
       expect(rendered).toBe(readFileSync(snapshotPath, "utf8"));
+    } finally {
+      native.close();
+    }
+  });
+
+  it("leaves an install that already made its own tables exactly as it was (migration 0011)", async () => {
+    const native = new DatabaseSync(":memory:");
+    try {
+      const db = mobileMigrationDatabase(port(native));
+      // The app as it was before 0011: ten migrations, then every store's own tables.
+      await applySQLiteMigrations(db, EMBEDDED_MIGRATIONS.slice(0, 10), {
+        baseline: EMBEDDED_CORE_BASELINE,
+      });
+      runLocalStatements(native);
+      const before = readSchema(native);
+      expect(await migrateEmbeddedSQLite(db)).toBe(EMBEDDED_MIGRATIONS.length);
+      expect(readSchema(native)).toEqual(before);
+      expect(`${JSON.stringify(before, null, 2)}\n`).toBe(
+        readFileSync(snapshotPath, "utf8"),
+      );
+    } finally {
+      native.close();
+    }
+  });
+
+  it("gives a new install every table from the migrations alone, except the ones left to their stores", async () => {
+    const native = new DatabaseSync(":memory:");
+    try {
+      await migrateEmbeddedSQLite(mobileMigrationDatabase(port(native)));
+      const created = new Set(
+        readSchema(native).map((row) => `${row.type}:${row.name}`),
+      );
+      const full = JSON.parse(readFileSync(snapshotPath, "utf8")) as {
+        type: string;
+        name: string;
+      }[];
+      const missing = full
+        .map((row) => `${row.type}:${row.name}`)
+        .filter((key) => !created.has(key));
+      // Semantic search (FTS5, unreachable in the app) and the two
+      // compatibility probes keep creating their own tables.
+      expect(missing).toEqual([
+        "index:semantic_search_conversation",
+        "table:probe",
+        "table:semantic_search_documents",
+        "table:semantic_search_fts",
+        "table:semantic_search_fts_config",
+        "table:semantic_search_fts_content",
+        "table:semantic_search_fts_data",
+        "table:semantic_search_fts_docsize",
+        "table:semantic_search_fts_idx",
+        "table:semantic_search_state",
+        "table:transport_probe",
+      ]);
     } finally {
       native.close();
     }
