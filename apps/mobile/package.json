@@ -62,7 +62,6 @@
     "@locallab/app-lock": "workspace:*",
     "@locallab/backup": "workspace:*",
     "@locallab/diagnostics": "workspace:*",
-    "@locallab/widgets-ios": "workspace:*",
     "@locallab/providers": "workspace:*",
     "@locallab/tools": "workspace:*",
     "@locallab/workflows": "workspace:*",

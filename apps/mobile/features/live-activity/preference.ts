@@ -3,15 +3,12 @@ import type {
   GenerationHost,
   NotificationSafeProgress,
 } from "@locallab/generation-lifecycle-ios";
-import { createWidgetSnapshotPublisher } from "../widgets-ios/snapshot-publisher";
 
 let enabled = false;
 let pending: boolean | null = null;
 let persist: ((on: boolean) => Promise<void>) | null = null;
 let host: GenerationHost = "other";
 let chain = Promise.resolve();
-
-const publisher = createWidgetSnapshotPublisher({});
 
 export function liveActivityEnabled(): boolean {
   return enabled;
@@ -29,25 +26,14 @@ export function rememberGenerationHost(next: GenerationHost): void {
   host = next;
 }
 
-/** Lock-screen activity on iOS only. Other hosts do not draw one. */
+/**
+ * Lock-screen activity. TODO: nothing is drawn yet on any host, because the
+ * app has no native Live Activity bridge. The call site stays so that the
+ * bridge has one place to attach.
+ */
 export function showGenerationActivity(
-  progress: NotificationSafeProgress,
-): void {
-  if (host !== "ios") return;
-  const finished =
-    progress.state !== "running" && progress.state !== "remote_pending";
-  const state = {
-    kind: "generation" as const,
-    activityId: generationActivityId(progress.runId),
-    startedAt: progress.updatedAt,
-    modelClass: "chat",
-    finished,
-  };
-  const task = finished
-    ? publisher.finishActivity(state)
-    : publisher.startActivity(state);
-  void Promise.resolve(task).catch(() => {});
-}
+  _progress: NotificationSafeProgress,
+): void {}
 
 export function generationActivityId(runId: string): string {
   const slug = runId
@@ -82,12 +68,9 @@ export function bindLiveActivityPersistence(
   void save(on);
 }
 
-async function ensure(db: SQLiteDatabasePort): Promise<void> {}
-
 export async function loadLiveActivity(
   db: SQLiteDatabasePort,
 ): Promise<boolean> {
-  await ensure(db);
   const row = await db.getFirstAsync<{ enabled: number }>(
     "SELECT enabled FROM live_activity_pref WHERE singleton = 1",
   );
@@ -99,7 +82,6 @@ export async function saveLiveActivity(
   db: SQLiteDatabasePort,
   on: boolean,
 ): Promise<void> {
-  await ensure(db);
   await db.runAsync(
     `INSERT INTO live_activity_pref (singleton, enabled) VALUES (1, ?)
      ON CONFLICT(singleton) DO UPDATE SET enabled = excluded.enabled`,

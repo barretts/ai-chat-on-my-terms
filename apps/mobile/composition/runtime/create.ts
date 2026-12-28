@@ -27,8 +27,6 @@ import {
   type VoiceStudio,
   createVoiceStudio,
 } from "../../features/voice/container";
-import { republishStoredWidgets } from "../../features/widgets-ios/prompts";
-import { createWidgetSnapshotPublisher } from "../../features/widgets-ios/snapshot-publisher";
 import { createId as createChatId } from "../../platform/crypto";
 import { isDesktopBridge } from "../../platform/desktop/bridge";
 import { openMobileBlobStore } from "../../platform/files";
@@ -191,7 +189,6 @@ export async function createAppRuntime(
     await loadLiveActivity(database);
     bindLiveActivityPersistence((on) => saveLiveActivity(database, on));
     rememberGenerationHost(generationHost(Platform.OS, isDesktopBridge()));
-    await republishStoredWidgets(database, createWidgetSnapshotPublisher({}));
     const lifecycle = new SQLiteGenerationLifecycle(database, {
       liveActivity: {
         enabled: () => liveActivityEnabled(),

@@ -88,17 +88,6 @@ export function dataScreenHref(id: string): string | null {
   return section ? `/data?section=${section}` : null;
 }
 
-export function platformScreenHref(id: string): "/widgets" | "/watch" | null {
-  switch (id) {
-    case "widgets":
-      return "/widgets";
-    case "apple-watch":
-      return "/watch";
-    default:
-      return null;
-  }
-}
-
 function dataButton(
   id: "analytics" | "about-you" | "storage" | "export-chats" | "import-chats",
   title: string,
@@ -263,8 +252,7 @@ export function settingsRows(input: SettingsModelInput): SettingsRow[] {
 
   header("platform", "PLATFORM");
   // Widget Settings and Apple Watch are not listed: there is no native widget
-  // bridge and no watch client yet, so their settings would change nothing.
-  // The /widgets and /watch routes stay in the tree for when those exist.
+  // bridge and no watch client. Their screens are in archived/code/watch-widgets.
   push({
     id: "siri",
     section: "platform",

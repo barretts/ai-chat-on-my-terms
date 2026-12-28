@@ -6,10 +6,7 @@ import {
   type SettingsPage,
 } from "../../../features/connections/screen";
 import { type AnswerReadiness } from "../../../features/connections/servers";
-import {
-  dataScreenTarget,
-  platformScreenHref,
-} from "../../../features/connections/settings-root";
+import { dataScreenTarget } from "../../../features/connections/settings-root";
 import { notifyTodo } from "../../../features/feedback/notice";
 import { providerFetch } from "../../../platform/provider-fetch";
 import { testSavedCloudConnection } from "../cloud-connection-test";
@@ -23,13 +20,11 @@ function settingsRootDestination(
   id: string,
 ):
   | { panel: ChatPage }
-  | { href: "/models" | "/shortcuts" | "/widgets" | "/watch" }
+  | { href: "/models" | "/shortcuts" }
   | { href: "/data"; section: string }
   | null {
   const section = dataScreenTarget(id);
   if (section) return { href: "/data", section };
-  const platform = platformScreenHref(id);
-  if (platform) return { href: platform };
   switch (id) {
     case "model-selection":
       return { href: "/models" };

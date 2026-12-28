@@ -121,9 +121,6 @@ importers:
       '@locallab/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@locallab/widgets-ios':
-        specifier: workspace:*
-        version: link:../../modules/widgets/ios
       '@locallab/workflows':
         specifier: workspace:*
         version: link:../../packages/workflows
@@ -455,22 +452,6 @@ importers:
       '@locallab/remote':
         specifier: workspace:*
         version: link:../../../packages/remote
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  modules/widgets/ios:
-    dependencies:
       zod:
         specifier: 4.1.12
         version: 4.1.12

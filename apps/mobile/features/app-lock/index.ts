@@ -95,10 +95,6 @@ export interface LockPrefsStore {
   save(prefs: LockPreferencesDoc): Promise<void>;
 }
 
-export async function ensureAppLockSchema(
-  db: SQLiteDatabasePort,
-): Promise<void> {}
-
 export function createLockPrefsStore(db: SQLiteDatabasePort): LockPrefsStore {
   return {
     async load() {

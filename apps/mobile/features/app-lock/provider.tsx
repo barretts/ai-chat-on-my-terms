@@ -29,7 +29,6 @@ import { expoSaltedHashPort, secureStoreRecordStore } from "./adapters";
 import {
   createDeviceLockSession,
   createLockPrefsStore,
-  ensureAppLockSchema,
   noteAppActivity,
 } from "./index";
 import { ErrorNotice } from "../diagnostics/error-notice";
@@ -94,7 +93,6 @@ export function AppLockProvider(options: {
     sessionRef.current = null;
     void (async () => {
       const db = await openMobileDatabase();
-      await ensureAppLockSchema(db);
       const prefs = createLockPrefsStore(db);
       prefsRef.current = prefs;
       const session = createDeviceLockSession({

@@ -38,8 +38,6 @@ interface AggregateRow {
   speed_weight: number;
 }
 
-async function ensure(db: SQLiteDatabasePort): Promise<void> {}
-
 export function formatFirstToken(ms: number): string {
   if (ms >= 1000) {
     const seconds = ms / 1000;
@@ -73,7 +71,6 @@ export async function recordModelTiming(
     throw new Error("First-token time must be a non-negative number.");
   if (!Number.isFinite(sample.tokensPerSecond) || sample.tokensPerSecond < 0)
     throw new Error("Speed must be a non-negative number.");
-  await ensure(db);
   await db.runAsync(
     `INSERT INTO on_device_model_timings
        (model_id, model_name, messages, first_token_ms, tokens_per_second, recorded_at)
@@ -91,7 +88,6 @@ export async function recordModelTiming(
 export async function analyticsChart(
   db: SQLiteDatabasePort,
 ): Promise<AnalyticsChart> {
-  await ensure(db);
   const rows = await db.getAllAsync<AggregateRow>(
     `SELECT model_id, MAX(model_name) AS model_name,
             SUM(messages) AS messages,

@@ -50,10 +50,7 @@ export function newChatContext(profile: AboutYou = current): ChatContextLine[] {
   return [{ role: "system", text }];
 }
 
-async function ensure(db: SQLiteDatabasePort): Promise<void> {}
-
 export async function loadAboutYou(db: SQLiteDatabasePort): Promise<AboutYou> {
-  await ensure(db);
   const row = await db.getFirstAsync<{ name: string; blurb: string }>(
     "SELECT name, blurb FROM about_you WHERE singleton = 1",
   );
@@ -68,7 +65,6 @@ export async function saveAboutYou(
   db: SQLiteDatabasePort,
   input: AboutYou,
 ): Promise<AboutYou> {
-  await ensure(db);
   const saved = normalizeAboutYou(input);
   await db.runAsync(
     `INSERT INTO about_you (singleton, name, blurb) VALUES (1, ?, ?)
