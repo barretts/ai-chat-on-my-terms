@@ -10,7 +10,7 @@ import {
   errorDetails,
   type FetchLike,
 } from "@locallab/network-http";
-import { CLOUD_COMPATIBLE_PRESETS } from "@locallab/provider-cloud-compatible";
+import { CLOUD_COMPATIBLE_PRESETS } from "@locallab/providers/cloud-compatible";
 
 /** Store an entered API key in the shape consumed by the selected adapter. */
 export function putProviderCredential(

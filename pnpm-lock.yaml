@@ -27,7 +27,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
+        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
   apps/desktop:
     devDependencies:
@@ -178,36 +178,9 @@ importers:
       '@locallab/personas-starter-pack':
         specifier: workspace:*
         version: link:../../packages/personas/starter-pack
-      '@locallab/provider-anthropic':
+      '@locallab/providers':
         specifier: workspace:*
-        version: link:../../packages/providers/cloud/anthropic
-      '@locallab/provider-cloud-compatible':
-        specifier: workspace:*
-        version: link:../../packages/providers/cloud/compatible
-      '@locallab/provider-compatible-local':
-        specifier: workspace:*
-        version: link:../../packages/providers/compatible-local
-      '@locallab/provider-gemini':
-        specifier: workspace:*
-        version: link:../../packages/providers/cloud/gemini
-      '@locallab/provider-lmstudio':
-        specifier: workspace:*
-        version: link:../../packages/providers/lmstudio
-      '@locallab/provider-mistral':
-        specifier: workspace:*
-        version: link:../../packages/providers/cloud/mistral
-      '@locallab/provider-ollama-chat':
-        specifier: workspace:*
-        version: link:../../packages/providers/ollama/chat
-      '@locallab/provider-ollama-models':
-        specifier: workspace:*
-        version: link:../../packages/providers/ollama/models
-      '@locallab/provider-openai-advanced':
-        specifier: workspace:*
-        version: link:../../packages/providers/cloud/openai-advanced
-      '@locallab/provider-openai-first-run':
-        specifier: workspace:*
-        version: link:../../packages/providers/openai-first-run
+        version: link:../../packages/providers
       '@locallab/remote-binary':
         specifier: workspace:*
         version: link:../../packages/remote/binary
@@ -460,7 +433,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
+        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
   modules/downloads/ios:
     dependencies:
@@ -664,7 +637,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
+        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
   packages/arena/engine:
     dependencies:
@@ -681,9 +654,9 @@ importers:
       '@locallab/network-http':
         specifier: workspace:*
         version: link:../../network/http
-      '@locallab/provider-ollama-chat':
+      '@locallab/providers':
         specifier: workspace:*
-        version: link:../../providers/ollama/chat
+        version: link:../../providers
       '@types/node':
         specifier: 24.0.10
         version: 24.0.10
@@ -705,7 +678,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
+        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
   packages/audio/conversation:
     dependencies:
@@ -730,7 +703,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
+        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
   packages/automation:
     dependencies:
@@ -797,7 +770,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
+        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
   packages/chat/engine/advanced:
     dependencies:
@@ -825,7 +798,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
+        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
   packages/chat/engine/core:
     dependencies:
@@ -847,7 +820,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
+        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
   packages/chat/history:
     dependencies:
@@ -1266,9 +1239,9 @@ importers:
       '@locallab/network-http':
         specifier: workspace:*
         version: link:../../network/http
-      '@locallab/provider-ollama-chat':
+      '@locallab/providers':
         specifier: workspace:*
-        version: link:../../providers/ollama/chat
+        version: link:../../providers
       '@locallab/schema':
         specifier: workspace:*
         version: link:../../schema
@@ -1321,7 +1294,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
+        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
   packages/models/fit:
     dependencies:
@@ -1334,7 +1307,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
+        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
   packages/models/imports:
     dependencies:
@@ -1353,7 +1326,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
+        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
   packages/models/integration:
     dependencies:
@@ -1432,7 +1405,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
+        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
   packages/personas/library:
     dependencies:
@@ -1500,184 +1473,23 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  packages/providers/cloud/anthropic:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../../contracts
-      '@locallab/network-http':
-        specifier: workspace:*
-        version: link:../../../network/http
-      '@locallab/security-secrets':
-        specifier: workspace:*
-        version: link:../../../security/secrets
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
-
-  packages/providers/cloud/compatible:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../../contracts
-      '@locallab/network-http':
-        specifier: workspace:*
-        version: link:../../../network/http
-      '@locallab/security-secrets':
-        specifier: workspace:*
-        version: link:../../../security/secrets
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
-
-  packages/providers/cloud/gemini:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../../contracts
-      '@locallab/network-http':
-        specifier: workspace:*
-        version: link:../../../network/http
-      '@locallab/security-secrets':
-        specifier: workspace:*
-        version: link:../../../security/secrets
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
-
-  packages/providers/cloud/mistral:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../../contracts
-      '@locallab/network-http':
-        specifier: workspace:*
-        version: link:../../../network/http
-      '@locallab/security-secrets':
-        specifier: workspace:*
-        version: link:../../../security/secrets
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
-
-  packages/providers/cloud/openai-advanced:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../../contracts
-      '@locallab/network-http':
-        specifier: workspace:*
-        version: link:../../../network/http
-      '@locallab/security-secrets':
-        specifier: workspace:*
-        version: link:../../../security/secrets
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
-
-  packages/providers/compatible-local:
+  packages/providers:
     dependencies:
       '@locallab/capabilities':
         specifier: workspace:*
-        version: link:../../capabilities
+        version: link:../capabilities
       '@locallab/contracts':
         specifier: workspace:*
-        version: link:../../contracts
+        version: link:../contracts
       '@locallab/network-http':
         specifier: workspace:*
-        version: link:../../network/http
+        version: link:../network/http
       '@locallab/security-secrets':
         specifier: workspace:*
-        version: link:../../security/secrets
-    devDependencies:
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
-
-  packages/providers/conformance:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../contracts
-    devDependencies:
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
-
-  packages/providers/lmstudio:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../contracts
-      '@locallab/network-http':
-        specifier: workspace:*
-        version: link:../../network/http
+        version: link:../security/secrets
       '@locallab/tools-mcp-lmstudio':
         specifier: workspace:*
-        version: link:../../tools/mcp-lmstudio
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
-
-  packages/providers/ollama/chat:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../../contracts
-      '@locallab/network-http':
-        specifier: workspace:*
-        version: link:../../../network/http
-      '@locallab/provider-ollama-models':
-        specifier: workspace:*
-        version: link:../models
+        version: link:../tools/mcp-lmstudio
     devDependencies:
       '@types/node':
         specifier: 24.0.10
@@ -1688,41 +1500,9 @@ importers:
       typescript:
         specifier: 5.9.3
         version: 5.9.3
-
-  packages/providers/ollama/models:
-    dependencies:
-      '@locallab/network-http':
-        specifier: workspace:*
-        version: link:../../../network/http
-    devDependencies:
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
       vitest:
         specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
-
-  packages/providers/openai-first-run:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../contracts
-      '@locallab/network-http':
-        specifier: workspace:*
-        version: link:../../network/http
-      '@locallab/security-secrets':
-        specifier: workspace:*
-        version: link:../../security/secrets
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
+        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
   packages/remote/binary:
     dependencies:
@@ -1915,7 +1695,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
+        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
   packages/speech/cloud:
     dependencies:
@@ -1934,7 +1714,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
+        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
   packages/storage/blobs:
     dependencies:
@@ -2144,7 +1924,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
+        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
   packages/themes/schema:
     dependencies:
@@ -2179,7 +1959,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
+        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
   packages/tools/engine:
     dependencies:
@@ -2196,9 +1976,9 @@ importers:
       '@locallab/network-http':
         specifier: workspace:*
         version: link:../../network/http
-      '@locallab/provider-ollama-chat':
+      '@locallab/providers':
         specifier: workspace:*
-        version: link:../../providers/ollama/chat
+        version: link:../../providers
       '@types/node':
         specifier: 24.0.10
         version: 24.0.10
@@ -2207,7 +1987,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
+        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
   packages/tools/mcp-http:
     dependencies:
@@ -2229,7 +2009,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
+        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
   packages/tools/mcp-lmstudio:
     devDependencies:
@@ -2241,7 +2021,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
+        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
   packages/tools/searxng:
     dependencies:
@@ -2257,7 +2037,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)
+        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
   packages/ui-native/primitives:
     dependencies:
@@ -5445,7 +5225,7 @@ packages:
       '@vitest/spy': 3.2.4
       estree-walker: 3.0.3
       magic-string: 0.30.21
-      vite: 7.3.6(@types/node@24.0.10)
+      vite: 7.3.6(@types/node@24.0.10)(tsx@4.16.2)
     dev: true
 
   /@vitest/pretty-format@3.2.4:
@@ -9093,7 +8873,7 @@ packages:
       - '@types/react-dom'
     dev: false
 
-  /vite-node@3.2.4(@types/node@24.0.10):
+  /vite-node@3.2.4(@types/node@24.0.10)(tsx@4.16.2):
     resolution: {integrity: sha512-EbKSKh+bh1E1IFxeO0pg1n4dvoOTt0UDiXMd/qn++r98+jPO1xtJilvXldeuQ8giIB5IkpjCgMleHMNEsGH6pg==}
     engines: {node: ^18.0.0 || ^20.0.0 || >=22.0.0}
     hasBin: true
@@ -9102,7 +8882,7 @@ packages:
       debug: 4.4.3
       es-module-lexer: 1.7.0
       pathe: 2.0.3
-      vite: 7.3.6(@types/node@24.0.10)
+      vite: 7.3.6(@types/node@24.0.10)(tsx@4.16.2)
     transitivePeerDependencies:
       - '@types/node'
       - jiti
@@ -9118,7 +8898,7 @@ packages:
       - yaml
     dev: true
 
-  /vite@7.3.6(@types/node@24.0.10):
+  /vite@7.3.6(@types/node@24.0.10)(tsx@4.16.2):
     resolution: {integrity: sha512-4XP60spRGjSZFf1qYH+dJIkK2znL3zQfl9KkOV9MkkRR/3Dls0dxaBsQPTloEc5BLXWPL9vsOxopxyKoMmDueg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
@@ -9165,11 +8945,12 @@ packages:
       postcss: 8.5.28
       rollup: 4.63.5
       tinyglobby: 0.2.17
+      tsx: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
     optionalDependencies:
       fsevents: 2.3.3
     dev: true
 
-  /vitest@3.2.4(@types/node@24.0.10):
+  /vitest@3.2.4(@types/node@24.0.10)(tsx@4.16.2):
     resolution: {integrity: sha512-LUCP5ev3GURDysTWiP47wRRUpLKMOfPh+yKTx3kVIEiu5KOMeqzpnYNsKyOoVrULivR8tLcks4+lga33Whn90A==}
     engines: {node: ^18.0.0 || ^20.0.0 || >=22.0.0}
     hasBin: true
@@ -9218,8 +8999,8 @@ packages:
       tinyglobby: 0.2.17
       tinypool: 1.1.1
       tinyrainbow: 2.0.0
-      vite: 7.3.6(@types/node@24.0.10)
-      vite-node: 3.2.4(@types/node@24.0.10)
+      vite: 7.3.6(@types/node@24.0.10)(tsx@4.16.2)
+      vite-node: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
       why-is-node-running: 2.3.0
     transitivePeerDependencies:
       - jiti

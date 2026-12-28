@@ -3,11 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { CLOUD_COMPATIBLE_PRESETS } from "@locallab/provider-cloud-compatible";
-import { COMPATIBLE_LOCAL_PRESETS } from "@locallab/provider-compatible-local";
-import { GEMINI_ORIGIN } from "@locallab/provider-gemini";
-import { MISTRAL_ORIGIN } from "@locallab/provider-mistral";
-import { DEFAULT_RESPONSES_ENDPOINT } from "@locallab/provider-openai-first-run";
+import { CLOUD_COMPATIBLE_PRESETS } from "@locallab/providers/cloud-compatible";
+import { COMPATIBLE_LOCAL_PRESETS } from "@locallab/providers/compatible-local";
+import { GEMINI_ORIGIN } from "@locallab/providers/gemini";
+import { MISTRAL_ORIGIN } from "@locallab/providers/mistral";
+import { DEFAULT_RESPONSES_ENDPOINT } from "@locallab/providers/openai-first-run";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,

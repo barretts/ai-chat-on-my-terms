@@ -1,7 +1,7 @@
-import { CLOUD_COMPATIBLE_PRESETS } from "@locallab/provider-cloud-compatible";
-import { GEMINI_ORIGIN } from "@locallab/provider-gemini";
-import { MISTRAL_ORIGIN } from "@locallab/provider-mistral";
-import { DEFAULT_RESPONSES_ENDPOINT } from "@locallab/provider-openai-first-run";
+import { CLOUD_COMPATIBLE_PRESETS } from "@locallab/providers/cloud-compatible";
+import { GEMINI_ORIGIN } from "@locallab/providers/gemini";
+import { MISTRAL_ORIGIN } from "@locallab/providers/mistral";
+import { DEFAULT_RESPONSES_ENDPOINT } from "@locallab/providers/openai-first-run";
 import { chatConnectionKind, cloudConnectionKind } from "./index";
 import { REMOTE_EXPLANATION } from "./remote-knobs";
 

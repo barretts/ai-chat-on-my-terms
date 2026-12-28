@@ -17,7 +17,7 @@ import {
   type SQLiteMigrationAdapter,
 } from "@locallab/schema/migrations";
 import { createHttpTransport } from "@locallab/network-http";
-import { createOllamaChatProvider } from "@locallab/provider-ollama-chat";
+import { createOllamaChatProvider } from "@locallab/providers/ollama-chat";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,

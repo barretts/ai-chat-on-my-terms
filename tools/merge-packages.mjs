@@ -1,0 +1,191 @@
+#!/usr/bin/env node
+// Folds several workspace packages into one package with a subpath export
+// per old package (plans/architecture-refactor.md, phase 4).
+//
+//   node tools/merge-packages.mjs tools/merges/<name>.json
+//
+// The spec names the new package, its directory, and for each old package
+// the folder it moves to. This script moves the folders with git, writes
+// the new package.json and tsconfig.json, rewrites every import of an old
+// package name, and replaces the old names in other packages' dependency
+// lists. Root scripts and the CI workflow are edited by hand afterwards;
+// then run `pnpm install`.
+import { execFileSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const spec = JSON.parse(readFileSync(resolve(process.argv[2]), "utf8"));
+const git = (...args) =>
+  execFileSync("git", args, { cwd: root, encoding: "utf8" });
+const read = (path) => readFileSync(join(root, path), "utf8");
+const write = (path, text) => writeFileSync(join(root, path), text);
+
+const members = Object.entries(spec.members).map(([name, to]) => ({
+  name,
+  from: dirname(
+    git("grep", "-l", `"name": "${name}"`, "--", "*package.json")
+      .split("\n")
+      .find((file) => file && !file.startsWith("archived/")),
+  ),
+  sub: to,
+}));
+
+// 1. Collect what the members depend on, then move them.
+const dependencies = {};
+const devDependencies = {};
+const memberNames = new Set(members.map((member) => member.name));
+for (const member of members) {
+  const manifest = JSON.parse(read(join(member.from, "package.json")));
+  for (const [name, version] of Object.entries(manifest.dependencies ?? {}))
+    if (!memberNames.has(name)) dependencies[name] = version;
+  for (const [name, version] of Object.entries(manifest.devDependencies ?? {}))
+    if (!memberNames.has(name)) devDependencies[name] = version;
+}
+for (const name of Object.keys(dependencies)) delete devDependencies[name];
+for (const member of members) {
+  git("rm", "-q", join(member.from, "package.json"));
+  if (existsSync(join(root, member.from, "tsconfig.json")))
+    git("rm", "-q", join(member.from, "tsconfig.json"));
+  rmSync(join(root, member.from, "node_modules"), {
+    recursive: true,
+    force: true,
+  });
+  const target = join(spec.dir, member.sub);
+  if (member.from !== target) {
+    mkdirSync(join(root, dirname(target)), { recursive: true });
+    git("mv", member.from, target);
+  }
+}
+// Folders that only held members are now empty.
+for (const member of members) {
+  let folder = dirname(member.from);
+  while (folder.startsWith(spec.dir) && folder !== spec.dir) {
+    const full = join(root, folder);
+    if (existsSync(full) && readdirSync(full).length === 0)
+      rmSync(full, { recursive: true });
+    folder = dirname(folder);
+  }
+}
+
+// 2. The new package.
+const sorted = (record) =>
+  Object.fromEntries(
+    Object.entries(record).sort(([a], [b]) => a.localeCompare(b)),
+  );
+write(
+  join(spec.dir, "package.json"),
+  `${JSON.stringify(
+    {
+      name: spec.name,
+      version: "0.1.0",
+      private: true,
+      type: "module",
+      exports: Object.fromEntries(
+        members
+          .map((member) => [`./${member.sub}`, `./${member.sub}/src/index.ts`])
+          .sort(([a], [b]) => a.localeCompare(b)),
+      ),
+      scripts: spec.scripts,
+      dependencies: sorted(dependencies),
+      devDependencies: sorted(devDependencies),
+    },
+    null,
+    2,
+  )}\n`,
+);
+write(
+  join(spec.dir, "tsconfig.json"),
+  `${JSON.stringify(
+    {
+      extends: `${relative(join(root, spec.dir), root) || "."}/tsconfig.base.json`,
+      include: ["*/src/**/*.ts", "*/test/**/*.ts"],
+    },
+    null,
+    2,
+  )}\n`,
+);
+
+// 3. Imports. Inside the new package a member is reached by relative path.
+const sources = git(
+  "ls-files",
+  "--",
+  "*.ts",
+  "*.tsx",
+  "*.mts",
+  "*.cjs",
+  "*.mjs",
+)
+  .split("\n")
+  .filter(
+    (file) =>
+      file &&
+      !file.startsWith("archived/") &&
+      file !== "tools/merge-packages.mjs",
+  );
+let rewritten = 0;
+for (const file of sources) {
+  const before = read(file);
+  let after = before;
+  for (const member of members) {
+    const inside = file.startsWith(`${spec.dir}/`);
+    const target = inside
+      ? (() => {
+          const path = relative(
+            dirname(join(root, file)),
+            join(root, spec.dir, member.sub, "src/index"),
+          ).replaceAll("\\", "/");
+          return path.startsWith(".") ? path : `./${path}`;
+        })()
+      : `${spec.name}/${member.sub}`;
+    after = after
+      .replaceAll(`"${member.name}"`, `"${target}"`)
+      .replaceAll(`'${member.name}'`, `'${target}'`);
+  }
+  if (after !== before) {
+    write(file, after);
+    rewritten += 1;
+  }
+}
+
+// 4. Other packages' dependency lists.
+const manifests = git("ls-files", "--", "*package.json")
+  .split("\n")
+  .filter(
+    (file) =>
+      file &&
+      !file.startsWith("archived/") &&
+      file !== join(spec.dir, "package.json"),
+  );
+let relinked = 0;
+for (const file of manifests) {
+  const manifest = JSON.parse(read(file));
+  let changed = false;
+  for (const field of ["dependencies", "devDependencies"]) {
+    const record = manifest[field];
+    if (!record) continue;
+    const had = Object.keys(record).filter((name) => memberNames.has(name));
+    if (!had.length) continue;
+    for (const name of had) delete record[name];
+    const elsewhere =
+      field === "devDependencies" && manifest.dependencies?.[spec.name];
+    if (!elsewhere) record[spec.name] = "workspace:*";
+    changed = true;
+  }
+  if (changed) {
+    write(file, `${JSON.stringify(manifest, null, 2)}\n`);
+    relinked += 1;
+  }
+}
+
+console.log(
+  `${spec.name}: ${members.length} packages folded into ${spec.dir}; ${rewritten} source files and ${relinked} manifests rewritten.`,
+);

@@ -1,7 +1,7 @@
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import { EntityIdSchema } from "@locallab/contracts/identity";
 import type { SecretRef, SecretStore } from "@locallab/security-secrets";
-import { CLOUD_COMPATIBLE_PRESETS } from "@locallab/provider-cloud-compatible";
+import { CLOUD_COMPATIBLE_PRESETS } from "@locallab/providers/cloud-compatible";
 import { normalizeHost } from "@locallab/security-secrets";
 import type {
   LanDiscoveryPermissionPort,

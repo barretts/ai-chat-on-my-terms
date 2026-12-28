@@ -18,10 +18,10 @@
     "@locallab/storage-sqlite-core": "workspace:*"
   },
   "devDependencies": {
-    "@locallab/provider-ollama-chat": "workspace:*",
     "@locallab/network-http": "workspace:*",
     "@types/node": "24.0.10",
     "typescript": "5.9.3",
-    "vitest": "3.2.4"
+    "vitest": "3.2.4",
+    "@locallab/providers": "workspace:*"
   }
 }

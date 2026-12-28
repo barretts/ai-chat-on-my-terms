@@ -19,10 +19,10 @@
   },
   "devDependencies": {
     "@locallab/network-http": "workspace:*",
-    "@locallab/provider-ollama-chat": "workspace:*",
     "@locallab/schema": "workspace:*",
     "@types/node": "24.0.10",
     "tsx": "4.16.2",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "@locallab/providers": "workspace:*"
   }
 }

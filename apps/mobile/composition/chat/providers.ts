@@ -8,19 +8,19 @@ import { EntityIdSchema } from "@locallab/contracts/identity";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import type { SecretRef, SecretStore } from "@locallab/security-secrets";
 import { createHttpTransport, type FetchLike } from "@locallab/network-http";
-import { createOllamaChatProvider } from "@locallab/provider-ollama-chat";
-import { createLMStudioAdapter } from "@locallab/provider-lmstudio";
+import { createOllamaChatProvider } from "@locallab/providers/ollama-chat";
+import { createLMStudioAdapter } from "@locallab/providers/lmstudio";
 import {
   enabledLmStudioIntegrationRefs,
   supportsLmStudioIntegratedMcp,
   type LmStudioIntegration,
 } from "@locallab/tools-mcp-lmstudio";
-import { createCompatibleLocalProvider } from "@locallab/provider-compatible-local";
-import { createOpenAIAdvancedProvider } from "@locallab/provider-openai-advanced";
-import { createAnthropicProvider } from "@locallab/provider-anthropic";
-import { createGeminiProvider } from "@locallab/provider-gemini";
-import { createMistralProvider } from "@locallab/provider-mistral";
-import { createCloudCompatibleProvider } from "@locallab/provider-cloud-compatible";
+import { createCompatibleLocalProvider } from "@locallab/providers/compatible-local";
+import { createOpenAIAdvancedProvider } from "@locallab/providers/openai-advanced";
+import { createAnthropicProvider } from "@locallab/providers/anthropic";
+import { createGeminiProvider } from "@locallab/providers/gemini";
+import { createMistralProvider } from "@locallab/providers/mistral";
+import { createCloudCompatibleProvider } from "@locallab/providers/cloud-compatible";
 import { toRecoverableChatError } from "@locallab/chat-integration";
 
 export const CHAT_PROVIDER_KINDS = [

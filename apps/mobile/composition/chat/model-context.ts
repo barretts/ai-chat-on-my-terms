@@ -2,7 +2,7 @@ import { createHttpTransport, type FetchLike } from "@locallab/network-http";
 import {
   createCompatibleLocalProvider,
   type CompatibleModelContext,
-} from "@locallab/provider-compatible-local";
+} from "@locallab/providers/compatible-local";
 import type { SecretStore } from "@locallab/security-secrets";
 import type { ChatProviderRegistration } from "./providers";
 

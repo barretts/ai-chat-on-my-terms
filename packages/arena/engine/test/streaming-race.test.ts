@@ -3,7 +3,7 @@ import test from "node:test";
 import { createServer, type ServerResponse } from "node:http";
 import { once } from "node:events";
 import { createHttpTransport } from "@locallab/network-http";
-import { createOllamaChatProvider } from "@locallab/provider-ollama-chat";
+import { createOllamaChatProvider } from "@locallab/providers/ollama-chat";
 import { ArenaEngine } from "../src/index.js";
 import { binding, deferred, id, idSource, ready } from "./helpers.js";
 

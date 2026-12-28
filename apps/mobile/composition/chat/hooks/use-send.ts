@@ -105,7 +105,7 @@ import {
   DEFAULT_PERSONA_ID,
   type PersonaRecord,
 } from "@locallab/personas-library";
-import { createOpenAIResponsesProvider } from "@locallab/provider-openai-first-run";
+import { createOpenAIResponsesProvider } from "@locallab/providers/openai-first-run";
 import { createCurrentTimeTool } from "@locallab/tools-builtins";
 import {
   type Dispatch,

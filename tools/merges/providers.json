@@ -1,0 +1,21 @@
+{
+  "name": "@locallab/providers",
+  "dir": "packages/providers",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --exclude \"ollama-chat/**\" && tsx --test ollama-chat/test/chat.test.ts"
+  },
+  "members": {
+    "@locallab/provider-anthropic": "anthropic",
+    "@locallab/provider-cloud-compatible": "cloud-compatible",
+    "@locallab/provider-compatible-local": "compatible-local",
+    "@locallab/provider-conformance": "conformance",
+    "@locallab/provider-gemini": "gemini",
+    "@locallab/provider-lmstudio": "lmstudio",
+    "@locallab/provider-mistral": "mistral",
+    "@locallab/provider-ollama-chat": "ollama-chat",
+    "@locallab/provider-ollama-models": "ollama-models",
+    "@locallab/provider-openai-advanced": "openai-advanced",
+    "@locallab/provider-openai-first-run": "openai-first-run"
+  }
+}

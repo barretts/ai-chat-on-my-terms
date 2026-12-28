@@ -5,7 +5,7 @@ import {
   type RunRequest,
 } from "@locallab/contracts/run-events";
 import { createHttpTransport, type FetchLike } from "@locallab/network-http";
-import { OllamaModelService } from "@locallab/provider-ollama-models";
+import { OllamaModelService } from "../../ollama-models/src/index";
 import { createOllamaChatProvider } from "../src/index.js";
 
 const runId = "0193f2a0-1234-7abc-8def-123456789abc";

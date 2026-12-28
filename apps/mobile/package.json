@@ -44,16 +44,6 @@
     "@locallab/parameters": "workspace:*",
     "@locallab/personas-library": "workspace:*",
     "@locallab/personas-starter-pack": "workspace:*",
-    "@locallab/provider-anthropic": "workspace:*",
-    "@locallab/provider-cloud-compatible": "workspace:*",
-    "@locallab/provider-compatible-local": "workspace:*",
-    "@locallab/provider-gemini": "workspace:*",
-    "@locallab/provider-lmstudio": "workspace:*",
-    "@locallab/provider-mistral": "workspace:*",
-    "@locallab/provider-ollama-chat": "workspace:*",
-    "@locallab/provider-ollama-models": "workspace:*",
-    "@locallab/provider-openai-advanced": "workspace:*",
-    "@locallab/provider-openai-first-run": "workspace:*",
     "@locallab/schema": "workspace:*",
     "@locallab/search-semantic": "workspace:*",
     "@locallab/security-secrets": "workspace:*",
@@ -124,7 +114,8 @@
     "@locallab/speech-cloud": "workspace:*",
     "@locallab/sync-personas": "workspace:*",
     "@locallab/sync-preferences": "workspace:*",
-    "@locallab/widgets-ios": "workspace:*"
+    "@locallab/widgets-ios": "workspace:*",
+    "@locallab/providers": "workspace:*"
   },
   "devDependencies": {
     "@react-native/metro-config": "0.86.3",

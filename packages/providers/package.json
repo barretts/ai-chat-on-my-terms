@@ -1,0 +1,36 @@
+{
+  "name": "@locallab/providers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./anthropic": "./anthropic/src/index.ts",
+    "./cloud-compatible": "./cloud-compatible/src/index.ts",
+    "./compatible-local": "./compatible-local/src/index.ts",
+    "./conformance": "./conformance/src/index.ts",
+    "./gemini": "./gemini/src/index.ts",
+    "./lmstudio": "./lmstudio/src/index.ts",
+    "./mistral": "./mistral/src/index.ts",
+    "./ollama-chat": "./ollama-chat/src/index.ts",
+    "./ollama-models": "./ollama-models/src/index.ts",
+    "./openai-advanced": "./openai-advanced/src/index.ts",
+    "./openai-first-run": "./openai-first-run/src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --exclude \"ollama-chat/**\" && tsx --test ollama-chat/test/chat.test.ts"
+  },
+  "dependencies": {
+    "@locallab/capabilities": "workspace:*",
+    "@locallab/contracts": "workspace:*",
+    "@locallab/network-http": "workspace:*",
+    "@locallab/security-secrets": "workspace:*",
+    "@locallab/tools-mcp-lmstudio": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "24.0.10",
+    "tsx": "4.16.2",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  }
+}
