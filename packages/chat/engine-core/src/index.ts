@@ -12,7 +12,7 @@ import {
   RunEventProjection,
   type ProjectionSnapshot,
   type TranscriptMessage,
-} from "@locallab/chat-projection";
+} from "../../projection/src/index";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 
 export interface ChatBinding {

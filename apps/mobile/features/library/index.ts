@@ -2,7 +2,7 @@ import type {
   ConversationFolder,
   ConversationLibraryPort,
   LibraryConversation,
-} from "@locallab/conversation-library";
+} from "@locallab/chat/conversation-library";
 
 export type {
   ConversationFolder,

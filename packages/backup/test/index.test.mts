@@ -10,7 +10,7 @@ import {
   setBackupZipPort,
 } from "../src/index.ts";
 import { nodeBackupCrypto } from "../src/node-crypto.ts";
-import type { ZipEntry, ZipPort } from "@locallab/archives";
+import type { ZipEntry, ZipPort } from "@locallab/chat/archives";
 
 const FAST_KDF = {
   memoryKiB: 1024,

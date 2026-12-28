@@ -71,9 +71,9 @@ import {
   initializeFirstRunChat,
 } from "../first-run-chat";
 import { type MediaRuntime, createMediaRuntime } from "../media/providers";
-import { AdvancedChatEngine } from "@locallab/chat-engine-advanced";
-import { SQLiteChatHistory } from "@locallab/chat-history";
-import { createSQLiteChatFeatureBindings } from "@locallab/chat-integration";
+import { AdvancedChatEngine } from "@locallab/chat/engine-advanced";
+import { SQLiteChatHistory } from "@locallab/chat/history";
+import { createSQLiteChatFeatureBindings } from "@locallab/chat/integration";
 import { SQLiteGenerationLifecycle } from "@locallab/generation-lifecycle-ios";
 import { type BlobStore } from "@locallab/storage-blobs";
 import { type SQLiteDatabasePort } from "@locallab/storage-sqlite-core";

@@ -28,7 +28,7 @@ const READERS = [
   "apps/mobile/features/backup",
   "apps/mobile/composition/chat/archives",
   "packages/backup",
-  "packages/archives",
+  "packages/chat/archives",
   "packages/remote",
 ];
 

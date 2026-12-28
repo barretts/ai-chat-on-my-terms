@@ -1,4 +1,7 @@
-import { conservativeTokenCount, ContextBudgetError } from "@locallab/context";
+import {
+  conservativeTokenCount,
+  ContextBudgetError,
+} from "@locallab/chat/context";
 
 export interface ContextBudgetInput {
   /** Tools the model may call this turn; their definitions take room in the prompt. */

@@ -1,5 +1,5 @@
 import { strToU8 } from "fflate";
-import type { ZipPort } from "@locallab/archives";
+import type { ZipPort } from "@locallab/chat/archives";
 import type { ArchiveFilePort } from "../../composition/chat/archives/types";
 import { WorkspaceFileError, type WorkspaceFilesStore } from "./store";
 

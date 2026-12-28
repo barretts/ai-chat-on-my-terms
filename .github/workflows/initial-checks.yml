@@ -40,16 +40,12 @@ jobs:
         run: pnpm test:compat
       - name: Core SQLite repository transactions and reopen
         run: pnpm test:storage
-      - name: Parameter precedence and capability filtering
-        run: pnpm test:parameters
-      - name: Context packing and compaction
-        run: pnpm test:context
+      - name: Chat engine, context packing, parameters, projection, attachments and archives
+        run: pnpm test:chat
       - name: Secret host isolation and redaction
         run: pnpm test:security
       - name: Job idempotency and recovery
         run: pnpm test:jobs
-      - name: Run event projection and replay
-        run: pnpm test:projection
       - name: Group room settings, ordering policies, and turn guards
         run: pnpm test:groups
       - name: Chat composition and platform transport fixtures
@@ -58,7 +54,6 @@ jobs:
           pnpm test:mobile-platform
       - name: Chat archives and encrypted backup fixtures
         run: |
-          pnpm test:archives
           pnpm test:backup
       - name: HTTP, MCP, and tool settings fixtures
         run: |

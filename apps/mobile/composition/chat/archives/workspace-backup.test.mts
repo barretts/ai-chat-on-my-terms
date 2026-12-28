@@ -8,7 +8,7 @@ import {
   importAllChatsZip,
   type ArchiveAsset,
   type ArchiveConversation,
-} from "@locallab/archives";
+} from "@locallab/chat/archives";
 import {
   BlobStore,
   SQLiteBlobCatalog,

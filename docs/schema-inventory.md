@@ -24,9 +24,9 @@ Every table and index that application code creates itself, outside the migratio
 | `chat_attachments`                    | `packages/chat/integration/src/features.ts`                 | yes                | no                                                       |
 | `chat_history_allocations`            | `packages/chat/history/src/index.ts`                        | yes                | no                                                       |
 | `chat_history_metadata`               | `packages/chat/history/src/index.ts`                        | yes                | `apps/mobile/composition/chat/archives/index.ts`         |
-| `conversation_archive_state`          | `packages/conversations/library/src/index.ts`               | yes                | no                                                       |
-| `conversation_folder_memberships`     | `packages/conversations/library/src/index.ts`               | yes                | no                                                       |
-| `conversation_folders`                | `packages/conversations/library/src/index.ts`               | yes                | no                                                       |
+| `conversation_archive_state`          | `packages/chat/conversation-library/src/index.ts`           | yes                | no                                                       |
+| `conversation_folder_memberships`     | `packages/chat/conversation-library/src/index.ts`           | yes                | no                                                       |
+| `conversation_folders`                | `packages/chat/conversation-library/src/index.ts`           | yes                | no                                                       |
 | `conversation_personas`               | `packages/personas/library/src/schema.ts`                   | yes                | no                                                       |
 | `generation_lifecycle`                | `modules/generation-lifecycle/ios/src/index.ts`             | yes                | no                                                       |
 | `group_participant_prefs`             | `packages/groups/config/src/index.ts`                       | yes                | no                                                       |
@@ -75,7 +75,7 @@ Every table and index that application code creates itself, outside the migratio
 | `blob_leases_blob`                          | `packages/storage/blobs/src/index.ts`               |
 | `blob_references_owner`                     | `packages/storage/blobs/src/index.ts`               |
 | `chat_attachment_blob`                      | `packages/chat/integration/src/features.ts`         |
-| `conversation_folder_memberships_folder`    | `packages/conversations/library/src/index.ts`       |
+| `conversation_folder_memberships_folder`    | `packages/chat/conversation-library/src/index.ts`   |
 | `generation_lifecycle_conversation_updated` | `modules/generation-lifecycle/ios/src/index.ts`     |
 | `group_rounds_room_idx`                     | `packages/groups/config/src/index.ts`               |
 | `group_runs_round_idx`                      | `packages/groups/config/src/index.ts`               |

@@ -6,9 +6,9 @@
  * never aborting the pack install.
  */
 import { Asset } from "expo-asset";
-import type { SQLiteChatAttachments } from "@locallab/chat-integration";
+import type { SQLiteChatAttachments } from "@locallab/chat/integration";
 import { AVATAR_ASSETS } from "./starter-avatars.assets";
-import type { ExtractionPort } from "@locallab/attachments";
+import type { ExtractionPort } from "@locallab/chat/attachments";
 
 export interface BundledAvatarOwner {
   key: string;

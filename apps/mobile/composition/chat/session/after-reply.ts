@@ -15,7 +15,7 @@ import {
 } from "../../../features/voice";
 import { type ChatRuntime } from "../../runtime/create";
 import { memoryModelControlPrompt } from "../persona-memory";
-import { onChatTurnCompleted } from "@locallab/chat-media-hooks";
+import { onChatTurnCompleted } from "@locallab/chat/media-hooks";
 import { type ProviderPort } from "@locallab/contracts/ports";
 import {
   ProviderMemoryExtractor,

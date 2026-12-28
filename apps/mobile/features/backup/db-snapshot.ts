@@ -1,7 +1,7 @@
 /** Whole-database snapshot and transactional restore for encrypted backups.
  * Table names come from sqlite_master; blob columns round-trip as base64. */
 import type { SqliteBindValue } from "@locallab/storage-sqlite-core";
-import type { ZipEntry } from "@locallab/archives";
+import type { ZipEntry } from "@locallab/chat/archives";
 import type { RestoreTransaction } from "@locallab/backup";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 

@@ -21,7 +21,7 @@ import { createAnthropicProvider } from "@locallab/providers/anthropic";
 import { createGeminiProvider } from "@locallab/providers/gemini";
 import { createMistralProvider } from "@locallab/providers/mistral";
 import { createCloudCompatibleProvider } from "@locallab/providers/cloud-compatible";
-import { toRecoverableChatError } from "@locallab/chat-integration";
+import { toRecoverableChatError } from "@locallab/chat/integration";
 
 export const CHAT_PROVIDER_KINDS = [
   "local-gguf",

@@ -3,13 +3,13 @@ import {
   SQLiteChatAttachments,
   prepareChatAttachments,
   type PrepareChatAttachmentsInput,
-} from "@locallab/chat-integration";
+} from "@locallab/chat/integration";
 import {
   AttachmentError,
   type AttachmentDescriptor,
   type ExtractionPort,
   type PickedAttachment,
-} from "@locallab/attachments";
+} from "@locallab/chat/attachments";
 import type { BlobStore } from "@locallab/storage-blobs";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import type { MobileChatAttachmentIntake } from "./attachments";

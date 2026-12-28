@@ -8,8 +8,8 @@
  */
 import { Asset } from "expo-asset";
 import { File } from "expo-file-system";
-import type { SQLiteChatAttachments } from "@locallab/chat-integration";
-import type { ExtractionPort } from "@locallab/attachments";
+import type { SQLiteChatAttachments } from "@locallab/chat/integration";
+import type { ExtractionPort } from "@locallab/chat/attachments";
 
 import { AVATAR_ASSETS } from "./starter-avatars.assets";
 /** Any stored entity with a `key` naming a bundled avatar and an `id` owner. */

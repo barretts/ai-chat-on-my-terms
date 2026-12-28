@@ -1,6 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import { Text, useTheme } from "react-native-paper";
-import { contextMeter } from "@locallab/context";
+import { contextMeter } from "@locallab/chat/context";
 import { Tappable } from "@locallab/ui-native-primitives";
 
 export function ContextBar(props: {

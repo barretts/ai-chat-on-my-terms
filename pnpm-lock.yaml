@@ -52,12 +52,6 @@ importers:
       '@locallab/apple-fm-ios':
         specifier: workspace:*
         version: link:../../modules/apple-fm/ios
-      '@locallab/archives':
-        specifier: workspace:*
-        version: link:../../packages/archives
-      '@locallab/attachments':
-        specifier: workspace:*
-        version: link:../../packages/attachments
       '@locallab/audio-session':
         specifier: workspace:*
         version: link:../../packages/audio/session
@@ -67,21 +61,9 @@ importers:
       '@locallab/capabilities':
         specifier: workspace:*
         version: link:../../packages/capabilities
-      '@locallab/chat-engine-advanced':
+      '@locallab/chat':
         specifier: workspace:*
-        version: link:../../packages/chat/engine/advanced
-      '@locallab/chat-engine-core':
-        specifier: workspace:*
-        version: link:../../packages/chat/engine/core
-      '@locallab/chat-history':
-        specifier: workspace:*
-        version: link:../../packages/chat/history
-      '@locallab/chat-integration':
-        specifier: workspace:*
-        version: link:../../packages/chat/integration
-      '@locallab/chat-media-hooks':
-        specifier: workspace:*
-        version: link:../../packages/chat/media-hooks
+        version: link:../../packages/chat
       '@locallab/compat-apple-ml':
         specifier: workspace:*
         version: link:../../packages/compat-probes/apple-ml
@@ -91,15 +73,9 @@ importers:
       '@locallab/compat-gguf-ios':
         specifier: workspace:*
         version: link:../../packages/compat-probes/gguf-ios
-      '@locallab/context':
-        specifier: workspace:*
-        version: link:../../packages/context
       '@locallab/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@locallab/conversation-library':
-        specifier: workspace:*
-        version: link:../../packages/conversations/library
       '@locallab/diagnostics':
         specifier: workspace:*
         version: link:../../packages/diagnostics
@@ -133,9 +109,6 @@ importers:
       '@locallab/network-http':
         specifier: workspace:*
         version: link:../../packages/network/http
-      '@locallab/parameters':
-        specifier: workspace:*
-        version: link:../../packages/parameters
       '@locallab/personas':
         specifier: workspace:*
         version: link:../../packages/personas
@@ -358,9 +331,9 @@ importers:
 
   modules/attachments:
     dependencies:
-      '@locallab/attachments':
+      '@locallab/chat':
         specifier: workspace:*
-        version: link:../../packages/attachments
+        version: link:../../packages/chat
     devDependencies:
       typescript:
         specifier: 5.9.3
@@ -561,31 +534,6 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  packages/archives:
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
-
-  packages/attachments:
-    dependencies:
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
-
   packages/audio/conversation:
     dependencies:
       '@locallab/audio-session':
@@ -629,9 +577,9 @@ importers:
 
   packages/backup:
     dependencies:
-      '@locallab/archives':
+      '@locallab/chat':
         specifier: workspace:*
-        version: link:../archives
+        version: link:../chat
     devDependencies:
       '@types/node':
         specifier: 24.0.10
@@ -662,131 +610,36 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  packages/chat-projection:
+  packages/chat:
     dependencies:
       '@locallab/contracts':
         specifier: workspace:*
         version: link:../contracts
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
-
-  packages/chat/engine/advanced:
-    dependencies:
-      '@locallab/chat-engine-core':
-        specifier: workspace:*
-        version: link:../core
-      '@locallab/chat-history':
-        specifier: workspace:*
-        version: link:../../history
-      '@locallab/context':
-        specifier: workspace:*
-        version: link:../../../context
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../../contracts
-      '@locallab/storage-sqlite-core':
-        specifier: workspace:*
-        version: link:../../../storage/sqlite/core
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
-
-  packages/chat/engine/core:
-    dependencies:
-      '@locallab/chat-projection':
-        specifier: workspace:*
-        version: link:../../../chat-projection
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../../contracts
-      '@locallab/storage-sqlite-core':
-        specifier: workspace:*
-        version: link:../../../storage/sqlite/core
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
-
-  packages/chat/history:
-    dependencies:
-      '@locallab/storage-sqlite-core':
-        specifier: workspace:*
-        version: link:../../storage/sqlite/core
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/chat/integration:
-    dependencies:
-      '@locallab/attachments':
-        specifier: workspace:*
-        version: link:../../attachments
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../contracts
       '@locallab/generation-lifecycle-ios':
         specifier: workspace:*
-        version: link:../../../modules/generation-lifecycle/ios
-      '@locallab/search-semantic':
-        specifier: workspace:*
-        version: link:../../search/semantic
-      '@locallab/storage-blobs':
-        specifier: workspace:*
-        version: link:../../storage/blobs
-      '@locallab/storage-sqlite-core':
-        specifier: workspace:*
-        version: link:../../storage/sqlite/core
-    devDependencies:
-      '@locallab/chat-engine-core':
-        specifier: workspace:*
-        version: link:../engine/core
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/chat/media-hooks:
-    dependencies:
+        version: link:../../modules/generation-lifecycle/ios
       '@locallab/media':
         specifier: workspace:*
-        version: link:../../media
+        version: link:../media
       '@locallab/personas':
         specifier: workspace:*
-        version: link:../../personas
+        version: link:../personas
+      '@locallab/search-semantic':
+        specifier: workspace:*
+        version: link:../search/semantic
+      '@locallab/storage-blobs':
+        specifier: workspace:*
+        version: link:../storage/blobs
+      '@locallab/storage-sqlite-core':
+        specifier: workspace:*
+        version: link:../storage/sqlite/core
+      zod:
+        specifier: 4.1.12
+        version: 4.1.12
     devDependencies:
+      '@locallab/jobs':
+        specifier: workspace:*
+        version: link:../jobs
       '@types/node':
         specifier: 24.0.10
         version: 24.0.10
@@ -796,6 +649,9 @@ importers:
       typescript:
         specifier: 5.9.3
         version: 5.9.3
+      vitest:
+        specifier: 3.2.4
+        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
   packages/compat-probes/apple-ml:
     dependencies:
@@ -875,39 +731,11 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  packages/context:
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
   packages/contracts:
     dependencies:
       zod:
         specifier: 4.1.12
         version: 4.1.12
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/conversations/library:
-    dependencies:
-      '@locallab/storage-sqlite-core':
-        specifier: workspace:*
-        version: link:../../storage/sqlite/core
     devDependencies:
       '@types/node':
         specifier: 24.0.10
@@ -1045,22 +873,6 @@ importers:
         version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
   packages/network/http:
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/parameters:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../contracts
     devDependencies:
       '@types/node':
         specifier: 24.0.10
@@ -1346,9 +1158,9 @@ importers:
 
   packages/tools:
     dependencies:
-      '@locallab/context':
+      '@locallab/chat':
         specifier: workspace:*
-        version: link:../context
+        version: link:../chat
       '@locallab/contracts':
         specifier: workspace:*
         version: link:../contracts

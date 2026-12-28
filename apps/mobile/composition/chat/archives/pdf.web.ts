@@ -1,4 +1,4 @@
-import type { ArchiveConversation } from "@locallab/archives";
+import type { ArchiveConversation } from "@locallab/chat/archives";
 import type { ArchivePdfPort } from "./types";
 
 const WIDTH = 1224;

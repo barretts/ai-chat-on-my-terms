@@ -90,15 +90,15 @@ import { workspaceDocumentInstruction } from "../workspace-file-intent";
 import {
   fitPhotoToPhysicalBatch,
   visionTokensFromBytes,
-} from "@locallab/attachments";
-import { AdvancedChatEngine } from "@locallab/chat-engine-advanced";
-import { toRecoverableChatError } from "@locallab/chat-integration";
+} from "@locallab/chat/attachments";
+import { AdvancedChatEngine } from "@locallab/chat/engine-advanced";
+import { toRecoverableChatError } from "@locallab/chat/integration";
 import {
   ContextBudgetError,
   type ContextPolicy,
   OMISSION_NOTE,
   STOP_SEND_ERROR,
-} from "@locallab/context";
+} from "@locallab/chat/context";
 import { type Capability, type ProviderPort } from "@locallab/contracts/ports";
 import { type FetchLike } from "@locallab/network-http";
 import {

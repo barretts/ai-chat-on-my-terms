@@ -45,10 +45,7 @@ async function createDb(): Promise<DatabaseSync> {
   db.exec("PRAGMA foreign_keys=ON");
   db.exec(
     await readFile(
-      new URL(
-        "../../../../../packages/schema/core/001_core.sql",
-        import.meta.url,
-      ),
+      new URL("../../../schema/core/001_core.sql", import.meta.url),
       "utf8",
     ),
   );

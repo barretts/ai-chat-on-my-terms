@@ -1,4 +1,4 @@
-import type { ChatGenerationOwner } from "@locallab/chat-engine-core";
+import type { ChatGenerationOwner } from "@locallab/chat/engine-core";
 import { RunEventSchema, type RunEvent } from "@locallab/contracts/run-events";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import type { GenerationSession } from "../../platform/generation-session-core";

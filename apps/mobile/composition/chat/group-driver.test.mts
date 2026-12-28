@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { ChatBinding } from "@locallab/chat-engine-core";
+import type { ChatBinding } from "@locallab/chat/engine-core";
 import type { ProviderPort } from "@locallab/contracts/ports";
 import type { RunEvent } from "@locallab/contracts/run-events";
 import type {

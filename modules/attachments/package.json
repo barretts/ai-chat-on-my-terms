@@ -13,7 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@locallab/attachments": "workspace:*"
+    "@locallab/chat": "workspace:*"
   },
   "devDependencies": {
     "typescript": "5.9.3",

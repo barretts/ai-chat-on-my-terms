@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
-import { reasoningStorage } from "@locallab/parameters";
+import { reasoningStorage } from "@locallab/chat/parameters";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import {
   DEFAULT_TOOL_GLOBAL_SETTINGS,

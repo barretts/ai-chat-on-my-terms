@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { ChatEngine } from "@locallab/chat-engine-core";
+import { ChatEngine } from "../../engine-core/src/index";
 import { SQLiteGenerationLifecycle } from "@locallab/generation-lifecycle-ios";
 import type { ProviderPort } from "@locallab/contracts/ports";
 import type {

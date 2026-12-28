@@ -16,7 +16,7 @@ import {
   exportAllChatsZip,
   importAllChatsZip,
   type ArchiveConversation,
-} from "@locallab/archives";
+} from "@locallab/chat/archives";
 import {
   BlobStore,
   SQLiteBlobCatalog,
@@ -25,7 +25,7 @@ import {
 import {
   initializeChatHistory,
   SQLiteChatHistory,
-} from "@locallab/chat-history";
+} from "@locallab/chat/history";
 import {
   defaultGroupRoomSettings,
   emptyGroupParticipant,

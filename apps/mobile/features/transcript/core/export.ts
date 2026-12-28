@@ -2,7 +2,7 @@ import {
   exportConversationPdf,
   exportConversationTxt,
   type ArchiveConversation,
-} from "@locallab/archives";
+} from "@locallab/chat/archives";
 
 export const EXPORT_FORMATS = [
   { id: "pdf", label: "Export as PDF" },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ContextBudgetError } from "@locallab/context";
+import { ContextBudgetError } from "@locallab/chat/context";
 import { planContextBudget, type ContextBudgetInput } from "./budget";
 
 const base: ContextBudgetInput = {

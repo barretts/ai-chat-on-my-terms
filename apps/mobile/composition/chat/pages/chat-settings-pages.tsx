@@ -5,7 +5,7 @@ import { type ChatRuntime } from "../../runtime/create";
 import { type ChatPage } from "../navigation";
 import { ChatPanels } from "../panels";
 import { type ChatProviderRegistration } from "../providers";
-import { type ContextPolicy } from "@locallab/context";
+import { type ContextPolicy } from "@locallab/chat/context";
 import {
   DEFAULT_PERSONA_ID,
   type PersonaRecord,

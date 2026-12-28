@@ -26,7 +26,7 @@ import {
   selectedCapabilities,
 } from "../providers";
 import { type LocalModel } from "../types";
-import { type ContextPolicy } from "@locallab/context";
+import { type ContextPolicy } from "@locallab/chat/context";
 import {
   type Capability,
   type CapabilityMap,

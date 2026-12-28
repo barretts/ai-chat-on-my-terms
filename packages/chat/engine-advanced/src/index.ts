@@ -11,16 +11,16 @@ import {
   type ChatRunHandle,
   type ChatGenerationOwner,
   type SendInput,
-} from "@locallab/chat-engine-core";
+} from "../../engine-core/src/index";
 import {
   packContext,
   type ContextMessage,
   type ContextPolicy,
-} from "@locallab/context";
+} from "../../context/src/index";
 import {
   initializeChatHistory,
   SQLiteChatHistory,
-} from "@locallab/chat-history";
+} from "../../history/src/index";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 
 export interface AdvancedContextOptions {
@@ -54,8 +54,8 @@ export interface AdvancedChatEngineOptions {
   readonly generationOwner?: ChatGenerationOwner;
   /** Expand managed attachment references for context without changing stored user content. */
   readonly resolveContextParts?: (
-    parts: readonly import("@locallab/context").ContextPart[],
-  ) => Promise<readonly import("@locallab/context").ContextPart[]>;
+    parts: readonly import("../../context/src/index").ContextPart[],
+  ) => Promise<readonly import("../../context/src/index").ContextPart[]>;
   readonly resolveProviderContext?: (
     message: ContextMessage,
   ) => Promise<RunRequest["context"]>;
@@ -64,7 +64,7 @@ export interface AdvancedChatEngineOptions {
 export interface AdvancedSendInput
   extends Omit<SendInput, "binding" | "contextSummary"> {
   readonly binding?: ChatBinding;
-  readonly contextParts?: readonly import("@locallab/context").ContextPart[];
+  readonly contextParts?: readonly import("../../context/src/index").ContextPart[];
   readonly pendingContext?: RunRequest["context"];
   readonly systemPrompt?: string;
 }
@@ -130,7 +130,7 @@ export class AdvancedChatEngine {
     if (!row) throw new Error("Original user message is unavailable");
     const parts = JSON.parse(
       row.parts_json,
-    ) as import("@locallab/context").ContextPart[];
+    ) as import("../../context/src/index").ContextPart[];
     const text = parts
       .filter((part) => part.type === "text")
       .map((part) => part.text ?? "")

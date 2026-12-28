@@ -8,7 +8,7 @@ import { describe, it } from "vitest";
 import {
   ChatEngine,
   type ChatGenerationOwner,
-} from "@locallab/chat-engine-core";
+} from "@locallab/chat/engine-core";
 import type { ProviderPort } from "@locallab/contracts/ports";
 import type {
   SQLiteDatabasePort,

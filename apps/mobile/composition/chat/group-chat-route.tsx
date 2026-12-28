@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Text } from "react-native-paper";
-import { AdvancedChatEngine } from "@locallab/chat-engine-advanced";
+import { AdvancedChatEngine } from "@locallab/chat/engine-advanced";
 import { SQLiteGroupConfigStore } from "@locallab/groups/config";
 import type { GroupRoomDraft } from "@locallab/groups/config";
 import { SQLitePersonaLibrary } from "@locallab/personas/library";
@@ -23,7 +23,7 @@ import {
   liveSeatStarted,
   seatFailureMessage,
 } from "../../features/group-chat/live";
-import type { ChatBinding } from "@locallab/chat-engine-core";
+import type { ChatBinding } from "@locallab/chat/engine-core";
 import type { GroupTranscriptEntry } from "../../features/group-chat";
 import { openMobileDatabase } from "../../platform/database-open";
 import {

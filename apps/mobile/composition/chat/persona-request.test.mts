@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "vitest";
-import { AdvancedChatEngine } from "@locallab/chat-engine-advanced";
-import { initializeChatHistory } from "@locallab/chat-history";
-import { ContextBudgetError, type ContextPolicy } from "@locallab/context";
+import { AdvancedChatEngine } from "@locallab/chat/engine-advanced";
+import { initializeChatHistory } from "@locallab/chat/history";
+import { ContextBudgetError, type ContextPolicy } from "@locallab/chat/context";
 import type { SecretStore } from "@locallab/security-secrets";
 import type {
   SQLiteDatabasePort,

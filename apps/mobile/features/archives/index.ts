@@ -1,7 +1,7 @@
 import {
   importLMStudioExport,
   type ArchiveConversation,
-} from "@locallab/archives";
+} from "@locallab/chat/archives";
 
 export interface ArchiveFeaturePorts {
   readPickedJson(): Promise<string | undefined>;

@@ -12,7 +12,7 @@ import {
   conservativeTokenCount,
   ContextBudgetError,
   type ContextMessage,
-} from "@locallab/context";
+} from "@locallab/chat/context";
 import {
   RunEventSchema,
   RunRequestSchema,

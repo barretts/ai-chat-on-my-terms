@@ -1,0 +1,25 @@
+{
+  "name": "@locallab/chat",
+  "dir": "packages/chat",
+  "compilerOptions": {
+    "types": ["node"],
+    "lib": ["ES2024", "DOM", "DOM.Iterable"]
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run engine-core engine-advanced projection attachments archives && tsx --test history/test/history.test.ts integration/test/*.test.ts media-hooks/test/*.test.mts context/test/context.test.ts parameters/test/resolution.test.ts conversation-library/test/library.test.ts"
+  },
+  "members": {
+    "@locallab/chat-engine-core": "engine-core",
+    "@locallab/chat-engine-advanced": "engine-advanced",
+    "@locallab/chat-history": "history",
+    "@locallab/chat-integration": "integration",
+    "@locallab/chat-media-hooks": "media-hooks",
+    "@locallab/chat-projection": "projection",
+    "@locallab/context": "context",
+    "@locallab/parameters": "parameters",
+    "@locallab/conversation-library": "conversation-library",
+    "@locallab/attachments": "attachments",
+    "@locallab/archives": "archives"
+  }
+}

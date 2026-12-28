@@ -12,7 +12,7 @@ import {
   publicPageUrl,
   withWebResearch,
 } from "./web-research";
-import { toRecoverableChatError } from "@locallab/chat-integration";
+import { toRecoverableChatError } from "@locallab/chat/integration";
 import { SessionSharingPermissions } from "../../platform/network-sharing-core";
 
 const html = `<div><a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fdocs.expo.dev%2F">Expo &amp; docs</a><a class="result__snippet">Official <b>documentation</b>.</a></div>

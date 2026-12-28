@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import { describe, it } from "vitest";
-import { initializeChatHistory } from "@locallab/chat-history";
+import { initializeChatHistory } from "@locallab/chat/history";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,

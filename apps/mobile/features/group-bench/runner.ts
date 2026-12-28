@@ -2,8 +2,8 @@ import { NativeModules, Platform } from "react-native";
 import Constants from "expo-constants";
 import { Directory, File, Paths } from "expo-file-system";
 import { isAvailableAsync, shareAsync } from "expo-sharing";
-import { AdvancedChatEngine } from "@locallab/chat-engine-advanced";
-import { SQLiteChatHistory } from "@locallab/chat-history";
+import { AdvancedChatEngine } from "@locallab/chat/engine-advanced";
+import { SQLiteChatHistory } from "@locallab/chat/history";
 import { SQLitePersonaLibrary } from "@locallab/personas/library";
 import {
   SQLiteGroupConfigStore,

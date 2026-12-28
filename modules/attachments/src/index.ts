@@ -4,8 +4,8 @@ import type {
   AttachmentIds,
   ExtractionPort,
   PickedAttachment,
-} from "@locallab/attachments";
-import { ingestAttachment } from "@locallab/attachments";
+} from "@locallab/chat/attachments";
+import { ingestAttachment } from "@locallab/chat/attachments";
 
 /** Native hosts implement camera/library/document picking and keep security-scoped URLs alive through import. */
 export interface NativeAttachmentSource {

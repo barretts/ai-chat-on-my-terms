@@ -16,6 +16,6 @@
     "typescript": "5.9.3"
   },
   "dependencies": {
-    "@locallab/archives": "workspace:*"
+    "@locallab/chat": "workspace:*"
   }
 }

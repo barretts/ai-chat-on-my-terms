@@ -1,5 +1,5 @@
-import type { ChatBinding } from "@locallab/chat-engine-core";
-import type { ContextMessage } from "@locallab/context";
+import type { ChatBinding } from "@locallab/chat/engine-core";
+import type { ContextMessage } from "@locallab/chat/context";
 import type { RunEvent } from "@locallab/contracts/run-events";
 import type {
   GroupParticipantDraft,

@@ -23,7 +23,10 @@ import type {
 } from "@locallab/storage-sqlite-core";
 import { SQLiteSemanticSearch } from "@locallab/search-semantic";
 import { SQLiteGenerationLifecycle } from "@locallab/generation-lifecycle-ios";
-import { AttachmentError, type ExtractionPort } from "@locallab/attachments";
+import {
+  AttachmentError,
+  type ExtractionPort,
+} from "../../attachments/src/index";
 import type { RunEvent } from "@locallab/contracts/run-events";
 import { ChatIntegration, ChatIntegrationError } from "../src/index.js";
 import {

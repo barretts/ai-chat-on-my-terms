@@ -1,7 +1,7 @@
 /** Encrypted workspace backup (DA-03): schema-versioned ZIP sealed with
  * Argon2id-derived AES-256-GCM. The passphrase never leaves the client;
  * object storage holds ciphertext only. */
-import type { ZipEntry, ZipPort } from "@locallab/archives";
+import type { ZipEntry, ZipPort } from "@locallab/chat/archives";
 
 export const BACKUP_SCHEMA_VERSION = 1;
 const MAGIC = "LLBKP1\n";

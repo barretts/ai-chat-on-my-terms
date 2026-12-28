@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "vitest";
-import { AdvancedChatEngine } from "@locallab/chat-engine-advanced";
+import { AdvancedChatEngine } from "@locallab/chat/engine-advanced";
 import type { ProviderPort } from "@locallab/contracts/ports";
 import type { RunEvent } from "@locallab/contracts/run-events";
 import type {

@@ -6,7 +6,7 @@ import type {
   SettingsPresets,
   SettingsScope,
 } from "../../features/chat-settings";
-import type { ContextPolicy } from "@locallab/context";
+import type { ContextPolicy } from "@locallab/chat/context";
 
 type PresetRow = { values_json: string };
 type AppearanceRow = { appearance_json: string };

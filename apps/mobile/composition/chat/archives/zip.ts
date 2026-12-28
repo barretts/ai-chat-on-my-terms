@@ -4,7 +4,7 @@ import {
   validateArchiveEntries,
   type ZipEntry,
   type ZipPort,
-} from "@locallab/archives";
+} from "@locallab/chat/archives";
 
 const MAX_ENTRIES = 20_000;
 const MAX_BYTES = 512 * 1024 * 1024;

@@ -1,4 +1,4 @@
-import type { ArchiveConversation } from "@locallab/archives";
+import type { ArchiveConversation } from "@locallab/chat/archives";
 import { createMobileArchivePorts } from "./index";
 import { mobileArchiveZip } from "./zip";
 import type {

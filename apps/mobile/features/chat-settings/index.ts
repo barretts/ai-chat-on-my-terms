@@ -4,12 +4,12 @@ import {
   contextReloadIntent,
   resolveParameters,
   useGlobalParameters,
-} from "@locallab/parameters";
+} from "@locallab/chat/parameters";
 import type {
   ParameterPreset,
   ParameterPresetStack,
   ParameterValues,
-} from "@locallab/parameters";
+} from "@locallab/chat/parameters";
 
 export type SettingsScope = "global" | "model" | "persona" | "chat";
 export type SettingsPresets = Readonly<Record<SettingsScope, ParameterPreset>>;

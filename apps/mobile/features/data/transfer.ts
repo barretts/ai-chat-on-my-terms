@@ -2,7 +2,7 @@ import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import {
   importLMStudioExport,
   type ArchiveConversation,
-} from "@locallab/archives";
+} from "@locallab/chat/archives";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 
 export interface ExportChatMessage {

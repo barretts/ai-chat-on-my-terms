@@ -1,6 +1,9 @@
 import type { ProviderPort } from "@locallab/contracts/ports";
 import type { RunEvent, RunRequest } from "@locallab/contracts/run-events";
-import { reasoningStorage, type ReasoningMode } from "@locallab/parameters";
+import {
+  reasoningStorage,
+  type ReasoningMode,
+} from "@locallab/chat/parameters";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import {
   SearxngClient,

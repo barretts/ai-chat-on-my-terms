@@ -14,7 +14,7 @@ import { type MobileChatAttachmentIntake } from "../attachments";
 import { type ChatPage } from "../navigation";
 import { WEB_FETCH_TOOL } from "../web-research";
 import { WORKSPACE_FILES_TOOL } from "../workspace-file-intent";
-import { type ContextPolicy } from "@locallab/context";
+import { type ContextPolicy } from "@locallab/chat/context";
 import { type Dispatch, type SetStateAction } from "react";
 import type { DictationOutcome } from "../../../features/composer/advanced";
 import type { DictationController, DictationPreferences } from "../dictation";

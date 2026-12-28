@@ -7,8 +7,8 @@ import {
   type ArchiveAsset,
   type ArchiveConversation,
   type ArchiveMessage,
-} from "@locallab/archives";
-import { initializeChatHistory } from "@locallab/chat-history";
+} from "@locallab/chat/archives";
+import { initializeChatHistory } from "@locallab/chat/history";
 import { SQLiteGroupConfigStore } from "@locallab/groups/config";
 import { createChatId } from "../../first-run-chat";
 import {

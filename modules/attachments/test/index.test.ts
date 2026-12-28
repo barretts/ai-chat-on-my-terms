@@ -3,7 +3,7 @@ import type {
   AttachmentBlobPort,
   AttachmentDescriptor,
   ExtractionPort,
-} from "@locallab/attachments";
+} from "@locallab/chat/attachments";
 import {
   chooseAttachment,
   openAttachmentPreview,

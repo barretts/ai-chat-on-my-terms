@@ -1,5 +1,5 @@
 import { EntityIdSchema } from "@locallab/contracts/identity";
-import { AttachmentError } from "@locallab/attachments";
+import { AttachmentError } from "@locallab/chat/attachments";
 import type { PersonaAvatarPort } from "./index";
 
 export class PersonaAvatarError extends Error {

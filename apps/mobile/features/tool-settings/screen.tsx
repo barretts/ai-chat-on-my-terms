@@ -7,7 +7,7 @@ import {
   useWorkspaceLayout,
   VisibleSwitch as Switch,
 } from "@locallab/ui-native-primitives";
-import type { ReasoningMode } from "@locallab/parameters";
+import type { ReasoningMode } from "@locallab/chat/parameters";
 import type { SecretStore } from "@locallab/security-secrets";
 import { normalizeSearxngBaseUrl } from "@locallab/tools/searxng";
 import { ErrorNotice } from "../diagnostics/error-notice";

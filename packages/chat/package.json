@@ -1,0 +1,40 @@
+{
+  "name": "@locallab/chat",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./archives": "./archives/src/index.ts",
+    "./attachments": "./attachments/src/index.ts",
+    "./context": "./context/src/index.ts",
+    "./conversation-library": "./conversation-library/src/index.ts",
+    "./engine-advanced": "./engine-advanced/src/index.ts",
+    "./engine-core": "./engine-core/src/index.ts",
+    "./history": "./history/src/index.ts",
+    "./integration": "./integration/src/index.ts",
+    "./media-hooks": "./media-hooks/src/index.ts",
+    "./parameters": "./parameters/src/index.ts",
+    "./projection": "./projection/src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run engine-core engine-advanced projection attachments archives && tsx --test history/test/history.test.ts integration/test/*.test.ts media-hooks/test/*.test.mts context/test/context.test.ts parameters/test/resolution.test.ts conversation-library/test/library.test.ts"
+  },
+  "dependencies": {
+    "@locallab/contracts": "workspace:*",
+    "@locallab/generation-lifecycle-ios": "workspace:*",
+    "@locallab/media": "workspace:*",
+    "@locallab/personas": "workspace:*",
+    "@locallab/search-semantic": "workspace:*",
+    "@locallab/storage-blobs": "workspace:*",
+    "@locallab/storage-sqlite-core": "workspace:*",
+    "zod": "4.1.12"
+  },
+  "devDependencies": {
+    "@locallab/jobs": "workspace:*",
+    "@types/node": "24.0.10",
+    "tsx": "4.16.2",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  }
+}

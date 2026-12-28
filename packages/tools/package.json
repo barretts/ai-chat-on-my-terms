@@ -15,10 +15,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@locallab/context": "workspace:*",
     "@locallab/contracts": "workspace:*",
     "@locallab/network-http": "workspace:*",
-    "@locallab/storage-sqlite-core": "workspace:*"
+    "@locallab/storage-sqlite-core": "workspace:*",
+    "@locallab/chat": "workspace:*"
   },
   "devDependencies": {
     "@locallab/providers": "workspace:*",

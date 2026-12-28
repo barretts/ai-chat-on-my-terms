@@ -1,19 +1,19 @@
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
-import { initializeChatHistory } from "@locallab/chat-history";
+import { initializeChatHistory } from "@locallab/chat/history";
 import {
   initializeConversationLibrary,
   SQLiteConversationLibrary,
-} from "@locallab/conversation-library";
+} from "@locallab/chat/conversation-library";
 import { SQLiteChatSettingsStore } from "./settings-store";
 import {
   ChatIntegration,
   type ChatFeatureBindings,
-} from "@locallab/chat-integration";
+} from "@locallab/chat/integration";
 import type {
   AdvancedChatEngine,
   AdvancedChatRunHandle,
   AdvancedSendInput,
-} from "@locallab/chat-engine-advanced";
+} from "@locallab/chat/engine-advanced";
 export {
   initializePersonaMemoryChat,
   personaMemoryPolicy,

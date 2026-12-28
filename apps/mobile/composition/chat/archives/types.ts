@@ -1,4 +1,4 @@
-import type { ArchiveConversation, ZipPort } from "@locallab/archives";
+import type { ArchiveConversation, ZipPort } from "@locallab/chat/archives";
 import type { BlobStore } from "@locallab/storage-blobs";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import type { ArchiveFeaturePorts } from "../../../features/archives";

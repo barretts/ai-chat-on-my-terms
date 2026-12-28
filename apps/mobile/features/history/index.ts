@@ -1,7 +1,7 @@
 import type {
   ConversationHistoryPort,
   HistoryConversation,
-} from "@locallab/conversation-library";
+} from "@locallab/chat/conversation-library";
 
 export type { ConversationHistoryPort, HistoryConversation };
 

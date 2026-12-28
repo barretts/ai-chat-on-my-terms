@@ -13,8 +13,8 @@ import { mobileSpeech } from "../../platform/speech";
 import { Text } from "react-native-paper";
 import { Tappable } from "@locallab/ui-native-primitives";
 
-import { compactHistory, localCompactSummary } from "@locallab/context";
-import { ChatAttachmentIntakeError } from "@locallab/chat-integration";
+import { compactHistory, localCompactSummary } from "@locallab/chat/context";
+import { ChatAttachmentIntakeError } from "@locallab/chat/integration";
 
 import {
   moodArtUri,

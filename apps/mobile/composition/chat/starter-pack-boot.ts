@@ -4,8 +4,8 @@
  * module runs only inside the mobile composition root, where the database,
  * blob store, and attachment intake all exist.
  */
-import type { ExtractionPort } from "@locallab/attachments";
-import type { SQLiteChatAttachments } from "@locallab/chat-integration";
+import type { ExtractionPort } from "@locallab/chat/attachments";
+import type { SQLiteChatAttachments } from "@locallab/chat/integration";
 import {
   loadTropePack,
   seedTropePack,

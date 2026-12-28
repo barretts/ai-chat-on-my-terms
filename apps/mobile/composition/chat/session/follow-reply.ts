@@ -9,7 +9,7 @@ import {
 } from "../../../features/data/reply-timing";
 import { describeError } from "../../../features/diagnostics/errors";
 import { traceLog } from "../../../features/diagnostics/trace-log";
-import { chatFailureCause } from "@locallab/chat-integration";
+import { chatFailureCause } from "@locallab/chat/integration";
 import {
   type RunEvent,
   isOutputLimitFinish,

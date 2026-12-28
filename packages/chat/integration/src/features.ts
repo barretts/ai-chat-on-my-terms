@@ -9,7 +9,7 @@ import {
   type AttachmentLimits,
   type ExtractionPort,
   type PickedAttachment,
-} from "@locallab/attachments";
+} from "../../attachments/src/index";
 import type { CapabilityMap } from "@locallab/contracts/ports";
 import type { RunEvent, RunRequest } from "@locallab/contracts/run-events";
 import type { BlobStore } from "@locallab/storage-blobs";

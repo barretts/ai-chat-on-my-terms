@@ -3,9 +3,9 @@ import { sharedMobileDatabase } from "../../platform/database";
 import { mobileMigrationDatabase } from "../../platform/migrations";
 import type { ProviderPort } from "@locallab/contracts/ports";
 import type { RunEvent } from "@locallab/contracts/run-events";
-import { ChatEngine } from "@locallab/chat-engine-core";
-import { SQLiteChatHistory } from "@locallab/chat-history";
-import { initializeChatHistory } from "@locallab/chat-history";
+import { ChatEngine } from "@locallab/chat/engine-core";
+import { SQLiteChatHistory } from "@locallab/chat/history";
+import { initializeChatHistory } from "@locallab/chat/history";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import type {
   AssistantTranscriptPart,

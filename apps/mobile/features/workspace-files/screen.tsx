@@ -14,7 +14,7 @@ import {
   VisibleListItem,
   VisibleSegmentedButtons as SegmentedButtons,
 } from "@locallab/ui-native-primitives";
-import type { ZipPort } from "@locallab/archives";
+import type { ZipPort } from "@locallab/chat/archives";
 import type { ArchiveFilePort } from "../../composition/chat/archives/types";
 import { writeClipboardMarkdown } from "../../platform/clipboard";
 import { ErrorNotice } from "../diagnostics/error-notice";

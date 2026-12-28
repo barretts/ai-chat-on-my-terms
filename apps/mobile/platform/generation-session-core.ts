@@ -1,4 +1,4 @@
-import type { ChatGenerationOwner } from "@locallab/chat-engine-core";
+import type { ChatGenerationOwner } from "@locallab/chat/engine-core";
 
 export type OrphanedOwnerResult<T> =
   | { orphaned: false }

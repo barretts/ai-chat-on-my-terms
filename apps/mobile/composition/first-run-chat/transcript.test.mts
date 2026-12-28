@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, it } from "vitest";
-import { ChatEngine } from "@locallab/chat-engine-core";
-import { SQLiteChatHistory } from "@locallab/chat-history";
+import { ChatEngine } from "@locallab/chat/engine-core";
+import { SQLiteChatHistory } from "@locallab/chat/history";
 import type { RunEvent } from "@locallab/contracts/run-events";
 import type {
   SQLiteDatabasePort,

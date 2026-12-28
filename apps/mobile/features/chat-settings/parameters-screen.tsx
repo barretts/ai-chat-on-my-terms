@@ -13,7 +13,7 @@ import {
   quickGuideLines,
   reasoningStorage,
   type ParameterKnob,
-} from "@locallab/parameters";
+} from "@locallab/chat/parameters";
 import {
   Tappable,
   VisibleSwitch as Switch,

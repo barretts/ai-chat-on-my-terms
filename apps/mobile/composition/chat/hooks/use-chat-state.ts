@@ -30,7 +30,7 @@ import { type ChatProviderRegistration } from "../providers";
 import { ChatActivity } from "../session/activity";
 import { createStyles } from "../styles";
 import { type LocalModel, type PendingLeave } from "../types";
-import { type ContextPolicy } from "@locallab/context";
+import { type ContextPolicy } from "@locallab/chat/context";
 import {
   type CapabilityMap,
   type ProviderPort,

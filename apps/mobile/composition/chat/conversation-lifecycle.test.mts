@@ -10,11 +10,11 @@ import type {
 import {
   initializeChatHistory,
   SQLiteChatHistory,
-} from "@locallab/chat-history";
+} from "@locallab/chat/history";
 import {
   initializeConversationLibrary,
   SQLiteConversationLibrary,
-} from "@locallab/conversation-library";
+} from "@locallab/chat/conversation-library";
 import {
   BlobStore,
   SQLiteBlobCatalog,

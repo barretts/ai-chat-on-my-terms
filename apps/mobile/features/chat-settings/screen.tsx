@@ -45,7 +45,7 @@ import { describeError } from "../diagnostics/errors";
 import { ErrorNotice } from "../diagnostics/error-notice";
 import { useDiagnostics } from "../diagnostics/context";
 import type { CapabilityMap } from "@locallab/contracts/ports";
-import type { ContextPolicy } from "@locallab/context";
+import type { ContextPolicy } from "@locallab/chat/context";
 import {
   catalogPublisherDefaults,
   EMPTY_PRESETS,

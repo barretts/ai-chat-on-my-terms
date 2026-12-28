@@ -83,6 +83,48 @@ for (const member of members) {
   }
 }
 
+// A member that moved to a different depth still names files outside itself
+// by relative path (a fixture, another package's source, the schema SQL).
+// Those paths are recomputed from where the file now is.
+const moved = members
+  .map((member) => ({ from: member.from, to: join(spec.dir, member.sub) }))
+  .filter((move) => move.from !== move.to);
+const relocated = (path) => {
+  for (const move of moved)
+    if (path === move.from || path.startsWith(`${move.from}/`))
+      return move.to + path.slice(move.from.length);
+  return path;
+};
+let repathed = 0;
+for (const move of moved) {
+  const files = git("ls-files", "--", move.to)
+    .split("\n")
+    .filter((file) => /\.(ts|tsx|mts|cjs|mjs)$/.test(file));
+  for (const file of files) {
+    const oldFile = move.from + file.slice(move.to.length);
+    const before = read(file);
+    const after = before.replace(
+      /(["'`])(\.\.\/[^"'`\n$]*)\1/g,
+      (whole, quote, literal) => {
+        const target = join(dirname(oldFile), literal);
+        if (target === move.from || target.startsWith(`${move.from}/`))
+          return whole;
+        let next = relative(dirname(file), relocated(target)).replaceAll(
+          "\\",
+          "/",
+        );
+        if (!next.startsWith(".")) next = `./${next}`;
+        if (literal.endsWith("/") && !next.endsWith("/")) next += "/";
+        return `${quote}${next}${quote}`;
+      },
+    );
+    if (after !== before) {
+      write(file, after);
+      repathed += 1;
+    }
+  }
+}
+
 // 2. The new package.
 const sorted = (record) =>
   Object.fromEntries(
@@ -204,5 +246,5 @@ for (const file of manifests) {
 }
 
 console.log(
-  `${spec.name}: ${members.length} packages folded into ${spec.dir}; ${rewritten} source files and ${relinked} manifests rewritten.`,
+  `${spec.name}: ${members.length} packages folded into ${spec.dir}; ${rewritten} source files and ${relinked} manifests rewritten; ${repathed} files had outward relative paths recomputed.`,
 );

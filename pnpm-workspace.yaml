@@ -4,7 +4,6 @@ packages:
   - modules/*/*
   - packages/*
   - packages/*/*
-  - packages/chat/engine/*
   - packages/compat-probes/*
   - packages/storage/*/*
   - services/*
