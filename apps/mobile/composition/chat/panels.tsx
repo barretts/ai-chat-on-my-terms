@@ -15,7 +15,10 @@ import { SQLiteConversationLibrary } from "@locallab/chat/conversation-library";
 import { LibraryScreen } from "../../features/library/screen";
 import type { LibraryFeatureProps } from "../../features/library";
 import { ChatSettingsScreen } from "../../features/chat-settings/screen";
-import { SQLitePersonaLibrary } from "@locallab/personas/library";
+import {
+  SQLitePersonaLibrary,
+  type PersonaRecord,
+} from "@locallab/personas/library";
 import {
   activePromptId,
   profileWithPromptLibrary,
@@ -108,14 +111,35 @@ export interface ChatPanelsProps {
   refreshKey?: string | number;
 }
 
+interface SavedPersonaChoice {
+  id: string;
+  name: string;
+  prompt: string;
+  description: string;
+  accentColor: string;
+}
+
+/** The personas a chat can pick from, with what the picker needs to name them. */
+function savedPersonaChoices(
+  records: readonly PersonaRecord[],
+): SavedPersonaChoice[] {
+  return records
+    .filter((record) => !record.isDefault)
+    .map((record) => ({
+      id: record.id,
+      name: record.name,
+      prompt: record.prompt,
+      description: record.description,
+      accentColor: record.appearance.accentColor,
+    }));
+}
+
 /** Library, settings and search use the same connection as the chat engine. */
 export function ChatPanels(props: ChatPanelsProps) {
   const theme = useTheme();
   const [error, setError] = useAnnouncedState("", "error");
   const [webResearchStatus, setWebResearchStatus] = useState<string>();
-  const [savedPersonas, setSavedPersonas] = useState<
-    { id: string; name: string; prompt: string }[]
-  >([]);
+  const [savedPersonas, setSavedPersonas] = useState<SavedPersonaChoice[]>([]);
   const [libraryActiveId, setLibraryActiveId] = useState<string | null>(null);
   useEffect(() => {
     if (props.panel !== "settings") return;
@@ -128,15 +152,7 @@ export function ChatPanels(props: ChatPanelsProps) {
       .then((records) => {
         if (!live) return;
         setLibraryActiveId(activePromptId(records));
-        setSavedPersonas(
-          records
-            .filter((record) => !record.isDefault)
-            .map((record) => ({
-              id: record.id,
-              name: record.name,
-              prompt: record.prompt,
-            })),
-        );
+        setSavedPersonas(savedPersonaChoices(records));
       })
       .catch(() => {
         if (!live) return;
@@ -451,15 +467,7 @@ export function ChatPanels(props: ChatPanelsProps) {
             });
             const records = await library.list();
             setLibraryActiveId(activePromptId(records));
-            setSavedPersonas(
-              records
-                .filter((record) => !record.isDefault)
-                .map((record) => ({
-                  id: record.id,
-                  name: record.name,
-                  prompt: record.prompt,
-                })),
-            );
+            setSavedPersonas(savedPersonaChoices(records));
           }}
           {...(props.onContextPolicyChange
             ? { onContextPolicyChange: props.onContextPolicyChange }

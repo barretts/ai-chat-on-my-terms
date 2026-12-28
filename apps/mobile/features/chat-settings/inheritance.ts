@@ -31,11 +31,15 @@ export interface InheritanceDraft {
   customPersona?: string | undefined;
 }
 
-export interface PersonaCircle {
+/** One choice in the chat's persona list: enough to recognise it without opening it. */
+export interface PersonaOption {
   id: string;
   name: string;
+  /** First letter of the name, for the avatar. */
   initial: string;
-  promptPreview: string;
+  /** One line saying who this is: the description, else the start of the prompt. */
+  summary: string;
+  accentColor?: string;
 }
 
 export function blankInheritanceDraft(): InheritanceDraft {
@@ -180,18 +184,72 @@ export function saveInheritance(
   return { chat: next, changed: true };
 }
 
-export function personaCircles(
-  records: readonly { id: string; name: string; prompt: string }[],
-): PersonaCircle[] {
-  return records.map((record) => ({
-    id: record.id,
-    name: record.name,
-    initial: record.name.trim().charAt(0).toUpperCase() || "?",
-    promptPreview: record.prompt.slice(0, 80),
-  }));
+const SUMMARY_LIMIT = 90;
+
+/** Collapse whitespace and cut at a word boundary, marking the cut. */
+function oneLine(text: string, limit = SUMMARY_LIMIT): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length <= limit) return flat;
+  const cut = flat.slice(0, limit);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > limit / 2 ? cut.slice(0, space) : cut).replace(/[\s,;:.]+$/, "")}…`;
 }
 
-/** Selecting a circle for this chat leaves the library's active id alone. */
+/** The first sentence of a prompt, which is normally the "You are …" line. */
+function promptSummary(prompt: string): string {
+  const flat = prompt.replace(/\s+/g, " ").trim();
+  const end = flat.search(/[.!?](\s|$)/);
+  return oneLine(end === -1 ? flat : flat.slice(0, end + 1));
+}
+
+export function personaOptions(
+  records: readonly {
+    id: string;
+    name: string;
+    prompt: string;
+    description?: string | undefined;
+    accentColor?: string | undefined;
+  }[],
+): PersonaOption[] {
+  return records.map((record) => {
+    const name = record.name.trim() || "Unnamed persona";
+    const description = record.description?.trim();
+    return {
+      id: record.id,
+      name,
+      initial: name.charAt(0).toUpperCase(),
+      summary: description
+        ? oneLine(description)
+        : promptSummary(record.prompt) || "No description yet",
+      ...(record.accentColor ? { accentColor: record.accentColor } : {}),
+    };
+  });
+}
+
+/**
+ * What the Persona row says about the current choice. Always words a person
+ * can read: a stored persona id is never shown.
+ */
+export function personaRowSummary(
+  draft: InheritanceDraft,
+  options: readonly PersonaOption[],
+  activePersonaName?: string,
+): string {
+  if (!draft.toggles.persona)
+    return activePersonaName
+      ? `${activePersonaName} · chosen on the Personas page`
+      : "Default assistant, no persona";
+  if (draft.personaMode === "custom")
+    return draft.customPersona?.trim()
+      ? "Written for this chat"
+      : "Write instructions below";
+  const chosen = options.find(
+    (option) => option.id === draft.selectedPersonaId,
+  );
+  return chosen ? chosen.name : "Choose a persona below";
+}
+
+/** Selecting a persona for this chat leaves the library's active id alone. */
 export function selectPersonaForChat<T>(
   draft: InheritanceDraft,
   personaId: string,

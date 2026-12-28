@@ -6,6 +6,8 @@ import {
   customPersonaForChat,
   draftFromSaved,
   inheritanceRows,
+  personaOptions,
+  personaRowSummary,
   resetAllInheritance,
   saveCustomPersonaToLibrary,
   saveInheritance,
@@ -342,5 +344,65 @@ describe("chat inheritance rows", () => {
       prompt: "Only this chat",
       active: false,
     });
+  });
+});
+
+describe("persona choices in chat settings", () => {
+  const records = [
+    {
+      id: "p-aoi",
+      name: "Aoi Hazuki",
+      prompt: "You are Aoi Hazuki, a tsundere. You open with a huff.",
+      description: "Harsh first, flustered second.",
+      accentColor: "#EF5350",
+    },
+    {
+      id: "p-plain",
+      name: "  ",
+      prompt:
+        "You are a careful proofreader who fixes grammar and keeps the writer's voice exactly as it is, never adding new ideas or changing the meaning. Second sentence.",
+    },
+    { id: "p-empty", name: "Blank", prompt: "" },
+  ];
+
+  it("names each choice and says who it is in one line", () => {
+    const options = personaOptions(records);
+    expect(options[0]).toEqual({
+      id: "p-aoi",
+      name: "Aoi Hazuki",
+      initial: "A",
+      summary: "Harsh first, flustered second.",
+      accentColor: "#EF5350",
+    });
+    // No description: the first sentence of the prompt, cut at a word.
+    expect(options[1]!.name).toBe("Unnamed persona");
+    expect(options[1]!.initial).toBe("U");
+    expect(options[1]!.summary.endsWith("…")).toBe(true);
+    expect(options[1]!.summary.length).toBeLessThanOrEqual(91);
+    expect(options[1]!.summary).not.toContain("Second sentence");
+    expect(options[1]!.summary).not.toMatch(/\s…$/);
+    expect(options[2]!.summary).toBe("No description yet");
+  });
+
+  it("describes the row in words, never as a stored id", () => {
+    const options = personaOptions(records);
+    const off = blankInheritanceDraft();
+    expect(personaRowSummary(off, options)).toBe(
+      "Default assistant, no persona",
+    );
+    expect(personaRowSummary(off, options, "Aoi Hazuki")).toBe(
+      "Aoi Hazuki · chosen on the Personas page",
+    );
+    const picked = selectPersonaForChat(off, "p-aoi", records, null).draft;
+    expect(personaRowSummary(picked, options)).toBe("Aoi Hazuki");
+    // A persona deleted since it was chosen: ask again instead of showing its id.
+    const stale = selectPersonaForChat(off, "p-gone", records, null).draft;
+    expect(personaRowSummary(stale, options)).toBe("Choose a persona below");
+    expect(personaRowSummary(customPersonaForChat(off, ""), options)).toBe(
+      "Write instructions below",
+    );
+    expect(
+      personaRowSummary(customPersonaForChat(off, "Be brief."), options),
+    ).toBe("Written for this chat");
   });
 });

@@ -6,26 +6,36 @@ import {
   Tappable,
   VisibleSwitch as Switch,
 } from "@locallab/ui/primitives";
+import { chosenAccentColor, contrastText } from "../personas/card-colors";
 import {
   blankInheritanceDraft,
   cancelInheritanceDraft,
   customPersonaForChat,
   draftFromSaved,
   inheritanceRows,
-  personaCircles,
+  personaOptions,
+  personaRowSummary,
   resetAllInheritance,
   saveInheritance,
   selectPersonaForChat,
   setInheritanceToggle,
   type InheritanceDraft,
   type InheritanceSources,
+  type PersonaOption,
 } from "./inheritance";
 
 export interface SavedPersona {
   id: string;
   name: string;
   prompt: string;
+  description?: string;
+  accentColor?: string;
 }
+
+const PERSONA_MODES = [
+  { id: "saved", label: "Pick a persona" },
+  { id: "custom", label: "Write my own" },
+] as const;
 
 function formatValue(value: unknown): string {
   if (value === true) return "On";
@@ -39,6 +49,8 @@ export function ChatInheritanceView(props: {
   sources: InheritanceSources;
   personas: readonly SavedPersona[];
   libraryActiveId: string | null;
+  /** The persona this chat already uses, when one was chosen elsewhere. */
+  activePersonaId?: string;
   onCommit: (chat: Record<string, unknown>, changed: boolean) => void;
   onSelectPersona?: (personaId: string) => void;
   onSavePersonaToLibrary?: (text: string) => void;
@@ -56,10 +68,24 @@ export function ChatInheritanceView(props: {
     setBaseline(next);
   }, [savedKey]);
   const rows = inheritanceRows(props.sources, draft);
-  const circles = personaCircles(props.personas);
-  const selected = circles.find(
-    (circle) => circle.id === draft.selectedPersonaId,
+  const options = useMemo(
+    () => personaOptions(props.personas),
+    [props.personas],
   );
+  const selected = options.find(
+    (option) => option.id === draft.selectedPersonaId,
+  );
+  const activePersonaName = options.find(
+    (option) => option.id === props.activePersonaId,
+  )?.name;
+  // The full list is long, so once a persona is chosen it folds down to that
+  // one row until the person asks to change it.
+  const [choosing, setChoosing] = useState(false);
+  const unsavedChoice =
+    !!selected &&
+    (!baseline.toggles.persona ||
+      baseline.personaMode !== "saved" ||
+      baseline.selectedPersonaId !== selected.id);
 
   const theme = useTheme();
   const quiet = { color: theme.colors.onSurfaceVariant };
@@ -117,9 +143,11 @@ export function ChatInheritanceView(props: {
             <View style={styles.heading}>
               <Text variant="titleMedium">{row.label}</Text>
               <Text style={quiet}>
-                {row.source === "global" || row.source === "chat"
-                  ? formatValue(row.shown)
-                  : `${formatValue(row.shown)} · ${row.source}`}
+                {row.key === "persona"
+                  ? personaRowSummary(draft, options, activePersonaName)
+                  : row.source === "global" || row.source === "chat"
+                    ? formatValue(row.shown)
+                    : `${formatValue(row.shown)} · ${row.source}`}
               </Text>
             </View>
             <Switch
@@ -158,74 +186,98 @@ export function ChatInheritanceView(props: {
           {row.on && row.key === "persona" ? (
             <View style={styles.persona}>
               <View style={styles.actions}>
-                {(["saved", "custom"] as const).map((mode) => (
+                {PERSONA_MODES.map((mode) => (
                   <Button
-                    key={mode}
+                    key={mode.id}
                     compact
                     mode={
-                      draft.personaMode === mode
+                      draft.personaMode === mode.id
                         ? "contained-tonal"
                         : "outlined"
                     }
-                    accessibilityLabel={mode === "saved" ? "Saved" : "Custom"}
+                    accessibilityLabel={mode.label}
                     accessibilityState={{
-                      selected: draft.personaMode === mode,
+                      selected: draft.personaMode === mode.id,
                     }}
                     contentStyle={styles.buttonContent}
                     onPress={() =>
-                      setDraft((current) => ({ ...current, personaMode: mode }))
+                      setDraft((current) => ({
+                        ...current,
+                        personaMode: mode.id,
+                      }))
                     }
                   >
-                    {mode === "saved" ? "Saved" : "Custom"}
+                    {mode.label}
                   </Button>
                 ))}
               </View>
-              {draft.personaMode === "saved" ? (
-                <View style={styles.circles}>
-                  {circles.map((circle) => (
-                    <Tappable
-                      key={circle.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={circle.name}
-                      accessibilityState={{
-                        selected: draft.selectedPersonaId === circle.id,
-                      }}
+              {draft.personaMode === "custom" ? (
+                <>
+                  <Text style={quiet}>
+                    Describe how the assistant should speak and behave in this
+                    chat.
+                  </Text>
+                  <TextInput
+                    accessibilityLabel="Custom persona"
+                    placeholder="For example: a patient tutor who explains with short examples"
+                    placeholderTextColor={theme.colors.onSurfaceVariant}
+                    multiline
+                    value={draft.customPersona ?? ""}
+                    onChangeText={(text) =>
+                      setDraft((current) => customPersonaForChat(current, text))
+                    }
+                    style={[styles.input, styles.customInput, field]}
+                  />
+                </>
+              ) : options.length === 0 ? (
+                <Text style={quiet}>
+                  You have no saved personas yet. Add one on the Personas page,
+                  or choose Write my own.
+                </Text>
+              ) : selected && !choosing ? (
+                <>
+                  <PersonaOptionRow
+                    option={selected}
+                    selected
+                    accessibilityRole="button"
+                    accessibilityLabel={`${selected.name}, selected. Change persona`}
+                    trailing="Change"
+                    onPress={() => setChoosing(true)}
+                  />
+                  {unsavedChoice ? (
+                    <Text style={quiet}>
+                      Press Save below to use {selected.name} in this chat.
+                    </Text>
+                  ) : null}
+                </>
+              ) : (
+                <View
+                  accessibilityRole="radiogroup"
+                  accessibilityLabel="Persona for this chat"
+                  style={styles.options}
+                >
+                  {options.map((option) => (
+                    <PersonaOptionRow
+                      key={option.id}
+                      option={option}
+                      selected={draft.selectedPersonaId === option.id}
+                      accessibilityRole="radio"
+                      accessibilityLabel={`${option.name}. ${option.summary}`}
                       onPress={() => {
-                        const selectedPersona = selectPersonaForChat(
-                          draft,
-                          circle.id,
-                          props.personas,
-                          props.libraryActiveId,
+                        setDraft(
+                          selectPersonaForChat(
+                            draft,
+                            option.id,
+                            props.personas,
+                            props.libraryActiveId,
+                          ).draft,
                         );
-                        setDraft(selectedPersona.draft);
+                        setChoosing(false);
                       }}
-                      style={[
-                        styles.circle,
-                        { borderColor: theme.colors.outline },
-                        draft.selectedPersonaId === circle.id && {
-                          borderWidth: 2,
-                          borderColor: theme.colors.primary,
-                          backgroundColor: theme.colors.primaryContainer,
-                        },
-                      ]}
-                    >
-                      <Text>{circle.initial}</Text>
-                    </Tappable>
+                    />
                   ))}
                 </View>
-              ) : (
-                <TextInput
-                  accessibilityLabel="Custom persona"
-                  value={draft.customPersona ?? ""}
-                  onChangeText={(text) =>
-                    setDraft((current) => customPersonaForChat(current, text))
-                  }
-                  style={[styles.input, field]}
-                />
               )}
-              {selected && draft.personaMode === "saved" ? (
-                <Text style={quiet}>{selected.promptPreview}</Text>
-              ) : null}
               {draft.personaMode === "custom" &&
               props.onSavePersonaToLibrary ? (
                 <Button
@@ -271,6 +323,94 @@ export function ChatInheritanceView(props: {
         </Button>
       </View>
     </View>
+  );
+}
+
+/** A persona as a readable row: coloured initial, name, one line about it. */
+function PersonaOptionRow(props: {
+  option: PersonaOption;
+  selected: boolean;
+  accessibilityRole: "radio" | "button";
+  accessibilityLabel: string;
+  /** Text shown at the right edge instead of the radio mark. */
+  trailing?: string;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  const { option, selected } = props;
+  const chosenAccent = chosenAccentColor(option.accentColor ?? "");
+  const avatarColor = chosenAccent ?? theme.colors.primary;
+  const avatarText = chosenAccent
+    ? contrastText(chosenAccent)
+    : theme.colors.onPrimary;
+  const ink = selected
+    ? theme.colors.onPrimaryContainer
+    : theme.colors.onSurface;
+  const quietInk = selected
+    ? theme.colors.onPrimaryContainer
+    : theme.colors.onSurfaceVariant;
+  return (
+    <Tappable
+      accessibilityRole={props.accessibilityRole}
+      accessibilityLabel={props.accessibilityLabel}
+      accessibilityState={
+        props.accessibilityRole === "radio"
+          ? { checked: selected }
+          : { selected }
+      }
+      onPress={props.onPress}
+      style={[
+        styles.option,
+        { borderColor: theme.colors.outlineVariant },
+        selected && {
+          borderColor: theme.colors.primary,
+          backgroundColor: theme.colors.primaryContainer,
+        },
+      ]}
+    >
+      <View style={[styles.avatar, { backgroundColor: avatarColor }]}>
+        <Text style={[styles.avatarText, { color: avatarText }]}>
+          {option.initial}
+        </Text>
+      </View>
+      <View style={styles.optionText}>
+        <Text variant="titleMedium" numberOfLines={1} style={{ color: ink }}>
+          {option.name}
+        </Text>
+        <Text
+          variant="bodyMedium"
+          numberOfLines={2}
+          style={{ color: quietInk }}
+        >
+          {option.summary}
+        </Text>
+      </View>
+      {props.trailing ? (
+        <Text variant="labelLarge" style={{ color: theme.colors.primary }}>
+          {props.trailing}
+        </Text>
+      ) : (
+        <View
+          style={[
+            styles.radio,
+            {
+              borderColor: selected
+                ? theme.colors.primary
+                : theme.colors.outline,
+            },
+          ]}
+        >
+          {selected ? (
+            <View
+              style={[
+                styles.radioDot,
+                { backgroundColor: theme.colors.primary },
+              ]}
+            />
+          ) : null}
+        </View>
+      )}
+    </Tappable>
   );
 }
 
@@ -342,14 +482,35 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   start: { alignSelf: "flex-start" },
   persona: { gap: 8 },
-  circles: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  circle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+  options: { gap: 8 },
+  option: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    gap: 12,
+    minHeight: 64,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 12,
     borderWidth: 1,
   },
+  optionText: { flex: 1, gap: 2 },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: { fontSize: 18, fontWeight: "700" },
+  radio: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  radioDot: { width: 10, height: 10, borderRadius: 5 },
+  customInput: { minHeight: 88, textAlignVertical: "top" },
   input: { borderWidth: 1, borderRadius: 8, padding: 8, minHeight: 44 },
 });

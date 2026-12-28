@@ -63,7 +63,7 @@ import type {
   SettingsScope,
 } from "./index";
 import type { PersonaAvatarPort } from "../personas";
-import { ChatInheritanceView } from "./inheritance-view";
+import { ChatInheritanceView, type SavedPersona } from "./inheritance-view";
 import { ParametersScreen } from "./parameters-screen";
 import { useAnnouncedState, notifyFailure } from "../feedback/notice";
 
@@ -115,7 +115,7 @@ export interface ChatSettingsScreenProps {
   avatarPort?: PersonaAvatarPort;
   /** Attachment owner key for the avatar, `chat-avatar:<conversationId>`. */
   avatarOwnerId?: string;
-  savedPersonas?: readonly { id: string; name: string; prompt: string }[];
+  savedPersonas?: readonly SavedPersona[];
   libraryActiveId?: string | null;
   onSelectChatPersona?: (personaId: string) => Promise<void> | void;
   onSavePersonaToLibrary?: (text: string) => Promise<void> | void;
@@ -672,6 +672,9 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
         }}
         personas={props.savedPersonas ?? []}
         libraryActiveId={props.libraryActiveId ?? null}
+        {...(props.personaId && props.personaEnabled !== false
+          ? { activePersonaId: props.personaId }
+          : {})}
         onCommit={(chat, changed) => {
           if (!changed) return;
           const next = {
