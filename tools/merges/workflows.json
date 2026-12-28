@@ -1,0 +1,22 @@
+{
+  "name": "@locallab/workflows",
+  "dir": "packages/workflows",
+  "compilerOptions": { "noEmit": true, "allowImportingTsExtensions": true },
+  "include": ["*/src/**/*.ts", "*/test/**/*.mts"],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test */test/*.test.mts"
+  },
+  "members": {
+    "@locallab/workflows-briefings": "briefings",
+    "@locallab/workflows-camera": "camera",
+    "@locallab/workflows-context": "context",
+    "@locallab/workflows-creative": "creative",
+    "@locallab/workflows-integration": "integration",
+    "@locallab/workflows-planning": "planning",
+    "@locallab/workflows-summaries": "summaries",
+    "@locallab/workflows-translation": "translation",
+    "@locallab/workflows-voice-actions": "voice-actions",
+    "@locallab/workflows-writing": "writing"
+  }
+}

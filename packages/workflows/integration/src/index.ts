@@ -16,29 +16,29 @@ import {
   type CardFields,
   type ContactsPort,
 } from "@locallab/ocr-ios";
-import { parseSummarySource } from "@locallab/workflows-summaries";
-import { SelectedTextSchema } from "@locallab/workflows-writing";
-import { CreativeInputSchema } from "@locallab/workflows-creative";
+import { parseSummarySource } from "../../summaries/src/index";
+import { SelectedTextSchema } from "../../writing/src/index";
+import { CreativeInputSchema } from "../../creative/src/index";
 import {
   PlanningInputSchema,
   type SearchPort as PlanningSearchPort,
-} from "@locallab/workflows-planning";
+} from "../../planning/src/index";
 import {
   VoiceActionPayloadSchema,
   type VoicePorts,
-} from "@locallab/workflows-voice-actions";
+} from "../../voice-actions/src/index";
 import {
   ContextTextSchema,
   type ContextStorage,
-} from "@locallab/workflows-context";
+} from "../../context/src/index";
 import {
   CLIPBOARD_CAP,
   type ClipboardPort as TranslationClipboardPort,
-} from "@locallab/workflows-translation";
+} from "../../translation/src/index";
 import {
   BriefingConfigSchema,
   type BriefingSearchPort,
-} from "@locallab/workflows-briefings";
+} from "../../briefings/src/index";
 
 /** Step 3: an action runs a packaged workflow; a bare menu item would
  * only open a screen. The source catalog lists all 22 recipes as
@@ -113,7 +113,7 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     kind: "action",
     action: "summarize",
     intent: { action: "summarize", fromUser: ["modelClass"] },
-    pkg: "@locallab/workflows-summaries",
+    pkg: "../../summaries/src/index",
     promptEditable: true,
     devRoute: "/workflows/article-summary",
     fixture: {
@@ -132,7 +132,7 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     kind: "action",
     action: "summarize",
     intent: { action: "summarize", fromUser: ["modelClass"] },
-    pkg: "@locallab/workflows-summaries",
+    pkg: "../../summaries/src/index",
     promptEditable: true,
     devRoute: "/workflows/meeting-minutes",
     fixture: {
@@ -150,7 +150,7 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     kind: "action",
     action: "summarize",
     intent: { action: "summarize", fromUser: ["modelClass"] },
-    pkg: "@locallab/workflows-summaries",
+    pkg: "../../summaries/src/index",
     promptEditable: true,
     devRoute: "/workflows/speech-shrink",
     fixture: {
@@ -168,7 +168,7 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     kind: "action",
     action: "ask",
     intent: { action: "ask", fromUser: ["q", "modelClass"] },
-    pkg: "@locallab/workflows-writing",
+    pkg: "../../writing/src/index",
     promptEditable: true,
     devRoute: "/workflows/unchatgptfy",
     fixture: {
@@ -186,7 +186,7 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     kind: "action",
     action: "ask",
     intent: { action: "ask", fromUser: ["q", "modelClass"] },
-    pkg: "@locallab/workflows-writing",
+    pkg: "../../writing/src/index",
     promptEditable: true,
     devRoute: "/workflows/email-rephrase",
     fixture: {
@@ -201,7 +201,7 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     kind: "action",
     action: "ask",
     intent: { action: "ask", fromUser: ["q", "modelClass"] },
-    pkg: "@locallab/workflows-writing",
+    pkg: "../../writing/src/index",
     promptEditable: true,
     devRoute: "/workflows/writing-help",
     fixture: {
@@ -219,7 +219,7 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     kind: "action",
     action: "ask",
     intent: { action: "ask", fromUser: ["q", "modelClass"] },
-    pkg: "@locallab/workflows-creative",
+    pkg: "../../creative/src/index",
     promptEditable: true,
     devRoute: "/workflows/stories",
     fixture: {
@@ -234,7 +234,7 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     kind: "action",
     action: "ask",
     intent: { action: "ask", fromUser: ["q", "modelClass"] },
-    pkg: "@locallab/workflows-writing",
+    pkg: "../../writing/src/index",
     promptEditable: true,
     devRoute: "/workflows/social-posts",
     fixture: {
@@ -249,7 +249,7 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     kind: "action",
     action: "ask",
     intent: { action: "ask", fromUser: ["q", "modelClass"] },
-    pkg: "@locallab/workflows-creative",
+    pkg: "../../creative/src/index",
     promptEditable: true,
     devRoute: "/workflows/emotional-support",
     fixture: {
@@ -267,7 +267,7 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     kind: "action",
     action: "ask",
     intent: { action: "ask", fromUser: ["q", "modelClass"] },
-    pkg: "@locallab/workflows-camera",
+    pkg: "../../camera/src/index",
     promptEditable: true,
     devRoute: "/workflows/screenshot-chat",
     fixture: {
@@ -282,7 +282,7 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     kind: "action",
     action: "ask",
     intent: { action: "ask", fromUser: ["q", "modelClass"] },
-    pkg: "@locallab/workflows-camera",
+    pkg: "../../camera/src/index",
     promptEditable: true,
     devRoute: "/workflows/business-card-scanner",
     fixture: {
@@ -302,7 +302,7 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     kind: "action",
     action: "ask",
     intent: { action: "ask", fromUser: ["q", "modelClass"] },
-    pkg: "@locallab/workflows-planning",
+    pkg: "../../planning/src/index",
     promptEditable: true,
     devRoute: "/workflows/recipes",
     fixture: {
@@ -321,7 +321,7 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     kind: "action",
     action: "ask",
     intent: { action: "ask", fromUser: ["q", "modelClass"] },
-    pkg: "@locallab/workflows-planning",
+    pkg: "../../planning/src/index",
     promptEditable: true,
     devRoute: "/workflows/groceries",
     fixture: {
@@ -341,7 +341,7 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     kind: "action",
     action: "ask",
     intent: { action: "ask", fromUser: ["q", "modelClass"] },
-    pkg: "@locallab/workflows-planning",
+    pkg: "../../planning/src/index",
     promptEditable: true,
     devRoute: "/workflows/tourist-guide",
     fixture: {
@@ -360,7 +360,7 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     kind: "action",
     action: "news",
     intent: { action: "news", fromUser: ["read"] },
-    pkg: "@locallab/workflows-briefings",
+    pkg: "../../briefings/src/index",
     promptEditable: true,
     devRoute: "/workflows/weather",
     fixture: {
@@ -375,7 +375,7 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     kind: "action",
     action: "ask",
     intent: { action: "ask", fromUser: ["q", "modelClass"] },
-    pkg: "@locallab/workflows-context",
+    pkg: "../../context/src/index",
     promptEditable: true,
     devRoute: "/workflows/ctxllm",
     fixture: { request: "Project codename: Atlas. Budget $2k.", expect: "ok" },
@@ -387,7 +387,7 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     kind: "action",
     action: "search",
     intent: { action: "search", fromUser: ["q"] },
-    pkg: "@locallab/workflows-voice-actions",
+    pkg: "../../voice-actions/src/index",
     promptEditable: true,
     devRoute: "/workflows/search",
     fixture: {
@@ -402,7 +402,7 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     kind: "action",
     action: "ask",
     intent: { action: "ask", fromUser: ["q", "modelClass"] },
-    pkg: "@locallab/workflows-voice-actions",
+    pkg: "../../voice-actions/src/index",
     promptEditable: true,
     devRoute: "/workflows/on-device-spoken-questions",
     fixture: {
@@ -420,7 +420,7 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     kind: "action",
     action: "voice",
     intent: { action: "voice", fromUser: [] },
-    pkg: "@locallab/workflows-voice-actions",
+    pkg: "../../voice-actions/src/index",
     promptEditable: true,
     devRoute: "/workflows/voice-chat",
     fixture: { request: { action: "voice-chat" }, expect: "ok" },
@@ -432,7 +432,7 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     kind: "action",
     action: "voice",
     intent: { action: "voice", fromUser: [] },
-    pkg: "@locallab/workflows-voice-actions",
+    pkg: "../../voice-actions/src/index",
     promptEditable: true,
     devRoute: "/workflows/callkit-call",
     fixture: { request: { action: "call" }, expect: "ok" },
@@ -444,7 +444,7 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     kind: "action",
     action: "translate",
     intent: { action: "translate", fromUser: ["lang", "modelClass"] },
-    pkg: "@locallab/workflows-translation",
+    pkg: "../../translation/src/index",
     promptEditable: true,
     devRoute: "/workflows/clipboard-translation",
     fixture: { request: "Good morning, world", expect: "ok" },
@@ -456,7 +456,7 @@ export const RECIPE_LEDGER: readonly RecipeLedgerEntry[] = [
     kind: "action",
     action: "news",
     intent: { action: "news", fromUser: ["read"] },
-    pkg: "@locallab/workflows-briefings",
+    pkg: "../../briefings/src/index",
     promptEditable: true,
     devRoute: "/workflows/morning-news",
     fixture: {

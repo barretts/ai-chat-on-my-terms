@@ -62,6 +62,6 @@ test("dev entry routes resolve by recipe id", () => {
   assert.equal(workflowDevRoute("nope"), undefined);
   assert.equal(
     recipeById("callkit-call")?.pkg,
-    "@locallab/workflows-voice-actions",
+    "../../voice-actions/src/index",
   );
 });

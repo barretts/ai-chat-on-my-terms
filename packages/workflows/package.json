@@ -1,0 +1,32 @@
+{
+  "name": "@locallab/workflows",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./briefings": "./briefings/src/index.ts",
+    "./camera": "./camera/src/index.ts",
+    "./context": "./context/src/index.ts",
+    "./creative": "./creative/src/index.ts",
+    "./integration": "./integration/src/index.ts",
+    "./planning": "./planning/src/index.ts",
+    "./summaries": "./summaries/src/index.ts",
+    "./translation": "./translation/src/index.ts",
+    "./voice-actions": "./voice-actions/src/index.ts",
+    "./writing": "./writing/src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test */test/*.test.mts"
+  },
+  "dependencies": {
+    "@locallab/automation": "workspace:*",
+    "@locallab/ocr-ios": "workspace:*",
+    "zod": "4.1.12"
+  },
+  "devDependencies": {
+    "@types/node": "24.0.10",
+    "tsx": "4.16.2",
+    "typescript": "5.9.3"
+  }
+}

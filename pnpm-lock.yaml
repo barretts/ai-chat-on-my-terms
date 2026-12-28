@@ -235,9 +235,9 @@ importers:
       '@locallab/widgets-ios':
         specifier: workspace:*
         version: link:../../modules/widgets/ios
-      '@locallab/workflows-integration':
+      '@locallab/workflows':
         specifier: workspace:*
-        version: link:../../packages/workflows/integration
+        version: link:../../packages/workflows
       '@noble/hashes':
         specifier: 1.8.0
         version: 1.8.0
@@ -1984,188 +1984,14 @@ importers:
 
   packages/ui-tokens: {}
 
-  packages/workflows/briefings:
-    dependencies:
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/workflows/camera:
-    dependencies:
-      '@locallab/ocr-ios':
-        specifier: workspace:*
-        version: link:../../../modules/ocr/ios
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/workflows/context:
-    dependencies:
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/workflows/creative:
-    dependencies:
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/workflows/integration:
+  packages/workflows:
     dependencies:
       '@locallab/automation':
         specifier: workspace:*
-        version: link:../../automation
+        version: link:../automation
       '@locallab/ocr-ios':
         specifier: workspace:*
-        version: link:../../../modules/ocr/ios
-      '@locallab/workflows-briefings':
-        specifier: workspace:*
-        version: link:../briefings
-      '@locallab/workflows-camera':
-        specifier: workspace:*
-        version: link:../camera
-      '@locallab/workflows-context':
-        specifier: workspace:*
-        version: link:../context
-      '@locallab/workflows-creative':
-        specifier: workspace:*
-        version: link:../creative
-      '@locallab/workflows-planning':
-        specifier: workspace:*
-        version: link:../planning
-      '@locallab/workflows-summaries':
-        specifier: workspace:*
-        version: link:../summaries
-      '@locallab/workflows-translation':
-        specifier: workspace:*
-        version: link:../translation
-      '@locallab/workflows-voice-actions':
-        specifier: workspace:*
-        version: link:../voice-actions
-      '@locallab/workflows-writing':
-        specifier: workspace:*
-        version: link:../writing
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/workflows/planning:
-    dependencies:
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/workflows/summaries:
-    dependencies:
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/workflows/translation:
-    dependencies:
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/workflows/voice-actions:
-    dependencies:
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/workflows/writing:
-    dependencies:
+        version: link:../../modules/ocr/ios
       zod:
         specifier: 4.1.12
         version: 4.1.12
