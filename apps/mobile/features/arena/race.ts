@@ -6,7 +6,7 @@ import {
   type ArenaEngineOptions,
   type ArenaResult,
   type ArenaTiming,
-} from "../../../../packages/arena/engine/src/index";
+} from "@locallab/arena-engine";
 
 export interface ArenaHistoryEntry {
   readonly id: string;

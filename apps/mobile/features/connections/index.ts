@@ -7,11 +7,11 @@ import type {
   LanDiscoveryPermissionPort,
   LanProbePort,
   ProbeResult,
-} from "../../../../modules/lan-discovery/src";
+} from "@locallab/lan-discovery";
 import {
   discoverLanServers,
   normalizeManualHost,
-} from "../../../../modules/lan-discovery/src";
+} from "@locallab/lan-discovery";
 
 export function modelConnectionKind(
   kind: string,

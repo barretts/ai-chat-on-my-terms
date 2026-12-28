@@ -14,6 +14,8 @@
     "@expo/metro-runtime": "57.0.17",
     "@expo/vector-icons": "15.0.2",
     "@locallab/archives": "workspace:*",
+    "@locallab/arena-engine": "workspace:*",
+    "@locallab/lan-discovery": "workspace:*",
     "@locallab/audio-session": "workspace:*",
     "@locallab/speech-system": "workspace:*",
     "@locallab/attachments": "workspace:*",

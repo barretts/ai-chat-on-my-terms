@@ -55,6 +55,9 @@ importers:
       '@locallab/archives':
         specifier: workspace:*
         version: link:../../packages/archives
+      '@locallab/arena-engine':
+        specifier: workspace:*
+        version: link:../../packages/arena/engine
       '@locallab/attachments':
         specifier: workspace:*
         version: link:../../packages/attachments
@@ -124,6 +127,9 @@ importers:
       '@locallab/jobs':
         specifier: workspace:*
         version: link:../../packages/jobs
+      '@locallab/lan-discovery':
+        specifier: workspace:*
+        version: link:../../modules/lan-discovery
       '@locallab/localization':
         specifier: workspace:*
         version: link:../../packages/localization

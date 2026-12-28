@@ -121,13 +121,9 @@ At `7fe204c`:
 
 ### Next item
 
-Everything that can be done without the owner is done. What is left, and what each item waits for:
+Owner decisions, 2026-12-27: (1) each settings area becomes its own page on the phone; (2) phase 3 follows the plan's recommendations; (3) install the current build on the phone now; (4) run a real `pnpm install` and start phase 4.
 
-1. **Step 1.7**, each settings area as its own route on the phone: the owner's answer (recommended: yes). Pages are already chosen by the `panel` URL parameter, so this is a routing change, not a rewrite.
-2. **Step 2.4**, one connections table: a design first, because saved servers and chat connections are not one-to-one (on-device and seeded connections exist only as chat connections; a saved server becomes a chat connection through an import step). It rewrites user data, so it also needs the phone results below and then the over-install check, which the plan does not allow to be waived.
-3. **Phase 3**, unreached code: the owner's keep-or-archive answer for each family in the plan's table.
-4. **Phase 4.2 to 4.4**, fewer packages: comes after phase 3 by plan, and needs a real `pnpm install` on this Mac to relink the workspace. That has not been run here (workspace links were made by hand so far) and could disturb the native build setup, so it should be done with the owner present.
-5. Worth doing by hand after 1.7: narrow the long input lists of the generated hooks and components, and split `useSend` so its remaining glue is unit-tested.
+In order: install the current build on the phone; step 1.7; phase 3; phase 4. Step 2.4 (one connections table) still needs a design and then the over-install check.
 
 Gaps in the net for this work: no browser test sends a message that uses tools, files or web research, so `wrapProviderForTurn` and the tool list are covered by unit tests and typecheck only; `personas-starter-avatars.spec.ts` and `group-setup-spacing.spec.ts` stop at their first step (the old first screen) and were left parked.
 

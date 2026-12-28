@@ -1,4 +1,4 @@
-import { createUnauthenticatedHttpProbe } from "../../../../../modules/lan-discovery/src";
+import { createUnauthenticatedHttpProbe } from "@locallab/lan-discovery";
 import { requestAppLockFocus } from "../../../features/app-lock/focus";
 import { createManualRedirectConnectionRequest } from "../../../features/connections";
 import {
