@@ -83,7 +83,7 @@ export function createBackupClient(options: BackupClientOptions): BackupClient {
   };
 }
 
-/** API-backed object store (services/api/features/backup routes). */
+/** API-backed object store. The service that answered these routes is archived under archived/code/api-service. */
 export function fetchBackupObjectStore(
   baseUrl: string,
   tokens: Pick<SecureTokenPort, "get">,

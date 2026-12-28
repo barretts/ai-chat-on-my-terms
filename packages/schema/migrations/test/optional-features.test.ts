@@ -104,21 +104,3 @@ test("upgrades a populated core-v1 database without losing messages", async () =
     db.close();
   }
 });
-
-test("PostgreSQL service schema persists relay routing metadata without chat history", async () => {
-  const sql = await readFile(
-    new URL(
-      "../../../../services/api/schema/001_services.sql",
-      import.meta.url,
-    ),
-    "utf8",
-  );
-  assert.match(sql, /CREATE TABLE locallab\.pairing_routes/);
-  assert.match(sql, /CREATE TABLE locallab\.relay_connections/);
-  assert.match(sql, /CREATE TABLE locallab\.sync_device_cursors/);
-  assert.doesNotMatch(
-    sql,
-    /CREATE TABLE\s+(?:locallab\.)?(?:messages|conversations|chat_history|relay_frames)\b/i,
-  );
-  assert.match(sql, /end-to-end encrypted/i);
-});
