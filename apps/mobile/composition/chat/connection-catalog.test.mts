@@ -100,7 +100,7 @@ describe("shared connection catalog", () => {
         "model-chosen-in-chat",
       );
       const json = JSON.stringify(
-        native.prepare("SELECT * FROM chat_provider_connections").all(),
+        native.prepare("SELECT * FROM connections").all(),
       );
       assert.ok(!json.includes("fixture-only-secret"));
       await catalog.remove(saved.id, "00000000-0000-7000-8000-000000000001");

@@ -5,6 +5,7 @@ import "../extensions/conversation-archive-register.js";
 import "../extensions/group-chat-register.js";
 import "../extensions/group-reply-timing-register.js";
 import "../extensions/adopt-local-tables-register.js";
+import "../extensions/connections-register.js";
 
 export { migrateSQLite } from "./runner.js";
 export type { SQLiteMigrationAdapter } from "./runner.js";

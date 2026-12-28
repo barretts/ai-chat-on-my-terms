@@ -311,11 +311,10 @@ describe("cloud providers saved in Settings", () => {
     expect(supportsContextDiscovery(registration!)).toBe(true);
     expect(registration?.credentialRef).toBe(credential.ref);
 
-    // Only the opaque reference is in SQLite, in either table.
-    const dump = JSON.stringify([
-      native.prepare("SELECT * FROM provider_connections_local").all(),
-      native.prepare("SELECT * FROM chat_provider_connections").all(),
-    ]);
+    // Only the opaque reference is in SQLite.
+    const dump = JSON.stringify(
+      native.prepare("SELECT * FROM connections").all(),
+    );
     expect(dump).toContain(credential.ref);
     expect(dump).not.toContain(KEY);
 

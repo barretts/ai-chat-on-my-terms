@@ -3,9 +3,9 @@ import { EMBEDDED_MIGRATIONS } from "./embedded-data.generated";
 /**
  * For tests that build their own cut-down core tables: runs only the
  * migrations that own the tables stores used to create for themselves
- * (0004 to 0011; every statement in them is `IF NOT EXISTS`). An index on a
- * core table that the test did not build is skipped. Safe to call again on
- * a reopened file.
+ * (0004 onwards). An index on a core table that the test did not build is
+ * skipped. Safe to call again on a reopened file: a migration whose table
+ * is already there is left alone from that statement on.
  */
 export function applyStoreTables(exec: (sql: string) => void): void {
   const first = EMBEDDED_MIGRATIONS.findIndex((migration) =>
@@ -17,11 +17,15 @@ export function applyStoreTables(exec: (sql: string) => void): void {
       .replace(/^\s*--[^\n]*\n/gm, "")
       .split(";\n")) {
       const sql = statement.trim();
-      if (!sql) continue;
+      // Rows are copied only on a real upgrade; a test starts empty.
+      if (!/^CREATE /i.test(sql)) continue;
       try {
         exec(sql);
       } catch (cause) {
-        if (!/^CREATE (UNIQUE )?INDEX/i.test(sql)) throw cause;
+        if (/^CREATE (UNIQUE )?INDEX/i.test(sql)) continue;
+        if (/^CREATE TABLE/i.test(sql) && /already exists/.test(String(cause)))
+          break;
+        throw cause;
       }
     }
 }

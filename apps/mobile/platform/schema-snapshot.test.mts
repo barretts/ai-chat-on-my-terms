@@ -122,9 +122,20 @@ describe("application schema", () => {
       ) as string[])
         native.exec(sql);
       const before = readSchema(native);
-      expect(await migrateEmbeddedSQLite(db)).toBe(EMBEDDED_MIGRATIONS.length);
+      // 0011 alone changes nothing on such an install.
+      await applySQLiteMigrations(db, EMBEDDED_MIGRATIONS.slice(0, 11), {
+        baseline: EMBEDDED_CORE_BASELINE,
+      });
       expect(readSchema(native)).toEqual(before);
-      expect(`${JSON.stringify(before, null, 2)}\n`).toBe(
+      // Later migrations only add: everything that was there is unchanged,
+      // and the result is the snapshot.
+      expect(await migrateEmbeddedSQLite(db)).toBe(EMBEDDED_MIGRATIONS.length);
+      const after = readSchema(native);
+      const key = (row: { type: string; name: string }) =>
+        `${row.type}:${row.name}`;
+      const was = new Set(before.map(key));
+      expect(after.filter((row) => was.has(key(row)))).toEqual(before);
+      expect(`${JSON.stringify(after, null, 2)}\n`).toBe(
         readFileSync(snapshotPath, "utf8"),
       );
     } finally {

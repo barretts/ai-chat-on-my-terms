@@ -268,25 +268,18 @@ test("leases and unrelated references refuse deletion; safe deletion clears exac
     const entry = await saved.install();
     const catalog = new SQLiteBlobCatalog(saved.db);
     await saved.db.execAsync(`
-      DROP TABLE IF EXISTS chat_provider_selections;
-      DROP TABLE IF EXISTS chat_provider_connections;
       DROP TABLE IF EXISTS phone_model_choice_local;
       CREATE TABLE conversations(id TEXT PRIMARY KEY, title TEXT NOT NULL);
-      CREATE TABLE chat_provider_connections(id TEXT PRIMARY KEY, registration_json TEXT NOT NULL CHECK(json_valid(registration_json)));
-      CREATE TABLE chat_provider_selections(conversation_id TEXT PRIMARY KEY REFERENCES conversations(id), connection_id TEXT NOT NULL REFERENCES chat_provider_connections(id) ON DELETE RESTRICT);
       CREATE TABLE phone_model_choice_local(singleton INTEGER PRIMARY KEY CHECK(singleton=1), provider_id TEXT NOT NULL);
       INSERT INTO conversations VALUES('first', 'Saved first'), ('second', 'Saved second'), ('other', 'Unrelated saved chat');
     `);
     await saved.db.runAsync(
-      "INSERT INTO chat_provider_connections VALUES('local', ?), ('other', ?)",
-      JSON.stringify({ kind: "local-gguf", modelId: `blob:${entry.blobId}` }),
-      JSON.stringify({
-        kind: "local-gguf",
-        modelId: `blob:${newModelBlobId()}`,
-      }),
+      "INSERT INTO connections(id,name,chat_kind,model_id,created_at,updated_at) VALUES('local','This model','local-gguf',?,'t','t'),('other','Another model','local-gguf',?,'t','t')",
+      `blob:${entry.blobId}`,
+      `blob:${newModelBlobId()}`,
     );
     await saved.db.execAsync(
-      "INSERT INTO chat_provider_selections VALUES('first','local'),('second','local'),('other','other')",
+      "INSERT INTO connection_selections VALUES('first','local'),('second','local'),('other','other')",
     );
     await saved.db.runAsync(
       "INSERT INTO phone_model_choice_local VALUES(1, ?)",
@@ -307,7 +300,7 @@ test("leases and unrelated references refuse deletion; safe deletion clears exac
     assert.deepEqual(await readInstalledModels(), [entry]);
     assert.equal(
       saved.native
-        .prepare("SELECT COUNT(*) AS n FROM chat_provider_selections")
+        .prepare("SELECT COUNT(*) AS n FROM connection_selections")
         .get()!.n,
       3,
     );
@@ -341,16 +334,14 @@ test("leases and unrelated references refuse deletion; safe deletion clears exac
     assert.deepEqual(
       saved.native
         .prepare(
-          "SELECT conversation_id,connection_id FROM chat_provider_selections",
+          "SELECT conversation_id,connection_id FROM connection_selections",
         )
         .all()
         .map((row) => ({ ...row })),
       [{ conversation_id: "other", connection_id: "other" }],
     );
     assert.equal(
-      saved.native
-        .prepare("SELECT COUNT(*) AS n FROM chat_provider_connections")
-        .get()!.n,
+      saved.native.prepare("SELECT COUNT(*) AS n FROM connections").get()!.n,
       1,
     );
     assert.equal(

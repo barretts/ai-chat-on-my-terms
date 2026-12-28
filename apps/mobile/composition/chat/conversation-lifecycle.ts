@@ -235,7 +235,7 @@ export async function deleteConversation(
       "chat_history_metadata",
       "chat_appearance",
       "chat_context_policies",
-      "chat_provider_selections",
+      "connection_selections",
       "first_run_chat_settings",
       "conversation_personas",
       "persona_run_snapshots",

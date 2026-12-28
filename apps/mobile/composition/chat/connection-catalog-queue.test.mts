@@ -114,7 +114,7 @@ test("legacy model and secure header references migrate using the real shared tr
       },
     );
     const persisted = JSON.stringify(
-      native.prepare("SELECT * FROM chat_provider_connections").all(),
+      native.prepare("SELECT * FROM connections").all(),
     );
     assert.doesNotMatch(persisted, /fixture-api-key|fixture-custom-value/);
     await registry.remove(saved.id, "00000000-0000-7000-8000-000000000001");
@@ -125,7 +125,7 @@ test("legacy model and secure header references migrate using the real shared tr
   }
 });
 
-test("failed queued migration leaves no import marker and succeeds on a later retry", async () => {
+test("failed queued migration leaves the server unoffered and succeeds on a later retry", async () => {
   const native = withStoreTables(new DatabaseSync(":memory:"));
   const db = queuedDatabase(native);
   try {
@@ -140,7 +140,7 @@ test("failed queued migration leaves no import marker and succeeds on a later re
       host: "http://192.168.50.45:11434",
     });
     native.exec(
-      "CREATE TRIGGER reject_catalog_fixture BEFORE INSERT ON chat_provider_connections BEGIN SELECT RAISE(ABORT, 'fixture migration write failed'); END;",
+      "CREATE TRIGGER reject_catalog_fixture BEFORE UPDATE OF chat_kind ON connections BEGIN SELECT RAISE(ABORT, 'fixture migration write failed'); END;",
     );
     await assert.rejects(
       completes(openConnectionCatalog(db)),
@@ -148,13 +148,15 @@ test("failed queued migration leaves no import marker and succeeds on a later re
     );
     assert.equal(
       native
-        .prepare("SELECT COUNT(*) AS n FROM connection_catalog_imports_local")
+        .prepare("SELECT COUNT(*) AS n FROM connections WHERE chat_offered=1")
         .get()!.n,
       0,
     );
     assert.equal(
       native
-        .prepare("SELECT COUNT(*) AS n FROM chat_provider_connections")
+        .prepare(
+          "SELECT COUNT(*) AS n FROM connections WHERE chat_kind IS NOT NULL",
+        )
         .get()!.n,
       0,
     );
@@ -165,7 +167,7 @@ test("failed queued migration leaves no import marker and succeeds on a later re
     assert.equal(adopted?.cleartextAuthorized, false);
     assert.equal(
       native
-        .prepare("SELECT COUNT(*) AS n FROM connection_catalog_imports_local")
+        .prepare("SELECT COUNT(*) AS n FROM connections WHERE chat_offered=1")
         .get()!.n,
       1,
     );

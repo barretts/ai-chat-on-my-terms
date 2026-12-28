@@ -198,7 +198,7 @@ describe("durable exact server/model binding", () => {
         modelId: "exact",
       });
       database.exec(
-        "CREATE TRIGGER reject_linked_update BEFORE UPDATE ON chat_provider_connections BEGIN SELECT RAISE(ABORT,'fixture registry refusal'); END",
+        "CREATE TRIGGER reject_linked_update BEFORE UPDATE OF endpoint ON connections BEGIN SELECT RAISE(ABORT,'fixture registry refusal'); END",
       );
       await expect(
         connections.save({

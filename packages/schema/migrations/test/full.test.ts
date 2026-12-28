@@ -43,9 +43,10 @@ test("full migration chain registers and applies the versioned feature tables", 
         "0009-group-chat",
         "0010-group-reply-timing",
         "0011-adopt-local-tables",
+        "0012-connections",
       ],
     );
-    assert.equal(await migrateSQLite(adapter(database)), 11);
+    assert.equal(await migrateSQLite(adapter(database)), 12);
     assert.ok(
       database
         .prepare(
@@ -76,7 +77,7 @@ test("full migration chain registers and applies the versioned feature tables", 
           .get(name),
       );
     }
-    assert.equal(await migrateSQLite(adapter(database)), 11);
+    assert.equal(await migrateSQLite(adapter(database)), 12);
   } finally {
     database.close();
   }

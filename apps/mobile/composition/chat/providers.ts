@@ -4,8 +4,6 @@ import {
   localFailureCause,
   retainLocalFailureCause,
 } from "@locallab/contracts/local-failure-details";
-import { EntityIdSchema } from "@locallab/contracts/identity";
-import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import type { SecretRef, SecretStore } from "@locallab/remote/secrets";
 import { createHttpTransport, type FetchLike } from "@locallab/providers/http";
 import { createOllamaChatProvider } from "@locallab/providers/ollama-chat";
@@ -23,155 +21,19 @@ import { createMistralProvider } from "@locallab/providers/mistral";
 import { createCloudCompatibleProvider } from "@locallab/providers/cloud-compatible";
 import { toRecoverableChatError } from "@locallab/chat/integration";
 
-export const CHAT_PROVIDER_KINDS = [
-  "local-gguf",
-  "apple-fm",
-  "mlx-ios",
-  "mac-gguf",
-  "mac-mlx",
-  "ollama",
-  "lmstudio",
-  "jan",
-  "omlx",
-  "unsloth",
-  "compatible",
-  "openai",
-  "anthropic",
-  "gemini",
-  "mistral",
-  "openrouter",
-  "deepseek",
-  "zai",
-  "vercel-gateway",
-  "cloud-compatible",
-] as const;
-export type ChatProviderKind = (typeof CHAT_PROVIDER_KINDS)[number];
+import {
+  SQLiteChatProviderRegistry,
+  checkedUrl,
+  type ChatProviderKind,
+  type ChatProviderRegistration,
+} from "../../features/connections/store";
 
-export interface ChatProviderRegistration {
-  id: string;
-  label: string;
-  kind: ChatProviderKind;
-  modelId: string;
-  endpoint?: string;
-  credentialRef?: SecretRef;
-  headerRefs?: readonly SecretRef[];
-  /** Saving an HTTP endpoint does not itself authorize cleartext LAN traffic. */
-  cleartextAuthorized?: boolean;
-  allowCrossProviderRouting?: boolean;
-  favorite?: boolean;
-}
-
-export class SQLiteChatProviderRegistry {
-  constructor(private readonly db: SQLiteDatabasePort) {}
-
-  async save(input: ChatProviderRegistration) {
-    EntityIdSchema.parse(input.id);
-    if (
-      [input.credentialRef, ...(input.headerRefs ?? [])].some(
-        (ref) =>
-          ref &&
-          !/^sec_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-            ref,
-          ),
-      )
-    )
-      throw new TypeError("Use an opaque secure-store credential reference.");
-    if (
-      !input.id.trim() ||
-      !input.label.trim() ||
-      !input.modelId.trim() ||
-      !CHAT_PROVIDER_KINDS.includes(input.kind)
-    )
-      throw new TypeError("A provider, label and exact model ID are required.");
-    if (input.endpoint) checkedUrl(input.endpoint);
-    // Project only allowed fields; caller-supplied credentials cannot enter SQLite.
-    const registration: ChatProviderRegistration = {
-      id: input.id,
-      label: input.label,
-      kind: input.kind,
-      modelId: input.modelId,
-      ...(input.endpoint ? { endpoint: input.endpoint } : {}),
-      ...(input.credentialRef ? { credentialRef: input.credentialRef } : {}),
-      ...(input.headerRefs?.length
-        ? { headerRefs: [...input.headerRefs] }
-        : {}),
-      cleartextAuthorized: input.cleartextAuthorized === true,
-      allowCrossProviderRouting: input.allowCrossProviderRouting === true,
-      favorite: input.favorite === true,
-    };
-    await this.db.runAsync(
-      "INSERT INTO chat_provider_connections(id,registration_json,updated_at) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET registration_json=excluded.registration_json,updated_at=excluded.updated_at",
-      input.id,
-      JSON.stringify(registration),
-      new Date().toISOString(),
-    );
-  }
-
-  async list(): Promise<ChatProviderRegistration[]> {
-    return (
-      await this.db.getAllAsync<{ registration_json: string }>(
-        "SELECT registration_json FROM chat_provider_connections ORDER BY COALESCE(json_extract(registration_json, '$.favorite'), 0) DESC, updated_at DESC",
-      )
-    ).map(
-      (row) => JSON.parse(row.registration_json) as ChatProviderRegistration,
-    );
-  }
-
-  async get(id: string): Promise<ChatProviderRegistration | undefined> {
-    const row = await this.db.getFirstAsync<{ registration_json: string }>(
-      "SELECT registration_json FROM chat_provider_connections WHERE id=?",
-      id,
-    );
-    return row
-      ? (JSON.parse(row.registration_json) as ChatProviderRegistration)
-      : undefined;
-  }
-
-  async select(conversationId: string, connectionId: string) {
-    if (!(await this.get(connectionId)))
-      throw new Error("Provider connection is unavailable.");
-    await this.db.runAsync(
-      "INSERT INTO chat_provider_selections(conversation_id,connection_id) VALUES(?,?) ON CONFLICT(conversation_id) DO UPDATE SET connection_id=excluded.connection_id",
-      conversationId,
-      connectionId,
-    );
-  }
-
-  async selected(conversationId: string) {
-    const row = await this.db.getFirstAsync<{ connection_id: string }>(
-      "SELECT connection_id FROM chat_provider_selections WHERE conversation_id=?",
-      conversationId,
-    );
-    return row ? this.get(row.connection_id) : undefined;
-  }
-
-  async clearSelection(conversationId: string) {
-    await this.db.runAsync(
-      "DELETE FROM chat_provider_selections WHERE conversation_id=?",
-      conversationId,
-    );
-  }
-
-  /** Remove a saved connection and its selections; conversation history survives. */
-  async remove(id: string, currentConversationId: string): Promise<void> {
-    await this.db.withTransactionAsync(async (transaction) => {
-      const db = transaction ?? this.db;
-      const active = await db.getFirstAsync<{ connection_id: string }>(
-        "SELECT connection_id FROM chat_provider_selections WHERE conversation_id=?",
-        currentConversationId,
-      );
-      if (active?.connection_id === id)
-        throw new Error(
-          "Choose another provider in this chat before removing this one.",
-        );
-      await db.runAsync(
-        "DELETE FROM chat_provider_selections WHERE connection_id=?",
-        id,
-      );
-      await db.runAsync("DELETE FROM chat_provider_connections WHERE id=?", id);
-    });
-  }
-}
+export {
+  CHAT_PROVIDER_KINDS,
+  SQLiteChatProviderRegistry,
+  type ChatProviderKind,
+  type ChatProviderRegistration,
+} from "../../features/connections/store";
 
 export interface ChatProviderFactoryOptions {
   fetch: FetchLike;
@@ -536,20 +398,6 @@ export async function selectedCapabilities(
   return result.ok ? result.value : {};
 }
 
-function checkedUrl(value: string) {
-  const url = new URL(value);
-  if (
-    !["http:", "https:"].includes(url.protocol) ||
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash
-  )
-    throw new TypeError(
-      "Use an HTTP(S) endpoint without credentials, query, or fragment.",
-    );
-  return url;
-}
 function defaultEndpoint(kind: ChatProviderKind): string {
   const values: Partial<Record<ChatProviderKind, string>> = {
     openai: "https://api.openai.com/v1/responses",

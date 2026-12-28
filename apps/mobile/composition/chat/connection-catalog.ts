@@ -1,85 +1,23 @@
 import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
-import type { SecretRef } from "@locallab/remote/secrets";
 import {
-  SQLiteConnectionRepository,
-  chatConnectionKind,
-  chatEndpoint,
-  type SavedConnection,
-} from "../../features/connections";
+  SQLiteConnectionStore,
+  savedConnectionRegistration,
+} from "../../features/connections/store";
 import { SQLiteModelSelectionRepository } from "../../features/models/selection";
-import {
-  SQLiteChatProviderRegistry,
-  type ChatProviderRegistration,
-} from "./providers";
+import { SQLiteChatProviderRegistry } from "./providers";
+
+export { savedConnectionRegistration };
 
 /**
- * The chat registration for a server saved in Settings, or undefined when its
- * kind has no chat adapter or its address is not one that adapter accepts.
- * Unencrypted HTTP is never allowed here; Models grants it for local servers.
+ * What a chat can use, after every saved server that a chat adapter can
+ * answer has been given its chat half (once per server).
  */
-export function savedConnectionRegistration(
-  connection: SavedConnection,
-  modelId: string,
-): ChatProviderRegistration | undefined {
-  const kind = chatConnectionKind(connection.kind);
-  if (!kind) return undefined;
-  let endpoint: string;
-  try {
-    endpoint = chatEndpoint(connection.kind, connection.host);
-  } catch {
-    return undefined;
-  }
-  return {
-    id: connection.id,
-    label: connection.name,
-    kind,
-    endpoint,
-    modelId,
-    ...(connection.credentialRef
-      ? { credentialRef: connection.credentialRef as SecretRef }
-      : {}),
-    ...(connection.customHeadersEnabled && connection.headerRefs.length
-      ? { headerRefs: connection.headerRefs as SecretRef[] }
-      : {}),
-    cleartextAuthorized: false,
-    allowCrossProviderRouting: false,
-  };
-}
-
-/** Adopt older server settings once; chat and Models then share one catalog. */
 export async function openConnectionCatalog(db: SQLiteDatabasePort) {
-  const registry = new SQLiteChatProviderRegistry(db);
-  const legacy = await new SQLiteConnectionRepository(db).list();
-  const selections = new SQLiteModelSelectionRepository(db);
-  for (const connection of legacy) {
-    if (!savedConnectionRegistration(connection, "model-discovery")) continue;
-    if (
-      await db.getFirstAsync(
-        "SELECT connection_id FROM connection_catalog_imports_local WHERE connection_id=?",
-        connection.id,
-      )
-    )
-      continue;
-    await db.withTransactionAsync(async (transaction) => {
-      const scoped = transaction ?? db;
-      const catalog = new SQLiteChatProviderRegistry(scoped);
-      if (!(await catalog.get(connection.id))) {
-        const modelId = await new SQLiteModelSelectionRepository(
-          scoped,
-        ).modelForConnection(connection.id);
-        await catalog.save(
-          savedConnectionRegistration(
-            connection,
-            modelId ?? "model-discovery",
-          )!,
-        );
-      }
-      await scoped.runAsync(
-        "INSERT INTO connection_catalog_imports_local(connection_id,imported_at) VALUES(?,?) ON CONFLICT(connection_id) DO NOTHING",
-        connection.id,
-        new Date().toISOString(),
-      );
-    });
-  }
-  return registry;
+  await new SQLiteConnectionStore(db).offerChatToSavedServers(
+    (connectionId, scoped) =>
+      new SQLiteModelSelectionRepository(scoped).modelForConnection(
+        connectionId,
+      ),
+  );
+  return new SQLiteChatProviderRegistry(db);
 }

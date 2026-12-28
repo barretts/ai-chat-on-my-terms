@@ -381,13 +381,13 @@ describe("saved chat provider composition", () => {
         headers: { authorization: `Bearer ${secret}` },
       } as ChatProviderRegistration);
       await f.registry.select(f.conversationId, registration.id);
-      const stored = await f.db.getFirstAsync<{ registration_json: string }>(
-        "SELECT registration_json FROM chat_provider_connections WHERE id=?",
+      const stored = await f.db.getFirstAsync<Record<string, unknown>>(
+        "SELECT * FROM connections WHERE id=?",
         registration.id,
       );
       assert.ok(stored);
-      assert.doesNotMatch(stored.registration_json, new RegExp(secret));
-      assert.deepEqual(JSON.parse(stored.registration_json), registration);
+      assert.doesNotMatch(JSON.stringify(stored), new RegExp(secret));
+      assert.deepEqual(await f.registry.get(registration.id), registration);
       f.native.close();
       reopened = new DatabaseSync(join(directory, "chat.sqlite"));
       const registry = new SQLiteChatProviderRegistry(adapter(reopened));

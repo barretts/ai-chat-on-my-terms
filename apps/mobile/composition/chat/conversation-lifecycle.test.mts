@@ -278,11 +278,12 @@ async function seed(f: Fixture) {
     A,
   );
   await db.runAsync(
-    "INSERT INTO chat_provider_connections(id,registration_json,updated_at) VALUES('conn','{}',?)",
+    "INSERT INTO connections(id,name,chat_kind,model_id,created_at,updated_at) VALUES('conn','Fixture','ollama','fixture-model',?,?)",
+    now,
     now,
   );
   await db.runAsync(
-    "INSERT INTO chat_provider_selections(conversation_id,connection_id) VALUES(?,'conn')",
+    "INSERT INTO connection_selections(conversation_id,connection_id) VALUES(?,'conn')",
     A,
   );
   await db.runAsync(

@@ -100,7 +100,7 @@ test("connection CRUD, ordering and secret references survive SQLite reopen", as
     assert.equal(saved[1]?.customHeadersEnabled, true);
     assert.deepEqual(saved[1]?.headerRefs, [secretRef]);
     const stored = db
-      .prepare("SELECT * FROM provider_connections_local WHERE id = ?")
+      .prepare("SELECT * FROM connections WHERE id = ?")
       .get(id1) as Record<string, unknown>;
     assert.equal(JSON.stringify(stored).includes("secret-value"), false);
     await reopened.delete(id2);

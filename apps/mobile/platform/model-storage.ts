@@ -299,29 +299,21 @@ export async function removeInstalledModel(
         "This model is still referenced by saved data. Remove those references before deleting it.",
       );
     // Keep conversation history while removing connections to this exact weight
-    // file. These tables are optional when Models opens before Chat initializes.
-    const tables = await scoped.getAllAsync<{ name: string }>(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('chat_provider_connections', 'chat_provider_selections', 'phone_model_choice_local')",
-    );
-    const tableNames = new Set(tables.map((table) => table.name));
+    // file.
     const matchingConnections =
-      "SELECT id FROM chat_provider_connections WHERE json_extract(registration_json, '$.kind') = 'local-gguf' AND json_extract(registration_json, '$.modelId') = ?";
-    if (tableNames.has("chat_provider_connections")) {
-      if (tableNames.has("chat_provider_selections"))
-        await scoped.runAsync(
-          `DELETE FROM chat_provider_selections WHERE connection_id IN (${matchingConnections})`,
-          `blob:${entry.blobId}`,
-        );
-      await scoped.runAsync(
-        `DELETE FROM chat_provider_connections WHERE id IN (${matchingConnections})`,
-        `blob:${entry.blobId}`,
-      );
-    }
-    if (tableNames.has("phone_model_choice_local"))
-      await scoped.runAsync(
-        "DELETE FROM phone_model_choice_local WHERE provider_id = ?",
-        entry.blobId,
-      );
+      "SELECT id FROM connections WHERE chat_kind = 'local-gguf' AND model_id = ?";
+    await scoped.runAsync(
+      `DELETE FROM connection_selections WHERE connection_id IN (${matchingConnections})`,
+      `blob:${entry.blobId}`,
+    );
+    await scoped.runAsync(
+      "DELETE FROM connections WHERE chat_kind = 'local-gguf' AND model_id = ?",
+      `blob:${entry.blobId}`,
+    );
+    await scoped.runAsync(
+      "DELETE FROM phone_model_choice_local WHERE provider_id = ?",
+      entry.blobId,
+    );
     const metadata = await catalog.get(entry.blobId);
     if (metadata) {
       if (metadata.managedPath !== managedModelPath(entry.blobId))
