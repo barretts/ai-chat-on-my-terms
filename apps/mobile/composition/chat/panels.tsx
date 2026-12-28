@@ -5,7 +5,7 @@ import {
   VisibleButton as Button,
   Tappable,
   VisibleSegmentedButtons as SegmentedButtons,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import type { CapabilityMap } from "@locallab/contracts/ports";
 import { ErrorNotice } from "../../features/diagnostics/error-notice";
 import { describeError } from "../../features/diagnostics/errors";

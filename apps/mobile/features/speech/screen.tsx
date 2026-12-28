@@ -18,7 +18,7 @@ import {
   VisibleSwitch as Switch,
   VisibleChip as Chip,
   VisibleListAccordion,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import {
   mobileSpeech,
   speechLanguages,

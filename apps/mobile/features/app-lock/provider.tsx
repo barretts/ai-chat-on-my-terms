@@ -14,7 +14,7 @@ import {
   VisibleButton as Button,
   useWorkspaceLayout,
   Tappable,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { MD3Theme } from "react-native-paper";
 import type {

@@ -65,7 +65,7 @@
     "test:packages": "pnpm -r --workspace-concurrency=1 run test",
     "test:personas": "pnpm --filter @locallab/personas test",
     "test:tools": "pnpm --filter @locallab/tools test",
-    "test:audio-session": "pnpm --filter @locallab/audio-session test",
+    "test:speech": "pnpm --filter @locallab/speech test",
     "test:speech-system": "pnpm --filter @locallab/speech-system test"
   },
   "devDependencies": {

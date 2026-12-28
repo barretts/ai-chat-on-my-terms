@@ -8,7 +8,7 @@ import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import type {
   AppearanceBehaviorV1,
   BatterySnapshot,
-} from "@locallab/appearance-behavior";
+} from "@locallab/ui/appearance";
 
 function fakeBehaviorDb() {
   const rows = new Map<string, string>();

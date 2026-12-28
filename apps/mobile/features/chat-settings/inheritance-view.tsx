@@ -5,7 +5,7 @@ import {
   VisibleButton as Button,
   Tappable,
   VisibleSwitch as Switch,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import {
   blankInheritanceDraft,
   cancelInheritanceDraft,

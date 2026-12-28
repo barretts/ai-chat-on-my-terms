@@ -11,7 +11,7 @@ import {
   type CallEar,
   type VoiceCall,
 } from "./call";
-import { Tappable } from "@locallab/ui-native-primitives";
+import { Tappable } from "@locallab/ui/primitives";
 
 export function VoiceSetupSheet(props: {
   kokoroReady: boolean;

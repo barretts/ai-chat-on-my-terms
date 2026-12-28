@@ -4,7 +4,7 @@ import { Text, useTheme } from "react-native-paper";
 import {
   VisibleButton as Button,
   VisibleSwitch as Switch,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import { nativeArchiveFiles } from "../../composition/chat/archives/native";
 import { writeClipboardMarkdown } from "../../platform/clipboard";
 import { useDiagnostics } from "./context";

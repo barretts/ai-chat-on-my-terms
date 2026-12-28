@@ -10,7 +10,7 @@ import {
   NativeDropdown,
   Tappable,
   VisibleSwitch as Switch,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import { speechVoices } from "../../platform/speech";
 import {
   ACCENT_SWATCHES,

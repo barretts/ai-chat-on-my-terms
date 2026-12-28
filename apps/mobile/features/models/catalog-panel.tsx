@@ -39,7 +39,7 @@ import {
   NativeSurface,
   useWorkspaceLayout,
   VisibleSegmentedButtons as SegmentedButtons,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import { downloadLocalModel } from "../../platform/model-download";
 import { describeError } from "../diagnostics/errors";
 import { ErrorNotice } from "../diagnostics/error-notice";

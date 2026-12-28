@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Text, useTheme } from "react-native-paper";
-import { parseThemeImport } from "@locallab/themes-schema";
+import { parseThemeImport } from "@locallab/ui/themes";
 import { useCommunity } from "./provider";
 import { useAppTheme } from "../themes/provider";
 import { useAnnouncedState } from "../feedback/notice";
-import { Tappable } from "@locallab/ui-native-primitives";
+import { Tappable } from "@locallab/ui/primitives";
 
 export function CommunitySection() {
   const { colors } = useTheme();

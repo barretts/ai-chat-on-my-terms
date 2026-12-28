@@ -4,7 +4,7 @@ import { Text, useTheme } from "react-native-paper";
 import { useSupport } from "./provider";
 import { PublicSupportLinks } from "./public-links";
 import { useAnnouncedState } from "../feedback/notice";
-import { Tappable } from "@locallab/ui-native-primitives";
+import { Tappable } from "@locallab/ui/primitives";
 
 export function SupportSection() {
   const { colors } = useTheme();

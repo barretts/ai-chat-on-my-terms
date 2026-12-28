@@ -13,7 +13,7 @@ import {
   useWorkspaceLayout,
   VisibleListItem,
   VisibleSegmentedButtons as SegmentedButtons,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import type { ZipPort } from "@locallab/chat/archives";
 import type { ArchiveFilePort } from "../../composition/chat/archives/types";
 import { writeClipboardMarkdown } from "../../platform/clipboard";

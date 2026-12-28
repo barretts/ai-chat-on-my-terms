@@ -1,6 +1,6 @@
 import { StyleSheet } from "react-native";
 import type { MD3Theme } from "react-native-paper";
-import { containerEdgeColor } from "@locallab/ui-native-primitives";
+import { containerEdgeColor } from "@locallab/ui/primitives";
 
 /** Styles shared by the chat screen and the pieces split out of it. */
 export function createStyles(colors: MD3Theme["colors"], dark = false) {

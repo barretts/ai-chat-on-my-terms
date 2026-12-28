@@ -5,7 +5,7 @@ import { Text, TextInput } from "react-native-paper";
 import {
   VisibleButton as Button,
   VisibleSegmentedButtons as SegmentedButtons,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import { useAppearanceBehavior } from "../appearance-behavior/provider";
 import {
   defaultChatCustomize,

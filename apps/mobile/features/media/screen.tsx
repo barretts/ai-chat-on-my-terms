@@ -8,7 +8,7 @@ import {
   NativeSurface,
   NativeText,
   useWorkspaceLayout,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import type { JobScheduler } from "@locallab/jobs";
 import {
   MediaSettingsSchema,

@@ -1,4 +1,4 @@
-import { AudioSessionCoordinator } from "@locallab/audio-session";
+import { AudioSessionCoordinator } from "@locallab/speech/audio-session";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import type { DictationInputPort } from "@locallab/speech-system";
 import { createOfflineSpeechOutput } from "../audio/offline-speech-output";

@@ -3,7 +3,7 @@ import {
   audioFailure,
   type SpeakOptions,
   type SpeechOutputPort,
-} from "@locallab/audio-session";
+} from "@locallab/speech/audio-session";
 import type { GroupParticipantDraft } from "@locallab/groups/config";
 import {
   groupSpeakQueue,

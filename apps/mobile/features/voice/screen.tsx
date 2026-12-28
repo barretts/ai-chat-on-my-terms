@@ -10,7 +10,7 @@ import {
   Tappable,
   VisibleListItem,
   VisibleSwitch as Switch,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import { mobileSpeech } from "../../platform/speech";
 import { whisperTranscription } from "../../platform/whisper";
 import { KOKORO_VOICES } from "./kokoro";

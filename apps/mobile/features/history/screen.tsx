@@ -32,7 +32,7 @@ import {
   Tappable,
   VisibleSegmentedButtons as SegmentedButtons,
   containerEdgeColor,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import { describeError } from "../diagnostics/errors";
 import { ErrorNotice } from "../diagnostics/error-notice";
 import {

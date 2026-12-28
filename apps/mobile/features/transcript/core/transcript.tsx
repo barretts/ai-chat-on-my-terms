@@ -34,7 +34,7 @@ import {
   useWorkspaceLayout,
   Tappable,
   containerEdgeColor,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import {
   mergeTranscriptRows,
   assistantStatusLabel,

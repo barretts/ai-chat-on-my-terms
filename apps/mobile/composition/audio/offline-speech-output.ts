@@ -2,7 +2,7 @@ import type {
   AudioAvailability,
   AudioResult,
   SpeechOutputPort,
-} from "@locallab/audio-session";
+} from "@locallab/speech/audio-session";
 import type { OfflineSpeech } from "../../platform/speech/types";
 
 function failure(cause: unknown, fallback: string): AudioResult<never> {

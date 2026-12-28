@@ -33,7 +33,7 @@ import { type ChatProviderRegistration } from "../providers";
 import { type ChatActivity } from "../session/activity";
 import { type ContextPolicy } from "@locallab/chat/context";
 import { type PersonaRecord } from "@locallab/personas/library";
-import { VisibleButton as Button } from "@locallab/ui-native-primitives";
+import { VisibleButton as Button } from "@locallab/ui/primitives";
 import { type Dispatch, type SetStateAction } from "react";
 import { Keyboard, Linking, View } from "react-native";
 import { Icon, Text } from "react-native-paper";

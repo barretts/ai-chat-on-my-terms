@@ -1,7 +1,7 @@
 import type {
   SpeechInputPort,
   SpeechOutputPort,
-} from "@locallab/audio-session";
+} from "../../audio-session/src/index";
 
 export type ConversationVoicePhase =
   | "idle"

@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { BUILTIN_THEMES } from "@locallab/themes-schema";
+import { BUILTIN_THEMES } from "@locallab/ui/themes";
 import {
   contrastRatio,
   visibleEdgeColor,
-} from "../../../../packages/ui-native/primitives/src/contrast";
+} from "../../../../packages/ui/primitives/src/contrast";
 import {
   blockedPressMessage,
   onBlockedPress,
   reportBlockedPress,
   unwiredPressMessage,
-} from "../../../../packages/ui-native/primitives/src/blocked-press";
+} from "../../../../packages/ui/primitives/src/blocked-press";
 import { applyThemeV1, type MobilePaperTheme } from "../themes";
 import { toneOf } from "./tone";
 

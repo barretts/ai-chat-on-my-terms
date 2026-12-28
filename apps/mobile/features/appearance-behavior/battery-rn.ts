@@ -1,7 +1,7 @@
 import { NativeEventEmitter, NativeModules } from "react-native";
 import { inertBatterySource } from "./index";
 import type { BatterySource } from "./index";
-import type { BatterySnapshot } from "@locallab/appearance-behavior";
+import type { BatterySnapshot } from "@locallab/ui/appearance";
 
 interface RNBatteryInfo {
   batteryLevel: number;

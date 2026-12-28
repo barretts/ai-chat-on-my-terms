@@ -11,7 +11,7 @@ import { retryMobileDatabaseOpen } from "../../platform/database-retry";
 import { mobileSpeech } from "../../platform/speech";
 
 import { Text } from "react-native-paper";
-import { Tappable } from "@locallab/ui-native-primitives";
+import { Tappable } from "@locallab/ui/primitives";
 
 import { compactHistory, localCompactSummary } from "@locallab/chat/context";
 import { ChatAttachmentIntakeError } from "@locallab/chat/integration";

@@ -1,4 +1,7 @@
-import { resolveLocalePreference, type Locale } from "@locallab/localization";
+import {
+  resolveLocalePreference,
+  type Locale,
+} from "@locallab/ui/localization";
 import { serverModelListState } from "@locallab/models/catalog";
 
 export const LANGUAGE_CHOICES = [

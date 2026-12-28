@@ -16,7 +16,7 @@ import {
   useWorkspaceLayout,
   VisibleListItem,
   VisibleListAccordion,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import type { ConversationFolder, LibraryConversation } from "./index";
 import { conversationDisplayTitle, type LibraryFeatureProps } from "./index";
 import { describeError } from "../diagnostics/errors";

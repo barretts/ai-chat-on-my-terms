@@ -1,0 +1,29 @@
+{
+  "name": "@locallab/ui",
+  "dir": "packages/ui",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "esModuleInterop": true,
+    "lib": ["ES2024", "DOM", "DOM.Iterable"]
+  },
+  "include": [
+    "themes/src",
+    "themes/test",
+    "appearance/src/**/*.ts",
+    "appearance/test/**/*.mts",
+    "localization/src/**/*.ts",
+    "localization/test/**/*.mts"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test themes/test/*.test.mts appearance/test/*.test.mts localization/test/*.test.mts"
+  },
+  "members": {
+    "@locallab/ui-native-primitives": "primitives",
+    "@locallab/ui-tokens": "tokens",
+    "@locallab/themes-schema": "themes",
+    "@locallab/appearance-behavior": "appearance",
+    "@locallab/localization": "localization"
+  }
+}

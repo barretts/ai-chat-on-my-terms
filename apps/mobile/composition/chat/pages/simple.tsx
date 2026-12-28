@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { View } from "react-native";
 import { Text } from "react-native-paper";
-import { Tappable } from "@locallab/ui-native-primitives";
+import { Tappable } from "@locallab/ui/primitives";
 import { ArchivesScreen } from "../../../features/archives/screen";
 import { describeError } from "../../../features/diagnostics/errors";
 import { DEFAULT_WORKFLOW as DEFAULT_MEDIA_WORKFLOW } from "../../../features/media";

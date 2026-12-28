@@ -1,4 +1,4 @@
-import type { BubbleStyle, FontChoice, ThemeV1 } from "@locallab/themes-schema";
+import type { BubbleStyle, FontChoice, ThemeV1 } from "@locallab/ui/themes";
 
 export const SEED_COLOR = "#673AB7";
 

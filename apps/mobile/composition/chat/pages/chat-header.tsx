@@ -12,7 +12,7 @@ import {
   NativeButton,
   Tappable,
   useWorkspaceLayout,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import { useMemo } from "react";
 import { Image, Keyboard, View } from "react-native";
 import { Appbar, Icon, Text, useTheme } from "react-native-paper";

@@ -9,7 +9,7 @@ import {
   NativeText,
   useWorkspaceLayout,
   VisibleSwitch as Switch,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import {
   connectionNote,
   pairedDeviceViews,

@@ -9,7 +9,7 @@ import {
   VisibleButton as Button,
   useWorkspaceLayout,
   VisibleSwitch as Switch,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import type { MD3Theme } from "react-native-paper";
 import { GRACE_PERIODS, validatePin } from "@locallab/app-lock";
 import { GRACE_LABELS, PIN_STAYS_ON_DEVICE } from "./index";

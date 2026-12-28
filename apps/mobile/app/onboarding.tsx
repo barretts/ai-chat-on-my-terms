@@ -16,7 +16,7 @@ import { useAppTheme } from "../features/themes/provider";
 import { openMobileDatabase } from "../platform/database-open";
 import { retryMobileDatabaseOpen } from "../platform/database-retry";
 import { readDeviceCapacity } from "../platform/device-capacity";
-import { NativeButton } from "@locallab/ui-native-primitives";
+import { NativeButton } from "@locallab/ui/primitives";
 import { chatStartupError } from "../composition/chat/startup-errors";
 import { describeError } from "../features/diagnostics/errors";
 import { ErrorNotice } from "../features/diagnostics/error-notice";

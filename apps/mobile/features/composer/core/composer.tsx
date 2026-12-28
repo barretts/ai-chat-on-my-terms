@@ -6,7 +6,7 @@ import {
   submitComposerDraft,
 } from "./index";
 import type { ComposerSendIntent, EnterKeyMode } from "./index";
-import { Tappable } from "@locallab/ui-native-primitives";
+import { Tappable } from "@locallab/ui/primitives";
 
 export interface ComposerProps {
   onSend: ComposerSendIntent;

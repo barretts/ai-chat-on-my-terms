@@ -9,7 +9,7 @@ import {
   NativeButton,
   NativeInput,
   NativeSurface,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import {
   newOpenAISetupDefaults,
   saveOpenAIEndpointSetup,

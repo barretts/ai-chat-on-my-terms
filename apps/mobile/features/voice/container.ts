@@ -9,7 +9,7 @@ import {
   createElevenLabsVoices,
   createXaiVoices,
   type CloudVoiceProvider,
-} from "@locallab/speech-cloud";
+} from "@locallab/speech/cloud";
 import type { FetchLike } from "@locallab/network-http";
 import type { SecretRef, SecretStore } from "@locallab/security-secrets";
 import type { SystemSpeechOutputPort } from "@locallab/speech-system";

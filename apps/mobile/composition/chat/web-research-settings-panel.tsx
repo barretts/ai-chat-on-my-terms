@@ -6,7 +6,7 @@ import {
   NativeDropdown,
   NativeInput,
   NativeSurface,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import type { SecretRef, SecretStore } from "@locallab/security-secrets";
 import { braveSearchFetch } from "../../platform/brave-search-fetch";
 import { webAccessFetch } from "../../platform/web-access";

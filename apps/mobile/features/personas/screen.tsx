@@ -22,7 +22,7 @@ import {
   useWorkspaceLayout,
   VisibleSwitch as Switch,
   VisibleListAccordion,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import { speechVoices } from "../../platform/speech";
 import { describeError } from "../diagnostics/errors";
 import { ErrorNotice } from "../diagnostics/error-notice";

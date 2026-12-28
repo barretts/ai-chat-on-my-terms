@@ -6,8 +6,8 @@ import {
   NativeSurface,
   VisibleSwitch as Switch,
   containerEdgeColor,
-} from "@locallab/ui-native-primitives";
-import type { SpeechOutputPort } from "@locallab/audio-session";
+} from "@locallab/ui/primitives";
+import type { SpeechOutputPort } from "@locallab/speech/audio-session";
 import type {
   GroupReplyDisplay,
   GroupReplyTiming,

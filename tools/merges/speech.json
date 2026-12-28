@@ -1,0 +1,17 @@
+{
+  "name": "@locallab/speech",
+  "dir": "packages/speech",
+  "compilerOptions": {
+    "types": ["node"],
+    "lib": ["ES2024", "DOM", "DOM.Iterable"]
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run cloud audio-session && tsx --test audio-conversation/test/*.test.ts"
+  },
+  "members": {
+    "@locallab/speech-cloud": "cloud",
+    "@locallab/audio-conversation": "audio-conversation",
+    "@locallab/audio-session": "audio-session"
+  }
+}

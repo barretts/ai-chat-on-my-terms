@@ -5,7 +5,7 @@ import {
   type SpeakOptions,
   type SpeechInputPort,
   type SpeechOutputPort,
-} from "@locallab/audio-session";
+} from "@locallab/speech/audio-session";
 
 export type NativePermission =
   | "granted"

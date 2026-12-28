@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Linking, View } from "react-native";
 import { Text } from "react-native-paper";
-import { VisibleButton as Button } from "@locallab/ui-native-primitives";
+import { VisibleButton as Button } from "@locallab/ui/primitives";
 import { resetNetworkSharingPermissions } from "../../platform/network-sharing-state";
 import { OpenSourceNotices } from "./open-source-notices";
 import { useAnnouncedState } from "../feedback/notice";

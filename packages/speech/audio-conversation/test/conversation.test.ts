@@ -6,7 +6,7 @@ import {
   type ListenOptions,
   type SpeechInputPort,
   type SpeechOutputPort,
-} from "@locallab/audio-session";
+} from "../../audio-session/src/index";
 import {
   ConversationVoiceSession,
   type ConversationVoiceEvent,

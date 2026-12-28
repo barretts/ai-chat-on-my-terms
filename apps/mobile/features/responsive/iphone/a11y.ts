@@ -11,7 +11,7 @@ import {
   translate,
   type Locale,
   type UiStringKey,
-} from "@locallab/localization";
+} from "@locallab/ui/localization";
 
 export interface VoiceOverLabel {
   key: UiStringKey;

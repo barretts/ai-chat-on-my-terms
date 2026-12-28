@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { router, type Href } from "expo-router";
-import { NativeButton } from "@locallab/ui-native-primitives";
+import { NativeButton } from "@locallab/ui/primitives";
 
 /**
  * A link to another page, drawn as a button. Replaces bare `<Link>` text,

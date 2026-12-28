@@ -1,11 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { StyleSheet, View } from "react-native";
 import { Text, useTheme } from "react-native-paper";
-import {
-  NativeButton,
-  NativeSurface,
-  Tappable,
-} from "@locallab/ui-native-primitives";
+import { NativeButton, NativeSurface, Tappable } from "@locallab/ui/primitives";
 import { whisperTranscription } from "../../platform/whisper";
 import {
   ACCURACY_GUIDE,

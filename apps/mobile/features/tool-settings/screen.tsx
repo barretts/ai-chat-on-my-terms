@@ -6,7 +6,7 @@ import {
   NativeDropdown,
   useWorkspaceLayout,
   VisibleSwitch as Switch,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import type { ReasoningMode } from "@locallab/chat/parameters";
 import type { SecretStore } from "@locallab/security-secrets";
 import { normalizeSearxngBaseUrl } from "@locallab/tools/searxng";

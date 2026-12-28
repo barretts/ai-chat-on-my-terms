@@ -16,7 +16,7 @@ import {
   VisibleListAccordion,
   VisibleListItem,
   useWorkspaceLayout,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import { useRouter } from "expo-router";
 import { type ReactNode, useMemo } from "react";
 import { Platform, ScrollView, View } from "react-native";

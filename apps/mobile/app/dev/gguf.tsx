@@ -4,7 +4,7 @@ import * as Device from "expo-device";
 import { useLocalSearchParams } from "expo-router";
 import { runGgufProbe, type GgufProbeResult } from "@locallab/compat-gguf-ios";
 import { useAnnouncedState } from "../../features/feedback/notice";
-import { Tappable } from "@locallab/ui-native-primitives";
+import { Tappable } from "@locallab/ui/primitives";
 
 export default function GgufProbeRoute() {
   const params = useLocalSearchParams<{

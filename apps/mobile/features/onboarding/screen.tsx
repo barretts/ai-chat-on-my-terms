@@ -8,7 +8,7 @@ import {
   useWorkspaceLayout,
   VisibleSegmentedButtons as SegmentedButtons,
   VisibleListAccordion,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import type { FitMode, ModelFitChoice } from "@locallab/models/fit";
 import type { OnboardingState, OnboardingTheme } from "./index";
 import { describeError } from "../diagnostics/errors";

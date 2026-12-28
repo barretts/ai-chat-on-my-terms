@@ -15,7 +15,7 @@ import {
   readVoiceOpen,
 } from "../../features/shortcuts/runtime";
 import { useAnnouncedState } from "../../features/feedback/notice";
-import { Tappable } from "@locallab/ui-native-primitives";
+import { Tappable } from "@locallab/ui/primitives";
 
 export default function ShortcutActionRoute() {
   const params = useLocalSearchParams() as Record<

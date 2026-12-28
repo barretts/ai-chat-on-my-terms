@@ -8,7 +8,7 @@ import {
   NativeActivity,
   useWorkspaceLayout,
   VisibleListAccordion,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import {
   appStoreCatalog as curatedCatalog,
   type CatalogModel,

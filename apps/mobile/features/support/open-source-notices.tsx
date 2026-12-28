@@ -5,7 +5,7 @@ import { Dialog, List, Portal, Searchbar, Text } from "react-native-paper";
 import {
   VisibleButton as Button,
   VisibleListItem,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import notices from "../../assets/open-source-notices.json";
 
 export function OpenSourceNotices() {

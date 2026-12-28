@@ -13,7 +13,7 @@ import {
   type DashboardAggregate,
 } from "./analytics";
 import { useAnnouncedState } from "../feedback/notice";
-import { Tappable, VisibleSwitch } from "@locallab/ui-native-primitives";
+import { Tappable, VisibleSwitch } from "@locallab/ui/primitives";
 
 export function AnalyticsSection(options: {
   baseUrl?: string;

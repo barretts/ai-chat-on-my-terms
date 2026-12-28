@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Dialog, Portal } from "react-native-paper";
-import { VisibleButton as Button } from "@locallab/ui-native-primitives";
+import { VisibleButton as Button } from "@locallab/ui/primitives";
 import { openMobileDatabase } from "../../platform/database-open";
 import { DiagnosticsContext } from "./context";
 import { DiagnosticsScreen } from "./screen";

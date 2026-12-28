@@ -8,8 +8,8 @@ import {
   type MobilePaperTheme,
 } from "./index";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
-import { studioColors } from "@locallab/themes-schema";
-import type { AppearanceOverrideV1, ThemeV1 } from "@locallab/themes-schema";
+import { studioColors } from "@locallab/ui/themes";
+import type { AppearanceOverrideV1, ThemeV1 } from "@locallab/ui/themes";
 
 /** Tiny in-memory stand-in understanding only the statements the store uses. */
 function fakeThemesDb() {

@@ -1,7 +1,7 @@
 import { ErrorNotice } from "../../../features/diagnostics/error-notice";
 import { type ChatPage } from "../navigation";
 import { type ChatProviderRegistration } from "../providers";
-import { NativeButton } from "@locallab/ui-native-primitives";
+import { NativeButton } from "@locallab/ui/primitives";
 import { View } from "react-native";
 import { type MD3Theme, Text } from "react-native-paper";
 

@@ -5,7 +5,7 @@ import {
   VisibleButton as Button,
   VisibleSwitch as Switch,
   VisibleSegmentedButtons as SegmentedButtons,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import {
   BUILTIN_THEMES,
   isHexColor,
@@ -19,7 +19,7 @@ import {
   type ThemeControlsV1,
   type ThemeV1,
   type ThemeScheme,
-} from "@locallab/themes-schema";
+} from "@locallab/ui/themes";
 import { useAppTheme } from "./provider";
 import { PhoneSheet } from "./phone-sheet";
 import { ThemeStudio } from "./theme-creator";

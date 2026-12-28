@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Text, TextInput } from "react-native-paper";
-import { NativeButton, Tappable } from "@locallab/ui-native-primitives";
+import { NativeButton, Tappable } from "@locallab/ui/primitives";
 import { describeError } from "../diagnostics/errors";
 import {
   ADD_MODEL_LABEL,

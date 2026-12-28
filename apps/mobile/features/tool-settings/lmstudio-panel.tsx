@@ -6,7 +6,7 @@ import {
   useWorkspaceLayout,
   VisibleSwitch as Switch,
   containerEdgeColor,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import type { LmStudioIntegration } from "@locallab/tools/mcp-lmstudio";
 import type { SQLiteLmStudioIntegrationStore } from "./lmstudio-integrations";
 import { useAnnouncedState } from "../feedback/notice";

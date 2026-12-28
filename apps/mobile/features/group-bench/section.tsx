@@ -23,7 +23,7 @@ import {
   createBenchSession,
   type BenchSession,
 } from "./runner";
-import { Tappable } from "@locallab/ui-native-primitives";
+import { Tappable } from "@locallab/ui/primitives";
 import { notifyFailure } from "../feedback/notice";
 
 const LIMIT_CHOICES = [64, 128, 256] as const;

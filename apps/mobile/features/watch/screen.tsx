@@ -3,7 +3,7 @@ import { Text } from "react-native-paper";
 import {
   NativeSurface,
   VisibleSwitch as Switch,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import type { WatchSettings } from "./settings";
 
 /** Two switches. They apply the next time the phone reaches the watch. */

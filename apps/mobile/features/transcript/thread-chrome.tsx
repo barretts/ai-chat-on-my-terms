@@ -8,10 +8,7 @@ import {
   TextInput,
   useTheme,
 } from "react-native-paper";
-import {
-  VisibleButton as Button,
-  Tappable,
-} from "@locallab/ui-native-primitives";
+import { VisibleButton as Button, Tappable } from "@locallab/ui/primitives";
 import { setStringAsync } from "expo-clipboard";
 import * as FileSystem from "expo-file-system/legacy";
 import { shareAsync } from "expo-sharing";

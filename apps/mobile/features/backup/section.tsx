@@ -4,7 +4,7 @@ import { Text, TextInput, useTheme } from "react-native-paper";
 import {
   VisibleButton as Button,
   useWorkspaceLayout,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import type { MD3Theme } from "react-native-paper";
 import { useBackup } from "./provider";
 

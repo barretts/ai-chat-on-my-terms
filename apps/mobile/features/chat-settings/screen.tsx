@@ -30,7 +30,7 @@ import {
   VisibleListAccordion,
   visibleEdgeColor,
   containerEdgeColor,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import { GGUF_SAMPLING_DEFAULTS } from "@locallab/gguf-ios";
 import { AppearanceBehaviorSection } from "../appearance-behavior/section";
 import { AppLockSection } from "../app-lock/section";

@@ -8,7 +8,7 @@ import {
   parseMarkdown,
   type InlineNode,
 } from "./markdown";
-import { Tappable, containerEdgeColor } from "@locallab/ui-native-primitives";
+import { Tappable, containerEdgeColor } from "@locallab/ui/primitives";
 
 export interface RichMarkdownProps {
   markdown: string;

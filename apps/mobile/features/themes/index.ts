@@ -7,14 +7,14 @@ import {
   type AppearanceOverrideV1,
   type ThemeControlsV1,
   type ThemeV1,
-} from "@locallab/themes-schema";
+} from "@locallab/ui/themes";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import type {
   nativeDarkTheme,
   nativeTheme,
   phoneDarkTheme,
   phoneTheme,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 
 /** Versioned live-theme records sharing the app's durable SQLite connection. */
 

@@ -13,7 +13,7 @@ import {
   useWorkspaceLayout,
   Tappable,
   containerEdgeColor,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import { useAppTheme } from "./provider";
 import type { StudioPaperTheme } from ".";
 import { notifyFailure } from "../feedback/notice";

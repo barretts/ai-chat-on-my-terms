@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Platform, ScrollView, View, useWindowDimensions } from "react-native";
 import { Modal, Portal, Text, useTheme } from "react-native-paper";
-import { VisibleButton as Button } from "@locallab/ui-native-primitives";
+import { VisibleButton as Button } from "@locallab/ui/primitives";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { StudioPaperTheme } from ".";
 

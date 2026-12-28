@@ -13,7 +13,7 @@ import {
   Tappable,
   VisibleSwitch as Switch,
   VisibleSegmentedButtons as SegmentedButtons,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import type { MD3Theme } from "react-native-paper";
 import { useAppTheme } from "../themes/provider";
 import { useAppearanceBehavior } from "./provider";

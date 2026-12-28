@@ -6,7 +6,7 @@ import {
   NativeDropdown,
   NativeSurface,
   VisibleSwitch as Switch,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import {
   SQLiteGroupConfigStore,
   emptyGroupParticipant,

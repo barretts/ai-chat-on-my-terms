@@ -1,4 +1,4 @@
-import { audioFailure, type AudioResult } from "@locallab/audio-session";
+import { audioFailure, type AudioResult } from "@locallab/speech/audio-session";
 import type {
   SystemSpeechOutputPort,
   SystemVoice,

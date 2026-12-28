@@ -8,13 +8,13 @@ import {
   type ReactNode,
 } from "react";
 import { openMobileDatabase } from "../../platform/database-open";
-import { DEFAULT_APPEARANCE_BEHAVIOR } from "@locallab/appearance-behavior";
+import { DEFAULT_APPEARANCE_BEHAVIOR } from "@locallab/ui/appearance";
 import type {
   AppearanceBehaviorV1,
   BatterySnapshot,
   EffectLevel,
   SendPortLike,
-} from "@locallab/appearance-behavior";
+} from "@locallab/ui/appearance";
 import {
   createAppearanceBehaviorStore,
   createBehaviorController,

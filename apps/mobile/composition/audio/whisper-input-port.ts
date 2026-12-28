@@ -2,7 +2,7 @@ import {
   audioFailure,
   type AudioResult,
   type ListenOptions,
-} from "@locallab/audio-session";
+} from "@locallab/speech/audio-session";
 import type { DictationInputPort } from "@locallab/speech-system";
 import type { OfflineTranscription } from "../../platform/whisper/types";
 

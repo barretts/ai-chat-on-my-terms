@@ -5,7 +5,7 @@ import {
   NativeButton,
   VisibleSwitch as Switch,
   containerEdgeColor,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import { PERSONA_GENERATOR_LIMITS } from "@locallab/personas/generator";
 import {
   CRAFTING_STATUS,

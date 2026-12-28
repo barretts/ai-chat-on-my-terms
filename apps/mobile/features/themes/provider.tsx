@@ -16,7 +16,7 @@ import {
   phoneDarkTheme,
   tapAuditRequested,
   useWorkspaceLayout,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import {
   SQLiteOnboardingRepository,
   type OnboardingTheme,
@@ -28,7 +28,7 @@ import {
   type AppearanceOverrideV1,
   type ThemeControlsV1,
   type ThemeV1,
-} from "@locallab/themes-schema";
+} from "@locallab/ui/themes";
 import {
   applyThemeV1,
   CHAT_SCOPE_PREFIX,

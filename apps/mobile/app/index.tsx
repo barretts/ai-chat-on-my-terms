@@ -5,7 +5,7 @@ import { Text } from "react-native-paper";
 import { SQLiteOnboardingRepository } from "../features/onboarding";
 import { openMobileDatabase } from "../platform/database-open";
 import { retryMobileDatabaseOpen } from "../platform/database-retry";
-import { NativeButton } from "@locallab/ui-native-primitives";
+import { NativeButton } from "@locallab/ui/primitives";
 import { chatStartupError } from "../composition/chat/startup-errors";
 import { ErrorNotice } from "../features/diagnostics/error-notice";
 import { describeError } from "../features/diagnostics/errors";

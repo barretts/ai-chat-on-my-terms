@@ -7,7 +7,7 @@ import {
   Tappable,
   VisibleSwitch as Switch,
   VisibleSegmentedButtons as SegmentedButtons,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import { openMobileDatabase } from "../../platform/database-open";
 import { saveStudioRecord } from "./index";
 import { useAppTheme } from "./provider";

@@ -1,4 +1,4 @@
-import { NativePrimitivesFixtureScreen } from "@locallab/ui-native-primitives/fixture";
+import { NativePrimitivesFixtureScreen } from "@locallab/ui/primitives/fixture";
 
 export default function PrimitivesFixtureRoute() {
   return <NativePrimitivesFixtureScreen />;

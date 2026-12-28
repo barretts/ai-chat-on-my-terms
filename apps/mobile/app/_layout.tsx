@@ -5,7 +5,7 @@ import {
   VisibleButton as Button,
   enableTapAudit,
   tapAuditRequested,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import { KeyboardAvoidingView, Platform, ScrollView } from "react-native";
 import { useTheme, PaperProvider } from "react-native-paper";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";

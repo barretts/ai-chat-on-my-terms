@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
-import { audioFailure, type AudioResult } from "@locallab/audio-session";
+import { audioFailure, type AudioResult } from "@locallab/speech/audio-session";
 import type {
   DictationInputPort,
   DictationListenOptions,

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Text, TextInput } from "react-native-paper";
-import { NativeButton, NativeSurface } from "@locallab/ui-native-primitives";
+import { NativeButton, NativeSurface } from "@locallab/ui/primitives";
 import {
   latestWidgetValue,
   type WidgetKind,

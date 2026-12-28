@@ -40,7 +40,7 @@ import {
   type PersonaGroupIntent,
   type PersonaRecord,
 } from "@locallab/personas/library";
-import { useWorkspaceLayout } from "@locallab/ui-native-primitives";
+import { useWorkspaceLayout } from "@locallab/ui/primitives";
 import {
   useGlobalSearchParams,
   usePathname,

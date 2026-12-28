@@ -14,10 +14,7 @@ import {
   reasoningStorage,
   type ParameterKnob,
 } from "@locallab/chat/parameters";
-import {
-  Tappable,
-  VisibleSwitch as Switch,
-} from "@locallab/ui-native-primitives";
+import { Tappable, VisibleSwitch as Switch } from "@locallab/ui/primitives";
 
 export function ParametersScreen(props: {
   modelLabel?: string | undefined;

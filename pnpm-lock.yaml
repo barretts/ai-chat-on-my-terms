@@ -46,15 +46,9 @@ importers:
       '@locallab/app-lock':
         specifier: workspace:*
         version: link:../../modules/app-lock
-      '@locallab/appearance-behavior':
-        specifier: workspace:*
-        version: link:../../packages/appearance/behavior
       '@locallab/apple-fm-ios':
         specifier: workspace:*
         version: link:../../modules/apple-fm/ios
-      '@locallab/audio-session':
-        specifier: workspace:*
-        version: link:../../packages/audio/session
       '@locallab/backup':
         specifier: workspace:*
         version: link:../../packages/backup
@@ -97,9 +91,6 @@ importers:
       '@locallab/lan-discovery':
         specifier: workspace:*
         version: link:../../modules/lan-discovery
-      '@locallab/localization':
-        specifier: workspace:*
-        version: link:../../packages/localization
       '@locallab/media':
         specifier: workspace:*
         version: link:../../packages/media
@@ -130,9 +121,9 @@ importers:
       '@locallab/service-contracts':
         specifier: workspace:*
         version: link:../../packages/service-contracts
-      '@locallab/speech-cloud':
+      '@locallab/speech':
         specifier: workspace:*
-        version: link:../../packages/speech/cloud
+        version: link:../../packages/speech
       '@locallab/speech-system':
         specifier: workspace:*
         version: link:../../packages/speech-system
@@ -142,15 +133,12 @@ importers:
       '@locallab/storage-sqlite-core':
         specifier: workspace:*
         version: link:../../packages/storage/sqlite/core
-      '@locallab/themes-schema':
-        specifier: workspace:*
-        version: link:../../packages/themes/schema
       '@locallab/tools':
         specifier: workspace:*
         version: link:../../packages/tools
-      '@locallab/ui-native-primitives':
+      '@locallab/ui':
         specifier: workspace:*
-        version: link:../../packages/ui-native/primitives
+        version: link:../../packages/ui
       '@locallab/widgets-ios':
         specifier: workspace:*
         version: link:../../modules/widgets/ios
@@ -518,47 +506,6 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  packages/appearance/behavior:
-    dependencies:
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/audio/conversation:
-    dependencies:
-      '@locallab/audio-session':
-        specifier: workspace:*
-        version: link:../session
-    devDependencies:
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/audio/session:
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
-
   packages/automation:
     dependencies:
       zod:
@@ -809,22 +756,6 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  packages/localization:
-    dependencies:
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
   packages/media:
     dependencies:
       '@locallab/contracts':
@@ -1039,18 +970,21 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  packages/speech-system:
+  packages/speech:
     dependencies:
-      '@locallab/audio-session':
+      '@locallab/network-http':
         specifier: workspace:*
-        version: link:../audio/session
-      expo:
-        specifier: '>=57 <58'
-        version: 57.0.30(@babel/core@7.29.7)(@expo/dom-webview@57.0.1)(react-native@0.86.3)(react@19.2.3)(typescript@5.9.3)
+        version: link:../network/http
+      '@locallab/security-secrets':
+        specifier: workspace:*
+        version: link:../security/secrets
     devDependencies:
       '@types/node':
         specifier: 24.0.10
         version: 24.0.10
+      tsx:
+        specifier: 4.16.2
+        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
       typescript:
         specifier: 5.9.3
         version: 5.9.3
@@ -1058,14 +992,14 @@ importers:
         specifier: 3.2.4
         version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
-  packages/speech/cloud:
+  packages/speech-system:
     dependencies:
-      '@locallab/network-http':
+      '@locallab/speech':
         specifier: workspace:*
-        version: link:../../network/http
-      '@locallab/security-secrets':
-        specifier: workspace:*
-        version: link:../../security/secrets
+        version: link:../speech
+      expo:
+        specifier: '>=57 <58'
+        version: 57.0.30(@babel/core@7.29.7)(@expo/dom-webview@57.0.1)(react-native@0.86.3)(react@19.2.3)(typescript@5.9.3)
     devDependencies:
       '@types/node':
         specifier: 24.0.10
@@ -1140,22 +1074,6 @@ importers:
         specifier: 3.2.4
         version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
-  packages/themes/schema:
-    dependencies:
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
   packages/tools:
     dependencies:
       '@locallab/chat':
@@ -1184,31 +1102,21 @@ importers:
         specifier: 3.2.4
         version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
-  packages/ui-native/primitives:
+  packages/ui:
     dependencies:
-      '@expo/vector-icons':
-        specifier: ^15.0.2
-        version: 15.0.2(expo-font@57.0.4)(react-native@0.86.3)(react@19.2.3)
-      '@locallab/ui-tokens':
-        specifier: workspace:*
-        version: link:../../ui-tokens
-      '@types/react':
-        specifier: ^19.2.4
-        version: 19.2.4
-      react:
-        specifier: '>=19.2.0 <20'
-        version: 19.2.3
-      react-native:
-        specifier: '>=0.86.0 <0.87.0'
-        version: 0.86.3(@babel/core@7.29.7)(@react-native/metro-config@0.86.3)(@types/react@19.2.4)(react@19.2.3)
-      react-native-paper:
-        specifier: ^5.15.3
-        version: 5.15.3(react-native-safe-area-context@5.7.0)(react-native@0.86.3)(react@19.2.3)
-      react-native-safe-area-context:
-        specifier: ~5.7.0
-        version: 5.7.0(react-native@0.86.3)(react@19.2.3)
-
-  packages/ui-tokens: {}
+      zod:
+        specifier: 4.1.12
+        version: 4.1.12
+    devDependencies:
+      '@types/node':
+        specifier: 24.0.10
+        version: 24.0.10
+      tsx:
+        specifier: 4.16.2
+        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
 
   packages/workflows:
     dependencies:

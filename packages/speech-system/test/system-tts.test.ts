@@ -6,7 +6,7 @@ import {
   type NativeSystemSpeechOutput,
   type SystemVoice,
 } from "../src/index.js";
-import type { AudioAvailability } from "@locallab/audio-session";
+import type { AudioAvailability } from "@locallab/speech/audio-session";
 
 class FakeOutput implements NativeSystemSpeechOutput {
   requests: NativeSpeakOptions[] = [];

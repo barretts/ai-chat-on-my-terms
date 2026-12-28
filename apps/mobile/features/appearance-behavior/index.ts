@@ -9,7 +9,7 @@ import {
   type BatterySnapshot,
   type EffectLevel,
   type SendPortLike,
-} from "@locallab/appearance-behavior";
+} from "@locallab/ui/appearance";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import {
   DEFAULT_LOOK,

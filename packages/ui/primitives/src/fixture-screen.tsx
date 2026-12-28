@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { PaperProvider } from "react-native-paper";
-import { colors, spacing } from "@locallab/ui-tokens";
+import { colors, spacing } from "../../tokens/src/index";
 import { NativeButton } from "./native-button";
 import { NativeInput } from "./native-input";
 import { NativeSurface } from "./native-surface";

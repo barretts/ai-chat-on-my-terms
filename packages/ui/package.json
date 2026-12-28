@@ -1,0 +1,26 @@
+{
+  "name": "@locallab/ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./appearance": "./appearance/src/index.ts",
+    "./localization": "./localization/src/index.ts",
+    "./primitives": "./primitives/src/index.ts",
+    "./primitives/fixture": "./primitives/src/fixture-screen.tsx",
+    "./themes": "./themes/src/index.ts",
+    "./tokens": "./tokens/src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test themes/test/*.test.mts appearance/test/*.test.mts localization/test/*.test.mts"
+  },
+  "dependencies": {
+    "zod": "4.1.12"
+  },
+  "devDependencies": {
+    "@types/node": "24.0.10",
+    "tsx": "4.16.2",
+    "typescript": "5.9.3"
+  }
+}

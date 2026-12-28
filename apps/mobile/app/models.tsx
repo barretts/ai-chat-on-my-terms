@@ -13,7 +13,7 @@ import {
   NativeButton,
   NativeDropdown,
   useWorkspaceLayout,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import { ModelsScreen } from "../features/models/screen";
 import type { ModelFeatureDependencies } from "../features/models";
 import { SQLiteModelSelectionRepository } from "../features/models/selection";

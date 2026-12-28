@@ -18,7 +18,7 @@ import {
   noteActivity,
   onBlockedPress,
   unwiredPressMessage,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 
 /**
  * One in-view place for the result of an action.

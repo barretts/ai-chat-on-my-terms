@@ -4,7 +4,7 @@ import { openPage, PAGES, startApp } from "./walk";
 /**
  * Taps every control on every page and fails on a tap that nothing answers.
  *
- * The app does the judging (`packages/ui-native/primitives/src/tap-audit.ts`):
+ * The app does the judging (`packages/ui/primitives/src/tap-audit.ts`):
  * it watches each press and records one as dead when the page does not change
  * within its window. Playwright only does the tapping, and only taps what a
  * person could reach: it refuses to click an element that is covered.

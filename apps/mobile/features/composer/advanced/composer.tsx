@@ -32,7 +32,7 @@ import {
   Tappable,
   VisibleSwitch as Switch,
   VisibleChip as Chip,
-} from "@locallab/ui-native-primitives";
+} from "@locallab/ui/primitives";
 import type { ReactNode } from "react";
 import { PhoneSheet } from "../../themes/phone-sheet";
 import type { StudioPaperTheme } from "../../themes";

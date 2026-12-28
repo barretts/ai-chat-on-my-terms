@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseThemeImport } from "@locallab/themes-schema";
+import { parseThemeImport } from "@locallab/ui/themes";
 import {
   COMMUNITY_LATER_NOTE,
   SAMPLE_EXCHANGE,

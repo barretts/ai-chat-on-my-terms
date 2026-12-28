@@ -1,11 +1,7 @@
 import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Text, TextInput, useTheme } from "react-native-paper";
-import {
-  NativeButton,
-  NativeSurface,
-  Tappable,
-} from "@locallab/ui-native-primitives";
+import { NativeButton, NativeSurface, Tappable } from "@locallab/ui/primitives";
 import { deleteLocalModel } from "../../platform/model-download";
 import {
   ABOUT_YOU_LIMIT,
