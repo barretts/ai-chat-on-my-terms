@@ -3,7 +3,7 @@ import type {
   SpeakOptions,
   SpeechOutputPort,
 } from "@locallab/audio-session";
-import type { GroupParticipantDraft } from "@locallab/groups-config";
+import type { GroupParticipantDraft } from "@locallab/groups/config";
 
 /** One attributed utterance in a group transcript (GR-01, GR-13). */
 export interface GroupTranscriptEntry {

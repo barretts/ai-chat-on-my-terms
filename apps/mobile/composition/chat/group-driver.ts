@@ -10,14 +10,14 @@ import type {
   GroupRunStatus,
   GroupRoomSettings,
   GroupSpeakerRun,
-} from "@locallab/groups-config";
+} from "@locallab/groups/config";
 import {
   diceOrder,
   planTopicInterestOrder,
   roundRobinOrder,
   type GroupSelectorPort,
   type GroupSelectorSeat,
-} from "@locallab/groups-turns";
+} from "@locallab/groups/turns";
 import type { GroupTranscriptEntry } from "../../features/group-chat";
 import { applyDrunkWindow, type GroupContextItem } from "./group-context";
 import type { GroupModelRuntime } from "./group-runtime";

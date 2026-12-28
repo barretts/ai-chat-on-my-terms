@@ -27,13 +27,13 @@ import {
   type AppleModelFacts,
   type CatalogModel,
   type OnDeviceEngine,
-} from "@locallab/models-catalog";
-import { ramDownloadAdvice } from "@locallab/models-fit";
+} from "@locallab/models/catalog";
+import { ramDownloadAdvice } from "@locallab/models/fit";
 import {
   unloadOnDeviceModel,
   type ModelLifecycle,
   type OnDeviceLoad,
-} from "@locallab/models-imports";
+} from "@locallab/models/imports";
 import {
   NativeButton,
   NativeSurface,

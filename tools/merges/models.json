@@ -1,0 +1,15 @@
+{
+  "name": "@locallab/models",
+  "dir": "packages/models",
+  "compilerOptions": { "types": ["node"] },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --exclude \"integration/**\" && tsx --test integration/test/*.test.ts"
+  },
+  "members": {
+    "@locallab/models-catalog": "catalog",
+    "@locallab/models-fit": "fit",
+    "@locallab/models-imports": "imports",
+    "@locallab/models-integration": "integration"
+  }
+}

@@ -15,8 +15,8 @@ Every table and index that application code creates itself, outside the migratio
 
 | Table                                 | Created in                                                  | Also in migrations | Named in backup, archive or sync code                    |
 | ------------------------------------- | ----------------------------------------------------------- | ------------------ | -------------------------------------------------------- |
-| `arena_contestants`                   | `packages/arena/engine/src/sqlite-store.ts`                 | yes                | no                                                       |
-| `arena_runs`                          | `packages/arena/engine/src/sqlite-store.ts`                 | yes                | no                                                       |
+| `arena_contestants`                   | `packages/groups/arena/src/sqlite-store.ts`                 | yes                | no                                                       |
+| `arena_runs`                          | `packages/groups/arena/src/sqlite-store.ts`                 | yes                | no                                                       |
 | `blob_import_intents`                 | `packages/storage/blobs/src/index.ts`                       | yes                | no                                                       |
 | `blob_leases`                         | `packages/storage/blobs/src/index.ts`                       | yes                | no                                                       |
 | `blob_references`                     | `packages/storage/blobs/src/index.ts`                       | yes                | no                                                       |
@@ -70,8 +70,8 @@ Every table and index that application code creates itself, outside the migratio
 
 | Index                                       | Created in                                      |
 | ------------------------------------------- | ----------------------------------------------- |
-| `arena_contestants_run_position`            | `packages/arena/engine/src/sqlite-store.ts`     |
-| `arena_runs_state_updated`                  | `packages/arena/engine/src/sqlite-store.ts`     |
+| `arena_contestants_run_position`            | `packages/groups/arena/src/sqlite-store.ts`     |
+| `arena_runs_state_updated`                  | `packages/groups/arena/src/sqlite-store.ts`     |
 | `blob_leases_blob`                          | `packages/storage/blobs/src/index.ts`           |
 | `blob_references_owner`                     | `packages/storage/blobs/src/index.ts`           |
 | `chat_attachment_blob`                      | `packages/chat/integration/src/features.ts`     |

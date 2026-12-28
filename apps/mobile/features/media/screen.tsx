@@ -15,7 +15,7 @@ import {
   type MediaJobService,
   type MediaReviewStore,
   type MediaSettingsStore,
-} from "@locallab/media-engine";
+} from "@locallab/media/engine";
 import { ImageGenerationScreen } from "./image-screen";
 import {
   defaultImageForm,

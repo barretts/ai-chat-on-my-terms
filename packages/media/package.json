@@ -1,0 +1,28 @@
+{
+  "name": "@locallab/media",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./a1111": "./a1111/src/index.ts",
+    "./comfyui": "./comfyui/src/index.ts",
+    "./engine": "./engine/src/index.ts",
+    "./integration": "./integration/src/index.ts",
+    "./queue": "./queue/src/index.ts",
+    "./video": "./video/src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test */test/*.test.mts */test/*.test.ts"
+  },
+  "dependencies": {
+    "@locallab/contracts": "workspace:*",
+    "@locallab/jobs": "workspace:*",
+    "zod": "4.1.12"
+  },
+  "devDependencies": {
+    "@types/node": "24.0.10",
+    "tsx": "4.16.2",
+    "typescript": "5.9.3"
+  }
+}

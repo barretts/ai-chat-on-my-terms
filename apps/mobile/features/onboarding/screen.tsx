@@ -9,7 +9,7 @@ import {
   VisibleSegmentedButtons as SegmentedButtons,
   VisibleListAccordion,
 } from "@locallab/ui-native-primitives";
-import type { FitMode, ModelFitChoice } from "@locallab/models-fit";
+import type { FitMode, ModelFitChoice } from "@locallab/models/fit";
 import type { OnboardingState, OnboardingTheme } from "./index";
 import { describeError } from "../diagnostics/errors";
 import { ErrorNotice } from "../diagnostics/error-notice";

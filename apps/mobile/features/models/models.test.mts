@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { MemoryJobStore } from "@locallab/jobs/memory-store";
-import { ModelLifecycleRegistry } from "@locallab/models-imports";
+import { ModelLifecycleRegistry } from "@locallab/models/imports";
 import {
   appleIntelligenceCard,
   modelSelectionLabel,
-} from "@locallab/models-catalog";
+} from "@locallab/models/catalog";
 import { applyModelSelection, modelStatus } from "./index";
 import { LANGUAGE_CHOICES, presentModelsLanguage } from "./language";
 import {

@@ -1,7 +1,7 @@
 import type {
   GroupParticipantDraft,
   GroupRoomDraft,
-} from "@locallab/groups-config";
+} from "@locallab/groups/config";
 import type { GroupTranscriptEntry } from "../../features/group-chat";
 import { stripSpeakerPrefix } from "./group-driver";
 

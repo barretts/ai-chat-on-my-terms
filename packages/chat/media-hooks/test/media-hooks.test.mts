@@ -6,7 +6,7 @@ import {
   MediaJobService,
   type MediaBackendPort,
   type MediaReviewDraft,
-} from "@locallab/media-engine";
+} from "@locallab/media/engine";
 import {
   imagePromptFrom,
   onChatTurnCompleted,

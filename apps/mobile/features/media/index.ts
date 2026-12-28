@@ -4,8 +4,8 @@ import {
   MediaSnapshotSchema,
   type MediaRequestOutcome,
   type MediaReviewDraft,
-} from "@locallab/media-engine";
-import { recognizeArtifact, type MediaArtifact } from "@locallab/media-video";
+} from "@locallab/media/engine";
+import { recognizeArtifact, type MediaArtifact } from "@locallab/media/video";
 import { TypedErrorSchema } from "@locallab/contracts/entities";
 
 function stringRefs(result: unknown): string[] {

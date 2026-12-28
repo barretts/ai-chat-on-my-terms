@@ -3,7 +3,7 @@ import type { EntityId } from "@locallab/contracts/identity";
 import {
   MediaJobService,
   SqliteMediaReviewStore,
-} from "@locallab/media-engine";
+} from "@locallab/media/engine";
 import {
   SqliteMediaServerConfigStore,
   SqliteMediaSettingsStore,
@@ -11,8 +11,8 @@ import {
   type MediaBackendSelection,
   type MediaFailure,
   type MediaServerConfig,
-} from "@locallab/media-integration";
-import type { ComfySocketLike } from "@locallab/media-comfyui";
+} from "@locallab/media/integration";
+import type { ComfySocketLike } from "@locallab/media/comfyui";
 import type { BlobStore } from "@locallab/storage-blobs";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import { createMobileJobScheduler } from "../../platform/jobs";

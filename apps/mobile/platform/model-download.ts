@@ -1,4 +1,4 @@
-import type { CatalogModel } from "@locallab/models-catalog";
+import type { CatalogModel } from "@locallab/models/catalog";
 import { Directory, DownloadTask, File, Paths } from "expo-file-system";
 import { inspectAssetHeader } from "./asset-integrity";
 import {

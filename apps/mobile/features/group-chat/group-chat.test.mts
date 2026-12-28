@@ -4,7 +4,7 @@ import {
   type SpeakOptions,
   type SpeechOutputPort,
 } from "@locallab/audio-session";
-import type { GroupParticipantDraft } from "@locallab/groups-config";
+import type { GroupParticipantDraft } from "@locallab/groups/config";
 import {
   groupSpeakQueue,
   playGroupSpeakQueue,

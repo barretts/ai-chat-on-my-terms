@@ -1,4 +1,4 @@
-import { platformAllowsMlx } from "@locallab/models-catalog";
+import { platformAllowsMlx } from "@locallab/models/catalog";
 import * as Device from "expo-device";
 import { Platform } from "react-native";
 

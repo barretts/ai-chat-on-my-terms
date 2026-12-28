@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   defaultGroupRoomSettings,
   emptyGroupParticipant,
-} from "@locallab/groups-config";
+} from "@locallab/groups/config";
 import type { ProviderPort } from "@locallab/contracts/ports";
 import type { RunEvent, RunRequest } from "@locallab/contracts/run-events";
 import type {

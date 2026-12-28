@@ -4,7 +4,7 @@ import {
   huggingFaceLinkFromUrl,
   ModelLifecycleRegistry,
   type HuggingFaceDownloadDescriptor,
-} from "@locallab/models-imports";
+} from "@locallab/models/imports";
 
 export interface PasteIdentity {
   readonly now: string;

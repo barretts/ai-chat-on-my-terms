@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ramDownloadAdvice, recommendModelFits } from "../src/index.js";
-import { curatedCatalog } from "@locallab/models-catalog";
+import { curatedCatalog } from "../../catalog/src/index";
 
 const sized = curatedCatalog.models.map((model, index) => ({
   ...model,

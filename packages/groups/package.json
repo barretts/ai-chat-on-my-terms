@@ -1,16 +1,17 @@
 {
-  "name": "@locallab/arena-engine",
+  "name": "@locallab/groups",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts"
+    "./arena": "./arena/src/index.ts",
+    "./config": "./config/src/index.ts",
+    "./parallel": "./parallel/src/index.ts",
+    "./turns": "./turns/src/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test test/*.test.ts"
+    "test": "tsx --test */test/*.test.ts"
   },
   "dependencies": {
     "@locallab/contracts": "workspace:*",
@@ -19,9 +20,9 @@
   },
   "devDependencies": {
     "@locallab/network-http": "workspace:*",
+    "@locallab/providers": "workspace:*",
     "@types/node": "24.0.10",
     "tsx": "4.16.2",
-    "typescript": "5.9.3",
-    "@locallab/providers": "workspace:*"
+    "typescript": "5.9.3"
   }
 }

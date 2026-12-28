@@ -1,5 +1,5 @@
-import type { AppleModelFacts, CatalogModel } from "@locallab/models-catalog";
-import type { ModelLifecycle } from "@locallab/models-imports";
+import type { AppleModelFacts, CatalogModel } from "@locallab/models/catalog";
+import type { ModelLifecycle } from "@locallab/models/imports";
 import type { ReactNode } from "react";
 
 export interface RemoteModel {

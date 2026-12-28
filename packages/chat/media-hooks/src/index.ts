@@ -1,7 +1,7 @@
 import type {
   MediaJobService,
   MediaRequestOutcome,
-} from "@locallab/media-engine";
+} from "@locallab/media/engine";
 import {
   resolvePersonaMediaBinding,
   type PersonaWorkflowRegistration,

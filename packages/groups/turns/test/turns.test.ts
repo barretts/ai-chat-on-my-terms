@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   defaultGroupRoomSettings,
   type GroupRoomDraft,
-} from "@locallab/groups-config";
+} from "../../config/src/index";
 import {
   diceOrder,
   GROUP_AUTONOMOUS_ROUND_CAP,

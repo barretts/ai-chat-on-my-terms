@@ -12,7 +12,7 @@ import type {
   GroupReplyDisplay,
   GroupReplyTiming,
   GroupRoomDraft,
-} from "@locallab/groups-config";
+} from "@locallab/groups/config";
 import { ErrorNotice } from "../diagnostics/error-notice";
 import { RichMarkdown } from "../transcript/rich/renderer";
 import type { StudioPaperTheme } from "../themes";

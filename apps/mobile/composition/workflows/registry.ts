@@ -2,7 +2,7 @@ import {
   RECIPE_LEDGER,
   workflowDevRoute,
   type RecipeLedgerEntry,
-} from "@locallab/workflows-integration";
+} from "@locallab/workflows/integration";
 
 /**
  * T117 — mobile composition mount for the 22 Shortcut recipes: the

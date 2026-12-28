@@ -30,7 +30,7 @@ import {
   defaultGroupRoomSettings,
   emptyGroupParticipant,
   SQLiteGroupConfigStore,
-} from "@locallab/groups-config";
+} from "@locallab/groups/config";
 import { SQLiteChatAttachments } from "../../../../../packages/chat/integration/src/features";
 import type {
   SQLiteDatabasePort,

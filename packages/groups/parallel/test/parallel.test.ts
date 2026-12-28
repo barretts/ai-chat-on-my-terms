@@ -6,12 +6,12 @@ import {
   type GroupTurnEntry,
   type GroupTurnPort,
   type GroupTurnSpeaker,
-} from "@locallab/groups-turns";
+} from "../../turns/src/index";
 import {
   defaultGroupRoomSettings,
   emptyGroupParticipant,
   type GroupRoomDraft,
-} from "@locallab/groups-config";
+} from "../../config/src/index";
 import {
   LeaseCanceledError,
   leasedTurnPort,

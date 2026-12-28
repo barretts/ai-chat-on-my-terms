@@ -2,7 +2,7 @@ import type {
   GroupParticipantDraft,
   GroupReplyDisplay,
   GroupReplyTiming,
-} from "@locallab/groups-config";
+} from "@locallab/groups/config";
 import type { GroupTranscriptEntry } from ".";
 
 /** A seat generating right now; drives its thinking line and live text. */

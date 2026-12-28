@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { Text } from "react-native-paper";
 import { router } from "expo-router";
-import type { SQLiteArenaStore } from "@locallab/arena-engine";
+import type { SQLiteArenaStore } from "@locallab/groups/arena";
 import { describeError } from "../features/diagnostics/errors";
 import { readModelDeviceFacts } from "../features/models/device-facts";
 import { ArenaScreen } from "../features/arena/screen";

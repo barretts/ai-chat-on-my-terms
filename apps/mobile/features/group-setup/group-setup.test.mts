@@ -9,7 +9,7 @@ import {
   emptyGroupParticipant,
   defaultGroupRoomSettings,
   type GroupRoomDraft,
-} from "@locallab/groups-config";
+} from "@locallab/groups/config";
 import {
   directModelSeat,
   groupModelChoices,

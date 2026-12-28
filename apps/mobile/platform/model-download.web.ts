@@ -1,4 +1,4 @@
-import type { CatalogModel } from "@locallab/models-catalog";
+import type { CatalogModel } from "@locallab/models/catalog";
 import { httpResponseError } from "@locallab/network-http";
 import {
   adoptDownloadedModel,

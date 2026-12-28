@@ -1,7 +1,7 @@
 import type {
   GroupParticipantDraft,
   GroupRoomSettings,
-} from "@locallab/groups-config";
+} from "@locallab/groups/config";
 
 // "Talk when mentioned" and "I choose who speaks" are not offered: the room
 // driver has no mention routing, and both used to save as plain take-turns.

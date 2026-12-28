@@ -12,7 +12,7 @@ import {
 import {
   appStoreCatalog as curatedCatalog,
   type CatalogModel,
-} from "@locallab/models-catalog";
+} from "@locallab/models/catalog";
 import {
   downloadLocalModel,
   listInstalledModels,

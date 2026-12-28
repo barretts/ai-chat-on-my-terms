@@ -10,8 +10,8 @@ import {
   defaultGroupRoomSettings,
   emptyGroupParticipant,
   type GroupRoomDraft,
-} from "@locallab/groups-config";
-import { ModelLeaseRegistry } from "@locallab/groups-parallel";
+} from "@locallab/groups/config";
+import { ModelLeaseRegistry } from "@locallab/groups/parallel";
 import type { BlobStore } from "@locallab/storage-blobs";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import { openMobileDatabase } from "../../platform/database-open";

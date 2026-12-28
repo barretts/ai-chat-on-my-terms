@@ -2,7 +2,7 @@ import type {
   GroupTurnPlan,
   GroupTurnPort,
   GroupTurnSpeaker,
-} from "@locallab/groups-turns";
+} from "../../turns/src/index";
 
 export class LeaseCanceledError extends Error {}
 

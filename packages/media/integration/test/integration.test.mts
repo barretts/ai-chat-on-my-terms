@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { MediaBackendError, type MediaSnapshot } from "@locallab/media-engine";
-import { RecoveringMediaBackend } from "@locallab/media-queue";
+import { MediaBackendError, type MediaSnapshot } from "../../engine/src/index";
+import { RecoveringMediaBackend } from "../../queue/src/index";
 import {
   MediaServerConfigSchema,
   SqliteMediaServerConfigStore,

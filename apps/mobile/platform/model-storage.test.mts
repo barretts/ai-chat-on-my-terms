@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test, vi } from "vitest";
-import { curatedCatalog, type CatalogModel } from "@locallab/models-catalog";
+import { curatedCatalog, type CatalogModel } from "@locallab/models/catalog";
 import { SQLiteBlobCatalog } from "@locallab/storage-blobs";
 import type {
   SQLiteDatabasePort,

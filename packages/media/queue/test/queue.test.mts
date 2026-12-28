@@ -7,7 +7,7 @@ import {
   type MediaBackendPort,
   type MediaRequestOutcome,
   type MediaSnapshot,
-} from "@locallab/media-engine";
+} from "../../engine/src/index";
 import {
   mediaQueueRows,
   MemoryServerJobLedger,

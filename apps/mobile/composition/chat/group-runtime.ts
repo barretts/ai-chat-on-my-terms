@@ -1,5 +1,5 @@
-import { ModelLeaseRegistry, type ModelLease } from "@locallab/groups-parallel";
-import type { GroupRoundRecord } from "@locallab/groups-config";
+import { ModelLeaseRegistry, type ModelLease } from "@locallab/groups/parallel";
+import type { GroupRoundRecord } from "@locallab/groups/config";
 import { roomModelRepliesTogether } from "../../features/group-setup/talk";
 
 /**

@@ -4,7 +4,7 @@ import {
   importMlxFolder,
   type ModelImportFileSystem,
   type ModelLifecycle,
-} from "@locallab/models-imports";
+} from "@locallab/models/imports";
 
 export function modelIdFromFileName(name: string): string {
   const base = name

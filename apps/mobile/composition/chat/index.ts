@@ -19,7 +19,7 @@ export {
   personaMemoryPolicy,
   personaSystemPrompt,
 } from "./persona-memory";
-import { SQLiteGroupConfigStore } from "@locallab/groups-config";
+import { SQLiteGroupConfigStore } from "@locallab/groups/config";
 
 /** Initializes additive chat features after the app core schema exists. */
 export async function initializeMobileChatComposition(db: SQLiteDatabasePort) {

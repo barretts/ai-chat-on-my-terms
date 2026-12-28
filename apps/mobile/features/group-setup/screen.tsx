@@ -13,7 +13,7 @@ import {
   validateGroupRoom,
   type GroupRoomDraft,
   type GroupValidationError,
-} from "@locallab/groups-config";
+} from "@locallab/groups/config";
 import type {
   PersonaGroupIntent,
   PersonaLibraryPort,

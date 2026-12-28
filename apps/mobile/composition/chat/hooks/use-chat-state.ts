@@ -35,7 +35,7 @@ import {
   type CapabilityMap,
   type ProviderPort,
 } from "@locallab/contracts/ports";
-import { SQLiteGroupConfigStore } from "@locallab/groups-config";
+import { SQLiteGroupConfigStore } from "@locallab/groups/config";
 import {
   type PersonaGroupIntent,
   type PersonaRecord,

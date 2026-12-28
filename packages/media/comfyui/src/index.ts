@@ -2,7 +2,7 @@ import {
   MediaBackendError,
   type MediaBackendPort,
   type MediaSnapshot,
-} from "@locallab/media-engine";
+} from "../../engine/src/index";
 
 export type ComfyGraphNode = {
   class_type: string;

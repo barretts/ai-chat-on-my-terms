@@ -1,5 +1,5 @@
 import { resolveLocalePreference, type Locale } from "@locallab/localization";
-import { serverModelListState } from "@locallab/models-catalog";
+import { serverModelListState } from "@locallab/models/catalog";
 
 export const LANGUAGE_CHOICES = [
   { id: "system", label: "System Default", flag: "" },

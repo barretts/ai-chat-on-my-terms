@@ -1,0 +1,17 @@
+{
+  "name": "@locallab/groups",
+  "dir": "packages/groups",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM", "DOM.Iterable"]
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test */test/*.test.ts"
+  },
+  "members": {
+    "@locallab/groups-config": "config",
+    "@locallab/groups-parallel": "parallel",
+    "@locallab/groups-turns": "turns",
+    "@locallab/arena-engine": "arena"
+  }
+}

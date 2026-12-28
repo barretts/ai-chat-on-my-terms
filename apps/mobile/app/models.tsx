@@ -7,8 +7,8 @@ import { providerFetch } from "../platform/provider-fetch";
 import {
   appStoreCatalog as curatedCatalog,
   type AppleModelFacts,
-} from "@locallab/models-catalog";
-import { ModelLifecycleRegistry } from "@locallab/models-imports";
+} from "@locallab/models/catalog";
+import { ModelLifecycleRegistry } from "@locallab/models/imports";
 import {
   NativeButton,
   NativeDropdown,

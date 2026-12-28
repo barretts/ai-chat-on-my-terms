@@ -24,7 +24,7 @@ import { type ChatPage } from "../navigation";
 import { type ChatProviderRegistration } from "../providers";
 import { readFallbackChatSelection, saveActiveChat } from "../selection";
 import { type ChatActivity } from "../session/activity";
-import { SQLiteGroupConfigStore } from "@locallab/groups-config";
+import { SQLiteGroupConfigStore } from "@locallab/groups/config";
 import { useRouter } from "expo-router";
 import { type Dispatch, type RefObject, type SetStateAction } from "react";
 import { announce } from "../announce";

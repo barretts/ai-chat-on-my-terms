@@ -3,7 +3,7 @@ import {
   defaultGroupRoomSettings,
   emptyGroupParticipant,
   type GroupRoomDraft,
-} from "@locallab/groups-config";
+} from "@locallab/groups/config";
 import { roomTranscriptEntries, type RoomMessageRow } from "./group-transcript";
 
 const room: GroupRoomDraft = {

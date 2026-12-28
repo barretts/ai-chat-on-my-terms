@@ -1,5 +1,5 @@
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
-import type { FitMode } from "@locallab/models-fit";
+import type { FitMode } from "@locallab/models/fit";
 
 export type OnboardingTheme = "system" | "light" | "dark";
 export interface OnboardingState {

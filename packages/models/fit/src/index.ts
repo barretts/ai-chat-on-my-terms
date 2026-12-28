@@ -1,4 +1,4 @@
-import type { CatalogModel } from "@locallab/models-catalog";
+import type { CatalogModel } from "../../catalog/src/index";
 
 export type FitTier = "faster" | "balanced" | "best";
 export type FitMode = "beginner" | "power";

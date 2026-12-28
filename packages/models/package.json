@@ -1,0 +1,27 @@
+{
+  "name": "@locallab/models",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./catalog": "./catalog/src/index.ts",
+    "./fit": "./fit/src/index.ts",
+    "./imports": "./imports/src/index.ts",
+    "./integration": "./integration/src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --exclude \"integration/**\" && tsx --test integration/test/*.test.ts"
+  },
+  "dependencies": {
+    "@locallab/contracts": "workspace:*",
+    "@locallab/jobs": "workspace:*",
+    "zod": "4.1.12"
+  },
+  "devDependencies": {
+    "@types/node": "24.0.10",
+    "tsx": "4.16.2",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  }
+}

@@ -1,20 +1,20 @@
 import { z } from "zod";
 import { TypedErrorSchema } from "@locallab/contracts/entities";
-import { A1111Client, A1111MediaBackend } from "@locallab/media-a1111";
+import { A1111Client, A1111MediaBackend } from "../../a1111/src/index";
 import {
   ComfyUiClient,
   ComfyUiMediaBackend,
   type ComfySocketFactory,
-} from "@locallab/media-comfyui";
+} from "../../comfyui/src/index";
 import {
   MediaSettingsSchema,
   type MediaBackendPort,
   type MediaSettings,
-} from "@locallab/media-engine";
+} from "../../engine/src/index";
 import {
   RecoveringMediaBackend,
   SqliteServerJobLedger,
-} from "@locallab/media-queue";
+} from "../../queue/src/index";
 
 export type MediaFailure = z.infer<typeof TypedErrorSchema>;
 

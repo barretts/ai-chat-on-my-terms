@@ -1,6 +1,6 @@
 import type { ProviderPort } from "@locallab/contracts/ports";
 import type { SecretRef } from "@locallab/security-secrets";
-import type { ArenaBinding } from "@locallab/arena-engine";
+import type { ArenaBinding } from "@locallab/groups/arena";
 import {
   CHAT_PROVIDER_KINDS,
   SQLiteChatProviderRegistry,

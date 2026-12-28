@@ -7,7 +7,7 @@ import {
   type MediaBackendPort,
   type MediaRequestOutcome,
   type MediaReviewDraft,
-} from "@locallab/media-engine";
+} from "@locallab/media/engine";
 import { galleryAssets, mediaJobViews, outcomeNote, reviewRows } from ".";
 
 const CONVERSATION_A = "0198f2a3-0000-7000-8000-00000000000a";

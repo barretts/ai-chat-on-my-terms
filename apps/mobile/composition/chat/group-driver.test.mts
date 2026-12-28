@@ -9,7 +9,7 @@ import type {
   GroupRoomSettings,
   GroupRoundRecord,
   GroupSpeakerRun,
-} from "@locallab/groups-config";
+} from "@locallab/groups/config";
 import type { GroupTranscriptEntry } from "../../features/group-chat";
 import {
   GroupTurnDriver,

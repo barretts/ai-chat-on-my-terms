@@ -3,7 +3,7 @@ import {
   MediaBackendError,
   type MediaBackendPort,
   type MediaSnapshot,
-} from "@locallab/media-engine";
+} from "../../engine/src/index";
 
 type DbPort = {
   execAsync(sql: string): Promise<void>;

@@ -21,7 +21,7 @@ import {
 import {
   APPLE_INTELLIGENCE_ID,
   isUnreachableServerError,
-} from "@locallab/models-catalog";
+} from "@locallab/models/catalog";
 import type {
   ModelFeatureDependencies,
   RemoteModel,

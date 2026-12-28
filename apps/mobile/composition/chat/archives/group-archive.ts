@@ -3,7 +3,7 @@ import {
   type ArchiveGroupRoom,
 } from "@locallab/archives";
 import { EntityIdSchema } from "@locallab/contracts/identity";
-import { SQLiteGroupConfigStore } from "@locallab/groups-config";
+import { SQLiteGroupConfigStore } from "@locallab/groups/config";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 
 type ArchivedGroup = {

@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "vitest";
-import { ModelLeaseRegistry } from "@locallab/groups-parallel";
+import { ModelLeaseRegistry } from "@locallab/groups/parallel";
 import {
   SQLiteGroupConfigStore,
   defaultGroupRoomSettings,
   emptyGroupParticipant,
   type GroupParticipantDraft,
   type GroupRoomDraft,
-} from "@locallab/groups-config";
+} from "@locallab/groups/config";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,

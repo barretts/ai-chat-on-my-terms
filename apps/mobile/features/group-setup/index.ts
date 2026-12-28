@@ -3,7 +3,7 @@ import {
   emptyGroupParticipant,
   type GroupParticipantDraft,
   type GroupRoomDraft,
-} from "@locallab/groups-config";
+} from "@locallab/groups/config";
 import type { PersonaGroupIntent } from "@locallab/personas-library";
 import type { PersonaModelConnectionOption } from "../persona-bindings";
 

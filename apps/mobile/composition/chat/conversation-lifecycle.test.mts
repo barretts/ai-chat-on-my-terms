@@ -36,7 +36,7 @@ import {
   SQLiteGroupConfigStore,
   defaultGroupRoomSettings,
   emptyGroupParticipant,
-} from "@locallab/groups-config";
+} from "@locallab/groups/config";
 
 const uuid = (n: number) =>
   `0195c000-0000-7000-8000-${n.toString().padStart(12, "0")}`;

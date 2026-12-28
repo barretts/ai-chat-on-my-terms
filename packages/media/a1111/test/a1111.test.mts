@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { MediaBackendError, type MediaSnapshot } from "@locallab/media-engine";
+import { MediaBackendError, type MediaSnapshot } from "../../engine/src/index";
 import {
   A1111Client,
   A1111MediaBackend,

@@ -1,7 +1,7 @@
 import type {
   GroupParticipantDraft,
   GroupRoomDraft,
-} from "@locallab/groups-config";
+} from "../../config/src/index";
 
 /** How the frozen seat order for one round is chosen (GR-13). */
 export type GroupSpeakerOrder = "round-robin" | "dice" | "topic-interest";

@@ -1,5 +1,5 @@
 import type { ChatBinding } from "@locallab/chat-engine-core";
-import type { GroupRoomDraft } from "@locallab/groups-config";
+import type { GroupRoomDraft } from "@locallab/groups/config";
 import type {
   GroupTurnOptions,
   GroupTurnResult,

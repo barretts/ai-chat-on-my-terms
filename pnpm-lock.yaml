@@ -55,9 +55,6 @@ importers:
       '@locallab/archives':
         specifier: workspace:*
         version: link:../../packages/archives
-      '@locallab/arena-engine':
-        specifier: workspace:*
-        version: link:../../packages/arena/engine
       '@locallab/attachments':
         specifier: workspace:*
         version: link:../../packages/attachments
@@ -115,15 +112,9 @@ importers:
       '@locallab/gguf-ios':
         specifier: workspace:*
         version: link:../../modules/gguf/ios
-      '@locallab/groups-config':
+      '@locallab/groups':
         specifier: workspace:*
-        version: link:../../packages/groups/config
-      '@locallab/groups-parallel':
-        specifier: workspace:*
-        version: link:../../packages/groups/parallel
-      '@locallab/groups-turns':
-        specifier: workspace:*
-        version: link:../../packages/groups/turns
+        version: link:../../packages/groups
       '@locallab/jobs':
         specifier: workspace:*
         version: link:../../packages/jobs
@@ -133,33 +124,18 @@ importers:
       '@locallab/localization':
         specifier: workspace:*
         version: link:../../packages/localization
-      '@locallab/media-comfyui':
+      '@locallab/media':
         specifier: workspace:*
-        version: link:../../packages/media/comfyui
-      '@locallab/media-engine':
-        specifier: workspace:*
-        version: link:../../packages/media/engine
-      '@locallab/media-integration':
-        specifier: workspace:*
-        version: link:../../packages/media/integration
-      '@locallab/media-video':
-        specifier: workspace:*
-        version: link:../../packages/media/video
+        version: link:../../packages/media
       '@locallab/memory-extraction':
         specifier: workspace:*
         version: link:../../packages/memory/extraction
       '@locallab/memory-scope':
         specifier: workspace:*
         version: link:../../packages/memory/scope
-      '@locallab/models-catalog':
+      '@locallab/models':
         specifier: workspace:*
-        version: link:../../packages/models/catalog
-      '@locallab/models-fit':
-        specifier: workspace:*
-        version: link:../../packages/models/fit
-      '@locallab/models-imports':
-        specifier: workspace:*
-        version: link:../../packages/models/imports
+        version: link:../../packages/models
       '@locallab/network-http':
         specifier: workspace:*
         version: link:../../packages/network/http
@@ -627,34 +603,6 @@ importers:
         specifier: 3.2.4
         version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
-  packages/arena/engine:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../contracts
-      '@locallab/storage-sqlite-core':
-        specifier: workspace:*
-        version: link:../../storage/sqlite/core
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@locallab/network-http':
-        specifier: workspace:*
-        version: link:../../network/http
-      '@locallab/providers':
-        specifier: workspace:*
-        version: link:../../providers
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
   packages/attachments:
     dependencies:
       zod:
@@ -862,9 +810,9 @@ importers:
 
   packages/chat/media-hooks:
     dependencies:
-      '@locallab/media-engine':
+      '@locallab/media':
         specifier: workspace:*
-        version: link:../../media/engine
+        version: link:../../media
       '@locallab/personas-media':
         specifier: workspace:*
         version: link:../../personas/media
@@ -1013,47 +961,27 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  packages/groups/config:
+  packages/groups:
     dependencies:
       '@locallab/contracts':
         specifier: workspace:*
-        version: link:../../contracts
+        version: link:../contracts
       '@locallab/storage-sqlite-core':
         specifier: workspace:*
-        version: link:../../storage/sqlite/core
+        version: link:../storage/sqlite/core
+      zod:
+        specifier: 4.1.12
+        version: 4.1.12
     devDependencies:
+      '@locallab/network-http':
+        specifier: workspace:*
+        version: link:../network/http
+      '@locallab/providers':
+        specifier: workspace:*
+        version: link:../providers
       '@types/node':
         specifier: 24.0.10
         version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/groups/parallel:
-    dependencies:
-      '@locallab/groups-turns':
-        specifier: workspace:*
-        version: link:../turns
-    devDependencies:
-      '@locallab/groups-config':
-        specifier: workspace:*
-        version: link:../config
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/groups/turns:
-    dependencies:
-      '@locallab/groups-config':
-        specifier: workspace:*
-        version: link:../config
-    devDependencies:
       tsx:
         specifier: 4.16.2
         version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
@@ -1099,108 +1027,17 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  packages/media/a1111:
-    dependencies:
-      '@locallab/media-engine':
-        specifier: workspace:*
-        version: link:../engine
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/media/comfyui:
-    dependencies:
-      '@locallab/media-engine':
-        specifier: workspace:*
-        version: link:../engine
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/media/engine:
+  packages/media:
     dependencies:
       '@locallab/contracts':
         specifier: workspace:*
-        version: link:../../contracts
+        version: link:../contracts
       '@locallab/jobs':
         specifier: workspace:*
-        version: link:../../jobs
+        version: link:../jobs
       zod:
         specifier: 4.1.12
         version: 4.1.12
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/media/integration:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../contracts
-      '@locallab/media-a1111':
-        specifier: workspace:*
-        version: link:../a1111
-      '@locallab/media-comfyui':
-        specifier: workspace:*
-        version: link:../comfyui
-      '@locallab/media-engine':
-        specifier: workspace:*
-        version: link:../engine
-      '@locallab/media-queue':
-        specifier: workspace:*
-        version: link:../queue
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/media/queue:
-    dependencies:
-      '@locallab/jobs':
-        specifier: workspace:*
-        version: link:../../jobs
-      '@locallab/media-engine':
-        specifier: workspace:*
-        version: link:../engine
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/media/video:
     devDependencies:
       '@types/node':
         specifier: 24.0.10
@@ -1268,59 +1105,17 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  packages/models/catalog:
+  packages/models:
     dependencies:
       '@locallab/contracts':
         specifier: workspace:*
-        version: link:../../contracts
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
-
-  packages/models/fit:
-    dependencies:
-      '@locallab/models-catalog':
-        specifier: workspace:*
-        version: link:../catalog
-    devDependencies:
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
-
-  packages/models/imports:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../contracts
+        version: link:../contracts
       '@locallab/jobs':
         specifier: workspace:*
-        version: link:../../jobs
+        version: link:../jobs
       zod:
         specifier: 4.1.12
         version: 4.1.12
-    devDependencies:
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
-
-  packages/models/integration:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../contracts
     devDependencies:
       '@types/node':
         specifier: 24.0.10
@@ -1331,6 +1126,9 @@ importers:
       typescript:
         specifier: 5.9.3
         version: 5.9.3
+      vitest:
+        specifier: 3.2.4
+        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
   packages/network/http:
     devDependencies:

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyGroupParticipant } from "@locallab/groups-config";
+import { emptyGroupParticipant } from "@locallab/groups/config";
 import {
   interruptedEntries,
   liveSeatDelta,
