@@ -41,7 +41,12 @@ import {
   type PersonaRecord,
 } from "@locallab/personas-library";
 import { useWorkspaceLayout } from "@locallab/ui-native-primitives";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import {
+  useGlobalSearchParams,
+  usePathname,
+  useRouter,
+  type Href,
+} from "expo-router";
 import {
   useCallback,
   useEffect,
@@ -77,21 +82,33 @@ export function useChatState(input: UseChatStateInput) {
   appearanceLookRef.current = appearanceBehavior.look;
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const router = useRouter();
-  const params = useLocalSearchParams<{
-    panel?: string | string[];
-    start?: string | string[];
-  }>();
-  const panelParam = params.panel;
-  const panelName = Array.isArray(panelParam) ? panelParam[0] : panelParam;
-  const panel: ChatPage | null =
-    panelName === undefined ? "history" : readChatPage(panelName);
+  const params = useGlobalSearchParams<{ start?: string | string[] }>();
+  // The page is the route under /chat: /chat is the thread, /chat/memory is
+  // Memory. While another screen (Models, Data) lies over the chat, the
+  // chat keeps the page it had.
+  const pathname = usePathname();
+  const lastPanel = useRef<ChatPage | null>(null);
+  if (pathname === "/chat" || pathname.startsWith("/chat/")) {
+    const segment = pathname.slice("/chat/".length).split("/")[0];
+    lastPanel.current = segment
+      ? readChatPage(decodeURIComponent(segment))
+      : null;
+  }
+  const panel: ChatPage | null = lastPanel.current;
   const setPanel = useCallback(
     (
       next: ChatPage | null | ((current: ChatPage | null) => ChatPage | null),
     ) => {
-      router.setParams({
-        panel: chatPageParam(typeof next === "function" ? next(panel) : next),
-      });
+      const target = typeof next === "function" ? next(panel) : next;
+      if (target === panel) return;
+      // Back to the thread pops to it when it is underneath, and otherwise
+      // takes its place. Thread to a page is a new back step; page to page
+      // swaps the page.
+      if (target === null)
+        router.dismissTo({ pathname: "/chat", params: { panel: "" } } as Href);
+      else if (panel === null)
+        router.push(`/chat/${chatPageParam(target)}` as Href);
+      else router.replace(`/chat/${chatPageParam(target)}` as Href);
     },
     [router, panel],
   );

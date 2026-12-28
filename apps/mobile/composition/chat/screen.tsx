@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useCallback } from "react";
 import { ErrorNotice } from "../../features/diagnostics/error-notice";
 import { describeError } from "../../features/diagnostics/errors";
@@ -30,6 +31,7 @@ import { historyDisplayTitle } from "../../features/history";
 import { LinkButton } from "../../features/feedback/link-button";
 
 import { ChatShellProvider, type ChatShell } from "./pages/shell";
+import { ChatSlotsProvider } from "./pages/slots";
 import { useDictationState } from "./pages/dictation-state";
 import { HistoryPage } from "./pages/history";
 import { ChatHeader } from "./pages/chat-header";
@@ -62,7 +64,12 @@ import {
   ToolsPage,
 } from "./pages/simple";
 
-export default function CompleteChatScreen() {
+/**
+ * Runs the open chat and hands its two views to the routes under
+ * `app/chat/`: the thread, and whichever page is open beside it. The state
+ * lives here, above the routes, so moving between them keeps it.
+ */
+export default function ChatController({ children }: { children: ReactNode }) {
   const chat = useChatState({});
   const {
     persona,
@@ -363,49 +370,55 @@ export default function CompleteChatScreen() {
       openConversation(conversationId, messageId),
     reportError: setError,
   };
-  return (
-    <ChatShellProvider value={shell}>
-      <View
-        style={[
-          styles.page,
-          { backgroundColor: theme.colors.background },
-          appearance.background
-            ? { backgroundColor: appearance.background }
-            : undefined,
-        ]}
-      >
-        {wallpaper.uri ? (
-          <>
-            <Image
-              source={{ uri: wallpaper.uri }}
-              resizeMode="cover"
-              accessibilityLabel={
-                wallpaper.source === "chat"
-                  ? "Chat wallpaper"
-                  : "Shared wallpaper"
-              }
-              style={{
-                position: "absolute",
-                top: 0,
-                right: 0,
-                bottom: 0,
-                left: 0,
-              }}
-            />
-            <View
-              pointerEvents="none"
-              testID="wallpaper-dim"
-              style={{
-                position: "absolute",
-                top: 0,
-                right: 0,
-                bottom: 0,
-                left: 0,
-                backgroundColor: `rgba(0,0,0,${wallpaper.dim})`,
-              }}
-            />
-          </>
-        ) : null}
+  // The frame every chat route shares: wallpaper, header, menu and status
+  // lines. `focused` is false for the thread while a page lies over it, so
+  // the menu is drawn once.
+  const frame = (focused: boolean, content: ReactNode) => (
+    <View
+      style={[
+        styles.page,
+        { backgroundColor: theme.colors.background },
+        appearance.background
+          ? { backgroundColor: appearance.background }
+          : undefined,
+        // The thread stays mounted under a page so the composer keeps its
+        // draft, but nothing of it is drawn or left for a reader to find.
+        focused ? undefined : { display: "none" as const },
+      ]}
+    >
+      {focused && wallpaper.uri ? (
+        <>
+          <Image
+            source={{ uri: wallpaper.uri }}
+            resizeMode="cover"
+            accessibilityLabel={
+              wallpaper.source === "chat"
+                ? "Chat wallpaper"
+                : "Shared wallpaper"
+            }
+            style={{
+              position: "absolute",
+              top: 0,
+              right: 0,
+              bottom: 0,
+              left: 0,
+            }}
+          />
+          <View
+            pointerEvents="none"
+            testID="wallpaper-dim"
+            style={{
+              position: "absolute",
+              top: 0,
+              right: 0,
+              bottom: 0,
+              left: 0,
+              backgroundColor: `rgba(0,0,0,${wallpaper.dim})`,
+            }}
+          />
+        </>
+      ) : null}
+      {focused ? (
         <View
           style={[
             styles.header,
@@ -438,7 +451,7 @@ export default function CompleteChatScreen() {
           />
           <ChatMenu
             {...chat}
-            open={phoneMenuOpen}
+            open={phoneMenuOpen && focused}
             onClose={() => setPhoneMenuOpen(false)}
             onPage={setPanel}
             onToggleAdvancedTools={() =>
@@ -451,223 +464,243 @@ export default function CompleteChatScreen() {
             reportError={setError}
           />
         </View>
-        <ChatStatusLines {...chat} />
-        {panel === "files" && workspaceFiles ? (
-          <FilesPage store={workspaceFiles} refreshKey={assistants.length} />
-        ) : panel === "research" ? (
-          <ResearchPage />
-        ) : panel === "voices" ? (
-          <VoicesPage voice={voice} dictation={dictationState} />
-        ) : panel === "voice" ? (
-          <VoiceSettingsPage voice={voice} dictation={dictationState} />
-        ) : panel === "providers" ? (
-          <SettingsRootPage
-            onPage={setSettingsPage}
-            startMode={settingsStart}
-            readiness={
-              serverFacts
-                ? answerReadiness({
-                    ...serverFacts,
-                    conversation: registration,
-                    deviceModelReady:
-                      mode === "local" ? !!selectedModel : configured,
-                  })
-                : undefined
-            }
-            onServersChanged={refreshServerFacts}
-            modelSelectionLabel={registration?.label}
-          />
-        ) : panel === "personas" ? (
-          <PersonasPage
-            openRequest={personaOpen}
-            onOpenRequestHandled={() => setPersonaOpen(null)}
-            avatarPort={avatarPort}
-            registration={registration}
-            onPersonaChanged={setPersona}
-            onAddToGroup={setPendingGroupSeat}
-          />
-        ) : panel === "groups" ? (
-          <GroupsPage
-            pendingSeat={pendingGroupSeat}
-            onPendingSeatConsumed={() => setPendingGroupSeat(null)}
-          />
-        ) : panel === "media" && runtime.media ? (
-          <ImagePage />
-        ) : panel === "memory" ? (
-          <MemoryPage />
-        ) : panel === "diagnostics" ? (
-          <DiagnosticsScreen />
-        ) : panel === "history" ? (
-          <HistoryPage
-            working={working}
-            onOpenConversation={openFromHistory}
-            onDeleteConversation={deleteFromHistory}
-            onStartSoloChat={requestNewChat}
-            onOpenPersona={setPersonaOpen}
-            avatarPort={avatarPort}
-          />
-        ) : panel === "archives" ? (
-          <ArchivesPage />
-        ) : panel === "tools" ? (
-          <ToolsPage />
-        ) : panel && panel !== "files" && panel !== "media" ? (
-          <ChatSettingsPages
-            {...chat}
-            panel={panel}
-            runtime={runtime}
-            settingsModelId={settingsModelId}
-            activeRegistration={activeRegistration}
-            personaConnectionId={personaConnectionId}
-            personaModelLoaded={personaModelLoaded}
-            activeServerContext={activeServerContext}
-            catalogModelId={catalogModelId}
-            openConversation={openConversation}
-            handleSettingsChanged={handleSettingsChanged}
-            avatarPort={avatarPort}
-            send={send}
-          />
-        ) : !registration && showSetup && mode === "openai" ? (
-          <View style={styles.setup}>
-            <OpenAIEndpointSetupScreen
-              connectionId={runtime.connectionId}
-              database={runtime.db}
-              secrets={runtime.secrets}
-              onSaved={() => {
-                setConfigured(true);
-                setShowSetup(false);
-                setRuntime((current) =>
-                  current ? { ...current, fallbackModelId: null } : current,
-                );
-              }}
-            />
-          </View>
-        ) : voiceRoute === "call" ? (
-          <VoiceCallPage
-            voice={voice}
-            dictation={dictation}
-            reply={async (text) => {
-              await send({
-                text,
-                attachments: [],
-                searchEnabled: false,
-                toolIds: [],
-              });
-              const current = liveRuntime.current;
-              if (!current) return "";
-              const transcript = await presentTranscript(
-                current.db,
-                current.engine,
-                current.conversationId,
-              );
-              const last = transcript.assistants.at(-1);
-              return last ? assistantPlainText(last) : "";
-            }}
-          />
-        ) : (
-          <ChatThread
-            {...chat}
-            runtime={runtime}
-            threadFace={threadFace}
-            activeRegistration={activeRegistration}
-            settingsModelId={settingsModelId}
-            openHeaderVoice={openHeaderVoice}
-            voiceRoute={voiceRoute}
-            setVoiceRoute={setVoiceRoute}
-            saveVoicePrefs={saveVoicePrefs}
-            chatLookFrame={chatLookFrame}
-            send={send}
-            voicePrefsRef={voicePrefsRef}
-          />
-        )}
-        {!panel && speechState.phase === "error" && !error ? (
-          <View style={{ padding: 12 }}>
-            <ErrorNotice message={speechState.message} maxTextHeight={160} />
-          </View>
-        ) : null}
-        {!panel && !["idle", "error"].includes(speechState.phase) ? (
-          <View>
-            <Text accessibilityLiveRegion="polite">{speechState.message}</Text>
-            <Tappable
-              accessibilityRole="button"
-              accessibilityLabel="Stop reading aloud"
-              onPress={() => void mobileSpeech.stop()}
-            >
-              <Text style={styles.link}>Stop reading aloud</Text>
-            </Tappable>
-          </View>
-        ) : null}
-        <View
-          style={[
-            { backgroundColor: theme.colors.background },
-            panel || (!registration && showSetup && mode === "openai")
-              ? { display: "none" }
-              : undefined,
-          ]}
-        >
-          <ContextBar
-            used={
-              contextUsed ||
-              [
-                ...users.map((user) => user.text),
-                ...assistants.map((message) => assistantPlainText(message)),
-              ].reduce((sum, text) => sum + Math.ceil(text.length / 4), 0)
-            }
-            budget={activeServerContext?.tokens || contextBudget || 4096}
-            onCompact={() => {
-              const budget = Math.max(
-                2,
-                activeServerContext?.tokens || contextBudget || 4096,
-              );
-              const messages = [
-                ...users.map((user) => ({
-                  id: user.id,
-                  role: "user" as const,
-                  parts: [{ type: "text" as const, text: user.text }],
-                })),
-                ...assistants.map((message) => ({
-                  id: message.id,
-                  role: "assistant" as const,
-                  parts: [
-                    {
-                      type: "text" as const,
-                      text: assistantPlainText(message),
-                    },
-                  ],
-                })),
-              ];
-              void compactHistory({
-                messages,
-                tokenBudget: budget,
-                summarize: (omitted) => localCompactSummary(omitted),
+      ) : null}
+      {focused ? <ChatStatusLines {...chat} /> : null}
+      {content}
+    </View>
+  );
+  const pageContent =
+    panel === "files" && workspaceFiles ? (
+      <FilesPage store={workspaceFiles} refreshKey={assistants.length} />
+    ) : panel === "research" ? (
+      <ResearchPage />
+    ) : panel === "voices" ? (
+      <VoicesPage voice={voice} dictation={dictationState} />
+    ) : panel === "voice" ? (
+      <VoiceSettingsPage voice={voice} dictation={dictationState} />
+    ) : panel === "providers" ? (
+      <SettingsRootPage
+        onPage={setSettingsPage}
+        startMode={settingsStart}
+        readiness={
+          serverFacts
+            ? answerReadiness({
+                ...serverFacts,
+                conversation: registration,
+                deviceModelReady:
+                  mode === "local" ? !!selectedModel : configured,
               })
-                .then((result) => {
-                  compactSaved.current = { visible: result.visible };
-                  setContinuationText(result.visible);
-                })
-                .catch((cause: unknown) => {
-                  setError(
-                    describeError(cause, {
-                      operation: "Compact this chat",
-                      recovery:
-                        "The conversation is unchanged. Try Compact again when the bar is over full.",
-                    }),
-                  );
-                });
+            : undefined
+        }
+        onServersChanged={refreshServerFacts}
+        modelSelectionLabel={registration?.label}
+      />
+    ) : panel === "personas" ? (
+      <PersonasPage
+        openRequest={personaOpen}
+        onOpenRequestHandled={() => setPersonaOpen(null)}
+        avatarPort={avatarPort}
+        registration={registration}
+        onPersonaChanged={setPersona}
+        onAddToGroup={setPendingGroupSeat}
+      />
+    ) : panel === "groups" ? (
+      <GroupsPage
+        pendingSeat={pendingGroupSeat}
+        onPendingSeatConsumed={() => setPendingGroupSeat(null)}
+      />
+    ) : panel === "media" && runtime.media ? (
+      <ImagePage />
+    ) : panel === "memory" ? (
+      <MemoryPage />
+    ) : panel === "diagnostics" ? (
+      <DiagnosticsScreen />
+    ) : panel === "history" ? (
+      <HistoryPage
+        working={working}
+        onOpenConversation={openFromHistory}
+        onDeleteConversation={deleteFromHistory}
+        onStartSoloChat={requestNewChat}
+        onOpenPersona={setPersonaOpen}
+        avatarPort={avatarPort}
+      />
+    ) : panel === "archives" ? (
+      <ArchivesPage />
+    ) : panel === "tools" ? (
+      <ToolsPage />
+    ) : panel && panel !== "files" && panel !== "media" ? (
+      <ChatSettingsPages
+        {...chat}
+        panel={panel}
+        runtime={runtime}
+        settingsModelId={settingsModelId}
+        activeRegistration={activeRegistration}
+        personaConnectionId={personaConnectionId}
+        personaModelLoaded={personaModelLoaded}
+        activeServerContext={activeServerContext}
+        catalogModelId={catalogModelId}
+        openConversation={openConversation}
+        handleSettingsChanged={handleSettingsChanged}
+        avatarPort={avatarPort}
+        send={send}
+      />
+    ) : null;
+  const threadContent = (
+    <>
+      {panel ? null : !registration && showSetup && mode === "openai" ? (
+        <View style={styles.setup}>
+          <OpenAIEndpointSetupScreen
+            connectionId={runtime.connectionId}
+            database={runtime.db}
+            secrets={runtime.secrets}
+            onSaved={() => {
+              setConfigured(true);
+              setShowSetup(false);
+              setRuntime((current) =>
+                current ? { ...current, fallbackModelId: null } : current,
+              );
             }}
-          />
-          <ChatComposer
-            {...chat}
-            runtime={runtime}
-            sendBlockedText={sendBlockedText}
-            dictationAvailability={dictationAvailability}
-            startDictation={startDictation}
-            dictation={dictation}
-            dictationPrefs={dictationPrefs}
-            send={send}
-            acceptAttachment={acceptAttachment}
           />
         </View>
+      ) : voiceRoute === "call" ? (
+        <VoiceCallPage
+          voice={voice}
+          dictation={dictation}
+          reply={async (text) => {
+            await send({
+              text,
+              attachments: [],
+              searchEnabled: false,
+              toolIds: [],
+            });
+            const current = liveRuntime.current;
+            if (!current) return "";
+            const transcript = await presentTranscript(
+              current.db,
+              current.engine,
+              current.conversationId,
+            );
+            const last = transcript.assistants.at(-1);
+            return last ? assistantPlainText(last) : "";
+          }}
+        />
+      ) : (
+        <ChatThread
+          {...chat}
+          runtime={runtime}
+          threadFace={threadFace}
+          activeRegistration={activeRegistration}
+          settingsModelId={settingsModelId}
+          openHeaderVoice={openHeaderVoice}
+          voiceRoute={voiceRoute}
+          setVoiceRoute={setVoiceRoute}
+          saveVoicePrefs={saveVoicePrefs}
+          chatLookFrame={chatLookFrame}
+          send={send}
+          voicePrefsRef={voicePrefsRef}
+        />
+      )}
+      {!panel && speechState.phase === "error" && !error ? (
+        <View style={{ padding: 12 }}>
+          <ErrorNotice message={speechState.message} maxTextHeight={160} />
+        </View>
+      ) : null}
+      {!panel && !["idle", "error"].includes(speechState.phase) ? (
+        <View>
+          <Text accessibilityLiveRegion="polite">{speechState.message}</Text>
+          <Tappable
+            accessibilityRole="button"
+            accessibilityLabel="Stop reading aloud"
+            onPress={() => void mobileSpeech.stop()}
+          >
+            <Text style={styles.link}>Stop reading aloud</Text>
+          </Tappable>
+        </View>
+      ) : null}
+      <View
+        style={[
+          { backgroundColor: theme.colors.background },
+          panel || (!registration && showSetup && mode === "openai")
+            ? { display: "none" }
+            : undefined,
+        ]}
+      >
+        <ContextBar
+          used={
+            contextUsed ||
+            [
+              ...users.map((user) => user.text),
+              ...assistants.map((message) => assistantPlainText(message)),
+            ].reduce((sum, text) => sum + Math.ceil(text.length / 4), 0)
+          }
+          budget={activeServerContext?.tokens || contextBudget || 4096}
+          onCompact={() => {
+            const budget = Math.max(
+              2,
+              activeServerContext?.tokens || contextBudget || 4096,
+            );
+            const messages = [
+              ...users.map((user) => ({
+                id: user.id,
+                role: "user" as const,
+                parts: [{ type: "text" as const, text: user.text }],
+              })),
+              ...assistants.map((message) => ({
+                id: message.id,
+                role: "assistant" as const,
+                parts: [
+                  {
+                    type: "text" as const,
+                    text: assistantPlainText(message),
+                  },
+                ],
+              })),
+            ];
+            void compactHistory({
+              messages,
+              tokenBudget: budget,
+              summarize: (omitted) => localCompactSummary(omitted),
+            })
+              .then((result) => {
+                compactSaved.current = { visible: result.visible };
+                setContinuationText(result.visible);
+              })
+              .catch((cause: unknown) => {
+                setError(
+                  describeError(cause, {
+                    operation: "Compact this chat",
+                    recovery:
+                      "The conversation is unchanged. Try Compact again when the bar is over full.",
+                  }),
+                );
+              });
+          }}
+        />
+        <ChatComposer
+          {...chat}
+          runtime={runtime}
+          sendBlockedText={sendBlockedText}
+          dictationAvailability={dictationAvailability}
+          startDictation={startDictation}
+          dictation={dictation}
+          dictationPrefs={dictationPrefs}
+          send={send}
+          acceptAttachment={acceptAttachment}
+        />
       </View>
+    </>
+  );
+  return (
+    <ChatShellProvider value={shell}>
+      <ChatSlotsProvider
+        value={{
+          thread: frame(!panel, threadContent),
+          page: frame(!!panel, pageContent),
+          current: panel,
+        }}
+      >
+        {children}
+      </ChatSlotsProvider>
     </ChatShellProvider>
   );
 }
