@@ -60,7 +60,7 @@ At `1d34173` (routes, archives and package merges done):
 - UI, static export of HEAD after the package merges: the same four specs, 17 passed and 1 skipped.
 - New in `tests/ui/chat-menu.spec.ts`: a page opened from the thread is its own back step (browser Back returns to the thread).
 - iOS simulator at `d5ba4d5`: the app opens on the chat list; a chat opens; Back shows the list; the edge swipe returns to the thread; a message is answered. After the provider merge, the iOS development bundle was requested from a freshly started Metro and built (HTTP 200), which is what shows the new package subpaths resolve on iOS.
-- Not run after the package merges: the walks, the simulator, a device build.
+- After the package merges a Release build for the iPhone compiled and bundled (`BUILD SUCCEEDED`). Not run after the merges: the walks and the simulator.
 
 At `452130f` (phase 1 steps 1.5, 1.6 and 1.8 done; step 2.2 done for `apps/mobile`):
 
@@ -105,7 +105,7 @@ At `efa7781` (phase 2 work):
 - `lint` exit 0; `apps/mobile` typecheck exit 0; `test:mobile` 125 files, 940 pass, 1 todo; `test:schema` 21 pass; `test:storage` pass.
 - UI, static export: `solo-chat`, `library-connections`, `openrouter-provider`, `chat-menu`, phone and desktop: 14 of 16, then 12 of 12 for the two connection specs after the assertion fix described below. Walks, phone: edge check 14 of 14, dead-tap walk 24 of 24 (38 passed, 39.5 min).
 - iOS simulator, the install made on 2026-12-25 and used since: on reload the ledger shows `0011-adopt-local-tables` applied; its two chats are still there; `tools/schema-readback.mjs` shows 132 objects, all identical to the snapshot, missing only the eleven left out on purpose; after the store conversions a message was sent and answered by Apple's on-device model.
-- **On the owner's iPhone since 2026-12-27: a signed Release build of `70cb7bb`**, which includes migration 0011 and the restructured screen but not the routes of step 1.7 or the package merges. Nothing has been reported back from the phone yet.
+- **On the owner's iPhone since 2026-12-27: a signed Release build of `53d8ceb`**, the current commit: migration 0011, the restructured screen, the routes of step 1.7 and the package merges. It replaced the build of `70cb7bb` installed earlier the same day. Nothing has been reported back from the phone yet.
 
 At `7fe204c`:
 
