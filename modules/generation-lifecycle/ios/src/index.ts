@@ -117,25 +117,6 @@ export class SQLiteGenerationLifecycle {
     );
   }
 
-  async initialize(): Promise<void> {
-    await this.db.execAsync(`
-      CREATE TABLE IF NOT EXISTS generation_lifecycle (
-        run_id TEXT PRIMARY KEY NOT NULL,
-        conversation_id TEXT NOT NULL,
-        execution TEXT NOT NULL CHECK (execution IN ('local','remote')),
-        remote_job_id TEXT,
-        state TEXT NOT NULL CHECK (state IN ('running','remote_pending','interrupted','completed','canceled','failed')),
-        last_sequence INTEGER NOT NULL DEFAULT -1 CHECK (last_sequence >= -1),
-        partial_text TEXT NOT NULL DEFAULT '',
-        partial_reasoning TEXT NOT NULL DEFAULT '',
-        updated_at TEXT NOT NULL,
-        last_notified_characters INTEGER NOT NULL DEFAULT 0
-      );
-      CREATE INDEX IF NOT EXISTS generation_lifecycle_conversation_updated
-      ON generation_lifecycle(conversation_id, updated_at);
-    `);
-  }
-
   async start(input: {
     runId: string;
     conversationId: string;

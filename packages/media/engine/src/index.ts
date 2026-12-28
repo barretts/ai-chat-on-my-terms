@@ -219,16 +219,6 @@ export class SqliteMediaReviewStore implements MediaReviewStore {
     },
   ) {}
 
-  initialize(): Promise<void> {
-    return this.db.execAsync(`
-CREATE TABLE IF NOT EXISTS media_review_drafts (
-  id TEXT PRIMARY KEY NOT NULL,
-  idempotency_key TEXT NOT NULL UNIQUE,
-  snapshot_json TEXT NOT NULL CHECK (json_valid(snapshot_json)),
-  created_at TEXT NOT NULL
-);`);
-  }
-
   async save(draft: MediaReviewDraft): Promise<void> {
     await this.db.runAsync(
       `INSERT INTO media_review_drafts (id, idempotency_key, snapshot_json, created_at)

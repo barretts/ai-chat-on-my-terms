@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import { describe, it } from "vitest";
-import { initializeChatHistory } from "@locallab/chat/history";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
@@ -14,9 +13,10 @@ import {
   visibleSearchText,
 } from "./search";
 import type { ChatSemanticCandidate } from "./search";
+import { withStoreTables } from "../../../platform/migrated-test-database.mts";
 
 async function fixture() {
-  const native = new DatabaseSync(":memory:");
+  const native = withStoreTables(new DatabaseSync(":memory:"));
   const db: SQLiteDatabasePort = {
     execAsync: async (sql) => native.exec(sql),
     runAsync: async (sql, ...params: SqliteBindValue[]) =>
@@ -45,7 +45,6 @@ async function fixture() {
       "utf8",
     ),
   );
-  await initializeChatHistory(db);
   await db.runAsync(
     "INSERT INTO conversations(id,title) VALUES(?,?)",
     "chat-a",

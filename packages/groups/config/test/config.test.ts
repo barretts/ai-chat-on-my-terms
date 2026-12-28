@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
+import { withStoreTables } from "../../../schema/migrations/test-support";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
@@ -62,9 +63,8 @@ async function store(): Promise<{
   database: DatabaseSync;
   config: SQLiteGroupConfigStore;
 }> {
-  const database = new DatabaseSync(":memory:");
+  const database = withStoreTables(new DatabaseSync(":memory:"));
   const config = new SQLiteGroupConfigStore(adapter(database));
-  await SQLiteGroupConfigStore.initialize(adapter(database));
   return { database, config };
 }
 
@@ -278,9 +278,8 @@ function within<T>(label: string, promise: Promise<T>): Promise<T> {
 }
 
 test("saveRoom resolves on a shared connection that queues every operation", async () => {
-  const database = new DatabaseSync(":memory:");
+  const database = withStoreTables(new DatabaseSync(":memory:"));
   const queued = sharedConnectionQueue(adapter(database));
-  await SQLiteGroupConfigStore.initialize(queued);
   const config = new SQLiteGroupConfigStore(queued);
   const seats: GroupParticipantDraft[] = [
     { ...emptyGroupParticipant(), personaId: id(4101), displayName: "Alpha" },

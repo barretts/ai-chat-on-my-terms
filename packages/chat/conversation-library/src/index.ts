@@ -69,35 +69,6 @@ export interface ConversationHistoryPort {
   unarchiveConversation(conversationId: string): Promise<void>;
 }
 
-/** Additive library tables; conversations and managed assets remain independently owned. */
-export async function initializeConversationLibrary(
-  db: SQLiteDatabasePort,
-): Promise<void> {
-  await db.execAsync(`
-    CREATE TABLE IF NOT EXISTS conversation_folders (
-      id TEXT PRIMARY KEY NOT NULL,
-      name TEXT NOT NULL CHECK(length(trim(name)) > 0),
-      color TEXT NOT NULL DEFAULT '#6750A4',
-      cover_blob_id TEXT,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
-      deleted_at TEXT
-    );
-    CREATE TABLE IF NOT EXISTS conversation_folder_memberships (
-      conversation_id TEXT PRIMARY KEY NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
-      folder_id TEXT REFERENCES conversation_folders(id) ON DELETE SET NULL
-    );
-    CREATE INDEX IF NOT EXISTS conversation_folder_memberships_folder
-      ON conversation_folder_memberships(folder_id);
-    -- Same DDL as schema migration 0008; kept here so the library works on
-    -- databases opened before that migration ran (idempotent).
-    CREATE TABLE IF NOT EXISTS conversation_archive_state (
-      conversation_id TEXT PRIMARY KEY NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
-      archived_at TEXT NOT NULL
-    );
-  `);
-}
-
 type FolderRow = {
   id: string;
   name: string;

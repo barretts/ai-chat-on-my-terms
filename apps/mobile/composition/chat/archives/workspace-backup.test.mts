@@ -65,7 +65,6 @@ async function fixture() {
     ),
   );
   const catalog = new SQLiteBlobCatalog(db);
-  await catalog.initialize();
   const bytes = new Map<string, Uint8Array>();
   const files: BlobFilePort = {
     readExternal: async () => {

@@ -5,7 +5,6 @@ import type { ProviderPort } from "@locallab/contracts/ports";
 import type { RunEvent } from "@locallab/contracts/run-events";
 import { ChatEngine } from "@locallab/chat/engine-core";
 import { SQLiteChatHistory } from "@locallab/chat/history";
-import { initializeChatHistory } from "@locallab/chat/history";
 import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import type {
   AssistantTranscriptPart,
@@ -34,7 +33,6 @@ export async function initializeFirstRunChat(database: SQLiteDatabasePort) {
   const db = sharedMobileDatabase(database);
   await migrateEmbeddedSQLite(mobileMigrationDatabase(db));
   const history = new SQLiteChatHistory(db);
-  await initializeChatHistory(db);
   return history;
 }
 

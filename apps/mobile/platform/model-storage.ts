@@ -34,7 +34,6 @@ const downloadLock = (id: string) => `locallab-model-download:${id}`;
 async function modelDatabase() {
   const db = await openMobileDatabase();
   await db.execAsync("PRAGMA foreign_keys = ON");
-  await new SQLiteBlobCatalog(db).initialize();
   return db;
 }
 

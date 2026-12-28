@@ -7,9 +7,7 @@ import {
   type Revision,
 } from "@locallab/contracts/identity";
 import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
-import { PERSONA_LIBRARY_SQL } from "./schema";
 
-export { PERSONA_LIBRARY_SQL } from "./schema";
 export type PersonaEntity = ReturnType<typeof PersonaSchema.parse>;
 export type PersonaTombstone = ReturnType<typeof TombstoneSchema.parse>;
 
@@ -173,7 +171,6 @@ export class SQLitePersonaLibrary implements PersonaLibraryPort {
         "schema-required",
         "Apply the optional Persona schema before opening the library.",
       );
-    await this.db.execAsync(PERSONA_LIBRARY_SQL);
     await this.mutate(async (db) => {
       const savedDevice = await this.state(db, "device-id");
       this.deviceId = EntityIdSchema.parse(

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { DatabaseSync } from "node:sqlite";
+import { withStoreTables } from "@locallab/schema/test-support";
 import { describe, it } from "node:test";
 import type { RunEvent } from "@locallab/contracts/run-events";
 import type {
@@ -24,7 +25,7 @@ const runId = "018f0000-0000-7000-8000-000000000201";
 const conversationId = "018f0000-0000-7000-8000-000000000202";
 
 function createDb(): { db: SQLiteDatabasePort; close(): void } {
-  const native = new DatabaseSync(":memory:");
+  const native = withStoreTables(new DatabaseSync(":memory:"));
   return {
     close: () => native.close(),
     db: {
@@ -87,7 +88,6 @@ describe("SQLite generation lifecycle", () => {
     let suspended: Promise<unknown> | undefined;
     try {
       const lifecycle = new SQLiteGenerationLifecycle(db);
-      await lifecycle.initialize();
       blocked = db.withTransactionAsync(async (transaction) => {
         assert.ok(transaction);
         await transaction.getFirstAsync("SELECT 1");
@@ -149,7 +149,6 @@ describe("SQLite generation lifecycle", () => {
         now: () => "2026-01-01T00:00:00.000Z",
         progressCharacterInterval: 1,
       });
-      await lifecycle.initialize();
       await lifecycle.start({
         runId,
         conversationId,
@@ -204,7 +203,6 @@ describe("SQLite generation lifecycle", () => {
           },
         },
       });
-      await lifecycle.initialize();
       await lifecycle.start({ runId, conversationId, execution: "local" });
       const operation = lifecycle.withShortBackgroundWindow(
         runId,
@@ -236,7 +234,6 @@ describe("SQLite generation lifecycle", () => {
           },
         },
       });
-      await lifecycle.initialize();
       await lifecycle.start({
         runId,
         conversationId,
@@ -271,7 +268,6 @@ describe("SQLite generation lifecycle", () => {
           },
         },
       });
-      await lifecycle.initialize();
       await lifecycle.start({
         runId,
         conversationId,
@@ -335,7 +331,6 @@ describe("SQLite generation lifecycle", () => {
           now: () => "2026-01-01T00:00:00.000Z",
           liveActivity: hooks,
         });
-        await lifecycle.initialize();
         await lifecycle.start({
           runId,
           conversationId,
@@ -378,7 +373,6 @@ describe("SQLite generation lifecycle", () => {
       const lifecycle = new SQLiteGenerationLifecycle(db, {
         liveActivity: { enabled: () => false, host: () => "android" },
       });
-      await lifecycle.initialize();
       await lifecycle.start({
         runId,
         conversationId,

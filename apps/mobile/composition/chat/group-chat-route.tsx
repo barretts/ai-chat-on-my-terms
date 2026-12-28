@@ -192,7 +192,6 @@ export default function GroupChatRoute() {
     void openMobileDatabase()
       .then(async (database) => {
         generationSession = await createGenerationSession();
-        await SQLiteGroupConfigStore.initialize(database);
         const config = new SQLiteGroupConfigStore(database);
         configRef.current = config;
         const saved = await config.loadRoom(roomId);
@@ -322,7 +321,6 @@ export default function GroupChatRoute() {
         if (mounted) setSeatAvatars(avatars);
         // The room's own conversation carries its appearance (T177); a missing
         // file falls back to initials, never blocking the round machinery.
-        await SQLiteChatSettingsStore.initialize(database);
         const roomAppearance = await new SQLiteChatSettingsStore(
           database,
           saved.conversationId,

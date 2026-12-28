@@ -22,10 +22,7 @@ import {
   SQLiteBlobCatalog,
   type BlobFilePort,
 } from "@locallab/storage/blobs";
-import {
-  initializeChatHistory,
-  SQLiteChatHistory,
-} from "@locallab/chat/history";
+import { SQLiteChatHistory } from "@locallab/chat/history";
 import {
   defaultGroupRoomSettings,
   emptyGroupParticipant,
@@ -88,9 +85,7 @@ async function open(directory: string, initialize = true) {
         "utf8",
       ),
     );
-  await initializeChatHistory(db);
   const catalog = new SQLiteBlobCatalog(db);
-  await catalog.initialize();
   const files: BlobFilePort = {
     readExternal: (uri) => readFile(uri),
     readManaged: (path) => readFile(join(directory, path)),
@@ -108,7 +103,6 @@ async function open(directory: string, initialize = true) {
     sha256: async (bytes) => createHash("sha256").update(bytes).digest("hex"),
   });
   const attachments = new SQLiteChatAttachments(db, blobs);
-  await attachments.initialize();
   return { native, db, blobs, attachments, catalog };
 }
 
@@ -128,7 +122,6 @@ async function seedArchiveGroup(
   db: SQLiteDatabasePort,
   conversationId: string,
 ) {
-  await SQLiteGroupConfigStore.initialize(db);
   const groups = new SQLiteGroupConfigStore(db);
   const speaker = {
     ...emptyGroupParticipant(),
@@ -580,7 +573,6 @@ describe("mobile chat archive composition", () => {
     const directory = await mkdtemp(join(tmpdir(), "locallab-group-archive-"));
     const fixture = await open(directory);
     try {
-      await SQLiteGroupConfigStore.initialize(fixture.db);
       const participant = { ...emptyGroupParticipant(), id: createChatId() };
       const room = {
         id: createChatId(),

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
+import { withStoreTables } from "../../../schema/migrations/test-support";
 import { describe, it } from "vitest";
 import type { ProviderPort } from "@locallab/contracts/ports";
 import type { RunEvent, RunRequest } from "@locallab/contracts/run-events";
@@ -41,7 +42,7 @@ function adapter(db: DatabaseSync): SQLiteDatabasePort {
 }
 
 async function createDb(): Promise<DatabaseSync> {
-  const db = new DatabaseSync(":memory:");
+  const db = withStoreTables(new DatabaseSync(":memory:"));
   db.exec("PRAGMA foreign_keys=ON");
   db.exec(
     await readFile(

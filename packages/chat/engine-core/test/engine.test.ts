@@ -3,6 +3,7 @@ import { readFile, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { withStoreTables } from "../../../schema/migrations/test-support";
 import { describe, it } from "vitest";
 import type { ProviderPort } from "@locallab/contracts/ports";
 import type { RunEvent, RunRequest } from "@locallab/contracts/run-events";
@@ -52,7 +53,7 @@ function adapter(db: DatabaseSync): SQLiteDatabasePort {
 }
 
 async function ready(path: string): Promise<DatabaseSync> {
-  const db = new DatabaseSync(path);
+  const db = withStoreTables(new DatabaseSync(path));
   db.exec("PRAGMA foreign_keys=ON");
   db.exec(
     await readFile(
@@ -149,7 +150,7 @@ describe("chat engine durable send pipeline", () => {
       }
       db.close();
       db = undefined;
-      reopened = new DatabaseSync(path);
+      reopened = withStoreTables(new DatabaseSync(path));
       const rows = reopened
         .prepare(
           "SELECT role, parts_json, run_id FROM messages ORDER BY sequence",
@@ -363,7 +364,7 @@ describe("chat engine durable send pipeline", () => {
       assert.equal(providerStarts, 1);
       db.close();
       db = undefined;
-      reopened = new DatabaseSync(path);
+      reopened = withStoreTables(new DatabaseSync(path));
       const restoredEngine = new ChatEngine({ db: adapter(reopened) });
       const snapshot = await restoredEngine.getProjection(conversationId);
       assert.deepEqual(

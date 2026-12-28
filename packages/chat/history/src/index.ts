@@ -28,46 +28,6 @@ export interface ServerContinuation {
   updatedAt: string;
 }
 
-/** Tables are additive and independent of provider-specific continuation formats. */
-export async function initializeChatHistory(
-  db: SQLiteDatabasePort,
-): Promise<void> {
-  await db.execAsync(`
-    CREATE TABLE IF NOT EXISTS chat_history_allocations (
-      allocation_key TEXT PRIMARY KEY NOT NULL,
-      conversation_id TEXT NOT NULL UNIQUE,
-      created_at TEXT NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS chat_history_metadata (
-      conversation_id TEXT PRIMARY KEY NOT NULL,
-      model_id TEXT,
-      last_used_at TEXT,
-      FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE
-    );
-    CREATE TABLE IF NOT EXISTS response_variants (
-      id TEXT PRIMARY KEY NOT NULL,
-      message_id TEXT NOT NULL,
-      generation INTEGER NOT NULL CHECK (generation >= 0),
-      content_json TEXT NOT NULL CHECK (json_valid(content_json)),
-      model_id TEXT NOT NULL,
-      created_at TEXT NOT NULL,
-      selected INTEGER NOT NULL DEFAULT 0 CHECK (selected IN (0,1)),
-      UNIQUE (message_id, generation)
-    );
-    CREATE UNIQUE INDEX IF NOT EXISTS response_variant_selected
-      ON response_variants(message_id) WHERE selected = 1;
-    CREATE TABLE IF NOT EXISTS server_continuations (
-      message_id TEXT PRIMARY KEY NOT NULL,
-      provider_id TEXT NOT NULL,
-      model_id TEXT NOT NULL,
-      handle TEXT NOT NULL,
-      context_fingerprint TEXT NOT NULL,
-      stale INTEGER NOT NULL DEFAULT 0 CHECK (stale IN (0,1)),
-      updated_at TEXT NOT NULL
-    );
-  `);
-}
-
 type ConversationRow = {
   id: string;
   title: string | null;

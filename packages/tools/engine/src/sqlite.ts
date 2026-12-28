@@ -8,11 +8,6 @@ import type {
 } from "./index";
 
 export type StoredToolInvocation = ToolInvocationRecord;
-export const TOOL_ENGINE_SQL = [
-  "CREATE TABLE IF NOT EXISTS tool_engine_invocations (id TEXT PRIMARY KEY NOT NULL, run_id TEXT NOT NULL, conversation_id TEXT NOT NULL, entity_json TEXT NOT NULL CHECK(json_valid(entity_json)));",
-  "CREATE INDEX IF NOT EXISTS tool_engine_invocations_run ON tool_engine_invocations(run_id);",
-  "CREATE TABLE IF NOT EXISTS tool_engine_clock (device_id TEXT PRIMARY KEY NOT NULL, wall_ms INTEGER NOT NULL, counter INTEGER NOT NULL);",
-].join("\n");
 const storeWrites = new WeakMap<SQLiteDatabasePort, Promise<void>>();
 
 /** Durable invocation identities prevent re-execution after a completed result is replayed. */
@@ -25,7 +20,6 @@ export class SQLiteToolInvocationStore implements ToolInvocationStore {
     EntityIdSchema.parse(deviceId);
   }
   async initialize() {
-    await this.db.execAsync(TOOL_ENGINE_SQL);
     for (const record of await this.list()) {
       if (record.state === "pending" || record.state === "running")
         await this.finish(record.id, "failed", {

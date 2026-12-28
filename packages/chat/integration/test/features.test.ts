@@ -11,6 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { withStoreTables } from "../../../schema/migrations/test-support";
 import test from "node:test";
 import {
   BlobStore,
@@ -102,19 +103,17 @@ const textExtraction: ExtractionPort = {
 async function attachmentStore(root: string, database: DatabaseSync) {
   const db = adapter(database);
   const catalog = new SQLiteBlobCatalog(db);
-  await catalog.initialize();
   const blobs = new BlobStore(files(root), catalog);
   const attachments = new SQLiteChatAttachments(db, blobs, {
     managedUri: (path) => join(root, path),
   });
-  await attachments.initialize();
   return { db, catalog, blobs, attachments };
 }
 
 test("managed descriptors, draft/message/conversation owners and original bytes survive canceled extraction and reopen", async () => {
   const root = await mkdtemp(join(tmpdir(), "locallab-chat-attachments-"));
   const dbPath = join(root, "state.sqlite");
-  let database = new DatabaseSync(dbPath);
+  let database = withStoreTables(new DatabaseSync(dbPath));
   try {
     database.exec("PRAGMA foreign_keys=ON");
     const initial = await attachmentStore(root, database);
@@ -174,7 +173,7 @@ test("managed descriptors, draft/message/conversation owners and original bytes 
     );
     await initial.attachments.release("draft:chat-1", retainedId);
     database.close();
-    database = new DatabaseSync(dbPath);
+    database = withStoreTables(new DatabaseSync(dbPath));
     database.exec("PRAGMA foreign_keys=ON");
     const reopened = await attachmentStore(root, database);
     assert.equal(
@@ -205,7 +204,7 @@ test("managed descriptors, draft/message/conversation owners and original bytes 
 
 test("text attachments prepare bounded context while image data is emitted only for verified media transports", async () => {
   const root = await mkdtemp(join(tmpdir(), "locallab-chat-context-"));
-  const database = new DatabaseSync(":memory:");
+  const database = withStoreTables(new DatabaseSync(":memory:"));
   try {
     const { attachments } = await attachmentStore(root, database);
     const textPath = join(root, "note.txt");
@@ -318,7 +317,7 @@ test("text attachments prepare bounded context while image data is emitted only 
 test("terminal hooks persist lifecycle and index selected saved variants across conversations using fixture local embeddings", async () => {
   const root = await mkdtemp(join(tmpdir(), "locallab-chat-search-"));
   const dbPath = join(root, "chat.sqlite");
-  let database = new DatabaseSync(dbPath);
+  let database = withStoreTables(new DatabaseSync(dbPath));
   try {
     database.exec(
       await readFile(
@@ -327,7 +326,7 @@ test("terminal hooks persist lifecycle and index selected saved variants across 
       ),
     );
     database.exec(
-      `CREATE TABLE response_variants(id TEXT PRIMARY KEY,message_id TEXT,content_json TEXT,created_at TEXT,selected INTEGER);`,
+      `DROP TABLE IF EXISTS response_variants; CREATE TABLE response_variants (id TEXT PRIMARY KEY,message_id TEXT,content_json TEXT,created_at TEXT,selected INTEGER);`,
     );
     const initial = await attachmentStore(root, database);
     for (const id of ["chat-1", "chat-2"])
@@ -371,7 +370,6 @@ test("terminal hooks persist lifecycle and index selected saved variants across 
       0,
     );
     const lifecycle = new SQLiteGenerationLifecycle(initial.db);
-    await lifecycle.initialize();
     const search = new SQLiteSemanticSearch(
       initial.db,
       {
@@ -449,7 +447,7 @@ test("terminal hooks persist lifecycle and index selected saved variants across 
       false,
     );
     database.close();
-    database = new DatabaseSync(dbPath);
+    database = withStoreTables(new DatabaseSync(dbPath));
     const reopened = new SQLiteGenerationLifecycle(adapter(database));
     assert.equal((await reopened.get(runId))?.state, "completed");
     assert.equal((await reopened.get(runId))?.partialText, "durable output");

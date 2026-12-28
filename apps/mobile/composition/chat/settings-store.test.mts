@@ -38,7 +38,6 @@ describe("SQLite chat settings composition", () => {
   it("persists false and keeps model/persona/chat scopes isolated", async () => {
     const { native, db } = makeDb();
     try {
-      await SQLiteChatSettingsStore.initialize(db);
       const store = new SQLiteChatSettingsStore(db, "conversation-a");
       await store.savePreset(
         "global",
@@ -99,7 +98,6 @@ describe("SQLite chat settings composition", () => {
   it("stores chat appearance independently per conversation", async () => {
     const { native, db } = makeDb();
     try {
-      await SQLiteChatSettingsStore.initialize(db);
       const first = new SQLiteChatSettingsStore(db, "conversation-a");
       const second = new SQLiteChatSettingsStore(db, "conversation-b");
       await first.saveAppearance("conversation-a", {
@@ -121,7 +119,6 @@ describe("SQLite chat settings composition", () => {
   it("restores the selected context policy without changing another chat", async () => {
     const { native, db } = makeDb();
     try {
-      await SQLiteChatSettingsStore.initialize(db);
       const store = new SQLiteChatSettingsStore(db, "conversation-a");
       assert.equal(await store.loadContextPolicy(), "roll");
       await store.saveContextPolicy("cut-middle");

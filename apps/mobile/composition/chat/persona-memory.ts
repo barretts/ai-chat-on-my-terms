@@ -24,7 +24,6 @@ export async function initializePersonaMemoryChat(
   const memory = new SQLiteMemoryStore(db, { createId });
   await memory.initialize();
   const memoryScope = new SQLitePersonaMemoryScope(db);
-  await memoryScope.initialize();
   await memory.recoverInterruptedExtractions();
   return {
     personas,

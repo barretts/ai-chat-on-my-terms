@@ -4,6 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { withStoreTables } from "../../../schema/migrations/test-support";
 import type { RunRequest } from "@locallab/contracts/run-events";
 import {
   ArenaEngine,
@@ -488,7 +489,7 @@ test("file-backed results and interrupted contestants reopen without resending o
     };
     await first.store.create(interruptedRun, [interruptedContestant]);
     db.close();
-    db = new DatabaseSync(path);
+    db = withStoreTables(new DatabaseSync(path));
     const reopened = new SQLiteArenaStore(port(db), {
       deviceId: id(999),
       now: () => new Date(date().getTime() - 1000),

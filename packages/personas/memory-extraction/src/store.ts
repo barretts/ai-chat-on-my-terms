@@ -15,7 +15,6 @@ import {
   normalizedContent,
   scopeKey,
 } from "./identity";
-import { MEMORY_EXTRACTION_SCHEMA_SQL } from "./schema";
 import {
   MEMORY_LIMITS,
   type EligibleTurn,
@@ -75,7 +74,6 @@ export class SQLiteMemoryStore {
   }
 
   async initialize(): Promise<void> {
-    await this.db.execAsync(MEMORY_EXTRACTION_SCHEMA_SQL);
     await this.serial(async () => {
       await this.db.withTransactionAsync(async (transaction) => {
         const db = transaction ?? this.db;

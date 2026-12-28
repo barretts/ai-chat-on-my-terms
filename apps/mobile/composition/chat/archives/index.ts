@@ -8,7 +8,6 @@ import {
   type ArchiveConversation,
   type ArchiveMessage,
 } from "@locallab/chat/archives";
-import { initializeChatHistory } from "@locallab/chat/history";
 import { SQLiteGroupConfigStore } from "@locallab/groups/config";
 import { createChatId } from "../../first-run-chat";
 import {
@@ -78,13 +77,11 @@ export function createMobileArchivePorts(
   const { db, blobs, files, zip, attachments } = options;
   const createId = options.createId ?? createChatId;
   const now = options.now ?? (() => new Date().toISOString());
-  const ready = initializeChatHistory(db);
 
   async function readConversations(
     selectedId?: string,
     workspaceAssets?: ArchiveAsset[],
   ): Promise<ArchiveConversation[]> {
-    await ready;
     const result: ArchiveConversation[] = [];
     await db.withTransactionAsync(async (transaction) => {
       const scopedDb = transaction ?? db;
@@ -234,7 +231,6 @@ export function createMobileArchivePorts(
     input: readonly ArchiveConversation[],
     assets: readonly ArchiveAsset[] = [],
   ): Promise<string[]> {
-    await ready;
     validateConversations(input);
     const importedIds: string[] = [];
     const ids = new Map<string, string>();
@@ -409,35 +405,34 @@ export function createMobileArchivePorts(
         );
         const groups = new SQLiteGroupConfigStore(scopedDb);
         if (prepared.some((conversation) => conversation.groupRooms.length))
-          await SQLiteGroupConfigStore.initialize(scopedDb);
-        for (const descriptor of descriptors) {
-          const blobRef = blobMap.get(descriptor.blobRef);
-          if (!blobRef)
-            throw new ArchiveValidationError(
-              "Attachment bytes are missing from archive",
-            );
-          const stored = await scopedBlobs.read(blobRef);
-          if (
-            stored.metadata.byteLength !== descriptor.byteLength ||
-            stored.metadata.sha256 !== descriptor.sha256
-          )
-            throw new ArchiveValidationError(
-              "Attachment bytes do not match their descriptor",
-            );
-          const previewRef = descriptor.previewRef
-            ? blobMap.get(descriptor.previewRef)
-            : undefined;
-          if (descriptor.previewRef && !previewRef)
-            throw new ArchiveValidationError(
-              "Attachment preview is missing from archive",
-            );
-          await scopedAttachments!.save({
-            ...descriptor,
-            id: attachmentMap.get(descriptor.id)!,
-            blobRef,
-            ...(previewRef ? { previewRef } : {}),
-          });
-        }
+          for (const descriptor of descriptors) {
+            const blobRef = blobMap.get(descriptor.blobRef);
+            if (!blobRef)
+              throw new ArchiveValidationError(
+                "Attachment bytes are missing from archive",
+              );
+            const stored = await scopedBlobs.read(blobRef);
+            if (
+              stored.metadata.byteLength !== descriptor.byteLength ||
+              stored.metadata.sha256 !== descriptor.sha256
+            )
+              throw new ArchiveValidationError(
+                "Attachment bytes do not match their descriptor",
+              );
+            const previewRef = descriptor.previewRef
+              ? blobMap.get(descriptor.previewRef)
+              : undefined;
+            if (descriptor.previewRef && !previewRef)
+              throw new ArchiveValidationError(
+                "Attachment preview is missing from archive",
+              );
+            await scopedAttachments!.save({
+              ...descriptor,
+              id: attachmentMap.get(descriptor.id)!,
+              blobRef,
+              ...(previewRef ? { previewRef } : {}),
+            });
+          }
         for (const [index, conversation] of prepared.entries()) {
           importedIds.push(conversation.id);
           await scopedDb.runAsync(

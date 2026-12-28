@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { withStoreTables } from "../../../../packages/schema/migrations/test-support";
 import test from "node:test";
 import {
   IOSBackgroundDownloads,
@@ -159,9 +160,8 @@ test("SQLite repository retains task identity across repository reopen", async (
   const directory = await mkdtemp(join(tmpdir(), "ios-downloads-"));
   const path = join(directory, "downloads.sqlite");
   try {
-    const firstDatabase = new DatabaseSync(path);
+    const firstDatabase = withStoreTables(new DatabaseSync(path));
     const first = new SQLiteDownloadRepository(sqlitePort(firstDatabase));
-    await first.initialize();
     await first.save({
       ...input,
       taskId: "session-task-42",
@@ -170,9 +170,8 @@ test("SQLite repository retains task identity across repository reopen", async (
       updatedAt: "2026-01-01T00:00:00.000Z",
     });
     firstDatabase.close();
-    const secondDatabase = new DatabaseSync(path);
+    const secondDatabase = withStoreTables(new DatabaseSync(path));
     const second = new SQLiteDownloadRepository(sqlitePort(secondDatabase));
-    await second.initialize();
     assert.equal((await second.get(input.id))?.taskId, "session-task-42");
     assert.equal((await second.get(input.id))?.receivedBytes, 128);
     secondDatabase.close();

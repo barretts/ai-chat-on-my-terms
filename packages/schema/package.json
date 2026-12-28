@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     "./migrations": "./migrations/full.ts",
-    "./embedded": "./migrations/embedded.ts"
+    "./embedded": "./migrations/embedded.ts",
+    "./test-support": "./migrations/test-support.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

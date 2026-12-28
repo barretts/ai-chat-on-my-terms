@@ -90,38 +90,6 @@ export class SQLiteBlobCatalog implements BlobCatalogPort {
       : this.db.withTransactionAsync(work);
   }
 
-  async initialize(): Promise<void> {
-    await this.db.execAsync(`
-      CREATE TABLE IF NOT EXISTS blob_import_intents (
-        id TEXT PRIMARY KEY NOT NULL,
-        intent_json TEXT NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS managed_blobs (
-        id TEXT PRIMARY KEY NOT NULL,
-        sha256 TEXT NOT NULL,
-        mime_type TEXT NOT NULL,
-        byte_length INTEGER NOT NULL CHECK (byte_length >= 0),
-        managed_path TEXT NOT NULL UNIQUE,
-        created_at TEXT NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS blob_references (
-        blob_id TEXT NOT NULL REFERENCES managed_blobs(id) ON DELETE CASCADE,
-        owner_type TEXT NOT NULL,
-        owner_id TEXT NOT NULL,
-        PRIMARY KEY (blob_id, owner_type, owner_id)
-      );
-      CREATE INDEX IF NOT EXISTS blob_references_owner
-        ON blob_references(owner_type, owner_id);
-      CREATE TABLE IF NOT EXISTS blob_leases (
-        token TEXT PRIMARY KEY NOT NULL,
-        blob_id TEXT NOT NULL REFERENCES managed_blobs(id) ON DELETE CASCADE,
-        purpose TEXT NOT NULL,
-        expires_at TEXT
-      );
-      CREATE INDEX IF NOT EXISTS blob_leases_blob ON blob_leases(blob_id);
-    `);
-  }
-
   async beginImport(intent: BlobImportIntent): Promise<void> {
     await this.db.runAsync(
       "INSERT INTO blob_import_intents (id, intent_json) VALUES (?, ?)",

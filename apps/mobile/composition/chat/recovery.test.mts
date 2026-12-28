@@ -19,6 +19,7 @@ import { createNativeGenerationSession } from "../../platform/generation-session
 import { recoverInterruptedChatRuns } from "./recovery";
 import { uuidv7 } from "../../platform/crypto-core";
 import { SQLiteGenerationLifecycle } from "@locallab/generation-lifecycle-ios";
+import { withStoreTables } from "../../platform/migrated-test-database.mts";
 
 const now = "2026-09-27T18:00:00.000Z";
 const entityId = () =>
@@ -49,7 +50,7 @@ function adapter(native: DatabaseSync): SQLiteDatabasePort {
 async function fixture() {
   const directory = await mkdtemp(join(tmpdir(), "locallab-chat-recovery-"));
   const path = join(directory, "chat.sqlite");
-  let native = new DatabaseSync(path);
+  let native = withStoreTables(new DatabaseSync(path));
   let db = sharedMobileDatabase(adapter(native));
   await db.execAsync(
     await readFile(
@@ -163,7 +164,6 @@ describe("scoped interrupted generation recovery over reopened SQLite", () => {
       const lifecycle = new SQLiteGenerationLifecycle(saved.db, {
         now: () => now,
       });
-      await lifecycle.initialize();
       const row = saved.native
         .prepare("SELECT conversation_id,parameters_json FROM runs WHERE id=?")
         .get(run.runId)!;
@@ -218,7 +218,6 @@ describe("scoped interrupted generation recovery over reopened SQLite", () => {
       const lifecycle = new SQLiteGenerationLifecycle(saved.db, {
         now: () => now,
       });
-      await lifecycle.initialize();
       const storedRun = saved.native
         .prepare("SELECT parameters_json,conversation_id FROM runs WHERE id=?")
         .get(run.runId)!;

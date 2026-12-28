@@ -14,6 +14,7 @@ import {
   ForegroundRunAdmission,
   ForegroundRunSuspendedError,
 } from "./foreground";
+import { withStoreTables } from "../../platform/migrated-test-database.mts";
 
 const id = (n: number) =>
   `0195c000-0000-7000-8000-${n.toString().padStart(12, "0")}`;
@@ -43,7 +44,7 @@ function adapter(native: DatabaseSync): SQLiteDatabasePort {
 }
 
 async function fixture() {
-  const native = new DatabaseSync(":memory:");
+  const native = withStoreTables(new DatabaseSync(":memory:"));
   const db = sharedMobileDatabase(adapter(native));
   await db.execAsync("PRAGMA foreign_keys=ON");
   await db.execAsync(

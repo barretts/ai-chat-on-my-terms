@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
+import { withStoreTables } from "../../../schema/migrations/test-support";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
@@ -100,10 +101,9 @@ async function openScope(): Promise<{
   database: DatabaseSync;
   scopeStore: SQLitePersonaMemoryScope;
 }> {
-  const database = new DatabaseSync(":memory:");
+  const database = withStoreTables(new DatabaseSync(":memory:"));
   database.exec(MEMORY_DDL);
   const scopeStore = new SQLitePersonaMemoryScope(port(database));
-  await scopeStore.initialize();
   return { database, scopeStore };
 }
 
@@ -310,11 +310,10 @@ function within<T>(label: string, promise: Promise<T>): Promise<T> {
 }
 
 test("resetPersona resolves on a shared connection that queues every operation", async () => {
-  const database = new DatabaseSync(":memory:");
+  const database = withStoreTables(new DatabaseSync(":memory:"));
   database.exec(MEMORY_DDL);
   const queued = sharedConnectionQueue(port(database));
   const scopeStore = new SQLitePersonaMemoryScope(queued);
-  await scopeStore.initialize();
   await scopeStore.setPolicy(id(10), { extract: true, share: false });
   insertMemory(database, id(21), "The user sails on Sundays.", "global", null);
   await scopeStore.associate(id(21), id(10));

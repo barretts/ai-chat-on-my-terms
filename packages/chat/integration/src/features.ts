@@ -60,22 +60,6 @@ export class SQLiteChatAttachments implements AttachmentBlobPort {
     return new SQLiteChatAttachments(db, blobs, this.options);
   }
 
-  async initialize(): Promise<void> {
-    await this.db.execAsync(`
-      CREATE TABLE IF NOT EXISTS chat_attachments (
-        id TEXT PRIMARY KEY NOT NULL,
-        blob_ref TEXT NOT NULL REFERENCES managed_blobs(id) ON DELETE CASCADE,
-        descriptor_json TEXT NOT NULL CHECK(json_valid(descriptor_json))
-      );
-      CREATE TABLE IF NOT EXISTS chat_attachment_owners (
-        owner_id TEXT NOT NULL,
-        attachment_id TEXT NOT NULL REFERENCES chat_attachments(id) ON DELETE CASCADE,
-        PRIMARY KEY(owner_id,attachment_id)
-      );
-      CREATE INDEX IF NOT EXISTS chat_attachment_blob ON chat_attachments(blob_ref);
-    `);
-  }
-
   async importManaged(sourceUri: string, id: string, signal?: AbortSignal) {
     signal?.throwIfAborted();
     const blob = await this.blobs.importExternal(sourceUri, {

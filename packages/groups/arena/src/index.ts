@@ -22,7 +22,7 @@ import {
   type ArenaTiming,
 } from "./types";
 
-export { ARENA_SQL, SQLiteArenaStore } from "./sqlite-store";
+export { SQLiteArenaStore } from "./sqlite-store";
 export * from "./types";
 
 export interface ArenaEngineOptions {

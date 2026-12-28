@@ -7,14 +7,8 @@ import type {
   SQLiteDatabasePort,
   SqliteBindValue,
 } from "@locallab/storage/sqlite-core";
-import {
-  initializeChatHistory,
-  SQLiteChatHistory,
-} from "@locallab/chat/history";
-import {
-  initializeConversationLibrary,
-  SQLiteConversationLibrary,
-} from "@locallab/chat/conversation-library";
+import { SQLiteChatHistory } from "@locallab/chat/history";
+import { SQLiteConversationLibrary } from "@locallab/chat/conversation-library";
 import {
   BlobStore,
   SQLiteBlobCatalog,
@@ -74,9 +68,6 @@ async function fixture() {
     readMigrationSource: (source) => readFile(source, "utf8"),
   });
   await db.execAsync("PRAGMA foreign_keys=ON");
-  await initializeChatHistory(db);
-  await initializeConversationLibrary(db);
-  await SQLiteChatSettingsStore.initialize(db);
   await readActiveChat(db);
   await db.execAsync(`
     CREATE TABLE IF NOT EXISTS first_run_chat_settings (
@@ -121,13 +112,11 @@ async function fixture() {
       [...files.keys()].filter((key) => key.startsWith(prefix)),
   };
   const catalog = new SQLiteBlobCatalog(db);
-  await catalog.initialize();
   const blobs = new BlobStore(filePort, catalog, "blobs", {
     randomUUID,
     sha256: async (bytes) => createHash("sha256").update(bytes).digest("hex"),
   });
   const attachments = new SQLiteChatAttachments(db, blobs);
-  await attachments.initialize();
   const history = new SQLiteChatHistory(db);
   const ports: ConversationCleanupPorts = {
     releaseAttachment: (ownerId, id) => attachments.release(ownerId, id),
@@ -599,7 +588,6 @@ describe("conversation delete", () => {
     const f = await fixture();
     try {
       await seed(f);
-      await SQLiteGroupConfigStore.initialize(f.db);
       const config = new SQLiteGroupConfigStore(f.db);
       let minted = 30;
       const createId = () => uuid(minted++);

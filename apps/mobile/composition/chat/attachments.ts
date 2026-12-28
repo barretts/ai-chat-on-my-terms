@@ -195,7 +195,6 @@ export async function createMobileChatAttachmentIntake(options: {
     ...(options.createId ? { createId: options.createId } : {}),
     managedUri: (path) => new File(Paths.document, ...path.split("/")).uri,
   });
-  await attachments.initialize();
   const source = options.source ?? createExpoChatAttachmentSource();
   const extraction = options.extraction ?? createExpoChatAttachmentExtraction();
   const intake = async (

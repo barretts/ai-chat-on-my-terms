@@ -90,9 +90,6 @@ export async function createMediaRuntime(
   const settings = new SqliteMediaSettingsStore(db);
   const serverConfigs = new SqliteMediaServerConfigStore(db);
   const reviews = new SqliteMediaReviewStore(db);
-  await settings.initialize();
-  await serverConfigs.initialize();
-  await reviews.initialize();
   const imageForm = new SqliteImageFormStore(db);
   const scheduler = createMobileJobScheduler(db, MEDIA_DEVICE_ID);
   await scheduler.recover();

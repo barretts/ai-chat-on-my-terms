@@ -4,6 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { withStoreTables } from "../../../schema/migrations/test-support";
 import test from "node:test";
 import {
   BlobStore,
@@ -196,10 +197,9 @@ test("SQLite catalog persists imports, references and leases across database reo
   const directory = await mkdtemp(join(tmpdir(), "locallab-blob-catalog-"));
   const path = join(directory, "local.sqlite");
   try {
-    const firstDb = new DatabaseSync(path);
+    const firstDb = withStoreTables(new DatabaseSync(path));
     firstDb.exec("PRAGMA foreign_keys = ON");
     const firstCatalog = new SQLiteBlobCatalog(sqlitePort(firstDb));
-    await firstCatalog.initialize();
     const intent: BlobImportIntent = {
       id: "blob-1",
       partialPath: "locallab/blobs/.partial-blob-1",
@@ -231,10 +231,9 @@ test("SQLite catalog persists imports, references and leases across database reo
     });
     firstDb.close();
 
-    const reopened = new DatabaseSync(path);
+    const reopened = withStoreTables(new DatabaseSync(path));
     reopened.exec("PRAGMA foreign_keys = ON");
     const catalog = new SQLiteBlobCatalog(sqlitePort(reopened));
-    await catalog.initialize();
     assert.deepEqual(await catalog.listImports(), []);
     assert.equal((await catalog.get(intent.id))?.managedPath, intent.finalPath);
     assert.deepEqual(await catalog.references(intent.id), [

@@ -21,6 +21,7 @@ import {
   roomReplyCapacity,
   type RoomModelBinding,
 } from "./group-runtime";
+import { withStoreTables } from "../../platform/migrated-test-database.mts";
 
 const installed: RoomModelBinding[] = [
   {
@@ -133,10 +134,9 @@ function sqlite(database: DatabaseSync): SQLiteDatabasePort {
 }
 
 test("reopen closes a stale active round once, keeps saved progress, never resumes", async () => {
-  const database = new DatabaseSync(":memory:");
+  const database = withStoreTables(new DatabaseSync(":memory:"));
   try {
     const config = new SQLiteGroupConfigStore(sqlite(database));
-    await SQLiteGroupConfigStore.initialize(sqlite(database));
     let nextId = 9000;
     const createId = () => gid(nextId++);
     const seats: GroupParticipantDraft[] = [
@@ -201,10 +201,9 @@ test("reopen closes a stale active round once, keeps saved progress, never resum
 });
 
 test("reopen leaves completed or stopped rounds untouched", async () => {
-  const database = new DatabaseSync(":memory:");
+  const database = withStoreTables(new DatabaseSync(":memory:"));
   try {
     const config = new SQLiteGroupConfigStore(sqlite(database));
-    await SQLiteGroupConfigStore.initialize(sqlite(database));
     let nextId = 9100;
     const createId = () => gid(nextId++);
     const seats: GroupParticipantDraft[] = [

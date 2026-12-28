@@ -33,7 +33,6 @@ test("media settings default off and round-trip durably", async () => {
   const rows = new Map<string, string>();
   const db = fakeDb(rows);
   const store = new SqliteMediaSettingsStore(db);
-  await store.initialize();
   assert.deepEqual(await store.load(), {
     enabled: false,
     promptReview: false,
@@ -54,7 +53,6 @@ test("media settings default off and round-trip durably", async () => {
 test("server config store round-trips and rejects unknown shapes", async () => {
   const rows = new Map<string, string>();
   const store = new SqliteMediaServerConfigStore(fakeDb(rows));
-  await store.initialize();
   assert.equal(await store.load(), undefined);
   await store.save({ backend: "comfyui", baseUrl: "http://127.0.0.1:8188" });
   assert.deepEqual(await store.load(), {

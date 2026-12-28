@@ -204,7 +204,6 @@ export async function createAppRuntime(
         },
       },
     });
-    await lifecycle.initialize();
     const features = createSQLiteChatFeatureBindings({
       db: database,
       attachments: intake.attachments,

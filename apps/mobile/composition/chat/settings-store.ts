@@ -21,8 +21,6 @@ export class SQLiteChatSettingsStore implements ChatSettingsStore {
       throw new TypeError("Conversation ID is required");
   }
 
-  static async initialize(db: SQLiteDatabasePort): Promise<void> {}
-
   async loadPresets(
     identity: SettingsIdentity,
   ): Promise<Partial<SettingsPresets>> {

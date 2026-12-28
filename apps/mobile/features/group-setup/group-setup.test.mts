@@ -37,6 +37,7 @@ import {
   selectPrimaryTalk,
   settingsForChoices,
 } from "./talk";
+import { withStoreTables } from "../../platform/migrated-test-database.mts";
 
 const PERSONA = "0195c000-0000-7000-8000-0000000000b1";
 const CONNECTION = "0195c000-0000-7000-8000-0000000000b2";
@@ -139,9 +140,8 @@ describe("room settings persistence", () => {
   });
 
   it("persists room settings and per-seat drunk through saveRoom/loadRoom", async () => {
-    const database = new DatabaseSync(":memory:");
+    const database = withStoreTables(new DatabaseSync(":memory:"));
     const port = adapter(database);
-    await SQLiteGroupConfigStore.initialize(port);
     const config = new SQLiteGroupConfigStore(port);
     const draft: GroupRoomDraft = {
       id: null,

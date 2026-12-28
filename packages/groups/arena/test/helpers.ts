@@ -1,4 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
+import { withStoreTables } from "../../../schema/migrations/test-support";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
@@ -38,7 +39,7 @@ export function port(db: DatabaseSync): SQLiteDatabasePort {
 }
 
 export async function ready(path = ":memory:", now = date) {
-  const db = new DatabaseSync(path);
+  const db = withStoreTables(new DatabaseSync(path));
   db.exec("PRAGMA foreign_keys=ON");
   const store = new SQLiteArenaStore(port(db), { deviceId: id(999), now });
   await store.initialize();

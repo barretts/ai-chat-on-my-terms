@@ -121,7 +121,6 @@ export interface BenchSession {
 export async function createBenchSession(): Promise<BenchSession> {
   const database = await openMobileDatabase();
   const generationSession: GenerationSession = await createGenerationSession();
-  await SQLiteGroupConfigStore.initialize(database);
   const config = new SQLiteGroupConfigStore(database);
   const blobs: BlobStore = await openMobileBlobStore(database);
   const history = new SQLiteChatHistory(database);

@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "vitest";
 import { DatabaseSync } from "node:sqlite";
+import { withStoreTables } from "../../../schema/migrations/test-support";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -77,7 +78,7 @@ function adapter(database: DatabaseSync): SQLiteDatabasePort {
 async function durable() {
   const dir = await mkdtemp(join(tmpdir(), "locallab-tools-"));
   const path = join(dir, "tools.sqlite");
-  let database = new DatabaseSync(path);
+  let database = withStoreTables(new DatabaseSync(path));
   cleanup.push(async () => {
     database.close();
     await rm(dir, { recursive: true, force: true });
@@ -94,7 +95,7 @@ async function durable() {
     },
     async reopen() {
       database.close();
-      database = new DatabaseSync(path);
+      database = withStoreTables(new DatabaseSync(path));
       store = new SQLiteToolInvocationStore(
         adapter(database),
         id(20),
@@ -1341,7 +1342,9 @@ test("aggregate metadata bytes stop below event count and per-event caps with on
 
 test("real shared mobile facade claims invocation after unrelated rollback and preserves an ordinary write", async () => {
   const directory = await mkdtemp(join(tmpdir(), "locallab-tools-shared-"));
-  const database = new DatabaseSync(join(directory, "tools.sqlite"));
+  const database = withStoreTables(
+    new DatabaseSync(join(directory, "tools.sqlite")),
+  );
   try {
     const db = sharedMobileDatabase(adapter(database));
     const store = new SQLiteToolInvocationStore(db, id(20), () => timestamp);

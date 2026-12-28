@@ -3,15 +3,13 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { withStoreTables } from "../../../schema/migrations/test-support";
 import test from "node:test";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
 } from "@locallab/storage/sqlite-core";
-import {
-  initializeConversationLibrary,
-  SQLiteConversationLibrary,
-} from "../src/index.js";
+import { SQLiteConversationLibrary } from "../src/index.js";
 
 function adapter(database: DatabaseSync): SQLiteDatabasePort {
   return {
@@ -36,7 +34,7 @@ function adapter(database: DatabaseSync): SQLiteDatabasePort {
 }
 
 async function setup(path: string): Promise<DatabaseSync> {
-  const db = new DatabaseSync(path);
+  const db = withStoreTables(new DatabaseSync(path));
   db.exec("PRAGMA foreign_keys=ON");
   db.exec(
     await readFile(
@@ -44,13 +42,12 @@ async function setup(path: string): Promise<DatabaseSync> {
       "utf8",
     ),
   );
-  await initializeConversationLibrary(adapter(db));
-  db.exec(`CREATE TABLE chat_history_metadata (conversation_id TEXT PRIMARY KEY, model_id TEXT, last_used_at TEXT);
-    CREATE TABLE managed_blobs (id TEXT PRIMARY KEY, managed_path TEXT NOT NULL);`);
-  db.exec(`CREATE TABLE chat_appearance (conversation_id TEXT PRIMARY KEY, appearance_json TEXT NOT NULL);
-    CREATE TABLE group_room_conversations (conversation_id TEXT PRIMARY KEY, group_room_id TEXT NOT NULL);
-    CREATE TABLE conversation_personas (conversation_id TEXT PRIMARY KEY, persona_id TEXT);
-    CREATE TABLE persona_profiles (persona_id TEXT PRIMARY KEY, photo_attachment_id TEXT);`);
+  db.exec(`DROP TABLE IF EXISTS chat_history_metadata; CREATE TABLE chat_history_metadata (conversation_id TEXT PRIMARY KEY, model_id TEXT, last_used_at TEXT);
+    DROP TABLE IF EXISTS managed_blobs; CREATE TABLE managed_blobs (id TEXT PRIMARY KEY, managed_path TEXT NOT NULL);`);
+  db.exec(`DROP TABLE IF EXISTS chat_appearance; CREATE TABLE chat_appearance (conversation_id TEXT PRIMARY KEY, appearance_json TEXT NOT NULL);
+    DROP TABLE IF EXISTS group_room_conversations; CREATE TABLE group_room_conversations (conversation_id TEXT PRIMARY KEY, group_room_id TEXT NOT NULL);
+    DROP TABLE IF EXISTS conversation_personas; CREATE TABLE conversation_personas (conversation_id TEXT PRIMARY KEY, persona_id TEXT);
+    DROP TABLE IF EXISTS persona_profiles; CREATE TABLE persona_profiles (persona_id TEXT PRIMARY KEY, photo_attachment_id TEXT);`);
   return db;
 }
 
@@ -113,7 +110,7 @@ test("folders, covers, moves, local text search and deletion tombstones survive 
     );
     db.close();
 
-    const reopened = new DatabaseSync(path);
+    const reopened = withStoreTables(new DatabaseSync(path));
     try {
       const restored = new SQLiteConversationLibrary(adapter(reopened));
       assert.deepEqual(await restored.listFolders(), [
@@ -225,7 +222,7 @@ test("search reflects selected response text and excludes nested tools, reasonin
   const path = join(dir, "chat.sqlite");
   let db = await setup(path);
   try {
-    db.exec(`CREATE TABLE response_variants (
+    db.exec(`DROP TABLE IF EXISTS response_variants; CREATE TABLE response_variants (
       id TEXT PRIMARY KEY, message_id TEXT NOT NULL, selected INTEGER NOT NULL,
       content_json TEXT NOT NULL
     ); INSERT INTO conversations(id,title,created_at,updated_at) VALUES('chat','Search fixture','now','now')`);
@@ -297,7 +294,7 @@ test("search reflects selected response text and excludes nested tools, reasonin
     ])
       assert.deepEqual((await library.search(query)).conversations, []);
     db.close();
-    db = new DatabaseSync(path);
+    db = withStoreTables(new DatabaseSync(path));
     const restored = new SQLiteConversationLibrary(adapter(db));
     assert.equal(
       (await restored.search("selected answer")).conversations[0]?.snippet,

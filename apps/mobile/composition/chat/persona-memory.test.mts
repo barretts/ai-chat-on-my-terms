@@ -25,6 +25,7 @@ import {
   personaMemoryPolicy,
   personaSystemPrompt,
 } from "./persona-memory";
+import { withStoreTables } from "../../platform/migrated-test-database.mts";
 
 const id = (n: number) =>
   `0195c000-0000-7000-8000-${n.toString().padStart(12, "0")}`;
@@ -337,7 +338,7 @@ test("shared transaction facade rejects nested work and queries after scope clos
 });
 
 test("shared transaction binds blob helpers without nesting or changing the original catalog", async () => {
-  const native = new DatabaseSync(":memory:");
+  const native = withStoreTables(new DatabaseSync(":memory:"));
   const db = sharedMobileDatabase(adapter(native));
   const managed = new Map<string, Uint8Array>();
   const files: BlobFilePort = {
@@ -367,7 +368,6 @@ test("shared transaction binds blob helpers without nesting or changing the orig
   let escaped: BlobStore | undefined;
   try {
     const catalog = new SQLiteBlobCatalog(db);
-    await catalog.initialize();
     const blobs = new BlobStore(files, catalog);
     await db.withTransactionAsync(async (transaction) => {
       assert.ok(transaction);

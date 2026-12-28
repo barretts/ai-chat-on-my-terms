@@ -17,10 +17,7 @@ import {
   type ContextMessage,
   type ContextPolicy,
 } from "../../context/src/index";
-import {
-  initializeChatHistory,
-  SQLiteChatHistory,
-} from "../../history/src/index";
+import { SQLiteChatHistory } from "../../history/src/index";
 import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 
 export interface AdvancedContextOptions {
@@ -104,7 +101,6 @@ export interface AdvancedChatRunHandle extends ChatRunHandle {
 export class AdvancedChatEngine {
   private readonly history: SQLiteChatHistory;
   private readonly core: ChatEngine;
-  private initialized?: Promise<void>;
 
   constructor(private readonly options: AdvancedChatEngineOptions) {
     this.history = new SQLiteChatHistory(options.db);
@@ -118,7 +114,6 @@ export class AdvancedChatEngine {
   async regenerate(
     input: Omit<AdvancedSendInput, "text"> & { userMessageId: string },
   ): Promise<AdvancedChatRunHandle> {
-    await this.ensureInitialized();
     const row = await this.options.db.getFirstAsync<{
       parts_json: string;
       sequence: number;
@@ -147,7 +142,6 @@ export class AdvancedChatEngine {
     userMessageId?: string,
     beforeSequence?: number,
   ): Promise<AdvancedChatRunHandle> {
-    await this.ensureInitialized();
     const conversation = await this.history.getConversation(
       input.conversationId,
     );
@@ -207,7 +201,6 @@ export class AdvancedChatEngine {
   async beginAssistantTurn(
     input: AdvancedAssistantTurnInput,
   ): Promise<AdvancedAssistantRunHandle> {
-    await this.ensureInitialized();
     const conversation = await this.history.getConversation(
       input.conversationId,
     );
@@ -281,11 +274,6 @@ export class AdvancedChatEngine {
 
   getProjection(conversationId: string) {
     return this.core.getProjection(conversationId);
-  }
-
-  private async ensureInitialized(): Promise<void> {
-    this.initialized ??= initializeChatHistory(this.options.db);
-    await this.initialized;
   }
 
   private async resolveSavedBinding(

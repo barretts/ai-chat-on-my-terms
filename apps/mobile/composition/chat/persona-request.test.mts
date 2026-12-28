@@ -3,7 +3,6 @@ import { readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "vitest";
 import { AdvancedChatEngine } from "@locallab/chat/engine-advanced";
-import { initializeChatHistory } from "@locallab/chat/history";
 import { ContextBudgetError, type ContextPolicy } from "@locallab/chat/context";
 import type { SecretStore } from "@locallab/remote/secrets";
 import type {
@@ -84,7 +83,6 @@ async function fixture(
     id(3),
     "Persona request fixture",
   );
-  await initializeChatHistory(db);
   await db.runAsync(
     "INSERT INTO chat_history_metadata(conversation_id,model_id,last_used_at) VALUES(?,NULL,NULL)",
     id(3),

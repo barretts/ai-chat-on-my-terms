@@ -188,7 +188,6 @@ test("sqlite ledger persists server job ids", async () => {
     },
   };
   const ledger = new SqliteServerJobLedger(db);
-  await ledger.initialize();
   await ledger.record("job-1", "p-9", "comfyui");
   assert.equal(await ledger.lookup("job-1"), "p-9");
   await ledger.clear("job-1");

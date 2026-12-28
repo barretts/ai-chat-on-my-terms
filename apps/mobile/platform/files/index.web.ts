@@ -250,7 +250,6 @@ export async function createMobileBlobCatalog(
   database: SQLiteDatabasePort,
 ): Promise<SQLiteBlobCatalog> {
   const catalog = new SQLiteBlobCatalog(database);
-  await catalog.initialize();
   return catalog;
 }
 

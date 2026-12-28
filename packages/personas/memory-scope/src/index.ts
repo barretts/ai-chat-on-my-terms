@@ -101,24 +101,6 @@ export function boundedFragments(
   return result;
 }
 
-const SCHEMA_SQL = `
-CREATE TABLE IF NOT EXISTS persona_memory_policy (
-  persona_id TEXT PRIMARY KEY NOT NULL,
-  extract INTEGER CHECK (extract IN (0,1)),
-  inject INTEGER CHECK (inject IN (0,1)),
-  share INTEGER NOT NULL DEFAULT 0 CHECK (share IN (0,1)),
-  updated_at TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS memory_persona_associations (
-  memory_id TEXT NOT NULL,
-  persona_id TEXT NOT NULL,
-  created_at TEXT NOT NULL,
-  PRIMARY KEY (memory_id, persona_id)
-);
-CREATE INDEX IF NOT EXISTS memory_persona_associations_persona
-  ON memory_persona_associations(persona_id, memory_id);
-`;
-
 function triState(value: boolean | null): 0 | 1 | null {
   if (value === null) return null;
   return value ? 1 : 0;
@@ -132,10 +114,6 @@ export class SQLitePersonaMemoryScope {
   constructor(db: SQLiteDatabasePort, now = () => new Date()) {
     this.db = db;
     this.now = now;
-  }
-
-  async initialize(): Promise<void> {
-    await this.db.execAsync(SCHEMA_SQL);
   }
 
   async policy(personaId: string): Promise<PersonaMemoryPolicy | null> {

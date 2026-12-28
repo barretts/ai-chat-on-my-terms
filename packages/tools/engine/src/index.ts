@@ -19,7 +19,7 @@ import {
   type RunEvent,
   type RunRequest,
 } from "@locallab/contracts/run-events";
-export { SQLiteToolInvocationStore, TOOL_ENGINE_SQL } from "./sqlite";
+export { SQLiteToolInvocationStore } from "./sqlite";
 export type { StoredToolInvocation } from "./sqlite";
 
 export interface ToolExecutionContext {

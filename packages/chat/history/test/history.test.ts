@@ -3,12 +3,13 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { withStoreTables } from "../../../schema/migrations/test-support";
 import test from "node:test";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
 } from "@locallab/storage/sqlite-core";
-import { initializeChatHistory, SQLiteChatHistory } from "../src/index.js";
+import { SQLiteChatHistory } from "../src/index.js";
 
 function adapter(database: DatabaseSync): SQLiteDatabasePort {
   return {
@@ -33,7 +34,7 @@ function adapter(database: DatabaseSync): SQLiteDatabasePort {
 }
 
 async function setup(path: string): Promise<DatabaseSync> {
-  const db = new DatabaseSync(path);
+  const db = withStoreTables(new DatabaseSync(path));
   db.exec("PRAGMA foreign_keys=ON");
   db.exec(
     await readFile(
@@ -41,7 +42,6 @@ async function setup(path: string): Promise<DatabaseSync> {
       "utf8",
     ),
   );
-  await initializeChatHistory(adapter(db));
   return db;
 }
 
@@ -131,7 +131,7 @@ test("allocation, selected regenerated variant, model metadata, and stale contin
     });
     db.close();
 
-    const reopened = new DatabaseSync(path);
+    const reopened = withStoreTables(new DatabaseSync(path));
     try {
       const restored = new SQLiteChatHistory(adapter(reopened));
       assert.deepEqual(

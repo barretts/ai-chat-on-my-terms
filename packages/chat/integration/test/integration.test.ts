@@ -4,6 +4,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { withStoreTables } from "../../../schema/migrations/test-support";
 import { ChatEngine } from "../../engine-core/src/index";
 import { SQLiteGenerationLifecycle } from "@locallab/generation-lifecycle-ios";
 import type { ProviderPort } from "@locallab/contracts/ports";
@@ -300,7 +301,7 @@ describe("chat integration facade", () => {
       },
     });
     try {
-      database = new DatabaseSync(path);
+      database = withStoreTables(new DatabaseSync(path));
       database.exec(
         await readFile(
           new URL("../../../schema/core/001_core.sql", import.meta.url),
@@ -315,7 +316,6 @@ describe("chat integration facade", () => {
         .run(conversationId);
       const db = dbPort(database);
       const lifecycle = new SQLiteGenerationLifecycle(db);
-      await lifecycle.initialize();
       let nextId = 600;
       const engine = new ChatEngine({
         db,
@@ -421,7 +421,7 @@ describe("chat integration facade", () => {
       }
       database.close();
       database = undefined;
-      reopened = new DatabaseSync(path);
+      reopened = withStoreTables(new DatabaseSync(path));
       const restored = await new ChatEngine({
         db: dbPort(reopened),
       }).getProjection(conversationId);

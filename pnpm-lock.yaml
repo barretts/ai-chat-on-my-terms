@@ -349,6 +349,9 @@ importers:
         specifier: workspace:*
         version: link:../../../packages/storage
     devDependencies:
+      '@locallab/schema':
+        specifier: workspace:*
+        version: link:../../../packages/schema
       '@types/node':
         specifier: 24.0.10
         version: 24.0.10

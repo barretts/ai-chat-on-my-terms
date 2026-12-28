@@ -172,7 +172,6 @@ export async function createMobileChatAttachmentIntake(options: {
       previews.delete(ref);
     },
   );
-  await attachments.initialize();
   const source = options.source ?? createExpoChatAttachmentSource();
   const withReadableUri = async <T>(
     uri: string,

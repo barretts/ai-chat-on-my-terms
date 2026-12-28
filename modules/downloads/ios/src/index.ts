@@ -69,22 +69,6 @@ export interface DownloadRepository {
 export class SQLiteDownloadRepository implements DownloadRepository {
   constructor(private readonly db: SQLiteDatabasePort) {}
 
-  async initialize(): Promise<void> {
-    await this.db.execAsync(`
-      CREATE TABLE IF NOT EXISTS ios_model_downloads (
-        id TEXT PRIMARY KEY NOT NULL,
-        record_json TEXT NOT NULL,
-        task_id TEXT,
-        state TEXT NOT NULL,
-        updated_at TEXT NOT NULL
-      );
-      CREATE INDEX IF NOT EXISTS ios_model_downloads_state
-        ON ios_model_downloads(state, updated_at);
-      CREATE INDEX IF NOT EXISTS ios_model_downloads_task
-        ON ios_model_downloads(task_id);
-    `);
-  }
-
   async get(id: string): Promise<DownloadRecord | undefined> {
     const row = await this.db.getFirstAsync<{ record_json: string }>(
       "SELECT record_json FROM ios_model_downloads WHERE id = ?",

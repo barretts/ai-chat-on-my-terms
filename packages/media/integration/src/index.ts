@@ -162,14 +162,6 @@ export class SqliteMediaSettingsStore {
     },
   ) {}
 
-  initialize(): Promise<void> {
-    return this.db.execAsync(`
-CREATE TABLE IF NOT EXISTS media_settings (
-  id TEXT PRIMARY KEY NOT NULL,
-  value_json TEXT NOT NULL CHECK (json_valid(value_json))
-);`);
-  }
-
   async load(): Promise<MediaSettings> {
     const row = await this.db.getFirstAsync<{ value_json: string }>(
       `SELECT value_json FROM media_settings WHERE id = ?`,
@@ -204,14 +196,6 @@ export class SqliteMediaServerConfigStore {
       getFirstAsync<T>(sql: string, ...params: unknown[]): Promise<T | null>;
     },
   ) {}
-
-  initialize(): Promise<void> {
-    return this.db.execAsync(`
-CREATE TABLE IF NOT EXISTS media_server_config (
-  id TEXT PRIMARY KEY NOT NULL,
-  value_json TEXT NOT NULL CHECK (json_valid(value_json))
-);`);
-  }
 
   async load(): Promise<MediaServerConfig | undefined> {
     const row = await this.db.getFirstAsync<{ value_json: string }>(

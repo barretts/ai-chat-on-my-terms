@@ -3,9 +3,10 @@ import { DatabaseSync } from "node:sqlite";
 import { test } from "vitest";
 import type { BlobStore } from "@locallab/storage/blobs";
 import { createMediaRuntime } from "./providers";
+import { withStoreTables } from "../../platform/migrated-test-database.mts";
 
 test("composition media runtime drives an offline comfyui job to a typed failure and survives reopen", async () => {
-  const raw = new DatabaseSync(":memory:");
+  const raw = withStoreTables(new DatabaseSync(":memory:"));
   raw.exec(`
 CREATE TABLE scheduled_jobs (
   id TEXT PRIMARY KEY,

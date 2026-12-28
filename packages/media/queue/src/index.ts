@@ -12,7 +12,6 @@ type DbPort = {
 };
 
 export interface ServerJobLedger {
-  initialize(): Promise<void>;
   record(jobId: string, serverJobId: string, backend: string): Promise<void>;
   lookup(jobId: string): Promise<string | undefined>;
   clear(jobId: string): Promise<void>;
@@ -20,7 +19,6 @@ export interface ServerJobLedger {
 
 export class MemoryServerJobLedger implements ServerJobLedger {
   private rows = new Map<string, { serverJobId: string; backend: string }>();
-  async initialize(): Promise<void> {}
   async record(
     jobId: string,
     serverJobId: string,
@@ -39,16 +37,6 @@ export class MemoryServerJobLedger implements ServerJobLedger {
 /** Durable jobId -> server job id map so reconnects never resubmit. */
 export class SqliteServerJobLedger implements ServerJobLedger {
   constructor(private readonly db: DbPort) {}
-  async initialize(): Promise<void> {
-    await this.db.execAsync(`
-      CREATE TABLE IF NOT EXISTS media_server_jobs (
-        job_id TEXT PRIMARY KEY NOT NULL,
-        server_job_id TEXT NOT NULL,
-        backend TEXT NOT NULL,
-        updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
-      );
-    `);
-  }
   async record(
     jobId: string,
     serverJobId: string,
@@ -106,7 +94,6 @@ export class RecoveringMediaBackend implements MediaBackendPort {
     reportProgress(progress: number): Promise<void>;
     reportServerJob(serverJobId: string): void;
   }): Promise<{ outputRefs: string[] }> {
-    await this.ledger.initialize();
     const existing = await this.ledger.lookup(context.jobId);
     if (existing !== undefined && this.inner.resume) {
       const resumed = await this.inner.resume({
@@ -155,7 +142,6 @@ export async function mediaQueueRows(
   scheduler: JobScheduler,
   ledger: ServerJobLedger,
 ): Promise<MediaQueueRow[]> {
-  await ledger.initialize();
   const rows: MediaQueueRow[] = [];
   for (const job of await scheduler.list()) {
     const serverJobId = await ledger.lookup(job.id);
