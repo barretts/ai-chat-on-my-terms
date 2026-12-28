@@ -37,7 +37,6 @@ import { AppLockSection } from "../app-lock/section";
 import { onAppLockFocus, takeAppLockFocus } from "../app-lock/focus";
 import { BackupSection } from "../backup/section";
 import { AccountSection } from "../account/section";
-import { BillingSection } from "../billing/section";
 import { CommunitySection } from "../community/section";
 import { SupportSection } from "../support/section";
 import { DevBenchSection } from "../group-bench/section";
@@ -1342,7 +1341,6 @@ export function ChatSettingsScreen(props: ChatSettingsScreenProps) {
       </View>
       <BackupSection />
       <AccountSection />
-      <BillingSection />
       <CommunitySection />
       <SupportSection />
       <AnalyticsSection />

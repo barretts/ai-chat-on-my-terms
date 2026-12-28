@@ -2,21 +2,18 @@ import { expect, test } from "@playwright/test";
 
 test("settings text follows the dark theme", async ({ page }) => {
   await page.goto("/chat?panel=settings");
-  const billing = page.getByText(
-    "Local-only mode: core features are free without any store.",
-    { exact: true },
-  );
+  // A section near the end of the page; once it shows, the rest have rendered.
+  const settled = page.getByText("Community themes", { exact: true }).first();
   await expect(async () => {
     const skip = page.getByRole("button", {
       name: "Continue without a model",
       exact: true,
     });
     if (await skip.isVisible()) await skip.click();
-    await expect(billing).toBeVisible({ timeout: 1_000 });
+    await expect(settled).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 30_000 });
 
   const sections = [
-    "Pro",
     "Community themes",
     "Support",
     "Analytics",

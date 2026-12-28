@@ -19,7 +19,6 @@ import { BackupProvider } from "../features/backup/provider";
 import { NetworkSharingDialog } from "../platform/network-sharing";
 import { AccountProvider } from "../features/account/provider";
 import { DiagnosticsProvider } from "../features/diagnostics/provider";
-import { BillingProvider, useBilling } from "../features/billing/provider";
 import { CommunityProvider } from "../features/community/provider";
 import { SupportProvider } from "../features/support/provider";
 import { useEffect, type ReactNode } from "react";
@@ -112,17 +111,6 @@ function RootNavigator() {
   );
 }
 
-function ProAwareLockProvider({ children }: { children: ReactNode }) {
-  const { entitlementPort } = useBilling();
-  return (
-    <AppLockProvider
-      {...(entitlementPort === null ? {} : { entitlements: entitlementPort })}
-    >
-      {children}
-    </AppLockProvider>
-  );
-}
-
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
@@ -130,19 +118,17 @@ export default function RootLayout() {
         <NetworkSharingDialog />
         <AppearanceBehaviorProvider batterySource={reactNativeBatterySource()}>
           <AccountProvider>
-            <BillingProvider>
-              <CommunityProvider>
-                <SupportProvider>
-                  <ProAwareLockProvider>
-                    <BackupProvider>
-                      <DiagnosticsProvider>
-                        <RootNavigator />
-                      </DiagnosticsProvider>
-                    </BackupProvider>
-                  </ProAwareLockProvider>
-                </SupportProvider>
-              </CommunityProvider>
-            </BillingProvider>
+            <CommunityProvider>
+              <SupportProvider>
+                <AppLockProvider>
+                  <BackupProvider>
+                    <DiagnosticsProvider>
+                      <RootNavigator />
+                    </DiagnosticsProvider>
+                  </BackupProvider>
+                </AppLockProvider>
+              </SupportProvider>
+            </CommunityProvider>
           </AccountProvider>
         </AppearanceBehaviorProvider>
       </AppThemeProvider>

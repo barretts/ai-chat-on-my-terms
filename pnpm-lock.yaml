@@ -456,21 +456,6 @@ importers:
         specifier: 3.2.4
         version: 3.2.4(@types/node@24.0.10)
 
-  modules/billing:
-    devDependencies:
-      '@locallab/entitlements':
-        specifier: workspace:*
-        version: link:../../packages/entitlements
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
   modules/downloads/ios:
     dependencies:
       '@locallab/jobs':
@@ -1050,18 +1035,6 @@ importers:
         version: 5.9.3
 
   packages/diagnostics:
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/entitlements:
     devDependencies:
       '@types/node':
         specifier: 24.0.10
