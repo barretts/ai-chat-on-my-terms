@@ -1,4 +1,4 @@
-import { errorDetails } from "@locallab/network-http";
+import { errorDetails } from "@locallab/providers/http";
 import { whisperLanguages, whisperModelById, whisperModels } from "./catalog";
 import type {
   ListenHandle,

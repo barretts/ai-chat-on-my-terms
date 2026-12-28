@@ -5,7 +5,7 @@ import {
   type FetchLike,
   type HttpAuthorizationPolicy,
   type HttpTransport,
-} from "@locallab/network-http";
+} from "../../http/src/index";
 
 export type LMStudioMode = "native" | "compatible";
 export interface LMStudioOptions {

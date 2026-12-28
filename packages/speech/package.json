@@ -13,8 +13,8 @@
     "test": "vitest run cloud audio-session && tsx --test audio-conversation/test/*.test.ts"
   },
   "dependencies": {
-    "@locallab/network-http": "workspace:*",
-    "@locallab/security-secrets": "workspace:*"
+    "@locallab/providers": "workspace:*",
+    "@locallab/remote": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "24.0.10",

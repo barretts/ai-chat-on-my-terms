@@ -3,7 +3,7 @@ import {
   createHttpTransport,
   type HttpTransport,
   type HttpRequestOptions,
-} from "@locallab/network-http";
+} from "../../http/src/index";
 import {
   createCompatibleLocalProvider,
   createCustomCompatiblePreset,

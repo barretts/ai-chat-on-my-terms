@@ -32,7 +32,7 @@ import {
   type CapabilityMap,
   type ProviderPort,
 } from "@locallab/contracts/ports";
-import { type FetchLike } from "@locallab/network-http";
+import { type FetchLike } from "@locallab/providers/http";
 import { type PersonaRecord } from "@locallab/personas/library";
 import { createOpenAIResponsesProvider } from "@locallab/providers/openai-first-run";
 import { useFocusEffect } from "expo-router";

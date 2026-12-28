@@ -10,8 +10,8 @@ import {
   createXaiVoices,
   type CloudVoiceProvider,
 } from "@locallab/speech/cloud";
-import type { FetchLike } from "@locallab/network-http";
-import type { SecretRef, SecretStore } from "@locallab/security-secrets";
+import type { FetchLike } from "@locallab/providers/http";
+import type { SecretRef, SecretStore } from "@locallab/remote/secrets";
 import type { SystemSpeechOutputPort } from "@locallab/speech-system";
 import type { OfflineSpeech } from "../../platform/speech/types";
 import type { OfflineTranscription } from "../../platform/whisper/types";

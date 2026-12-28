@@ -1,5 +1,5 @@
-import { errorDetails, HttpTransportError } from "@locallab/network-http";
-import { SecretStoreError } from "@locallab/security-secrets";
+import { errorDetails, HttpTransportError } from "@locallab/providers/http";
+import { SecretStoreError } from "@locallab/remote/secrets";
 
 export type CloudVoiceProviderId = "elevenlabs" | "xai";
 

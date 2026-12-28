@@ -1,4 +1,4 @@
-import { errorDetails } from "@locallab/network-http";
+import { errorDetails } from "@locallab/providers/http";
 import { sanitizeDiagnosticText } from "./sanitization";
 import { traceLog } from "./trace-log";
 

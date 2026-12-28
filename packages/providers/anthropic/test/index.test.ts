@@ -2,8 +2,8 @@ import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import type { RunRequest, RunEvent } from "@locallab/contracts/run-events";
 import { RunEventBatchSchema } from "@locallab/contracts/run-events";
-import type { SecretRef, SecretStore } from "@locallab/security-secrets";
-import type { FetchLike } from "@locallab/network-http";
+import type { SecretRef, SecretStore } from "@locallab/remote/secrets";
+import type { FetchLike } from "../../http/src/index";
 import {
   ANTHROPIC_VERSION,
   createAnthropicProvider,

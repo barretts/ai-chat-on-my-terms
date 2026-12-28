@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { HostScopedSecretStore } from "@locallab/security-secrets";
-import type { FetchLike } from "@locallab/network-http";
+import { HostScopedSecretStore } from "@locallab/remote/secrets";
+import type { FetchLike } from "@locallab/providers/http";
 import type { RunEvent, RunRequest } from "@locallab/contracts/run-events";
 import type {
   SQLiteDatabasePort,

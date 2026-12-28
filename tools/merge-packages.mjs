@@ -53,9 +53,11 @@ for (const member of members) {
     target: typeof target === "string" ? target : target.default,
   }));
   for (const [name, version] of Object.entries(manifest.dependencies ?? {}))
-    if (!memberNames.has(name)) dependencies[name] = version;
+    if (!memberNames.has(name) && name !== spec.name)
+      dependencies[name] = version;
   for (const [name, version] of Object.entries(manifest.devDependencies ?? {}))
-    if (!memberNames.has(name)) devDependencies[name] = version;
+    if (!memberNames.has(name) && name !== spec.name)
+      devDependencies[name] = version;
 }
 for (const name of Object.keys(dependencies)) delete devDependencies[name];
 for (const member of members) {
@@ -170,46 +172,69 @@ const sorted = (record) =>
   Object.fromEntries(
     Object.entries(record).sort(([a], [b]) => a.localeCompare(b)),
   );
-write(
-  join(spec.dir, "package.json"),
-  `${JSON.stringify(
-    {
-      name: spec.name,
-      version: "0.1.0",
-      private: true,
-      type: "module",
-      exports: Object.fromEntries(
-        members
-          .flatMap((member) =>
-            member.exports.map(({ key, target }) => [
-              `./${member.sub}${key.slice(1)}`,
-              `./${member.sub}/${target.replace(/^\.\//, "")}`,
-            ]),
-          )
-          .sort(([a], [b]) => a.localeCompare(b)),
-      ),
-      scripts: spec.scripts,
-      dependencies: sorted(dependencies),
-      devDependencies: sorted(devDependencies),
-    },
-    null,
-    2,
-  )}\n`,
+const memberExports = Object.fromEntries(
+  members.flatMap((member) =>
+    member.exports.map(({ key, target }) => [
+      `./${member.sub}${key.slice(1)}`,
+      `./${member.sub}/${target.replace(/^\.\//, "")}`,
+    ]),
+  ),
 );
-write(
-  join(spec.dir, "tsconfig.json"),
-  `${JSON.stringify(
-    {
-      extends: `${relative(join(root, spec.dir), root) || "."}/tsconfig.base.json`,
-      ...(spec.compilerOptions
-        ? { compilerOptions: spec.compilerOptions }
-        : {}),
-      include: spec.include ?? ["*/src/**/*.ts", "*/test/**/*.ts"],
-    },
-    null,
-    2,
-  )}\n`,
-);
+if (spec.append) {
+  // The package already exists (an earlier merge, or a package that keeps
+  // its own name): add the new members to it and leave the rest alone.
+  const manifest = JSON.parse(read(join(spec.dir, "package.json")));
+  manifest.exports = sorted({ ...manifest.exports, ...memberExports });
+  for (const field of ["dependencies", "devDependencies"])
+    for (const name of memberNames) delete manifest[field]?.[name];
+  for (const [name, version] of Object.entries(dependencies))
+    if (name !== spec.name && !manifest.devDependencies?.[name])
+      (manifest.dependencies ??= {})[name] = version;
+  for (const [name, version] of Object.entries(devDependencies))
+    if (name !== spec.name && !manifest.dependencies?.[name])
+      (manifest.devDependencies ??= {})[name] = version;
+  if (manifest.dependencies)
+    manifest.dependencies = sorted(manifest.dependencies);
+  if (manifest.devDependencies)
+    manifest.devDependencies = sorted(manifest.devDependencies);
+  if (spec.scripts) manifest.scripts = { ...manifest.scripts, ...spec.scripts };
+  write(
+    join(spec.dir, "package.json"),
+    `${JSON.stringify(manifest, null, 2)}\n`,
+  );
+} else {
+  write(
+    join(spec.dir, "package.json"),
+    `${JSON.stringify(
+      {
+        name: spec.name,
+        version: "0.1.0",
+        private: true,
+        type: "module",
+        exports: sorted(memberExports),
+        scripts: spec.scripts,
+        dependencies: sorted(dependencies),
+        devDependencies: sorted(devDependencies),
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  write(
+    join(spec.dir, "tsconfig.json"),
+    `${JSON.stringify(
+      {
+        extends: `${relative(join(root, spec.dir), root) || "."}/tsconfig.base.json`,
+        ...(spec.compilerOptions
+          ? { compilerOptions: spec.compilerOptions }
+          : {}),
+        include: spec.include ?? ["*/src/**/*.ts", "*/test/**/*.ts"],
+      },
+      null,
+      2,
+    )}\n`,
+  );
+}
 
 // 3. Imports. Inside the new package a member is reached by relative path.
 const sources = git(

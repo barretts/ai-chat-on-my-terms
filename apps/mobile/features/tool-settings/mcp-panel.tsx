@@ -7,7 +7,7 @@ import {
   VisibleSwitch as Switch,
   containerEdgeColor,
 } from "@locallab/ui/primitives";
-import type { SecretRef, SecretStore } from "@locallab/security-secrets";
+import type { SecretRef, SecretStore } from "@locallab/remote/secrets";
 import { mcpErrorResult } from "@locallab/tools/mcp-http";
 import { createId } from "../../platform/crypto";
 import { SharingPermissionError } from "../../platform/network-sharing-core";

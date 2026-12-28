@@ -1,5 +1,5 @@
 import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
-import type { SecretRef } from "@locallab/security-secrets";
+import type { SecretRef } from "@locallab/remote/secrets";
 import {
   SQLiteConnectionRepository,
   chatConnectionKind,

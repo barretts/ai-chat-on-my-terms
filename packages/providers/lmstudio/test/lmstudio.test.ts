@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { HttpTransport, SseMessage } from "@locallab/network-http";
+import type { HttpTransport, SseMessage } from "../../http/src/index";
 import { createLMStudioAdapter } from "../src/index.js";
 import type { RunRequest } from "@locallab/contracts/run-events";
 

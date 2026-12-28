@@ -14,9 +14,9 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { SecretStoreError } from "@locallab/security-secrets";
+import { SecretStoreError } from "@locallab/remote/secrets";
 import { Dialog, Icon, Portal, Text, useTheme } from "react-native-paper";
-import type { SecretRef } from "@locallab/security-secrets";
+import type { SecretRef } from "@locallab/remote/secrets";
 import {
   NativeButton,
   NativeInput,

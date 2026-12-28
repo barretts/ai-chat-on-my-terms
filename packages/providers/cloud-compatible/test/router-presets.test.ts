@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { RunRequest } from "@locallab/contracts/run-events";
-import type { FetchLike } from "@locallab/network-http";
-import type { SecretRef, SecretStore } from "@locallab/security-secrets";
+import type { FetchLike } from "../../http/src/index";
+import type { SecretRef, SecretStore } from "@locallab/remote/secrets";
 import {
   createCloudCompatibleProvider,
   encodeChatCompletionRequest,

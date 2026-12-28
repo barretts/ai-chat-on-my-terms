@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { RunRequest, RunEvent } from "@locallab/contracts/run-events";
-import type { SecretRef, SecretStore } from "@locallab/security-secrets";
-import type { FetchLike } from "@locallab/network-http";
+import type { SecretRef, SecretStore } from "@locallab/remote/secrets";
+import type { FetchLike } from "@locallab/providers/http";
 import { createOpenAIResponsesProvider } from "../../../packages/providers/openai-first-run/src/index.js";
 
 const runId = "018f0b1a-7b3c-7abc-8def-123456789abc";

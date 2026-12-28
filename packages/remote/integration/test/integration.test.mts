@@ -20,11 +20,11 @@ import {
   helloProof,
   mobileRouteTicketHash,
 } from "../../crypto/src/index";
-import type { PairingQrV1 } from "@locallab/service-contracts/pairing";
+import type { PairingQrV1 } from "@locallab/contracts/service/pairing";
 import type {
   EncryptedPayload,
   EncryptedRelayFrameV1,
-} from "@locallab/service-contracts/relay";
+} from "@locallab/contracts/service/relay";
 import {
   createPairingClient,
   type WebSocketLike,

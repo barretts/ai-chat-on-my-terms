@@ -1,5 +1,5 @@
-import type { SecretRef, SecretStore } from "@locallab/security-secrets";
-import { httpResponseError } from "@locallab/network-http";
+import type { SecretRef, SecretStore } from "@locallab/remote/secrets";
+import { httpResponseError } from "@locallab/providers/http";
 import { registerDiagnosticSecret } from "../../features/diagnostics/sanitization";
 import {
   authorizeResearchRequest,

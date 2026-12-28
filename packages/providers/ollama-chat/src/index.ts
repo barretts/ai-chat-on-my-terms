@@ -5,7 +5,7 @@ import {
   httpResponseError,
   HttpTransportError,
   type HttpTransport,
-} from "@locallab/network-http";
+} from "../../http/src/index";
 import type { OllamaModelService } from "../../ollama-models/src/index";
 
 /** Resolved connection data is supplied by the host at request time. */

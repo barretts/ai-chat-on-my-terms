@@ -25,7 +25,7 @@ import type { Revision } from "@locallab/contracts/identity";
 import {
   EncryptedPayloadSchema,
   type EncryptedPayload,
-} from "@locallab/service-contracts/relay";
+} from "@locallab/contracts/service/relay";
 import { createUuidV7 } from "../../crypto/src/index";
 import {
   MergeStore,

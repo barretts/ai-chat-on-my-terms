@@ -1,6 +1,6 @@
 import type { ProviderPort } from "@locallab/contracts/ports";
 import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
-import { createHttpTransport } from "@locallab/network-http";
+import { createHttpTransport } from "@locallab/providers/http";
 import { createCompatibleLocalProvider } from "@locallab/providers/compatible-local";
 
 /**

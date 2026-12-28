@@ -8,6 +8,7 @@
     "./client": "./client/src/index.ts",
     "./crypto": "./crypto/src/index.ts",
     "./integration": "./integration/src/index.ts",
+    "./secrets": "./secrets/src/index.ts",
     "./sync-composition": "./sync-composition/src/index.ts",
     "./sync-icloud": "./sync-icloud/src/index.ts",
     "./sync-merge": "./sync-merge/src/index.ts",
@@ -17,12 +18,11 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test */test/*.test.mts"
+    "test": "tsx --test */test/*.test.mts secrets/test/secrets.test.ts"
   },
   "dependencies": {
     "@locallab/contracts": "workspace:*",
     "@locallab/icloud": "workspace:*",
-    "@locallab/service-contracts": "workspace:*",
     "zod": "4.1.12"
   },
   "devDependencies": {

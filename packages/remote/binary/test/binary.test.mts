@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import {
   MAX_MEDIA_CHUNK_BYTES,
   type EncryptedPayload,
-} from "@locallab/service-contracts/relay";
+} from "@locallab/contracts/service/relay";
 import {
   BinaryReceiver,
   BinaryTransferError,

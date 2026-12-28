@@ -1,5 +1,5 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { EncryptedPayloadSchema } from "@locallab/service-contracts/relay";
+import { EncryptedPayloadSchema } from "@locallab/contracts/service/relay";
 import {
   deriveHandshakeKey,
   deriveHandshakeNonceKey,

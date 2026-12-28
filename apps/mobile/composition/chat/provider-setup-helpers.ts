@@ -2,14 +2,14 @@ import type {
   SecretDescriptor,
   SecretRef,
   SecretStore,
-} from "@locallab/security-secrets";
+} from "@locallab/remote/secrets";
 import type { ChatProviderKind } from "./providers";
 import {
   createHttpTransport,
   HttpTransportError,
   errorDetails,
   type FetchLike,
-} from "@locallab/network-http";
+} from "@locallab/providers/http";
 import { CLOUD_COMPATIBLE_PRESETS } from "@locallab/providers/cloud-compatible";
 
 /** Store an entered API key in the shape consumed by the selected adapter. */

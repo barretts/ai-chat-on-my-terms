@@ -13,7 +13,6 @@
   },
   "dependencies": {
     "@locallab/contracts": "workspace:*",
-    "@locallab/service-contracts": "workspace:*",
     "ws": "7.5.13",
     "zod": "4.1.12",
     "@locallab/remote": "workspace:*"

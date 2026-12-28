@@ -6,8 +6,8 @@ import {
   HttpTransportError,
   type FetchLike,
   type HttpTransport,
-} from "@locallab/network-http";
-import type { SecretRef, SecretStore } from "@locallab/security-secrets";
+} from "../../http/src/index";
+import type { SecretRef, SecretStore } from "@locallab/remote/secrets";
 
 export const DEFAULT_RESPONSES_ENDPOINT = "https://api.openai.com/v1/responses";
 

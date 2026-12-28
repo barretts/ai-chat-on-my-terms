@@ -10,18 +10,18 @@ import {
   PAIRING_PROTOCOL,
   PairingQrV1Schema,
   type PairingQrV1,
-} from "@locallab/service-contracts/pairing";
+} from "@locallab/contracts/service/pairing";
 import {
   EncryptedPayloadSchema,
   EncryptedRelayFrameV1Schema,
   validateRelayFrameSize,
   type EncryptedPayload,
   type EncryptedRelayFrameV1,
-} from "@locallab/service-contracts/relay";
+} from "@locallab/contracts/service/relay";
 
 /**
  * T093: project pairing QR v1 crypto (RE-01/RE-06). Wire shapes are frozen in
- * @locallab/service-contracts; the KDF/HKDF layout below is the cross-language
+ * @locallab/contracts/service; the KDF/HKDF layout below is the cross-language
  * contract shared with apps/companion/remote/crypto through
  * fixtures/pairing-vectors.json:
  * - IKM = 32-byte pairing secret; salt = mobileSalt(16) || companionSalt(16).

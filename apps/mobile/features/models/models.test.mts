@@ -22,7 +22,7 @@ import { SQLiteConnectionRepository } from "../connections";
 import { SQLiteChatProviderRegistry } from "../../composition/chat/providers";
 import { SQLiteModelSelectionRepository } from "./selection";
 import { createConnectionModels } from "./connections";
-import type { SecretStore } from "@locallab/security-secrets";
+import type { SecretStore } from "@locallab/remote/secrets";
 import { withStoreTables } from "../../platform/migrated-test-database.mts";
 
 describe("model manager actions", () => {

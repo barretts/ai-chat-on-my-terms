@@ -1,4 +1,4 @@
-import { type SecretRef, type SecretStore } from "@locallab/security-secrets";
+import { type SecretRef, type SecretStore } from "@locallab/remote/secrets";
 import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import { SQLiteModelSelectionRepository } from "../../features/models/selection";
 import { putProviderCredential } from "./provider-setup-helpers";

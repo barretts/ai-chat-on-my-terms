@@ -4,7 +4,7 @@ import {
   RunEventBatchSchema,
   type RunRequest,
 } from "@locallab/contracts/run-events";
-import { createHttpTransport, type FetchLike } from "@locallab/network-http";
+import { createHttpTransport, type FetchLike } from "../../http/src/index";
 import { OllamaModelService } from "../../ollama-models/src/index";
 import { createOllamaChatProvider } from "../src/index.js";
 

@@ -4,7 +4,7 @@ import {
   localFailureCause,
   retainLocalFailureCause,
 } from "@locallab/contracts/local-failure-details";
-import { errorDetails } from "@locallab/network-http";
+import { errorDetails } from "@locallab/providers/http";
 import { strToU8 } from "fflate";
 import { WORKSPACE_LIMITS } from "../../features/workspace-files/store";
 import { sanitizeDiagnosticText } from "../../features/diagnostics/sanitization";

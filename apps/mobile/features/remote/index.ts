@@ -11,7 +11,7 @@
 import {
   PairingQrV1Schema,
   type PairingQrV1,
-} from "@locallab/service-contracts/pairing";
+} from "@locallab/contracts/service/pairing";
 
 export type { PairingQrV1 };
 export interface StoredPairing {

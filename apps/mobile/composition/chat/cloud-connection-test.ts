@@ -1,5 +1,5 @@
-import type { FetchLike } from "@locallab/network-http";
-import type { SecretStore } from "@locallab/security-secrets";
+import type { FetchLike } from "@locallab/providers/http";
+import type { SecretStore } from "@locallab/remote/secrets";
 import type { SavedConnection } from "../../features/connections";
 import { savedConnectionRegistration } from "./connection-catalog";
 import { verifyOpenRouterCredential } from "./provider-setup-helpers";

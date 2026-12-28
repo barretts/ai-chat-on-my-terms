@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createHttpTransport, type FetchLike } from "@locallab/network-http";
+import { createHttpTransport, type FetchLike } from "../../http/src/index";
 import { OllamaModelService } from "../src/index.js";
 
 const origin = "http://127.0.0.1:11434";

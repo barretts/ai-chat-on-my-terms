@@ -2,8 +2,8 @@ import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { DatabaseSync } from "node:sqlite";
 import { expect, it, vi } from "vitest";
-import type { SecureValuePort } from "@locallab/security-secrets";
-import { HostScopedSecretStore } from "@locallab/security-secrets";
+import type { SecureValuePort } from "@locallab/remote/secrets";
+import { HostScopedSecretStore } from "@locallab/remote/secrets";
 import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import { ToolRegistry } from "@locallab/tools/engine";
 import {

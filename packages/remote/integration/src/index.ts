@@ -27,7 +27,7 @@ import {
   validateRelayFrameSize,
   type EncryptedPayload,
   type EncryptedRelayFrameV1,
-} from "@locallab/service-contracts/relay";
+} from "@locallab/contracts/service/relay";
 import type { MergeStore } from "../../sync-merge/src/index";
 import { SyncTransport } from "../../sync-transport/src/index";
 export type { SyncTransport };

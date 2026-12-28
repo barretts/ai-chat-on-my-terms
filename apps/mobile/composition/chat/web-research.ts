@@ -1,6 +1,6 @@
 import type { ProviderPort } from "@locallab/contracts/ports";
 import type { RunEvent } from "@locallab/contracts/run-events";
-import { errorDetails, httpResponseError } from "@locallab/network-http";
+import { errorDetails, httpResponseError } from "@locallab/providers/http";
 import { sanitizeDiagnosticText } from "../../features/diagnostics/sanitization";
 import { SharingPermissionError } from "../../platform/network-sharing-core";
 

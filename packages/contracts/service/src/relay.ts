@@ -1,10 +1,7 @@
 import { z } from "zod";
-import { EntityIdSchema } from "@locallab/contracts/identity";
-import { RunEventSchema } from "@locallab/contracts/run-events";
-import {
-  SyncRecordSchema,
-  TombstoneSchema,
-} from "@locallab/contracts/entities";
+import { EntityIdSchema } from "../../src/identity";
+import { RunEventSchema } from "../../src/run-events";
+import { SyncRecordSchema, TombstoneSchema } from "../../src/entities";
 
 export const MAX_RELAY_FRAME_BYTES = 1_048_576;
 export const MAX_MEDIA_CHUNK_BYTES = 262_144;

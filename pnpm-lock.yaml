@@ -52,9 +52,6 @@ importers:
       '@locallab/backup':
         specifier: workspace:*
         version: link:../../packages/backup
-      '@locallab/capabilities':
-        specifier: workspace:*
-        version: link:../../packages/capabilities
       '@locallab/chat':
         specifier: workspace:*
         version: link:../../packages/chat
@@ -94,9 +91,6 @@ importers:
       '@locallab/models':
         specifier: workspace:*
         version: link:../../packages/models
-      '@locallab/network-http':
-        specifier: workspace:*
-        version: link:../../packages/network/http
       '@locallab/personas':
         specifier: workspace:*
         version: link:../../packages/personas
@@ -112,12 +106,6 @@ importers:
       '@locallab/search-semantic':
         specifier: workspace:*
         version: link:../../packages/search/semantic
-      '@locallab/security-secrets':
-        specifier: workspace:*
-        version: link:../../packages/security/secrets
-      '@locallab/service-contracts':
-        specifier: workspace:*
-        version: link:../../packages/service-contracts
       '@locallab/speech':
         specifier: workspace:*
         version: link:../../packages/speech
@@ -526,25 +514,6 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  packages/capabilities:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
   packages/chat:
     dependencies:
       '@locallab/contracts':
@@ -700,9 +669,6 @@ importers:
         specifier: 4.1.12
         version: 4.1.12
     devDependencies:
-      '@locallab/network-http':
-        specifier: workspace:*
-        version: link:../network/http
       '@locallab/providers':
         specifier: workspace:*
         version: link:../providers
@@ -763,18 +729,6 @@ importers:
         specifier: 3.2.4
         version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
-  packages/network/http:
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
   packages/personas:
     dependencies:
       '@locallab/contracts':
@@ -787,9 +741,6 @@ importers:
         specifier: 4.1.12
         version: 4.1.12
     devDependencies:
-      '@locallab/network-http':
-        specifier: workspace:*
-        version: link:../network/http
       '@locallab/providers':
         specifier: workspace:*
         version: link:../providers
@@ -811,18 +762,12 @@ importers:
 
   packages/providers:
     dependencies:
-      '@locallab/capabilities':
-        specifier: workspace:*
-        version: link:../capabilities
       '@locallab/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@locallab/network-http':
+      '@locallab/remote':
         specifier: workspace:*
-        version: link:../network/http
-      '@locallab/security-secrets':
-        specifier: workspace:*
-        version: link:../security/secrets
+        version: link:../remote
       '@locallab/tools':
         specifier: workspace:*
         version: link:../tools
@@ -848,9 +793,6 @@ importers:
       '@locallab/icloud':
         specifier: workspace:*
         version: link:../../modules/icloud
-      '@locallab/service-contracts':
-        specifier: workspace:*
-        version: link:../service-contracts
       zod:
         specifier: 4.1.12
         version: 4.1.12
@@ -899,45 +841,14 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  packages/security/secrets:
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/service-contracts:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
   packages/speech:
     dependencies:
-      '@locallab/network-http':
+      '@locallab/providers':
         specifier: workspace:*
-        version: link:../network/http
-      '@locallab/security-secrets':
+        version: link:../providers
+      '@locallab/remote':
         specifier: workspace:*
-        version: link:../security/secrets
+        version: link:../remote
     devDependencies:
       '@types/node':
         specifier: 24.0.10
@@ -1014,16 +925,13 @@ importers:
       '@locallab/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@locallab/network-http':
+      '@locallab/providers':
         specifier: workspace:*
-        version: link:../network/http
+        version: link:../providers
       '@locallab/storage':
         specifier: workspace:*
         version: link:../storage
     devDependencies:
-      '@locallab/providers':
-        specifier: workspace:*
-        version: link:../providers
       '@types/node':
         specifier: 24.0.10
         version: 24.0.10
@@ -1080,9 +988,6 @@ importers:
       '@locallab/remote':
         specifier: workspace:*
         version: link:../../packages/remote
-      '@locallab/service-contracts':
-        specifier: workspace:*
-        version: link:../../packages/service-contracts
       ws:
         specifier: 7.5.13
         version: 7.5.13

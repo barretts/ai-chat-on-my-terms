@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, it } from "vitest";
-import { HostScopedSecretStore } from "@locallab/security-secrets";
+import { HostScopedSecretStore } from "@locallab/remote/secrets";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,

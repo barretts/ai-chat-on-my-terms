@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PersonaRecord } from "@locallab/personas/library";
-import type { SecretStore } from "@locallab/security-secrets";
+import type { SecretStore } from "@locallab/remote/secrets";
 import {
   CALL_PROMPT,
   DEFAULT_VOICE_PREFERENCES,

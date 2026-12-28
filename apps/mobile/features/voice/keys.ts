@@ -1,4 +1,4 @@
-import type { SecretStore } from "@locallab/security-secrets";
+import type { SecretStore } from "@locallab/remote/secrets";
 
 const VOICE_KEY_TARGET = {
   elevenlabs: {

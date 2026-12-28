@@ -36,7 +36,7 @@ import {
   PAIRING_PROTOCOL,
   assertProtocolCompatible,
   type PairingQrV1,
-} from "@locallab/service-contracts/pairing";
+} from "@locallab/contracts/service/pairing";
 import {
   PairingCryptoError,
   assertPairingUsable,

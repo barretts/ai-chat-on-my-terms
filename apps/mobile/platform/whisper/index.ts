@@ -1,6 +1,6 @@
 import * as FileSystem from "expo-file-system/legacy";
 import { Paths } from "expo-file-system";
-import { errorDetails } from "@locallab/network-http";
+import { errorDetails } from "@locallab/providers/http";
 import { createPcmCapture } from "@locallab/speech-system";
 import { speechSystemCaptureNative } from "@locallab/speech-system/expo";
 import type { AsrEngine, ModelFs, WhisperDeps } from "./core";

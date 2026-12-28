@@ -1,0 +1,12 @@
+{
+  "name": "@locallab/contracts",
+  "dir": "packages/contracts",
+  "append": true,
+  "scripts": {
+    "test": "tsx --test test/schema.test.ts service/test/contracts.test.ts capabilities/test/capabilities.test.ts"
+  },
+  "members": {
+    "@locallab/service-contracts": "service",
+    "@locallab/capabilities": "capabilities"
+  }
+}

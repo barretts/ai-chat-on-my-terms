@@ -8,7 +8,7 @@ import {
   VisibleSwitch as Switch,
 } from "@locallab/ui/primitives";
 import type { ReasoningMode } from "@locallab/chat/parameters";
-import type { SecretStore } from "@locallab/security-secrets";
+import type { SecretStore } from "@locallab/remote/secrets";
 import { normalizeSearxngBaseUrl } from "@locallab/tools/searxng";
 import { ErrorNotice } from "../diagnostics/error-notice";
 import { describeError } from "../diagnostics/errors";

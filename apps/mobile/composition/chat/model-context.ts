@@ -1,9 +1,9 @@
-import { createHttpTransport, type FetchLike } from "@locallab/network-http";
+import { createHttpTransport, type FetchLike } from "@locallab/providers/http";
 import {
   createCompatibleLocalProvider,
   type CompatibleModelContext,
 } from "@locallab/providers/compatible-local";
-import type { SecretStore } from "@locallab/security-secrets";
+import type { SecretStore } from "@locallab/remote/secrets";
 import type { ChatProviderRegistration } from "./providers";
 
 const compatibleKinds = new Set([

@@ -3,7 +3,7 @@ import {
   RunEventBatchSchema,
   type RunRequest,
 } from "@locallab/contracts/run-events";
-import { createHttpTransport } from "@locallab/network-http";
+import { createHttpTransport } from "../../http/src/index";
 import {
   createCompatibleLocalProvider,
   createCustomCompatiblePreset,

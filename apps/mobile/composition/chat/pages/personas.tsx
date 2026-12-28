@@ -11,7 +11,7 @@ import {
 import { reloadStarterTropePack } from "../starter-pack-boot";
 import { useModelConnections } from "./groups";
 import { useChatShell } from "./shell";
-import { type FetchLike } from "@locallab/network-http";
+import { type FetchLike } from "@locallab/providers/http";
 import { ProviderPersonaGenerator } from "@locallab/personas/generator";
 import {
   type PersonaGroupIntent,

@@ -1,7 +1,7 @@
-import { createHttpTransport } from "@locallab/network-http";
+import { createHttpTransport } from "@locallab/providers/http";
 import { OllamaModelService } from "@locallab/providers/ollama-models";
 import { createCompatibleLocalProvider } from "@locallab/providers/compatible-local";
-import type { SecretRef, SecretStore } from "@locallab/security-secrets";
+import type { SecretRef, SecretStore } from "@locallab/remote/secrets";
 import { modelConnectionKind, type SavedConnection } from "../connections";
 import type { RemoteModelLifecyclePort } from "./index";
 

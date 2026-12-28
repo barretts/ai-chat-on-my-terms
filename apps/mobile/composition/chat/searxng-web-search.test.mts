@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import {
   HostScopedSecretStore,
   type SecretRef,
-} from "@locallab/security-secrets";
+} from "@locallab/remote/secrets";
 import { createSearxngResearchClient } from "./searxng-web-search";
 import { WebResearchError, type WebSource } from "./web-research";
 import { SharingPermissionError } from "../../platform/network-sharing-core";

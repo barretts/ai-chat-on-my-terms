@@ -6,7 +6,7 @@ import {
   mcpErrorResult,
   type McpDiscovery,
 } from "@locallab/tools/mcp-http";
-import type { SecretRef, SecretStore } from "@locallab/security-secrets";
+import type { SecretRef, SecretStore } from "@locallab/remote/secrets";
 import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import { SharingPermissionError } from "../../platform/network-sharing-core";
 import { requestNetworkSharing } from "../../platform/network-sharing-state";

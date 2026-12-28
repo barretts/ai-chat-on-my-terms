@@ -31,7 +31,7 @@ import {
   EncryptedPayloadSchema,
   MAX_SYNC_RECORDS_PER_BATCH,
   type EncryptedPayload,
-} from "@locallab/service-contracts/relay";
+} from "@locallab/contracts/service/relay";
 import { z } from "zod";
 
 type SyncRecord = z.infer<typeof SyncRecordSchema>;

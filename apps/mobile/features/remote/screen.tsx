@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { Text } from "react-native-paper";
-import { PairingQrV1Schema } from "@locallab/service-contracts/pairing";
+import { PairingQrV1Schema } from "@locallab/contracts/service/pairing";
 import {
   NativeButton,
   NativeInput,

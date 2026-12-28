@@ -1,5 +1,5 @@
 import type { CapabilityMap } from "@locallab/contracts/ports";
-import { resolveCapabilities } from "@locallab/capabilities";
+import { resolveCapabilities } from "@locallab/contracts/capabilities";
 import {
   contextReloadIntent,
   resolveParameters,

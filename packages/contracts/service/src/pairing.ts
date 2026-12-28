@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EntityIdSchema } from "@locallab/contracts/identity";
+import { EntityIdSchema } from "../../src/identity";
 
 export const PAIRING_PROTOCOL = Object.freeze({ major: 1, minor: 2 });
 const Base64UrlBytes32Schema = z

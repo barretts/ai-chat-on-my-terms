@@ -9,12 +9,12 @@ import {
   type RunRequest,
   type RunEvent,
 } from "@locallab/contracts/run-events";
-import type { SecretRef, SecretStore } from "@locallab/security-secrets";
+import type { SecretRef, SecretStore } from "@locallab/remote/secrets";
 import {
   createOpenAIResponsesProvider,
   validateResponsesEndpoint,
 } from "../src/index.js";
-import type { FetchLike } from "@locallab/network-http";
+import type { FetchLike } from "../../http/src/index";
 import {
   SQLiteOpenAIEndpointSetupRepository,
   saveOpenAIEndpointSetup,

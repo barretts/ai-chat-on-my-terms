@@ -100,7 +100,7 @@ import {
   STOP_SEND_ERROR,
 } from "@locallab/chat/context";
 import { type Capability, type ProviderPort } from "@locallab/contracts/ports";
-import { type FetchLike } from "@locallab/network-http";
+import { type FetchLike } from "@locallab/providers/http";
 import {
   DEFAULT_PERSONA_ID,
   type PersonaRecord,

@@ -5,8 +5,8 @@ import {
   errorDetails,
   HttpTransportError,
   type FetchLike,
-} from "@locallab/network-http";
-import type { SecretRef, SecretStore } from "@locallab/security-secrets";
+} from "../../http/src/index";
+import type { SecretRef, SecretStore } from "@locallab/remote/secrets";
 
 export const GEMINI_ORIGIN = "https://generativelanguage.googleapis.com";
 export interface GeminiConnection {

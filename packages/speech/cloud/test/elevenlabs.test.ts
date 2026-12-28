@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { FetchLike } from "@locallab/network-http";
+import type { FetchLike } from "@locallab/providers/http";
 import {
   SecretStoreError,
   type SecretRef,
   type SecretStore,
-} from "@locallab/security-secrets";
+} from "@locallab/remote/secrets";
 import {
   createElevenLabsVoices,
   ELEVENLABS_MODEL,

@@ -15,14 +15,12 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY patches/ patches/
 COPY services/relay/package.json services/relay/package.json
 COPY packages/contracts/package.json packages/contracts/package.json
-COPY packages/service-contracts/package.json packages/service-contracts/package.json
-COPY packages/remote/crypto/package.json packages/remote/crypto/package.json
+COPY packages/remote/package.json packages/remote/package.json
 RUN pnpm install --frozen-lockfile --ignore-scripts --filter @locallab/relay...
 # Sources after install so code edits do not invalidate the dependency layer.
 COPY services/relay/ services/relay/
 COPY packages/contracts packages/contracts
-COPY packages/service-contracts packages/service-contracts
-COPY packages/remote/crypto packages/remote/crypto
+COPY packages/remote packages/remote
 EXPOSE 8790
 ENV RELAY_PORT=8790
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s \

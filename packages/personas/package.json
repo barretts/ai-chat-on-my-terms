@@ -22,7 +22,6 @@
     "@locallab/storage": "workspace:*"
   },
   "devDependencies": {
-    "@locallab/network-http": "workspace:*",
     "@locallab/providers": "workspace:*",
     "@locallab/schema": "workspace:*",
     "@types/node": "24.0.10",

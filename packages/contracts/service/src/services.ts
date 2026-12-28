@@ -1,8 +1,5 @@
 import { z } from "zod";
-import {
-  EntityIdSchema,
-  IsoTimestampSchema,
-} from "@locallab/contracts/identity";
+import { EntityIdSchema, IsoTimestampSchema } from "../../src/identity";
 
 export const SearchRequestSchema = z
   .object({

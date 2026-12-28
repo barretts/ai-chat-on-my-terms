@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { HostScopedSecretStore } from "@locallab/security-secrets";
+import { HostScopedSecretStore } from "@locallab/remote/secrets";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,

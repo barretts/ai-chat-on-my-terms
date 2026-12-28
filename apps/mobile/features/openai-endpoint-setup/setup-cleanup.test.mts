@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { SecretRef, SecretStore } from "@locallab/security-secrets";
+import type { SecretRef, SecretStore } from "@locallab/remote/secrets";
 import { saveOpenAIEndpointSetup } from "./index";
 
 const ref = "sec_00000000-0000-4000-8000-000000000001" as SecretRef;

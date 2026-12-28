@@ -26,7 +26,7 @@ import {
   verifyHelloProof,
   type OpeningChannel,
 } from "../../crypto/src/index";
-import { type PairingQrV1 } from "@locallab/service-contracts/pairing";
+import { type PairingQrV1 } from "@locallab/contracts/service/pairing";
 import {
   createPairingClient,
   revokePairedDevice,

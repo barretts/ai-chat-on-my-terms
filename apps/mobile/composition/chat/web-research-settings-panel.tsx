@@ -7,7 +7,7 @@ import {
   NativeInput,
   NativeSurface,
 } from "@locallab/ui/primitives";
-import type { SecretRef, SecretStore } from "@locallab/security-secrets";
+import type { SecretRef, SecretStore } from "@locallab/remote/secrets";
 import { braveSearchFetch } from "../../platform/brave-search-fetch";
 import { webAccessFetch } from "../../platform/web-access";
 import { researchProviderFetch } from "../../platform/provider-fetch";

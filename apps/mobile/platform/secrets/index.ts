@@ -1,7 +1,7 @@
 import {
   HostScopedSecretStore,
   type SecureValuePort,
-} from "@locallab/security-secrets";
+} from "@locallab/remote/secrets";
 import * as SecureStore from "expo-secure-store";
 import { randomUUID } from "../crypto";
 import { expoSecureStoreKey } from "./secure-store-key";

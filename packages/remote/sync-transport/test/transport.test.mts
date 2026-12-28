@@ -12,7 +12,7 @@ import {
   syncAckPayload,
 } from "../src/index.js";
 import { MergeStore } from "../../sync-merge/src/index";
-import { EncryptedPayloadSchema } from "@locallab/service-contracts/relay";
+import { EncryptedPayloadSchema } from "@locallab/contracts/service/relay";
 
 const DEV = "0198f2a3-0000-7000-8000-0000000000aa";
 const ROUTE = "0198f2a3-0000-7000-8000-0000000000f0";

@@ -3,7 +3,7 @@ import {
   createHttpTransport,
   type HttpTransport,
   type SseMessage,
-} from "@locallab/network-http";
+} from "../../http/src/index";
 import type { RunRequest } from "@locallab/contracts/run-events";
 import {
   COMPATIBLE_LOCAL_PRESETS,

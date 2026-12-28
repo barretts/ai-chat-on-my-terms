@@ -17,7 +17,7 @@ import {
   type RunEvent,
   type RunRequest,
 } from "@locallab/contracts/run-events";
-import { createHttpTransport, type FetchLike } from "@locallab/network-http";
+import { createHttpTransport, type FetchLike } from "@locallab/providers/http";
 import { createOllamaChatProvider } from "@locallab/providers/ollama-chat";
 import {
   SQLiteToolInvocationStore,

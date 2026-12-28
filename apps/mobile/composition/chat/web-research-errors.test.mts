@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { ProviderPort } from "@locallab/contracts/ports";
 import type { RunRequest } from "@locallab/contracts/run-events";
-import type { SecretRef, SecretStore } from "@locallab/security-secrets";
+import type { SecretRef, SecretStore } from "@locallab/remote/secrets";
 import { registerDiagnosticSecret } from "../../features/diagnostics/sanitization";
 import { createBraveResearchClient } from "./brave-web-search";
 import { createWebResearchClient, withWebResearch } from "./web-research";

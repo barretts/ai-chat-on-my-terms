@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { FetchLike } from "@locallab/network-http";
-import type { SecretRef, SecretStore } from "@locallab/security-secrets";
+import type { FetchLike } from "@locallab/providers/http";
+import type { SecretRef, SecretStore } from "@locallab/remote/secrets";
 import { createXaiVoices } from "../src/index.js";
 
 const ref = "sec_018f0b1a-7b3c-7abc-8def-123456789abd" as SecretRef;

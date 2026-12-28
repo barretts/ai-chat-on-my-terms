@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import type { RunEvent, RunRequest } from "@locallab/contracts/run-events";
-import type { FetchLike } from "@locallab/network-http";
-import type { SecretRef, SecretStore } from "@locallab/security-secrets";
+import type { FetchLike } from "../../http/src/index";
+import type { SecretRef, SecretStore } from "@locallab/remote/secrets";
 import { createMistralProvider } from "../src/index.js";
 
 const id = "018f0b1a-7b3c-7abc-8def-123456789abc";

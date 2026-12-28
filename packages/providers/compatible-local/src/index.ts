@@ -3,14 +3,14 @@ import type { RunEvent, RunRequest } from "@locallab/contracts/run-events";
 import {
   resolveCapabilities,
   type CapabilityDecision,
-} from "@locallab/capabilities";
+} from "@locallab/contracts/capabilities";
 import {
   errorDetails,
   httpResponseError,
   HttpTransportError,
   type HttpTransport,
-} from "@locallab/network-http";
-import type { SecretRef, SecretStore } from "@locallab/security-secrets";
+} from "../../http/src/index";
+import type { SecretRef, SecretStore } from "@locallab/remote/secrets";
 
 export type CompatibleLocalProviderId = "jan" | "omlx" | "unsloth" | "custom";
 

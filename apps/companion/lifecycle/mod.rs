@@ -10,7 +10,7 @@
 //! - wake from sleep re-attaches live transports (relay reconnect, USB
 //!   session re-hello) instead of silently serving on dead sockets,
 //! - protocol compatibility mirrors `assertProtocolCompatible` from
-//!   `packages/service-contracts/src/pairing.ts`: major must match, and
+//!   `packages/contracts/service/src/pairing.ts`: major must match, and
 //!   a peer requiring a minor level this build does not know fails
 //!   closed with an upgrade prompt pointing at the side that is behind.
 

@@ -11,12 +11,12 @@ import {
 import wsModule from "ws";
 import type { WebSocket } from "ws";
 import { EntityIdSchema } from "@locallab/contracts/identity";
-import { PAIRING_PROTOCOL } from "@locallab/service-contracts/pairing";
+import { PAIRING_PROTOCOL } from "@locallab/contracts/service/pairing";
 import {
   EncryptedRelayFrameV1Schema,
   MAX_RELAY_FRAME_BYTES,
   validateRelayFrameSize,
-} from "@locallab/service-contracts/relay";
+} from "@locallab/contracts/service/relay";
 import { mobileRouteTicketHash } from "@locallab/remote/crypto";
 import { RelayBackpressure } from "./backpressure.js";
 

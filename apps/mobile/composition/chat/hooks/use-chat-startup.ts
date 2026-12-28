@@ -24,7 +24,7 @@ import { type ChatActivity } from "../session/activity";
 import { chatStartupError } from "../startup-errors";
 import { type LocalModel } from "../types";
 import { type ProviderPort } from "@locallab/contracts/ports";
-import { type FetchLike } from "@locallab/network-http";
+import { type FetchLike } from "@locallab/providers/http";
 import { readPersonaModelSettings } from "@locallab/personas/bindings";
 import { type PersonaRecord } from "@locallab/personas/library";
 import {

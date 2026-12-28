@@ -11,7 +11,7 @@ import {
   localFailureCause,
   retainLocalFailureCause,
 } from "@locallab/contracts/local-failure-details";
-import { HttpTransportError } from "@locallab/network-http";
+import { HttpTransportError } from "@locallab/providers/http";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,

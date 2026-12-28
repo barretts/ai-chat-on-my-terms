@@ -5,7 +5,7 @@ import type {
   SQLiteDatabasePort,
   SqliteBindValue,
 } from "@locallab/storage/sqlite-core";
-import { HostScopedSecretStore } from "@locallab/security-secrets";
+import { HostScopedSecretStore } from "@locallab/remote/secrets";
 import { SQLiteConnectionRepository } from "../../features/connections";
 import { SQLiteModelSelectionRepository } from "../../features/models/selection";
 import { sharedMobileDatabase } from "../../platform/database";

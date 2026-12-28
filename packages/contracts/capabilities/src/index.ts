@@ -1,5 +1,5 @@
-import type { Capability, CapabilityMap } from "@locallab/contracts/ports";
-import { CapabilitySchema } from "@locallab/contracts/entities";
+import type { Capability, CapabilityMap } from "../../src/ports";
+import { CapabilitySchema } from "../../src/entities";
 import { z } from "zod";
 
 export type FeatureEntitlement = "included" | "requires-pro" | "unavailable";

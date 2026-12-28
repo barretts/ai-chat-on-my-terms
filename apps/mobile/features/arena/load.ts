@@ -1,5 +1,5 @@
 import type { ProviderPort } from "@locallab/contracts/ports";
-import type { SecretRef } from "@locallab/security-secrets";
+import type { SecretRef } from "@locallab/remote/secrets";
 import type { ArenaBinding } from "@locallab/groups/arena";
 import {
   CHAT_PROVIDER_KINDS,

@@ -1,5 +1,5 @@
 import { unzipSync } from "fflate";
-import { httpResponseError } from "@locallab/network-http";
+import { httpResponseError } from "@locallab/providers/http";
 import { speechModel, speechModels, speechText, speechVoice } from "./catalog";
 import { SpeechStateStore, speechFailureDetails, speechRate } from "./state";
 import type { OfflineSpeech } from "./types";

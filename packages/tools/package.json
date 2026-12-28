@@ -16,9 +16,9 @@
   },
   "dependencies": {
     "@locallab/contracts": "workspace:*",
-    "@locallab/network-http": "workspace:*",
     "@locallab/chat": "workspace:*",
-    "@locallab/storage": "workspace:*"
+    "@locallab/storage": "workspace:*",
+    "@locallab/providers": "workspace:*"
   },
   "devDependencies": {
     "@locallab/providers": "workspace:*",

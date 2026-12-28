@@ -24,7 +24,7 @@ import {
   validateRelayFrameSize,
   type EncryptedPayload,
   type EncryptedRelayFrameV1,
-} from "@locallab/service-contracts/relay";
+} from "@locallab/contracts/service/relay";
 import {
   createSessionPairing,
   type SessionEntropy,

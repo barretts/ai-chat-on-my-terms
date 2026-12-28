@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { HostScopedSecretStore } from "@locallab/security-secrets";
-import { HttpTransportError } from "@locallab/network-http";
+import { HostScopedSecretStore } from "@locallab/remote/secrets";
+import { HttpTransportError } from "@locallab/providers/http";
 import {
   putProviderCredential,
   verifyOpenRouterCredential,

@@ -9,8 +9,8 @@ import { ChatIntegration, chatFailureCause } from "@locallab/chat/integration";
 import { describeError } from "../../features/diagnostics/errors";
 import { registerDiagnosticSecret } from "../../features/diagnostics/sanitization";
 import { SQLiteChatHistory } from "@locallab/chat/history";
-import { HostScopedSecretStore } from "@locallab/security-secrets";
-import type { FetchLike } from "@locallab/network-http";
+import { HostScopedSecretStore } from "@locallab/remote/secrets";
+import type { FetchLike } from "@locallab/providers/http";
 import type { ProviderPort } from "@locallab/contracts/ports";
 import type { RunEvent, RunRequest } from "@locallab/contracts/run-events";
 import type {

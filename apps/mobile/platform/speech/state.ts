@@ -1,5 +1,5 @@
 import type { SpeechState } from "./types";
-import { errorDetails } from "@locallab/network-http";
+import { errorDetails } from "@locallab/providers/http";
 
 export class SpeechStateStore {
   protected state: SpeechState = {

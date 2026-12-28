@@ -1,7 +1,7 @@
 import {
   HostScopedSecretStore,
   type SecureValuePort,
-} from "@locallab/security-secrets";
+} from "@locallab/remote/secrets";
 import { registerDiagnosticSecret } from "../../features/diagnostics/sanitization";
 import { desktopInvoke } from "./bridge";
 

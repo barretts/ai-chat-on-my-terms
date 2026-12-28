@@ -1,4 +1,4 @@
-import type { SecretRef, SecretStore } from "@locallab/security-secrets";
+import type { SecretRef, SecretStore } from "@locallab/remote/secrets";
 import {
   normalizeSearxngBaseUrl,
   SearxngClient,

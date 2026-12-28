@@ -5,7 +5,7 @@
 //! ("Show QR again" — identical to the QR first presented at pairing),
 //! connection-health lines, and the keys/routes/voice-pack control
 //! entry points. The QR payload contract is the PairingQrV1 object in
-//! `packages/service-contracts/src/pairing.ts` — same strict fields, and
+//! `packages/contracts/service/src/pairing.ts` — same strict fields, and
 //! parse/encode here fail closed exactly like the TS side, so a corrupt
 //! or foreign payload can never be re-broadcast to a scanning iPhone.
 //! Quit semantics live in `lifecycle` (window close ≠ Quit); this module

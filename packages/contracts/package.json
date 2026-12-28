@@ -24,14 +24,18 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test test/schema.test.ts"
+    "test": "tsx --test test/schema.test.ts service/test/contracts.test.ts capabilities/test/capabilities.test.ts"
   },
   "exports": {
-    "./identity": "./src/identity.ts",
-    "./run-events": "./src/run-events.ts",
+    "./capabilities": "./capabilities/src/index.ts",
     "./entities": "./src/entities.ts",
+    "./identity": "./src/identity.ts",
+    "./local-failure-details": "./src/local-failure-details.ts",
     "./ports": "./src/ports.ts",
-    "./local-failure-details": "./src/local-failure-details.ts"
+    "./run-events": "./src/run-events.ts",
+    "./service/pairing": "./service/src/pairing.ts",
+    "./service/relay": "./service/src/relay.ts",
+    "./service/services": "./service/src/services.ts"
   },
   "dependencies": {
     "zod": "4.1.12"

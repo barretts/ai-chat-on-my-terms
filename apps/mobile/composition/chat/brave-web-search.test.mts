@@ -4,7 +4,7 @@ import {
   HostScopedSecretStore,
   type SecretRef,
   type SecretStore,
-} from "@locallab/security-secrets";
+} from "@locallab/remote/secrets";
 import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import { createWebResearchClient } from "./web-research";
 import {

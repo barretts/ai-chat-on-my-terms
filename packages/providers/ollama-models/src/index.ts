@@ -3,7 +3,7 @@ import {
   httpResponseError,
   HttpTransportError,
   type HttpTransport,
-} from "@locallab/network-http";
+} from "../../http/src/index";
 
 export interface OllamaModelConnection {
   readonly baseUrl: string;

@@ -3,7 +3,7 @@ import type {
   ToolExecutionContext,
 } from "@locallab/tools/engine";
 import type { PortResult } from "@locallab/contracts/ports";
-import { errorDetails } from "@locallab/network-http";
+import { errorDetails } from "@locallab/providers/http";
 import { sanitizeDiagnosticText } from "../diagnostics/sanitization";
 import {
   validateWorkspacePath,

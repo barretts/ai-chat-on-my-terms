@@ -2,8 +2,8 @@ import {
   createHttpTransport,
   httpResponseError,
   type FetchLike,
-} from "@locallab/network-http";
-import type { SecretRef, SecretStore } from "@locallab/security-secrets";
+} from "@locallab/providers/http";
+import type { SecretRef, SecretStore } from "@locallab/remote/secrets";
 import {
   cloudVoiceResult,
   requireSpeed,

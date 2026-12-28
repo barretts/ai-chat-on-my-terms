@@ -7,8 +7,8 @@ import type {
   SQLiteDatabasePort,
   SqliteBindValue,
 } from "@locallab/storage/sqlite-core";
-import type { FetchLike } from "@locallab/network-http";
-import type { SecretStore } from "@locallab/security-secrets";
+import type { FetchLike } from "@locallab/providers/http";
+import type { SecretStore } from "@locallab/remote/secrets";
 import { createOpenAIResponsesProvider } from "../../../packages/providers/openai-first-run/src/index.js";
 import { SQLiteOpenAIEndpointSetupRepository } from "../../../apps/mobile/features/openai-endpoint-setup/index.js";
 import {

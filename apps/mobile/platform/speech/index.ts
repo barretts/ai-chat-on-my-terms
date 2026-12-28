@@ -5,7 +5,7 @@ import {
   type AudioPlayer,
 } from "expo-audio";
 import { File, Paths } from "expo-file-system";
-import { errorDetails } from "@locallab/network-http";
+import { errorDetails } from "@locallab/providers/http";
 import { speechModel, speechModels, speechText, speechVoice } from "./catalog";
 import { SpeechStateStore, speechFailureDetails, speechRate } from "./state";
 import type { OfflineSpeech } from "./types";

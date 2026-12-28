@@ -1,0 +1,9 @@
+{
+  "name": "@locallab/providers",
+  "dir": "packages/providers",
+  "append": true,
+  "scripts": {
+    "test": "vitest run --exclude \"ollama-chat/**\" --exclude \"http/**\" && tsx --test ollama-chat/test/chat.test.ts http/test/http.test.ts"
+  },
+  "members": { "@locallab/network-http": "http" }
+}
