@@ -4,7 +4,7 @@ import {
   ToolRegistry,
   type RegisteredTool,
   type ToolInvocationStore,
-} from "@locallab/tools-engine";
+} from "@locallab/tools/engine";
 import { withWebResearch, type createWebResearchClient } from "../web-research";
 import { withWebResearchToolSources } from "../web-research-tool-sources";
 import {

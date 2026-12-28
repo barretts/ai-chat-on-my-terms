@@ -20,7 +20,7 @@ import {
   SQLiteToolInvocationStore,
   ToolLoopEngine,
   ToolRegistry,
-} from "@locallab/tools-engine";
+} from "@locallab/tools/engine";
 import { createChatId } from "../first-run-chat";
 import { sharedMobileDatabase } from "../../platform/database";
 import { registerDiagnosticSecret } from "../../features/diagnostics/sanitization";

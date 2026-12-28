@@ -50,7 +50,6 @@
     "@locallab/storage-blobs": "workspace:*",
     "@locallab/storage-sqlite-core": "workspace:*",
     "@locallab/themes-schema": "workspace:*",
-    "@locallab/tools-engine": "workspace:*",
     "@locallab/workflows-integration": "workspace:*",
     "@locallab/ui-native-primitives": "workspace:*",
     "@noble/hashes": "1.8.0",
@@ -87,10 +86,6 @@
     "react-native-screens": "4.26.0",
     "react-native-web": "0.21.2",
     "react-native-worklets": "0.10.1",
-    "@locallab/tools-builtins": "workspace:*",
-    "@locallab/tools-mcp-http": "workspace:*",
-    "@locallab/tools-mcp-lmstudio": "workspace:*",
-    "@locallab/tools-searxng": "workspace:*",
     "@locallab/remote-binary": "workspace:*",
     "@locallab/remote-client": "workspace:*",
     "@locallab/sync-transport": "workspace:*",
@@ -115,7 +110,8 @@
     "@locallab/sync-personas": "workspace:*",
     "@locallab/sync-preferences": "workspace:*",
     "@locallab/widgets-ios": "workspace:*",
-    "@locallab/providers": "workspace:*"
+    "@locallab/providers": "workspace:*",
+    "@locallab/tools": "workspace:*"
   },
   "devDependencies": {
     "@react-native/metro-config": "0.86.3",

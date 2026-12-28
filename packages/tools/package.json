@@ -1,0 +1,29 @@
+{
+  "name": "@locallab/tools",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./builtins": "./builtins/src/index.ts",
+    "./engine": "./engine/src/index.ts",
+    "./mcp-http": "./mcp-http/src/index.ts",
+    "./mcp-lmstudio": "./mcp-lmstudio/src/index.ts",
+    "./searxng": "./searxng/src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@locallab/context": "workspace:*",
+    "@locallab/contracts": "workspace:*",
+    "@locallab/network-http": "workspace:*",
+    "@locallab/storage-sqlite-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@locallab/providers": "workspace:*",
+    "@types/node": "24.0.10",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  }
+}

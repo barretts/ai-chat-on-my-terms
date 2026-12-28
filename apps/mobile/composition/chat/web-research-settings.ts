@@ -12,7 +12,7 @@ import {
 import { requestResearchSharing } from "../../platform/network-sharing-state";
 import { createBraveResearchClient } from "./brave-web-search";
 import { BRAVE_SEARCH_ORIGIN, BRAVE_SEARCH_HEADER } from "./brave-web-search";
-import { normalizeSearxngBaseUrl } from "@locallab/tools-searxng";
+import { normalizeSearxngBaseUrl } from "@locallab/tools/searxng";
 import { createSearxngResearchClient } from "./searxng-web-search";
 import { describeError } from "../../features/diagnostics/errors";
 

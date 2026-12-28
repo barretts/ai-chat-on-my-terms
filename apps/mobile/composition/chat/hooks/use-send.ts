@@ -106,7 +106,7 @@ import {
   type PersonaRecord,
 } from "@locallab/personas-library";
 import { createOpenAIResponsesProvider } from "@locallab/providers/openai-first-run";
-import { createCurrentTimeTool } from "@locallab/tools-builtins";
+import { createCurrentTimeTool } from "@locallab/tools/builtins";
 import {
   type Dispatch,
   type RefObject,

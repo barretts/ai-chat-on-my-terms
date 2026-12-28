@@ -226,21 +226,9 @@ importers:
       '@locallab/themes-schema':
         specifier: workspace:*
         version: link:../../packages/themes/schema
-      '@locallab/tools-builtins':
+      '@locallab/tools':
         specifier: workspace:*
-        version: link:../../packages/tools/builtins
-      '@locallab/tools-engine':
-        specifier: workspace:*
-        version: link:../../packages/tools/engine
-      '@locallab/tools-mcp-http':
-        specifier: workspace:*
-        version: link:../../packages/tools/mcp-http
-      '@locallab/tools-mcp-lmstudio':
-        specifier: workspace:*
-        version: link:../../packages/tools/mcp-lmstudio
-      '@locallab/tools-searxng':
-        specifier: workspace:*
-        version: link:../../packages/tools/searxng
+        version: link:../../packages/tools
       '@locallab/ui-native-primitives':
         specifier: workspace:*
         version: link:../../packages/ui-native/primitives
@@ -1487,9 +1475,9 @@ importers:
       '@locallab/security-secrets':
         specifier: workspace:*
         version: link:../security/secrets
-      '@locallab/tools-mcp-lmstudio':
+      '@locallab/tools':
         specifier: workspace:*
-        version: link:../tools/mcp-lmstudio
+        version: link:../tools
     devDependencies:
       '@types/node':
         specifier: 24.0.10
@@ -1942,93 +1930,24 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  packages/tools/builtins:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../contracts
-      '@locallab/tools-engine':
-        specifier: workspace:*
-        version: link:../engine
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
-
-  packages/tools/engine:
+  packages/tools:
     dependencies:
       '@locallab/context':
         specifier: workspace:*
-        version: link:../../context
+        version: link:../context
       '@locallab/contracts':
         specifier: workspace:*
-        version: link:../../contracts
+        version: link:../contracts
+      '@locallab/network-http':
+        specifier: workspace:*
+        version: link:../network/http
       '@locallab/storage-sqlite-core':
         specifier: workspace:*
-        version: link:../../storage/sqlite/core
+        version: link:../storage/sqlite/core
     devDependencies:
-      '@locallab/network-http':
-        specifier: workspace:*
-        version: link:../../network/http
       '@locallab/providers':
         specifier: workspace:*
-        version: link:../../providers
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
-
-  packages/tools/mcp-http:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../contracts
-      '@locallab/network-http':
-        specifier: workspace:*
-        version: link:../../network/http
-      '@locallab/tools-engine':
-        specifier: workspace:*
-        version: link:../engine
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
-
-  packages/tools/mcp-lmstudio:
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: 3.2.4
-        version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
-
-  packages/tools/searxng:
-    dependencies:
-      '@locallab/network-http':
-        specifier: workspace:*
-        version: link:../../network/http
-    devDependencies:
+        version: link:../providers
       '@types/node':
         specifier: 24.0.10
         version: 24.0.10

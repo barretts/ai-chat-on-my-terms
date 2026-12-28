@@ -1,7 +1,7 @@
 import type {
   RegisteredTool,
   ToolExecutionContext,
-} from "@locallab/tools-engine";
+} from "@locallab/tools/engine";
 import type { PortResult } from "@locallab/contracts/ports";
 import { errorDetails } from "@locallab/network-http";
 import { sanitizeDiagnosticText } from "../diagnostics/sanitization";

@@ -8,7 +8,7 @@ import type {
   SQLiteDatabasePort,
   SqliteBindValue,
 } from "@locallab/storage-sqlite-core";
-import type { ToolExecutionContext } from "@locallab/tools-engine";
+import type { ToolExecutionContext } from "@locallab/tools/engine";
 import {
   createChatId,
   initializeFirstRunChat,

@@ -107,7 +107,10 @@ write(
   `${JSON.stringify(
     {
       extends: `${relative(join(root, spec.dir), root) || "."}/tsconfig.base.json`,
-      include: ["*/src/**/*.ts", "*/test/**/*.ts"],
+      ...(spec.compilerOptions
+        ? { compilerOptions: spec.compilerOptions }
+        : {}),
+      include: spec.include ?? ["*/src/**/*.ts", "*/test/**/*.ts"],
     },
     null,
     2,

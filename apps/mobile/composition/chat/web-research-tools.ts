@@ -2,7 +2,7 @@ import type { PortResult } from "@locallab/contracts/ports";
 import type {
   RegisteredTool,
   ToolExecutionContext,
-} from "@locallab/tools-engine";
+} from "@locallab/tools/engine";
 import {
   publicPageUrl,
   stopForResearchConsent,

@@ -1,0 +1,16 @@
+{
+  "name": "@locallab/tools",
+  "dir": "packages/tools",
+  "compilerOptions": { "types": ["node"] },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "members": {
+    "@locallab/tools-builtins": "builtins",
+    "@locallab/tools-engine": "engine",
+    "@locallab/tools-mcp-http": "mcp-http",
+    "@locallab/tools-mcp-lmstudio": "mcp-lmstudio",
+    "@locallab/tools-searxng": "searxng"
+  }
+}

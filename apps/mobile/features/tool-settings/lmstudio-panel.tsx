@@ -7,7 +7,7 @@ import {
   VisibleSwitch as Switch,
   containerEdgeColor,
 } from "@locallab/ui-native-primitives";
-import type { LmStudioIntegration } from "@locallab/tools-mcp-lmstudio";
+import type { LmStudioIntegration } from "@locallab/tools/mcp-lmstudio";
 import type { SQLiteLmStudioIntegrationStore } from "./lmstudio-integrations";
 import { useAnnouncedState } from "../feedback/notice";
 

@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { expect, it } from "vitest";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
-import { enabledLmStudioIntegrationRefs } from "@locallab/tools-mcp-lmstudio";
+import { enabledLmStudioIntegrationRefs } from "@locallab/tools/mcp-lmstudio";
 import { SQLiteLmStudioIntegrationStore } from "./lmstudio-integrations";
 import { withStoreTables } from "../../platform/migrated-test-database.mts";
 

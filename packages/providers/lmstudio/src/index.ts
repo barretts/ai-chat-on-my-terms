@@ -1,5 +1,5 @@
 import type { RunEvent, RunRequest } from "@locallab/contracts/run-events";
-import { translateLmStudioIntegrationError } from "@locallab/tools-mcp-lmstudio";
+import { translateLmStudioIntegrationError } from "@locallab/tools/mcp-lmstudio";
 import {
   createHttpTransport,
   type FetchLike,

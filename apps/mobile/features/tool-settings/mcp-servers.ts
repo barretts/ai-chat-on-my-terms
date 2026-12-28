@@ -1,11 +1,11 @@
-import type { RegisteredTool } from "@locallab/tools-engine";
+import type { RegisteredTool } from "@locallab/tools/engine";
 import {
   McpHttpClient,
   McpTimeoutError,
   createMcpTools,
   mcpErrorResult,
   type McpDiscovery,
-} from "@locallab/tools-mcp-http";
+} from "@locallab/tools/mcp-http";
 import type { SecretRef, SecretStore } from "@locallab/security-secrets";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import { SharingPermissionError } from "../../platform/network-sharing-core";

@@ -9,7 +9,7 @@ import {
   type RunEvent,
   type RunRequest,
 } from "@locallab/contracts/run-events";
-import { ToolLoopEngine, ToolRegistry } from "@locallab/tools-engine";
+import { ToolLoopEngine, ToolRegistry } from "@locallab/tools/engine";
 import {
   createWebResearchClient,
   resolveWebResearchIntent,

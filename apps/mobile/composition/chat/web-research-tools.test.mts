@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 import {
   ToolRegistry,
   type ToolExecutionContext,
-} from "@locallab/tools-engine";
+} from "@locallab/tools/engine";
 import { WebResearchError, WEB_FETCH_TOOL } from "./web-research";
 import {
   createWebResearchTools,

@@ -1,6 +1,6 @@
 import type { ProviderPort } from "@locallab/contracts/ports";
 import type { RunRequest } from "@locallab/contracts/run-events";
-import { SearxngClient } from "@locallab/tools-searxng";
+import { SearxngClient } from "@locallab/tools/searxng";
 import {
   CHAT_PROVIDER_KINDS,
   SQLiteChatProviderRegistry,

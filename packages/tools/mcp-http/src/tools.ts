@@ -2,7 +2,7 @@ import type { PortResult, TypedErrorCode } from "@locallab/contracts/ports";
 import type {
   RegisteredTool,
   ToolExecutionContext,
-} from "@locallab/tools-engine";
+} from "../../engine/src/index";
 import { McpHttpClient, type McpCallResult } from "./client";
 import { mcpErrorResult, type McpErrorCode } from "./errors";
 

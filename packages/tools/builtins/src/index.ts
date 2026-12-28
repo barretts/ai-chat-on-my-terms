@@ -2,7 +2,7 @@ import type { PortResult } from "@locallab/contracts/ports";
 import type {
   RegisteredTool,
   ToolExecutionContext,
-} from "@locallab/tools-engine";
+} from "../../engine/src/index";
 
 /** Stable identity for the built-in tool server; never regenerated per install. */
 export const BUILTIN_TOOL_SERVER_ID = "00000000-0000-7000-8000-000000000088";

@@ -77,11 +77,7 @@
     "test:personas": "pnpm --filter @locallab/personas-library test",
     "test:memory-extraction": "pnpm --filter @locallab/memory-extraction test",
     "test:arena": "pnpm --filter @locallab/arena-engine test",
-    "test:tools": "pnpm --filter @locallab/tools-engine test",
-    "test:tools-builtins": "pnpm --filter @locallab/tools-builtins test",
-    "test:tools-mcp-http": "pnpm --filter @locallab/tools-mcp-http test",
-    "test:tools-searxng": "pnpm --filter @locallab/tools-searxng test",
-    "test:tools-mcp-lmstudio": "pnpm --filter @locallab/tools-mcp-lmstudio test",
+    "test:tools": "pnpm --filter @locallab/tools test",
     "test:audio-session": "pnpm --filter @locallab/audio-session test",
     "test:speech-system": "pnpm --filter @locallab/speech-system test"
   },

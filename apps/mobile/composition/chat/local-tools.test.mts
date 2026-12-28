@@ -8,8 +8,8 @@ import {
   type RunRequest,
 } from "@locallab/contracts/run-events";
 import { createGgufInferencePort } from "@locallab/gguf-ios";
-import { ToolLoopEngine, ToolRegistry } from "@locallab/tools-engine";
-import { createCurrentTimeTool } from "@locallab/tools-builtins";
+import { ToolLoopEngine, ToolRegistry } from "@locallab/tools/engine";
+import { createCurrentTimeTool } from "@locallab/tools/builtins";
 import { createWebResearchTools } from "./web-research-tools";
 import { resolveWebResearchPolicy } from "./web-research-settings";
 import { createLocalChatPort } from "../../platform/local-chat-provider";

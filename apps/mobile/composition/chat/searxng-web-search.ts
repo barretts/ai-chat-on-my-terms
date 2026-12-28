@@ -4,7 +4,7 @@ import {
   SearxngClient,
   type SearxngError,
   type SearxngSearchOutcome,
-} from "@locallab/tools-searxng";
+} from "@locallab/tools/searxng";
 import {
   authorizeResearchRequest,
   plainHtml,

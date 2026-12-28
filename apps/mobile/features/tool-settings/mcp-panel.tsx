@@ -8,7 +8,7 @@ import {
   containerEdgeColor,
 } from "@locallab/ui-native-primitives";
 import type { SecretRef, SecretStore } from "@locallab/security-secrets";
-import { mcpErrorResult } from "@locallab/tools-mcp-http";
+import { mcpErrorResult } from "@locallab/tools/mcp-http";
 import { createId } from "../../platform/crypto";
 import { SharingPermissionError } from "../../platform/network-sharing-core";
 import { checkMcpServer, validateMcpUrl } from "./mcp-servers";

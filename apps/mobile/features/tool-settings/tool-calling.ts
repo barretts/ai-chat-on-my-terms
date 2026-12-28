@@ -5,13 +5,13 @@ import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import {
   SearxngClient,
   normalizeSearxngBaseUrl,
-} from "@locallab/tools-searxng";
+} from "@locallab/tools/searxng";
 import {
   ToolLoopEngine,
   ToolRegistry,
   type RegisteredTool,
   type ToolRunPolicy,
-} from "@locallab/tools-engine";
+} from "@locallab/tools/engine";
 
 /**
  * Copy the tools page renders. Reasoning is not in this list: it is the

@@ -14,7 +14,7 @@ import {
   enabledLmStudioIntegrationRefs,
   supportsLmStudioIntegratedMcp,
   type LmStudioIntegration,
-} from "@locallab/tools-mcp-lmstudio";
+} from "@locallab/tools/mcp-lmstudio";
 import { createCompatibleLocalProvider } from "@locallab/providers/compatible-local";
 import { createOpenAIAdvancedProvider } from "@locallab/providers/openai-advanced";
 import { createAnthropicProvider } from "@locallab/providers/anthropic";

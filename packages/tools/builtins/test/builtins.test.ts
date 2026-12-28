@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ToolRegistry,
   type ToolExecutionContext,
-} from "@locallab/tools-engine";
+} from "../../engine/src/index";
 import {
   BUILTIN_TOOL_SERVER_ID,
   CURRENT_TIME_TOOL,

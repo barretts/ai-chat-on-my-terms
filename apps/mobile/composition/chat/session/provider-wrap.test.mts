@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ProviderPort } from "@locallab/contracts/ports";
-import { createCurrentTimeTool } from "@locallab/tools-builtins";
+import { createCurrentTimeTool } from "@locallab/tools/builtins";
 import {
   wrapProviderForTurn,
   type TurnProviderDeps,

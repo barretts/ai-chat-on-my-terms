@@ -63,8 +63,7 @@ jobs:
       - name: HTTP, MCP, and tool settings fixtures
         run: |
           pnpm test:network
-          pnpm test:tools-mcp-http
-          pnpm test:tools-searxng
+          pnpm test:tools
           pnpm test:tool-settings
       - name: Whole mobile app fixture suite (features, composition, platform)
         run: pnpm test:mobile

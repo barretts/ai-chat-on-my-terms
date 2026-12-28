@@ -77,7 +77,7 @@ import { createSQLiteChatFeatureBindings } from "@locallab/chat-integration";
 import { SQLiteGenerationLifecycle } from "@locallab/generation-lifecycle-ios";
 import { type BlobStore } from "@locallab/storage-blobs";
 import { type SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
-import { SQLiteToolInvocationStore } from "@locallab/tools-engine";
+import { SQLiteToolInvocationStore } from "@locallab/tools/engine";
 import { Platform } from "react-native";
 
 /** Everything that lives as long as the app: one set of stores over one database. */

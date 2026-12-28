@@ -9,7 +9,7 @@ import {
 } from "@locallab/ui-native-primitives";
 import type { ReasoningMode } from "@locallab/parameters";
 import type { SecretStore } from "@locallab/security-secrets";
-import { normalizeSearxngBaseUrl } from "@locallab/tools-searxng";
+import { normalizeSearxngBaseUrl } from "@locallab/tools/searxng";
 import { ErrorNotice } from "../diagnostics/error-notice";
 import { describeError } from "../diagnostics/errors";
 import type { SQLiteLmStudioIntegrationStore } from "./lmstudio-integrations";
