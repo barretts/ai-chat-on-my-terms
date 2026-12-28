@@ -135,7 +135,7 @@ Target layout. Native modules under `modules/` stay one package each, because Ex
 | 4.1  | **Done 2026-12-27, simpler than planned:** `vitest` is a root dev dependency and the 18 root scripts call `vitest run <path>` directly. No root config was needed: the workspace uses the hoisted linker, so the runner already resolves from the root. |
 | 4.2  | One family per commit, providers first (ten packages, one consumer file). Each old package becomes a folder and a subpath export, so `@locallab/provider-anthropic` becomes `@locallab/providers/anthropic`. Imports are rewritten by a checked-in codemod script, not by hand. Tests move with their source. |
 | 4.3  | After each family: `pnpm install --lockfile-only`, a real `pnpm install` (no hand-made links), then the gate.                                                                                                                                                                         |
-| 4.4  | Collapse the root `package.json` scripts and the CI workflow to match; update `plans/01-architecture.md` (the "each card owns a disjoint subpath" rule is retired) and the README.                                                                                                    |
+| 4.4  | Collapse the root scripts and the CI workflow to match (done with each merge); retire the "each card owns a disjoint subpath" rule in `plans/01-architecture.md` (done 2026-12-27); the README names no package layout, so nothing to change there. |
 
 Gate: standard, plus `export:web`, `desktop:bundle`, and a Debug iOS simulator build after the storage, chat and providers commits (Metro resolves subpath exports differently from Node; the simulator build is what proves it).
 
