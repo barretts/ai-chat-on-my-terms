@@ -11,7 +11,7 @@ import { DEFAULT_RESPONSES_ENDPOINT } from "@locallab/providers/openai-first-run
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import {
   CLOUD_CONNECTION_KINDS,
   SQLiteConnectionRepository,

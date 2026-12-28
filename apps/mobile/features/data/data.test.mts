@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import { ON_DEVICE_TARGET } from "../connections/servers";
 import { defaultAdvancedKnobs } from "../connections/remote-knobs";
 import {

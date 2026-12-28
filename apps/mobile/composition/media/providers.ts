@@ -13,8 +13,8 @@ import {
   type MediaServerConfig,
 } from "@locallab/media/integration";
 import type { ComfySocketLike } from "@locallab/media/comfyui";
-import type { BlobStore } from "@locallab/storage-blobs";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { BlobStore } from "@locallab/storage/blobs";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import { createMobileJobScheduler } from "../../platform/jobs";
 
 /** Stable local device identity for job leases (single-user phones). */

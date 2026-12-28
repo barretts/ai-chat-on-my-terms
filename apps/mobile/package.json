@@ -24,13 +24,10 @@
     "@locallab/embeddings": "workspace:*",
     "@locallab/generation-lifecycle-ios": "workspace:*",
     "@locallab/gguf-ios": "workspace:*",
-    "@locallab/jobs": "workspace:*",
     "@locallab/network-http": "workspace:*",
     "@locallab/schema": "workspace:*",
     "@locallab/search-semantic": "workspace:*",
     "@locallab/security-secrets": "workspace:*",
-    "@locallab/storage-blobs": "workspace:*",
-    "@locallab/storage-sqlite-core": "workspace:*",
     "@noble/hashes": "1.8.0",
     "@siteed/sherpa-onnx.rn": "1.3.2-beta.0",
     "expo": "57.0.30",
@@ -80,7 +77,8 @@
     "@locallab/remote": "workspace:*",
     "@locallab/chat": "workspace:*",
     "@locallab/speech": "workspace:*",
-    "@locallab/ui": "workspace:*"
+    "@locallab/ui": "workspace:*",
+    "@locallab/storage": "workspace:*"
   },
   "devDependencies": {
     "@react-native/metro-config": "0.86.3",

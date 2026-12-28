@@ -1,5 +1,5 @@
 import type { ProviderPort } from "@locallab/contracts/ports";
-import type { BlobStore } from "@locallab/storage-blobs";
+import type { BlobStore } from "@locallab/storage/blobs";
 
 const unavailableError = {
   code: "unsupported" as const,

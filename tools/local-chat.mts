@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "../packages/storage/sqlite/core/src/index";
+} from "../packages/storage/sqlite-core/src/index";
 import { AdvancedChatEngine } from "../packages/chat/engine/advanced/src/index";
 import {
   SQLiteGroupConfigStore,

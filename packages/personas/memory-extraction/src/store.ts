@@ -8,7 +8,7 @@ import {
   RevisionSchema,
   type Revision,
 } from "@locallab/contracts/identity";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import {
   checkedScope,
   createMemoryId,

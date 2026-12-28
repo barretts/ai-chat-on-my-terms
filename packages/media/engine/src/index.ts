@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { TypedErrorSchema } from "@locallab/contracts/entities";
 import { EntityIdSchema } from "@locallab/contracts/identity";
-import { JobScheduler, type JobRecord } from "@locallab/jobs";
+import { JobScheduler, type JobRecord } from "@locallab/storage/jobs";
 
 /** IM-01/IM-02 policy: master enable, prompt review, automatic generation. */
 export const MediaSettingsSchema = z

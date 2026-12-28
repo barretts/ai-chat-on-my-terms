@@ -5,7 +5,7 @@ import { test } from "vitest";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import { AdvancedChatEngine } from "@locallab/chat/engine-advanced";
 import type { ProviderPort } from "@locallab/contracts/ports";
 import type { RunEvent, RunRequest } from "@locallab/contracts/run-events";
@@ -15,7 +15,7 @@ import {
   BlobStore,
   SQLiteBlobCatalog,
   type BlobFilePort,
-} from "@locallab/storage-blobs";
+} from "@locallab/storage/blobs";
 import { migrateSQLite } from "../../../../packages/schema/migrations/full";
 import { sharedMobileDatabase } from "../../platform/database";
 import { mobileMigrationDatabase } from "../../platform/migrations";

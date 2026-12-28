@@ -1,0 +1,15 @@
+{
+  "name": "@locallab/storage",
+  "dir": "packages/storage",
+  "compilerOptions": { "types": ["node"] },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test blobs/test/blob-store.test.ts sqlite-core/test/core-repositories.test.ts sqlite-extensions/test/extensions.test.ts jobs/test/scheduler.test.ts jobs/test/sqlite-store.test.ts"
+  },
+  "members": {
+    "@locallab/storage-blobs": "blobs",
+    "@locallab/storage-sqlite-core": "sqlite-core",
+    "@locallab/storage-sqlite-extensions": "sqlite-extensions",
+    "@locallab/jobs": "jobs"
+  }
+}

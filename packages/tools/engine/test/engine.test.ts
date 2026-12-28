@@ -6,7 +6,7 @@ import { join } from "node:path";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import type { ProviderPort } from "@locallab/contracts/ports";
 import {
   localFailureCause,

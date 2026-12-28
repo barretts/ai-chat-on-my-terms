@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import {
   migrateSQLite,
   type SQLiteMigrationAdapter,

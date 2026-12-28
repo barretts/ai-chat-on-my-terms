@@ -1,4 +1,4 @@
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 
 /**
  * Identity rule: labels are display-only. The tool name is the stable identity

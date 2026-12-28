@@ -1,4 +1,4 @@
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import type { FirstRunMode } from "../first-run-chat";
 
 export async function readActiveChat(db: SQLiteDatabasePort) {

@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import type { ProviderPort, CapabilityMap } from "@locallab/contracts/ports";
 import type { RunEvent, RunRequest } from "@locallab/contracts/run-events";
 import { SQLiteArenaStore, type ArenaBinding } from "../src/index.js";

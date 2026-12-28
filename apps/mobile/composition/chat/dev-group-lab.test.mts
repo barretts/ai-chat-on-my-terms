@@ -5,7 +5,7 @@ import { startServer } from "../../../../tools/fake-model-server.mjs";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import {
   DEV_GROUP_LAB_MODEL_ID,
   DEV_GROUP_LAB_MODEL_RECORD_ID,

@@ -7,7 +7,7 @@ import test from "node:test";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import { initializeChatHistory, SQLiteChatHistory } from "../src/index.js";
 
 function adapter(database: DatabaseSync): SQLiteDatabasePort {

@@ -6,11 +6,11 @@ import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test, vi } from "vitest";
 import { curatedCatalog, type CatalogModel } from "@locallab/models/catalog";
-import { SQLiteBlobCatalog } from "@locallab/storage-blobs";
+import { SQLiteBlobCatalog } from "@locallab/storage/blobs";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import { sharedMobileDatabase } from "./database";
 
 const state = vi.hoisted(() => ({

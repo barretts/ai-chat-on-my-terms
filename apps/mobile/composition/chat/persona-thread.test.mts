@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import { readHeaderFace } from "../../features/personas/avatar";
 import {
   createChatId,

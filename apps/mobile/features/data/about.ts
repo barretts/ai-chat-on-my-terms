@@ -1,4 +1,4 @@
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 
 /** One blurb sent with a new chat. This is not a memory fact. */
 export const ABOUT_YOU_LIMIT = 1500;

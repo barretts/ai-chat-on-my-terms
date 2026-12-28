@@ -7,7 +7,7 @@ import { strFromU8, strToU8 } from "fflate";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import type { ToolExecutionContext } from "@locallab/tools/engine";
 import {
   createChatId,

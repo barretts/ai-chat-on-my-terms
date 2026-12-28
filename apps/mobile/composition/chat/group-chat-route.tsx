@@ -11,7 +11,7 @@ import type {
   SpeechOutputPort,
 } from "@locallab/speech/audio-session";
 import { ModelLeaseRegistry } from "@locallab/groups/parallel";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import { ErrorNotice } from "../../features/diagnostics/error-notice";
 import { GroupChatScreen } from "../../features/group-chat/screen";
 import type {

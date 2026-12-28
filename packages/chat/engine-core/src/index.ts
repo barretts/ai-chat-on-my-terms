@@ -13,7 +13,7 @@ import {
   type ProjectionSnapshot,
   type TranscriptMessage,
 } from "../../projection/src/index";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 
 export interface ChatBinding {
   readonly providerConnectionId: string;

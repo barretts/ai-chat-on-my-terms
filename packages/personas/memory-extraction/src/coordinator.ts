@@ -1,5 +1,5 @@
 import { EntityIdSchema } from "@locallab/contracts/identity";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import { checkedScope } from "./identity";
 import { validateMemoryCandidates } from "./extractor";
 import { SQLiteMemoryStore } from "./store";

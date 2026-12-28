@@ -9,7 +9,7 @@ import {
   Text,
   TextInput,
 } from "react-native-paper";
-import { MemoryJobStore } from "@locallab/jobs/memory-store";
+import { MemoryJobStore } from "@locallab/storage/jobs/memory-store";
 import {
   appleModelCard,
   browseRowsFromCatalog,

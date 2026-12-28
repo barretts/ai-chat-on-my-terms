@@ -10,8 +10,8 @@ import {
   type ExtractionPort,
   type PickedAttachment,
 } from "@locallab/chat/attachments";
-import type { BlobStore } from "@locallab/storage-blobs";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { BlobStore } from "@locallab/storage/blobs";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import type { MobileChatAttachmentIntake } from "./attachments";
 import { browserFileMime, pickBrowserFile } from "./attachments-browser";
 

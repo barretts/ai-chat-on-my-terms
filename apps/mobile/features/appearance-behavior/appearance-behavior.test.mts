@@ -4,7 +4,7 @@ import {
   createBehaviorController,
 } from "./index";
 import type { BatterySource } from "./index";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import type {
   AppearanceBehaviorV1,
   BatterySnapshot,

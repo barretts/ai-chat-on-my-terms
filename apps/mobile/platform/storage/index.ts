@@ -1,7 +1,7 @@
 import {
   CoreSQLiteRepositories,
   type SQLiteDatabasePort,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 
 export {
   CoreSQLiteRepositories,
@@ -11,7 +11,7 @@ export {
   type NewMessage,
   type NewRun,
   type SQLiteDatabasePort,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 
 /** Adapt an already migrated Expo SQLite handle to the shared core repositories. */
 export function createMobileStorage(database: SQLiteDatabasePort) {

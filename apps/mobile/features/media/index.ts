@@ -1,4 +1,4 @@
-import type { JobRecord } from "@locallab/jobs";
+import type { JobRecord } from "@locallab/storage/jobs";
 import {
   IMAGE_GENERATE_KIND,
   MediaSnapshotSchema,

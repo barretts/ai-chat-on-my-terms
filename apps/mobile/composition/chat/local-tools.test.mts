@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import type { LlamaContext } from "llama.rn";
 import type { ProviderPort } from "@locallab/contracts/ports";
-import type { BlobStore } from "@locallab/storage-blobs";
+import type { BlobStore } from "@locallab/storage/blobs";
 import {
   RunEventBatchSchema,
   type RunEvent,

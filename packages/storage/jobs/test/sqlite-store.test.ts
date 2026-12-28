@@ -7,7 +7,7 @@ import test from "node:test";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "../../sqlite-core/src/index";
 import { SQLiteJobStore } from "../src/sqlite-store.js";
 
 function port(database: DatabaseSync): SQLiteDatabasePort {
@@ -39,7 +39,7 @@ test("SQLite job records persist across reopen and idempotency is durable", asyn
     let db = new DatabaseSync(path);
     const migration = await readFile(
       new URL(
-        "../../schema/extensions/0003_scheduled_jobs.sql",
+        "../../../schema/extensions/0003_scheduled_jobs.sql",
         import.meta.url,
       ),
       "utf8",

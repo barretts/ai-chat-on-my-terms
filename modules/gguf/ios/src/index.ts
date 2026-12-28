@@ -1,5 +1,5 @@
 import type { RunEvent, RunRequest } from "@locallab/contracts/run-events";
-import type { BlobMetadata, BlobStore } from "@locallab/storage-blobs";
+import type { BlobMetadata, BlobStore } from "@locallab/storage/blobs";
 import type { LlamaContext } from "llama.rn";
 import { createLlamaStreamDecoder, type StreamDeltas } from "./stream-decoder";
 import { nativeChatRequest, nativeToolCalls } from "./tool-protocol";

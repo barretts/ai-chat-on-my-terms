@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MemoryJobStore } from "@locallab/jobs/memory-store";
+import { MemoryJobStore } from "@locallab/storage/jobs/memory-store";
 import {
   createHuggingFaceDescriptor,
   createHuggingFaceJob,

@@ -1,4 +1,4 @@
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 
 /** Engines that can produce read-aloud audio (VO-05, VO-06). */
 export type VoiceEngineId = "offline" | "system" | "pc" | "elevenlabs" | "xai";

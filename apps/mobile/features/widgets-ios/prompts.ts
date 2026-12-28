@@ -1,4 +1,4 @@
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import type { WidgetSnapshotPublisher } from "./snapshot-publisher";
 
 /** Home-screen widgets share one shape: a prompt, and the latest answer. */

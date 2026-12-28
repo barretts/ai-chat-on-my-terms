@@ -10,7 +10,7 @@ import {
 } from "@locallab/backup";
 import type { BackupPreview, CryptoPorts, KdfParams } from "@locallab/backup";
 import type { ZipPort } from "@locallab/chat/archives";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import type { SecureTokenPort } from "../account/client";
 import { mobileArchiveZip } from "../../composition/chat/archives/zip";
 import {

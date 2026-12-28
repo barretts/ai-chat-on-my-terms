@@ -5,7 +5,7 @@ import type { BackupObjectStorePort } from "./client";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import { mobileArchiveZip } from "../../composition/chat/archives/zip";
 import { createBackupClient } from "./client";
 import { snapshotDatabase } from "./db-snapshot";

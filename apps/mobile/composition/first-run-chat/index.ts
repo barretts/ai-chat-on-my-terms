@@ -6,7 +6,7 @@ import type { RunEvent } from "@locallab/contracts/run-events";
 import { ChatEngine } from "@locallab/chat/engine-core";
 import { SQLiteChatHistory } from "@locallab/chat/history";
 import { initializeChatHistory } from "@locallab/chat/history";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import type {
   AssistantTranscriptPart,
   AssistantTranscriptMessage,

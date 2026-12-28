@@ -6,7 +6,7 @@ import { describe, it } from "vitest";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import {
   initializeChatHistory,
   SQLiteChatHistory,
@@ -19,7 +19,7 @@ import {
   BlobStore,
   SQLiteBlobCatalog,
   type BlobFilePort,
-} from "@locallab/storage-blobs";
+} from "@locallab/storage/blobs";
 import { SQLiteChatAttachments } from "../../../../packages/chat/integration/src/features";
 import { migrateSQLite } from "../../../../packages/schema/migrations/full";
 import { sharedMobileDatabase } from "../../platform/database";

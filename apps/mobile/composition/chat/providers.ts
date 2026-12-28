@@ -5,7 +5,7 @@ import {
   retainLocalFailureCause,
 } from "@locallab/contracts/local-failure-details";
 import { EntityIdSchema } from "@locallab/contracts/identity";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import type { SecretRef, SecretStore } from "@locallab/security-secrets";
 import { createHttpTransport, type FetchLike } from "@locallab/network-http";
 import { createOllamaChatProvider } from "@locallab/providers/ollama-chat";

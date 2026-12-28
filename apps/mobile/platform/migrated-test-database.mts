@@ -3,7 +3,7 @@ import { migrateEmbeddedSQLite } from "@locallab/schema/embedded";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import { applyStoreTables } from "../../../packages/schema/migrations/test-support";
 import { mobileMigrationDatabase } from "./migrations";
 

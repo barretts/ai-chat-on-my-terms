@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { Text, useTheme } from "react-native-paper";
 import { useLocalSearchParams } from "expo-router";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import { deleteConversation } from "../composition/chat/conversation-lifecycle";
 import { describeError } from "../features/diagnostics/errors";
 import {

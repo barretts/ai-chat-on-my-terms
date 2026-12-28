@@ -1,6 +1,6 @@
-import type { JobHandler } from "@locallab/jobs";
-import type { BlobMetadata } from "@locallab/storage-blobs";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { JobHandler } from "@locallab/storage/jobs";
+import type { BlobMetadata } from "@locallab/storage/blobs";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 
 export type DownloadState =
   | "queued"

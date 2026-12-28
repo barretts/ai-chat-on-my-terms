@@ -8,7 +8,7 @@ import type { RunEvent } from "@locallab/contracts/run-events";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import { sharedMobileDatabase } from "../../platform/database";
 import {
   ForegroundRunAdmission,

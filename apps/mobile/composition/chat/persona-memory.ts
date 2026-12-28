@@ -12,7 +12,7 @@ import {
   SQLitePersonaMemoryScope,
   scopedMemoryPolicy,
 } from "@locallab/personas/memory-scope";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 
 /** The app migration runner creates the base optional tables before these stores open. */
 export async function initializePersonaMemoryChat(

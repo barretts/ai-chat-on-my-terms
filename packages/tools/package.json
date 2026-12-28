@@ -17,8 +17,8 @@
   "dependencies": {
     "@locallab/contracts": "workspace:*",
     "@locallab/network-http": "workspace:*",
-    "@locallab/storage-sqlite-core": "workspace:*",
-    "@locallab/chat": "workspace:*"
+    "@locallab/chat": "workspace:*",
+    "@locallab/storage": "workspace:*"
   },
   "devDependencies": {
     "@locallab/providers": "workspace:*",

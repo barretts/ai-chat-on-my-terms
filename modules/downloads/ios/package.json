@@ -13,9 +13,7 @@
     "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
-    "@locallab/jobs": "workspace:*",
-    "@locallab/storage-blobs": "workspace:*",
-    "@locallab/storage-sqlite-core": "workspace:*"
+    "@locallab/storage": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "24.0.10",

@@ -1,4 +1,4 @@
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "../../sqlite-core/src/index";
 import type { Revision } from "@locallab/contracts/identity";
 import {
   JobRecordSchema,

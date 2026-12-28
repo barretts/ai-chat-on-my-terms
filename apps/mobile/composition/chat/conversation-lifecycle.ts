@@ -1,5 +1,5 @@
-import type { BlobOwnerType } from "@locallab/storage-blobs";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { BlobOwnerType } from "@locallab/storage/blobs";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 
 /**
  * Permanent conversation delete.

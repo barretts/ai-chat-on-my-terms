@@ -1,7 +1,7 @@
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import { sharedMobileDatabase } from "../database";
 import { desktopInvoke } from "./bridge";
 import { base64ToBytes, bytesToBase64 } from "./encoding";

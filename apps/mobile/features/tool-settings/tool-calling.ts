@@ -4,7 +4,7 @@ import {
   reasoningStorage,
   type ReasoningMode,
 } from "@locallab/chat/parameters";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import {
   SearxngClient,
   normalizeSearxngBaseUrl,

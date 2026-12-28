@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MemoryJobStore } from "@locallab/jobs/memory-store";
+import { MemoryJobStore } from "@locallab/storage/jobs/memory-store";
 import { ModelLifecycleRegistry } from "@locallab/models/imports";
 import {
   appleIntelligenceCard,
@@ -17,7 +17,7 @@ import { DatabaseSync } from "node:sqlite";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import { SQLiteConnectionRepository } from "../connections";
 import { SQLiteChatProviderRegistry } from "../../composition/chat/providers";
 import { SQLiteModelSelectionRepository } from "./selection";

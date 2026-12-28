@@ -15,7 +15,7 @@ import { HttpTransportError } from "@locallab/network-http";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import {
   SQLiteToolInvocationStore,
   ToolLoopEngine,

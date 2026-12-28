@@ -3,8 +3,8 @@ import {
   SQLiteBlobCatalog,
   type BlobCatalogPort,
   type BlobFilePort,
-} from "@locallab/storage-blobs";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/blobs";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import { mobileBlobCrypto } from "../crypto";
 
 const MANAGED_ROOT = "locallab/blobs";

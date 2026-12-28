@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import type { SqliteBindValue } from "@locallab/storage-sqlite-core";
+import type { SqliteBindValue } from "@locallab/storage/sqlite-core";
 import {
   SqliteImageFormStore,
   restoreImageForm,

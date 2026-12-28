@@ -6,7 +6,7 @@ import type {
   DictationListenOptions,
 } from "@locallab/speech-system";
 import type { OfflineSpeech, SpeechState } from "../../platform/speech/types";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import {
   DictationController,
   SQLiteDictationPreferenceStore,

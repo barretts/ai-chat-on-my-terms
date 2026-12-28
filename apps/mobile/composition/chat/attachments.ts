@@ -9,8 +9,8 @@ import {
   type ExtractionPort,
   type PickedAttachment,
 } from "@locallab/chat/attachments";
-import type { BlobStore } from "@locallab/storage-blobs";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { BlobStore } from "@locallab/storage/blobs";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import { File, Paths } from "expo-file-system";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";

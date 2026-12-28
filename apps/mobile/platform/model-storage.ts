@@ -1,5 +1,5 @@
 import type { CatalogModel } from "@locallab/models/catalog";
-import { SQLiteBlobCatalog, type BlobMetadata } from "@locallab/storage-blobs";
+import { SQLiteBlobCatalog, type BlobMetadata } from "@locallab/storage/blobs";
 import { openMobileDatabase } from "./database-open";
 import { mobileBlobCrypto } from "./crypto";
 

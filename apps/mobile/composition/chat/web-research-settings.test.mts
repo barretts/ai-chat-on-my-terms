@@ -5,7 +5,7 @@ import {
   type SecretRef,
   type SecretStore,
 } from "@locallab/security-secrets";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import {
   describeWebResearchMode,
   resolveEffectiveWebResearchMode,

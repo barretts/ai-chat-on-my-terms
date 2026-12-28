@@ -12,7 +12,7 @@ import {
   type TropePersonaWriter,
   type TropeSeedResult,
 } from "@locallab/personas/starter-pack";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import { createStarterAvatarAttacher } from "../../platform/starter-avatars";
 
 export interface StarterTropePackDeps {

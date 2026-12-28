@@ -14,7 +14,7 @@
  * the tombstone delete on explicit reload.
  */
 import { PersonaLibraryError } from "../../library/src/index";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import {
   STARTER_TROPES,
   TROPE_PACK_SEED_KEY,

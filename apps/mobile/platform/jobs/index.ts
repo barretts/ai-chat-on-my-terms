@@ -1,5 +1,5 @@
-import { JobScheduler, SQLiteJobStore } from "@locallab/jobs";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import { JobScheduler, SQLiteJobStore } from "@locallab/storage/jobs";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import type { EntityId } from "@locallab/contracts/identity";
 
 /** Construct after the app's SQLite migrations have completed. */

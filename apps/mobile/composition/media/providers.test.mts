@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "vitest";
-import type { BlobStore } from "@locallab/storage-blobs";
+import type { BlobStore } from "@locallab/storage/blobs";
 import { createMediaRuntime } from "./providers";
 
 test("composition media runtime drives an offline comfyui job to a typed failure and survives reopen", async () => {

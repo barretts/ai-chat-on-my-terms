@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import { platformScreenHref } from "../connections/settings-root";
 import { createWidgetSnapshotPublisher } from "./snapshot-publisher";
 import {

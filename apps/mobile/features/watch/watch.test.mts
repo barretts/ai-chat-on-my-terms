@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import { platformScreenHref } from "../connections/settings-root";
 import { loadWatchSettings, saveWatchSettings, watchReach } from "./settings";
 import { withStoreTables } from "../../platform/migrated-test-database.mts";

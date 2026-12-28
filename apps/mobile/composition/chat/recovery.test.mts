@@ -13,7 +13,7 @@ import type { ProviderPort } from "@locallab/contracts/ports";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import { sharedMobileDatabase } from "../../platform/database";
 import { createNativeGenerationSession } from "../../platform/generation-session-core";
 import { recoverInterruptedChatRuns } from "./recovery";

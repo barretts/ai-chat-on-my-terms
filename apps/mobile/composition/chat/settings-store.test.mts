@@ -4,7 +4,7 @@ import { describe, it } from "vitest";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import { SQLiteChatSettingsStore } from "./settings-store";
 import { withStoreTables } from "../../platform/migrated-test-database.mts";
 

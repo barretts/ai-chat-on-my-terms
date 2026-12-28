@@ -85,9 +85,6 @@ importers:
       '@locallab/groups':
         specifier: workspace:*
         version: link:../../packages/groups
-      '@locallab/jobs':
-        specifier: workspace:*
-        version: link:../../packages/jobs
       '@locallab/lan-discovery':
         specifier: workspace:*
         version: link:../../modules/lan-discovery
@@ -127,12 +124,9 @@ importers:
       '@locallab/speech-system':
         specifier: workspace:*
         version: link:../../packages/speech-system
-      '@locallab/storage-blobs':
+      '@locallab/storage':
         specifier: workspace:*
-        version: link:../../packages/storage/blobs
-      '@locallab/storage-sqlite-core':
-        specifier: workspace:*
-        version: link:../../packages/storage/sqlite/core
+        version: link:../../packages/storage
       '@locallab/tools':
         specifier: workspace:*
         version: link:../../packages/tools
@@ -332,15 +326,9 @@ importers:
 
   modules/downloads/ios:
     dependencies:
-      '@locallab/jobs':
+      '@locallab/storage':
         specifier: workspace:*
-        version: link:../../../packages/jobs
-      '@locallab/storage-blobs':
-        specifier: workspace:*
-        version: link:../../../packages/storage/blobs
-      '@locallab/storage-sqlite-core':
-        specifier: workspace:*
-        version: link:../../../packages/storage/sqlite/core
+        version: link:../../../packages/storage
     devDependencies:
       '@types/node':
         specifier: 24.0.10
@@ -369,9 +357,9 @@ importers:
       '@locallab/contracts':
         specifier: workspace:*
         version: link:../../../packages/contracts
-      '@locallab/storage-sqlite-core':
+      '@locallab/storage':
         specifier: workspace:*
-        version: link:../../../packages/storage/sqlite/core
+        version: link:../../../packages/storage
     devDependencies:
       '@types/node':
         specifier: 24.0.10
@@ -388,9 +376,9 @@ importers:
       '@locallab/contracts':
         specifier: workspace:*
         version: link:../../../packages/contracts
-      '@locallab/storage-blobs':
+      '@locallab/storage':
         specifier: workspace:*
-        version: link:../../../packages/storage/blobs
+        version: link:../../../packages/storage
       llama.rn:
         specifier: 0.12.4
         version: 0.12.4(react-native@0.86.3)(react@19.2.3)
@@ -574,19 +562,13 @@ importers:
       '@locallab/search-semantic':
         specifier: workspace:*
         version: link:../search/semantic
-      '@locallab/storage-blobs':
+      '@locallab/storage':
         specifier: workspace:*
-        version: link:../storage/blobs
-      '@locallab/storage-sqlite-core':
-        specifier: workspace:*
-        version: link:../storage/sqlite/core
+        version: link:../storage
       zod:
         specifier: 4.1.12
         version: 4.1.12
     devDependencies:
-      '@locallab/jobs':
-        specifier: workspace:*
-        version: link:../jobs
       '@types/node':
         specifier: 24.0.10
         version: 24.0.10
@@ -711,9 +693,9 @@ importers:
       '@locallab/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@locallab/storage-sqlite-core':
+      '@locallab/storage':
         specifier: workspace:*
-        version: link:../storage/sqlite/core
+        version: link:../storage
       zod:
         specifier: 4.1.12
         version: 4.1.12
@@ -734,36 +716,14 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  packages/jobs:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@locallab/storage-sqlite-core':
-        specifier: workspace:*
-        version: link:../storage/sqlite/core
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
   packages/media:
     dependencies:
       '@locallab/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@locallab/jobs':
+      '@locallab/storage':
         specifier: workspace:*
-        version: link:../jobs
+        version: link:../storage
       zod:
         specifier: 4.1.12
         version: 4.1.12
@@ -783,9 +743,9 @@ importers:
       '@locallab/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@locallab/jobs':
+      '@locallab/storage':
         specifier: workspace:*
-        version: link:../jobs
+        version: link:../storage
       zod:
         specifier: 4.1.12
         version: 4.1.12
@@ -820,9 +780,9 @@ importers:
       '@locallab/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@locallab/storage-sqlite-core':
+      '@locallab/storage':
         specifier: workspace:*
-        version: link:../storage/sqlite/core
+        version: link:../storage
       zod:
         specifier: 4.1.12
         version: 4.1.12
@@ -925,9 +885,9 @@ importers:
       '@locallab/embeddings':
         specifier: workspace:*
         version: link:../../../modules/embeddings
-      '@locallab/storage-sqlite-core':
+      '@locallab/storage':
         specifier: workspace:*
-        version: link:../../storage/sqlite/core
+        version: link:../../storage
     devDependencies:
       '@types/node':
         specifier: 24.0.10
@@ -1011,42 +971,14 @@ importers:
         specifier: 3.2.4
         version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
-  packages/storage/blobs:
-    dependencies:
-      '@locallab/storage-sqlite-core':
-        specifier: workspace:*
-        version: link:../sqlite/core
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/storage/sqlite/core:
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/storage/sqlite/extensions:
+  packages/storage:
     dependencies:
       '@locallab/contracts':
         specifier: workspace:*
-        version: link:../../../contracts
-      '@locallab/storage-sqlite-core':
-        specifier: workspace:*
-        version: link:../core
+        version: link:../contracts
+      zod:
+        specifier: 4.1.12
+        version: 4.1.12
     devDependencies:
       '@types/node':
         specifier: 24.0.10
@@ -1085,9 +1017,9 @@ importers:
       '@locallab/network-http':
         specifier: workspace:*
         version: link:../network/http
-      '@locallab/storage-sqlite-core':
+      '@locallab/storage':
         specifier: workspace:*
-        version: link:../storage/sqlite/core
+        version: link:../storage
     devDependencies:
       '@locallab/providers':
         specifier: workspace:*

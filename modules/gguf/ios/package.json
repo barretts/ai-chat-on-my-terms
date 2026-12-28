@@ -14,9 +14,9 @@
   },
   "dependencies": {
     "@locallab/contracts": "workspace:*",
-    "@locallab/storage-blobs": "workspace:*",
     "llama.rn": "0.12.4",
-    "react-native": "0.86.3"
+    "react-native": "0.86.3",
+    "@locallab/storage": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "24.0.10",

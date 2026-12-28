@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { JobScheduler } from "@locallab/jobs";
-import { MemoryJobStore } from "@locallab/jobs/memory-store";
+import { JobScheduler } from "@locallab/storage/jobs";
+import { MemoryJobStore } from "@locallab/storage/jobs/memory-store";
 import {
   MediaBackendError,
   MediaJobService,

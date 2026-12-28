@@ -1,5 +1,5 @@
 import * as Crypto from "expo-crypto";
-import type { BlobCryptoPort } from "@locallab/storage-blobs";
+import type { BlobCryptoPort } from "@locallab/storage/blobs";
 import { sha256Hex, uuidv7 } from "./crypto-core";
 
 /** Native secure bytes, with no dependency on a browser global or development fallback. */

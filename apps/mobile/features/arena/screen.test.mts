@@ -5,7 +5,7 @@ import type { RunRequest } from "@locallab/contracts/run-events";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import {
   CONNECT_SETTINGS,
   FULL_SUITE,

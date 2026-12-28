@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import type { FetchLike } from "@locallab/network-http";
 import type { SecretStore } from "@locallab/security-secrets";
 import { createOpenAIResponsesProvider } from "../../../packages/providers/openai-first-run/src/index.js";

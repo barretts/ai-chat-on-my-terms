@@ -9,7 +9,7 @@ import { applyAppSchema } from "../../../packages/schema/migrations/test-support
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "../../../packages/storage/sqlite/core/src/index.js";
+} from "../../../packages/storage/sqlite-core/src/index.js";
 const connectionFeature = createRequire(import.meta.url)(
   "../../../apps/mobile/features/connections/index.ts",
 ) as typeof import("../../../apps/mobile/features/connections/index.js");

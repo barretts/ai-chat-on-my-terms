@@ -1,5 +1,5 @@
 /** App Lock mobile wiring: device-local PIN session, grace prefs, core re-exports. */
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import { GRACE_PERIODS, createLockSession } from "@locallab/app-lock";
 import type {
   EntitlementPort,

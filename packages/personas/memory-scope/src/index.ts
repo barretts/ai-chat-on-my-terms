@@ -7,7 +7,7 @@ import {
   type MemoryPreferences,
 } from "../../memory-extraction/src/index";
 import { DEFAULT_PERSONA_ID } from "../../library/src/index";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 
 /**
  * Persona memory scoping (ME-04..ME-07):

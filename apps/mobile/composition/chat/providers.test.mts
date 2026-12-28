@@ -16,7 +16,7 @@ import type { RunEvent, RunRequest } from "@locallab/contracts/run-events";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import { createChatId, initializeFirstRunChat } from "../first-run-chat";
 import {
   createRegisteredChatProvider,

@@ -21,7 +21,7 @@ import {
   BlobStore,
   SQLiteBlobCatalog,
   type BlobFilePort,
-} from "@locallab/storage-blobs";
+} from "@locallab/storage/blobs";
 import {
   initializeChatHistory,
   SQLiteChatHistory,
@@ -35,7 +35,7 @@ import { SQLiteChatAttachments } from "../../../../../packages/chat/integration/
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import { importLMStudioFile } from "../../../features/archives";
 import { SQLiteWorkspaceFiles } from "../../../features/workspace-files/store";
 import { createChatId } from "../../first-run-chat";

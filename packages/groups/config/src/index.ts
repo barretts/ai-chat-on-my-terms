@@ -1,5 +1,5 @@
 import { EntityIdSchema } from "@locallab/contracts/identity";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 
 /**
  * Group room configuration (GR-01..GR-04, GR-11..GR-13). A room mixes saved

@@ -13,7 +13,7 @@ import {
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import {
   collectLocalStatements,
   inventoryPath,

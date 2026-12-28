@@ -35,7 +35,7 @@ function adapter(database: DatabaseSync): SQLiteDatabasePort {
 async function createReadyDatabase(path: string): Promise<DatabaseSync> {
   const database = new DatabaseSync(path);
   const coreSql = await readFile(
-    new URL("../../../../schema/core/001_core.sql", import.meta.url),
+    new URL("../../../schema/core/001_core.sql", import.meta.url),
     "utf8",
   );
   database.exec("PRAGMA foreign_keys = ON");

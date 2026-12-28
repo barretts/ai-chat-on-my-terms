@@ -1,6 +1,6 @@
 import type { LocalEmbeddingRuntime } from "@locallab/embeddings";
 import { embeddingIdentity, validateEmbedding } from "@locallab/embeddings";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 
 export interface SearchTranscript {
   conversationId: string;

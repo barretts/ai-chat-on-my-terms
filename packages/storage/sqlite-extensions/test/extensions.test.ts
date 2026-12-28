@@ -5,12 +5,12 @@ import test from "node:test";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "../../sqlite-core/src/index";
 import { ExtensionSQLiteRepositories } from "../src/index.js";
 import {
   migrateSQLite,
   type SQLiteMigrationAdapter,
-} from "../../../../schema/migrations/full.js";
+} from "../../../schema/migrations/full.js";
 
 function port(database: DatabaseSync): SQLiteDatabasePort {
   return {
@@ -221,7 +221,7 @@ test("core v1 chat migrates to optional records without changing IDs or message 
   const db = new DatabaseSync(":memory:");
   try {
     const core = await readFile(
-      new URL("../../../../schema/core/001_core.sql", import.meta.url),
+      new URL("../../../schema/core/001_core.sql", import.meta.url),
       "utf8",
     );
     db.exec(core);

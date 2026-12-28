@@ -125,6 +125,46 @@ for (const move of moved) {
   }
 }
 
+// Files elsewhere that name a moved member's files by relative path.
+if (moved.length) {
+  const outside = git(
+    "ls-files",
+    "--",
+    "*.ts",
+    "*.tsx",
+    "*.mts",
+    "*.cjs",
+    "*.mjs",
+  )
+    .split("\n")
+    .filter(
+      (file) =>
+        file &&
+        !file.startsWith("archived/") &&
+        !moved.some((move) => file.startsWith(`${move.to}/`)),
+    );
+  for (const file of outside) {
+    const before = read(file);
+    const after = before.replace(
+      /(["'`])(\.\.?\/[^"'`\n$]*)\1/g,
+      (whole, quote, literal) => {
+        const target = join(dirname(file), literal);
+        if (relocated(target) === target) return whole;
+        let next = relative(dirname(file), relocated(target)).replaceAll(
+          "\\",
+          "/",
+        );
+        if (!next.startsWith(".")) next = `./${next}`;
+        return `${quote}${next}${quote}`;
+      },
+    );
+    if (after !== before) {
+      write(file, after);
+      repathed += 1;
+    }
+  }
+}
+
 // 2. The new package.
 const sorted = (record) =>
   Object.fromEntries(

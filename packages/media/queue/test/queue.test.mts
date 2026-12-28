@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { JobScheduler, type JobRecord } from "@locallab/jobs";
-import { MemoryJobStore } from "@locallab/jobs/memory-store";
+import { JobScheduler, type JobRecord } from "@locallab/storage/jobs";
+import { MemoryJobStore } from "@locallab/storage/jobs/memory-store";
 import {
   MediaJobService,
   type MediaBackendPort,

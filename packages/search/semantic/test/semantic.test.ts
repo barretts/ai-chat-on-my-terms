@@ -3,7 +3,7 @@ import test from "node:test";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import type { LocalEmbeddingRuntime } from "@locallab/embeddings";
 import { SQLiteSemanticSearch, type SearchTranscript } from "../src/index.js";
 

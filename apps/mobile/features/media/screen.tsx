@@ -9,7 +9,7 @@ import {
   NativeText,
   useWorkspaceLayout,
 } from "@locallab/ui/primitives";
-import type { JobScheduler } from "@locallab/jobs";
+import type { JobScheduler } from "@locallab/storage/jobs";
 import {
   MediaSettingsSchema,
   type MediaJobService,

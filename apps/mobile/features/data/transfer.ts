@@ -3,7 +3,7 @@ import {
   importLMStudioExport,
   type ArchiveConversation,
 } from "@locallab/chat/archives";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 
 export interface ExportChatMessage {
   id: string;

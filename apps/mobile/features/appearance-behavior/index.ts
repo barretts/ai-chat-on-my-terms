@@ -10,7 +10,7 @@ import {
   type EffectLevel,
   type SendPortLike,
 } from "@locallab/ui/appearance";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import {
   DEFAULT_LOOK,
   parseChatCustomize,

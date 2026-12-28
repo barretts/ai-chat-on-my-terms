@@ -1,4 +1,4 @@
-import type { JobRecord, JobScheduler } from "@locallab/jobs";
+import type { JobRecord, JobScheduler } from "@locallab/storage/jobs";
 import {
   MediaBackendError,
   type MediaBackendPort,

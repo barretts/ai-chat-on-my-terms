@@ -6,7 +6,7 @@ import {
   compareRevision,
   type Revision,
 } from "@locallab/contracts/identity";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import { PERSONA_LIBRARY_SQL } from "./schema";
 
 export { PERSONA_LIBRARY_SQL } from "./schema";

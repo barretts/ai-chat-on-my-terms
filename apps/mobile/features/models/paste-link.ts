@@ -1,5 +1,5 @@
 import type { Revision } from "@locallab/contracts/identity";
-import type { JobRecord, JobStore } from "@locallab/jobs";
+import type { JobRecord, JobStore } from "@locallab/storage/jobs";
 import {
   huggingFaceLinkFromUrl,
   ModelLifecycleRegistry,

@@ -12,8 +12,8 @@ import {
 } from "../../attachments/src/index";
 import type { CapabilityMap } from "@locallab/contracts/ports";
 import type { RunEvent, RunRequest } from "@locallab/contracts/run-events";
-import type { BlobStore } from "@locallab/storage-blobs";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { BlobStore } from "@locallab/storage/blobs";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import type {
   SQLiteSemanticSearch,
   SearchTranscript,

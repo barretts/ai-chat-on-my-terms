@@ -9,7 +9,7 @@ import type { SecretStore } from "@locallab/security-secrets";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import { migrateSQLite } from "../../../../packages/schema/migrations/full";
 import { sharedMobileDatabase } from "../../platform/database";
 import { mobileMigrationDatabase } from "../../platform/migrations";

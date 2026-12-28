@@ -44,8 +44,6 @@ jobs:
         run: pnpm test:chat
       - name: Secret host isolation and redaction
         run: pnpm test:security
-      - name: Job idempotency and recovery
-        run: pnpm test:jobs
       - name: Group room settings, ordering policies, and turn guards
         run: pnpm test:groups
       - name: Chat composition and platform transport fixtures

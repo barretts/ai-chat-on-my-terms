@@ -1,5 +1,5 @@
 import { EntityIdSchema } from "@locallab/contracts/identity";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import type { SecretRef, SecretStore } from "@locallab/security-secrets";
 const DEFAULT_RESPONSES_ENDPOINT = "https://api.openai.com/v1/responses";
 

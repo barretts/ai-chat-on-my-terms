@@ -6,7 +6,7 @@ import { initializeChatHistory } from "@locallab/chat/history";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import {
   resolveSearchSource,
   searchLocalChat,

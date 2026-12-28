@@ -18,8 +18,8 @@
   },
   "dependencies": {
     "@locallab/contracts": "workspace:*",
-    "@locallab/storage-sqlite-core": "workspace:*",
-    "zod": "4.1.12"
+    "zod": "4.1.12",
+    "@locallab/storage": "workspace:*"
   },
   "devDependencies": {
     "@locallab/network-http": "workspace:*",

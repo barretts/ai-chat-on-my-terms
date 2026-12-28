@@ -1,5 +1,5 @@
 import { strToU8 } from "fflate";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 
 export interface WorkspaceStorageLimits {
   readonly fileBytes: number;

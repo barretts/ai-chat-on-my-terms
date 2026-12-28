@@ -5,7 +5,7 @@ import { EntityIdSchema } from "@locallab/contracts/identity";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import { SQLiteConnectionRepository } from "../features/connections";
 import { uuidv7 } from "./crypto-core";
 import * as browserCrypto from "./crypto.web";

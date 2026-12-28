@@ -1,6 +1,6 @@
 import * as SQLite from "expo-sqlite";
 import { migrateEmbeddedSQLite } from "@locallab/schema/embedded";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import { sharedMobileDatabase } from "./database";
 import { isDesktopBridge } from "./desktop/bridge";
 import { openDesktopDatabase } from "./desktop/database";

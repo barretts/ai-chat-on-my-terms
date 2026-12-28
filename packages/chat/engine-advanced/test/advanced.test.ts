@@ -7,7 +7,7 @@ import type { RunEvent, RunRequest } from "@locallab/contracts/run-events";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import { AdvancedChatEngine } from "../src/index.js";
 
 const conversationId = "018f0000-0000-7000-8000-000000000100";

@@ -21,7 +21,7 @@ import {
   initializeChatHistory,
   SQLiteChatHistory,
 } from "../../history/src/index";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 
 export interface AdvancedContextOptions {
   /** Total model window, including reserved output tokens. */

@@ -519,4 +519,4 @@ export class BlobStore {
     return true;
   }
 }
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "../../sqlite-core/src/index";

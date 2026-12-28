@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import {
   SQLiteGroupConfigStore,
   defaultGroupRoomSettings,

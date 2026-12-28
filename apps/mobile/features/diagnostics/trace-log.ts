@@ -1,4 +1,4 @@
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import { diagnosticOrigin, sanitizeDiagnosticText } from "./sanitization";
 
 export const TRACE_LIMIT = 250;

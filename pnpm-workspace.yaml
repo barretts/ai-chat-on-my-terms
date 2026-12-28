@@ -5,5 +5,4 @@ packages:
   - packages/*
   - packages/*/*
   - packages/compat-probes/*
-  - packages/storage/*/*
   - services/*

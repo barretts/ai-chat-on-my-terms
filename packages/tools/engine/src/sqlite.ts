@@ -1,6 +1,6 @@
 import { EntityIdSchema, type Revision } from "@locallab/contracts/identity";
 import { ToolInvocationSchema } from "@locallab/contracts/entities";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import type {
   ToolInvocationRecord,
   ToolInvocationStore,

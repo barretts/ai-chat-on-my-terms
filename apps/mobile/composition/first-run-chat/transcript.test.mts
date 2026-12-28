@@ -10,7 +10,7 @@ import type { RunEvent } from "@locallab/contracts/run-events";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import { createChatId, initializeFirstRunChat, readTranscript } from "./index";
 
 const timestamp = "2026-09-26T12:00:00.000Z";

@@ -4,7 +4,7 @@ import {
 } from "@locallab/chat/archives";
 import { EntityIdSchema } from "@locallab/contracts/identity";
 import { SQLiteGroupConfigStore } from "@locallab/groups/config";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 
 type ArchivedGroup = {
   groupRooms?: ArchiveGroupRoom[];

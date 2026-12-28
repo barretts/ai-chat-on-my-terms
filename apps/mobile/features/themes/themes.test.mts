@@ -7,7 +7,7 @@ import {
   decodeThemeDoc,
   type MobilePaperTheme,
 } from "./index";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import { studioColors } from "@locallab/ui/themes";
 import type { AppearanceOverrideV1, ThemeV1 } from "@locallab/ui/themes";
 

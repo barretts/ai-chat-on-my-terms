@@ -4,7 +4,7 @@ import { test } from "vitest";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import { sharedMobileDatabase } from "../../platform/database";
 import { describeError } from "./errors";
 import {

@@ -1,5 +1,5 @@
 import { RunEventSchema, type RunEvent } from "@locallab/contracts/run-events";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 
 export type GenerationState =
   | "running"

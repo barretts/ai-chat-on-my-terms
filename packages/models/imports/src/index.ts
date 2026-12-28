@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { CreateJobInput, JobStore } from "@locallab/jobs";
+import type { CreateJobInput, JobStore } from "@locallab/storage/jobs";
 import {
   EntityIdSchema,
   RevisionSchema,

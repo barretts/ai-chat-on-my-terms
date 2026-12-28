@@ -8,7 +8,7 @@ import {
   type ThemeControlsV1,
   type ThemeV1,
 } from "@locallab/ui/themes";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import type {
   nativeDarkTheme,
   nativeTheme,

@@ -13,11 +13,11 @@ import {
   BlobStore,
   SQLiteBlobCatalog,
   type BlobFilePort,
-} from "@locallab/storage-blobs";
+} from "@locallab/storage/blobs";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import { sharedMobileDatabase } from "../../../platform/database";
 import {
   SQLiteWorkspaceFiles,

@@ -3,7 +3,7 @@ import {
   normalizeLmStudioIntegrationName,
   type LmStudioIntegration,
 } from "@locallab/tools/mcp-lmstudio";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 
 const LABEL_PATTERN = /^[\p{L}\p{N} ._'\-()]{1,80}$/u;
 

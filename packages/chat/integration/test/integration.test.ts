@@ -10,7 +10,7 @@ import type { ProviderPort } from "@locallab/contracts/ports";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import type { RunEvent } from "@locallab/contracts/run-events";
 import {
   ChatIntegration,

@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { expect, it, vi } from "vitest";
 import type { SecureValuePort } from "@locallab/security-secrets";
 import { HostScopedSecretStore } from "@locallab/security-secrets";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import { ToolRegistry } from "@locallab/tools/engine";
 import {
   SessionSharingPermissions,

@@ -1,4 +1,4 @@
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import type { SQLiteMigrationDatabase } from "@locallab/schema/embedded";
 
 /** Pass the scoped connection through every migration transaction callback. */

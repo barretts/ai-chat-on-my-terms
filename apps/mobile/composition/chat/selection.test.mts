@@ -9,7 +9,7 @@ import type { ProviderPort } from "@locallab/contracts/ports";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import { readFallbackChatSelection } from "./selection";
 
 const localProviderId = "00000000-0000-7000-8000-000000000026";

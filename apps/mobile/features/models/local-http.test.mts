@@ -4,7 +4,7 @@ import { describe, it } from "vitest";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import { SQLiteConnectionRepository } from "../connections";
 import { openConnectionCatalog } from "../../composition/chat/connection-catalog";
 import { createRegisteredConnectionModels } from "./registered-connections";

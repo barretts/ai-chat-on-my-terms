@@ -18,7 +18,7 @@ import {
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "../../sqlite-core/src/index";
 
 function sqlitePort(database: DatabaseSync): SQLiteDatabasePort {
   return {

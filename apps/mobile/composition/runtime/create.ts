@@ -75,8 +75,8 @@ import { AdvancedChatEngine } from "@locallab/chat/engine-advanced";
 import { SQLiteChatHistory } from "@locallab/chat/history";
 import { createSQLiteChatFeatureBindings } from "@locallab/chat/integration";
 import { SQLiteGenerationLifecycle } from "@locallab/generation-lifecycle-ios";
-import { type BlobStore } from "@locallab/storage-blobs";
-import { type SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import { type BlobStore } from "@locallab/storage/blobs";
+import { type SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import { SQLiteToolInvocationStore } from "@locallab/tools/engine";
 import { Platform } from "react-native";
 

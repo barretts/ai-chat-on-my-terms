@@ -4,7 +4,7 @@ import { HostScopedSecretStore } from "@locallab/security-secrets";
 import type {
   SQLiteDatabasePort,
   SqliteBindValue,
-} from "@locallab/storage-sqlite-core";
+} from "@locallab/storage/sqlite-core";
 import { createChatId, initializeFirstRunChat } from "../first-run-chat";
 import {
   SQLiteChatProviderRegistry,

@@ -1,4 +1,4 @@
-import type { BlobCryptoPort } from "@locallab/storage-blobs";
+import type { BlobCryptoPort } from "@locallab/storage/blobs";
 import { sha256Hex, uuidv7 } from "./crypto-core";
 
 /** Browser implementation for the same app-facing port; requires a secure origin. */

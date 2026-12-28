@@ -10,7 +10,7 @@ import type { CapabilityMap } from "@locallab/contracts/ports";
 import { ErrorNotice } from "../../features/diagnostics/error-notice";
 import { describeError } from "../../features/diagnostics/errors";
 import type { ContextPolicy } from "@locallab/chat/context";
-import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
+import type { SQLiteDatabasePort } from "@locallab/storage/sqlite-core";
 import { SQLiteConversationLibrary } from "@locallab/chat/conversation-library";
 import { LibraryScreen } from "../../features/library/screen";
 import type { LibraryFeatureProps } from "../../features/library";
