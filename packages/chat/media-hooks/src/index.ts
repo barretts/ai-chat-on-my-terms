@@ -5,7 +5,7 @@ import type {
 import {
   resolvePersonaMediaBinding,
   type PersonaWorkflowRegistration,
-} from "@locallab/personas-media";
+} from "@locallab/personas/media";
 
 /** A chat turn as it ends; text and media run on separate lifecycles. */
 export interface ChatMediaTurn {

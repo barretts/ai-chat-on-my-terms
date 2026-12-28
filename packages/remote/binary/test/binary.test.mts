@@ -31,7 +31,7 @@ import {
   deriveSessionSalts,
   generateSessionSalt,
   mobileRouteTicketHash,
-} from "@locallab/remote-crypto";
+} from "../../crypto/src/index";
 
 function pseudoRandomBytes(seed: number, length: number): Uint8Array {
   let state = seed >>> 0;

@@ -43,13 +43,13 @@ Every table and index that application code creates itself, outside the migratio
 | `media_server_config`                 | `packages/media/integration/src/index.ts`                   | yes                | no                                                       |
 | `media_server_jobs`                   | `packages/media/queue/src/index.ts`                         | yes                | no                                                       |
 | `media_settings`                      | `packages/media/integration/src/index.ts`                   | yes                | no                                                       |
-| `memory_clock`                        | `packages/memory/extraction/src/schema.ts`                  | yes                | no                                                       |
-| `memory_extraction_runs`              | `packages/memory/extraction/src/schema.ts`                  | yes                | no                                                       |
-| `memory_persona_associations`         | `packages/memory/scope/src/index.ts`                        | yes                | no                                                       |
-| `memory_preferences`                  | `packages/memory/extraction/src/schema.ts`                  | yes                | no                                                       |
-| `memory_revision_log`                 | `packages/memory/extraction/src/schema.ts`                  | yes                | no                                                       |
+| `memory_clock`                        | `packages/personas/memory-extraction/src/schema.ts`         | yes                | no                                                       |
+| `memory_extraction_runs`              | `packages/personas/memory-extraction/src/schema.ts`         | yes                | no                                                       |
+| `memory_persona_associations`         | `packages/personas/memory-scope/src/index.ts`               | yes                | no                                                       |
+| `memory_preferences`                  | `packages/personas/memory-extraction/src/schema.ts`         | yes                | no                                                       |
+| `memory_revision_log`                 | `packages/personas/memory-extraction/src/schema.ts`         | yes                | no                                                       |
 | `persona_library_state`               | `packages/personas/library/src/schema.ts`                   | yes                | no                                                       |
-| `persona_memory_policy`               | `packages/memory/scope/src/index.ts`                        | yes                | no                                                       |
+| `persona_memory_policy`               | `packages/personas/memory-scope/src/index.ts`               | yes                | no                                                       |
 | `persona_profiles`                    | `packages/personas/library/src/schema.ts`                   | yes                | `apps/mobile/features/backup/db-snapshot.ts`             |
 | `persona_run_snapshots`               | `packages/personas/library/src/schema.ts`                   | yes                | no                                                       |
 | `persona_tombstones`                  | `packages/personas/library/src/schema.ts`                   | yes                | no                                                       |
@@ -68,26 +68,26 @@ Every table and index that application code creates itself, outside the migratio
 
 ## Indexes
 
-| Index                                       | Created in                                      |
-| ------------------------------------------- | ----------------------------------------------- |
-| `arena_contestants_run_position`            | `packages/groups/arena/src/sqlite-store.ts`     |
-| `arena_runs_state_updated`                  | `packages/groups/arena/src/sqlite-store.ts`     |
-| `blob_leases_blob`                          | `packages/storage/blobs/src/index.ts`           |
-| `blob_references_owner`                     | `packages/storage/blobs/src/index.ts`           |
-| `chat_attachment_blob`                      | `packages/chat/integration/src/features.ts`     |
-| `conversation_folder_memberships_folder`    | `packages/conversations/library/src/index.ts`   |
-| `generation_lifecycle_conversation_updated` | `modules/generation-lifecycle/ios/src/index.ts` |
-| `group_rounds_room_idx`                     | `packages/groups/config/src/index.ts`           |
-| `group_runs_round_idx`                      | `packages/groups/config/src/index.ts`           |
-| `ios_model_downloads_state`                 | `modules/downloads/ios/src/index.ts`            |
-| `ios_model_downloads_task`                  | `modules/downloads/ios/src/index.ts`            |
-| `memory_items_content_key`                  | `packages/memory/extraction/src/schema.ts`      |
-| `memory_persona_associations_persona`       | `packages/memory/scope/src/index.ts`            |
-| `memory_revision_log_entity`                | `packages/memory/extraction/src/schema.ts`      |
-| `persona_run_snapshots_conversation`        | `packages/personas/library/src/schema.ts`       |
-| `response_variant_selected`                 | `packages/chat/history/src/index.ts`            |
-| `semantic_search_conversation`              | `packages/search/semantic/src/index.ts`         |
-| `tool_engine_invocations_run`               | `packages/tools/engine/src/sqlite.ts`           |
+| Index                                       | Created in                                          |
+| ------------------------------------------- | --------------------------------------------------- |
+| `arena_contestants_run_position`            | `packages/groups/arena/src/sqlite-store.ts`         |
+| `arena_runs_state_updated`                  | `packages/groups/arena/src/sqlite-store.ts`         |
+| `blob_leases_blob`                          | `packages/storage/blobs/src/index.ts`               |
+| `blob_references_owner`                     | `packages/storage/blobs/src/index.ts`               |
+| `chat_attachment_blob`                      | `packages/chat/integration/src/features.ts`         |
+| `conversation_folder_memberships_folder`    | `packages/conversations/library/src/index.ts`       |
+| `generation_lifecycle_conversation_updated` | `modules/generation-lifecycle/ios/src/index.ts`     |
+| `group_rounds_room_idx`                     | `packages/groups/config/src/index.ts`               |
+| `group_runs_round_idx`                      | `packages/groups/config/src/index.ts`               |
+| `ios_model_downloads_state`                 | `modules/downloads/ios/src/index.ts`                |
+| `ios_model_downloads_task`                  | `modules/downloads/ios/src/index.ts`                |
+| `memory_items_content_key`                  | `packages/personas/memory-extraction/src/schema.ts` |
+| `memory_persona_associations_persona`       | `packages/personas/memory-scope/src/index.ts`       |
+| `memory_revision_log_entity`                | `packages/personas/memory-extraction/src/schema.ts` |
+| `persona_run_snapshots_conversation`        | `packages/personas/library/src/schema.ts`           |
+| `response_variant_selected`                 | `packages/chat/history/src/index.ts`                |
+| `semantic_search_conversation`              | `packages/search/semantic/src/index.ts`             |
+| `tool_engine_invocations_run`               | `packages/tools/engine/src/sqlite.ts`               |
 
 ## Needs a hand-written migration
 

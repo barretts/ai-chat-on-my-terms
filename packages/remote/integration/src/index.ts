@@ -19,17 +19,17 @@ import {
   BinaryReceiver,
   binaryFrames,
   sha256Hex,
-} from "@locallab/remote-binary";
-import type { WebSocketLike } from "@locallab/remote-client";
-import type { OpeningChannel, SealingChannel } from "@locallab/remote-crypto";
-import { createUuidV7 } from "@locallab/remote-crypto";
+} from "../../binary/src/index";
+import type { WebSocketLike } from "../../client/src/index";
+import type { OpeningChannel, SealingChannel } from "../../crypto/src/index";
+import { createUuidV7 } from "../../crypto/src/index";
 import {
   validateRelayFrameSize,
   type EncryptedPayload,
   type EncryptedRelayFrameV1,
 } from "@locallab/service-contracts/relay";
-import type { MergeStore } from "@locallab/sync-merge";
-import { SyncTransport } from "@locallab/sync-transport";
+import type { MergeStore } from "../../sync-merge/src/index";
+import { SyncTransport } from "../../sync-transport/src/index";
 export type { SyncTransport };
 
 /** Mobile-side view of one paired session (createSessionPairing().mobile). */

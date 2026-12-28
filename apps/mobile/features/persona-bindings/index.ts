@@ -2,7 +2,7 @@ import {
   PERSONA_MODEL_SETTINGS_KEY,
   bindingOptions,
   readPersonaModelSettings,
-} from "@locallab/personas-bindings";
+} from "@locallab/personas/bindings";
 
 export interface PersonaModelConnectionOption {
   id: string;

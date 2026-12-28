@@ -2,7 +2,7 @@ import {
   PERSONA_MEDIA_SETTINGS_KEY,
   readPersonaMediaSettings,
   type PersonaBindingStatus,
-} from "@locallab/personas-bindings";
+} from "../../bindings/src/index";
 
 /** A saved image workflow the media engine can run. */
 export interface PersonaWorkflowRegistration {

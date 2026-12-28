@@ -19,7 +19,7 @@ import {
   generateSessionSalt,
   helloProof,
   mobileRouteTicketHash,
-} from "@locallab/remote-crypto";
+} from "../../crypto/src/index";
 import type { PairingQrV1 } from "@locallab/service-contracts/pairing";
 import type {
   EncryptedPayload,
@@ -28,9 +28,9 @@ import type {
 import {
   createPairingClient,
   type WebSocketLike,
-} from "@locallab/remote-client";
-import { MergeStore } from "@locallab/sync-merge";
-import { sha256Hex } from "@locallab/remote-binary";
+} from "../../client/src/index";
+import { MergeStore } from "../../sync-merge/src/index";
+import { sha256Hex } from "../../binary/src/index";
 import type { RunEvent } from "@locallab/contracts/run-events";
 import {
   ackSyncBatch,

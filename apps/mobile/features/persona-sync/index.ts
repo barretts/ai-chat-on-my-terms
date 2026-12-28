@@ -15,19 +15,22 @@ export {
   parsePersonaSelectionRecords,
   resolvePersonaBindings,
   selectPersonas,
-} from "@locallab/sync-personas";
+} from "@locallab/remote/sync-personas";
 export type {
   BindingStatus,
   PersonaBindings,
   PersonaSelectionVault,
   PersonaSyncSelection,
-} from "@locallab/sync-personas";
-import { findPersonaSelection, selectPersonas } from "@locallab/sync-personas";
+} from "@locallab/remote/sync-personas";
+import {
+  findPersonaSelection,
+  selectPersonas,
+} from "@locallab/remote/sync-personas";
 import type {
   BindingStatus,
   PersonaBindings,
   PersonaSyncSelection,
-} from "@locallab/sync-personas";
+} from "@locallab/remote/sync-personas";
 
 /** Persona catalogue entry as shown in Settings (name only; no facts). */
 export interface PersonaListEntry {

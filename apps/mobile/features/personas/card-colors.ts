@@ -1,4 +1,4 @@
-import { DEFAULT_PERSONA_APPEARANCE } from "@locallab/personas-library";
+import { DEFAULT_PERSONA_APPEARANCE } from "@locallab/personas/library";
 
 const HEX = /^#[\da-f]{6}$/i;
 

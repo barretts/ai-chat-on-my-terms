@@ -104,7 +104,7 @@ import { type FetchLike } from "@locallab/network-http";
 import {
   DEFAULT_PERSONA_ID,
   type PersonaRecord,
-} from "@locallab/personas-library";
+} from "@locallab/personas/library";
 import { createOpenAIResponsesProvider } from "@locallab/providers/openai-first-run";
 import { createCurrentTimeTool } from "@locallab/tools/builtins";
 import {

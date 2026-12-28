@@ -6,7 +6,7 @@ import {
   VisibleSwitch as Switch,
   containerEdgeColor,
 } from "@locallab/ui-native-primitives";
-import { PERSONA_GENERATOR_LIMITS } from "@locallab/personas-generator";
+import { PERSONA_GENERATOR_LIMITS } from "@locallab/personas/generator";
 import {
   CRAFTING_STATUS,
   GENERATOR_COPY,

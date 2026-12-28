@@ -1,4 +1,4 @@
-import type { PersonaRecord } from "@locallab/personas-library";
+import type { PersonaRecord } from "@locallab/personas/library";
 import { readPersonaStage } from "../personas/stage";
 import { resolveKokoroSelection } from "./kokoro";
 import {

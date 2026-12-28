@@ -54,7 +54,7 @@ import {
   type OpeningChannel,
   type PairingRecord,
   type SealingChannel,
-} from "@locallab/remote-crypto";
+} from "../../crypto/src/index";
 import { z } from "zod";
 
 export type { PairingRecord };

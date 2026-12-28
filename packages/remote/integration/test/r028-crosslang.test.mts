@@ -28,7 +28,7 @@ import {
 import {
   createSessionPairing,
   type SessionEntropy,
-} from "@locallab/remote-crypto";
+} from "../../crypto/src/index";
 
 const vectors = JSON.parse(
   readFileSync(

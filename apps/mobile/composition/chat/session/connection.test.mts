@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { personaModelPatch } from "@locallab/personas-bindings";
+import { personaModelPatch } from "@locallab/personas/bindings";
 import type { ChatProviderRegistration } from "../providers";
 import { chooseChatConnection, type ChatConnectionSources } from "./connection";
 

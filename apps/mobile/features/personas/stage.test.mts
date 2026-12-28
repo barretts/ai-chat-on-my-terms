@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PERSONA_APPEARANCE } from "@locallab/personas-library";
-import { readPersonaMemorySettings } from "@locallab/memory-scope";
+import { DEFAULT_PERSONA_APPEARANCE } from "@locallab/personas/library";
+import { readPersonaMemorySettings } from "@locallab/personas/memory-scope";
 import type { PersonaEditorDraft } from "./index";
 import {
   ACCENT_SWATCHES,

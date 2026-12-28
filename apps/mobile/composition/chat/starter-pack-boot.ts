@@ -11,7 +11,7 @@ import {
   seedTropePack,
   type TropePersonaWriter,
   type TropeSeedResult,
-} from "@locallab/personas-starter-pack";
+} from "@locallab/personas/starter-pack";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import { createStarterAvatarAttacher } from "../../platform/starter-avatars";
 

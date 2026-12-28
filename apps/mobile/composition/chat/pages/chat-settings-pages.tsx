@@ -9,7 +9,7 @@ import { type ContextPolicy } from "@locallab/context";
 import {
   DEFAULT_PERSONA_ID,
   type PersonaRecord,
-} from "@locallab/personas-library";
+} from "@locallab/personas/library";
 import { type Dispatch, type RefObject, type SetStateAction } from "react";
 import type { Capability } from "@locallab/contracts/ports";
 import type { PersonaAvatarPort } from "../../../features/personas";

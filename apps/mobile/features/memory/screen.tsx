@@ -20,7 +20,7 @@ import type {
   LegacyMemory,
   MemoryPreferences,
   SavedMemory,
-} from "@locallab/memory-extraction";
+} from "@locallab/personas/memory-extraction";
 import {
   defaultRememberedFacts,
   factTextForEdit,

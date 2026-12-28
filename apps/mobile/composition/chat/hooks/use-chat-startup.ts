@@ -25,8 +25,8 @@ import { chatStartupError } from "../startup-errors";
 import { type LocalModel } from "../types";
 import { type ProviderPort } from "@locallab/contracts/ports";
 import { type FetchLike } from "@locallab/network-http";
-import { readPersonaModelSettings } from "@locallab/personas-bindings";
-import { type PersonaRecord } from "@locallab/personas-library";
+import { readPersonaModelSettings } from "@locallab/personas/bindings";
+import { type PersonaRecord } from "@locallab/personas/library";
 import {
   type Dispatch,
   type RefObject,

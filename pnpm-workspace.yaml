@@ -5,7 +5,6 @@ packages:
   - packages/*
   - packages/*/*
   - packages/chat/engine/*
-  - packages/sync/core/*
   - packages/compat-probes/*
   - packages/storage/*/*
   - services/*

@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { PersonaRecord } from "@locallab/personas-library";
+import type { PersonaRecord } from "@locallab/personas/library";
 import type { ChatRuntime } from "../../runtime/create";
 import type { ChatPage } from "../navigation";
 

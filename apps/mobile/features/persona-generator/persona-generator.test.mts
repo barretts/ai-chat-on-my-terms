@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { GeneratedPersona } from "@locallab/personas-generator";
+import type { GeneratedPersona } from "@locallab/personas/generator";
 import {
   BUNDLED_PERSONA_PALETTES,
   bundledAppearance,
-} from "@locallab/personas-generator";
+} from "@locallab/personas/generator";
 import {
   GENERATOR_PLACEHOLDER,
   cancelledGenerator,

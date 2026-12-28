@@ -3,7 +3,7 @@ import type {
   MemoryScope,
   SavedMemory,
   SQLiteMemoryStore,
-} from "@locallab/memory-extraction";
+} from "@locallab/personas/memory-extraction";
 
 export type MemoryManagementPort = Pick<
   SQLiteMemoryStore,

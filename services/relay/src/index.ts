@@ -17,7 +17,7 @@ import {
   MAX_RELAY_FRAME_BYTES,
   validateRelayFrameSize,
 } from "@locallab/service-contracts/relay";
-import { mobileRouteTicketHash } from "@locallab/remote-crypto";
+import { mobileRouteTicketHash } from "@locallab/remote/crypto";
 import { RelayBackpressure } from "./backpressure.js";
 
 export const RELAY_VERSION = "0.1.0";

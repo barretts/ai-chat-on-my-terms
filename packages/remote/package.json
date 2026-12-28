@@ -1,0 +1,34 @@
+{
+  "name": "@locallab/remote",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./binary": "./binary/src/index.ts",
+    "./client": "./client/src/index.ts",
+    "./crypto": "./crypto/src/index.ts",
+    "./integration": "./integration/src/index.ts",
+    "./sync-composition": "./sync-composition/src/index.ts",
+    "./sync-icloud": "./sync-icloud/src/index.ts",
+    "./sync-merge": "./sync-merge/src/index.ts",
+    "./sync-personas": "./sync-personas/src/index.ts",
+    "./sync-preferences": "./sync-preferences/src/index.ts",
+    "./sync-transport": "./sync-transport/src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test */test/*.test.mts"
+  },
+  "dependencies": {
+    "@locallab/contracts": "workspace:*",
+    "@locallab/icloud": "workspace:*",
+    "@locallab/service-contracts": "workspace:*",
+    "zod": "4.1.12"
+  },
+  "devDependencies": {
+    "@locallab/relay": "workspace:*",
+    "@types/node": "24.0.10",
+    "tsx": "4.16.2",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "@locallab/remote",
+  "dir": "packages/remote",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "esModuleInterop": true,
+    "exactOptionalPropertyTypes": false
+  },
+  "include": ["*/src", "*/test", "*/scripts"],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test */test/*.test.mts"
+  },
+  "members": {
+    "@locallab/remote-binary": "binary",
+    "@locallab/remote-client": "client",
+    "@locallab/remote-crypto": "crypto",
+    "@locallab/remote-integration": "integration",
+    "@locallab/sync-composition": "sync-composition",
+    "@locallab/sync-merge": "sync-merge",
+    "@locallab/sync-transport": "sync-transport",
+    "@locallab/sync-icloud": "sync-icloud",
+    "@locallab/sync-personas": "sync-personas",
+    "@locallab/sync-preferences": "sync-preferences"
+  }
+}

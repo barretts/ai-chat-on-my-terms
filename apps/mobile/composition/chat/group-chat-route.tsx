@@ -5,7 +5,7 @@ import { Text } from "react-native-paper";
 import { AdvancedChatEngine } from "@locallab/chat-engine-advanced";
 import { SQLiteGroupConfigStore } from "@locallab/groups/config";
 import type { GroupRoomDraft } from "@locallab/groups/config";
-import { SQLitePersonaLibrary } from "@locallab/personas-library";
+import { SQLitePersonaLibrary } from "@locallab/personas/library";
 import type { AudioResult, SpeechOutputPort } from "@locallab/audio-session";
 import { ModelLeaseRegistry } from "@locallab/groups/parallel";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";

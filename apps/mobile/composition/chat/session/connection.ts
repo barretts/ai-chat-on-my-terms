@@ -1,4 +1,4 @@
-import { resolvePersonaModelBinding } from "@locallab/personas-bindings";
+import { resolvePersonaModelBinding } from "@locallab/personas/bindings";
 import { applyMessageServer } from "../checked-server";
 import type { ChatProviderRegistration } from "../providers";
 

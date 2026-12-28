@@ -22,7 +22,7 @@
  * sequence windows can never fork.
  */
 
-import { helloProof, verifyHelloProof } from "@locallab/remote-crypto";
+import { helloProof, verifyHelloProof } from "@locallab/remote/crypto";
 import { z } from "zod";
 
 export const USB_PROTOCOL = "locallab-usb-v1";

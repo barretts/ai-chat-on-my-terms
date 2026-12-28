@@ -127,12 +127,6 @@ importers:
       '@locallab/media':
         specifier: workspace:*
         version: link:../../packages/media
-      '@locallab/memory-extraction':
-        specifier: workspace:*
-        version: link:../../packages/memory/extraction
-      '@locallab/memory-scope':
-        specifier: workspace:*
-        version: link:../../packages/memory/scope
       '@locallab/models':
         specifier: workspace:*
         version: link:../../packages/models
@@ -142,30 +136,15 @@ importers:
       '@locallab/parameters':
         specifier: workspace:*
         version: link:../../packages/parameters
-      '@locallab/personas-bindings':
+      '@locallab/personas':
         specifier: workspace:*
-        version: link:../../packages/personas/bindings
-      '@locallab/personas-generator':
-        specifier: workspace:*
-        version: link:../../packages/personas/generator
-      '@locallab/personas-library':
-        specifier: workspace:*
-        version: link:../../packages/personas/library
-      '@locallab/personas-starter-pack':
-        specifier: workspace:*
-        version: link:../../packages/personas/starter-pack
+        version: link:../../packages/personas
       '@locallab/providers':
         specifier: workspace:*
         version: link:../../packages/providers
-      '@locallab/remote-binary':
+      '@locallab/remote':
         specifier: workspace:*
-        version: link:../../packages/remote/binary
-      '@locallab/remote-client':
-        specifier: workspace:*
-        version: link:../../packages/remote/client
-      '@locallab/remote-crypto':
-        specifier: workspace:*
-        version: link:../../packages/remote/crypto
+        version: link:../../packages/remote
       '@locallab/schema':
         specifier: workspace:*
         version: link:../../packages/schema
@@ -190,15 +169,6 @@ importers:
       '@locallab/storage-sqlite-core':
         specifier: workspace:*
         version: link:../../packages/storage/sqlite/core
-      '@locallab/sync-personas':
-        specifier: workspace:*
-        version: link:../../packages/sync/personas
-      '@locallab/sync-preferences':
-        specifier: workspace:*
-        version: link:../../packages/sync/preferences
-      '@locallab/sync-transport':
-        specifier: workspace:*
-        version: link:../../packages/sync/core/transport
       '@locallab/themes-schema':
         specifier: workspace:*
         version: link:../../packages/themes/schema
@@ -542,9 +512,9 @@ importers:
 
   modules/usb/ios:
     dependencies:
-      '@locallab/remote-crypto':
+      '@locallab/remote':
         specifier: workspace:*
-        version: link:../../../packages/remote/crypto
+        version: link:../../../packages/remote
       zod:
         specifier: 4.1.12
         version: 4.1.12
@@ -813,9 +783,9 @@ importers:
       '@locallab/media':
         specifier: workspace:*
         version: link:../../media
-      '@locallab/personas-media':
+      '@locallab/personas':
         specifier: workspace:*
-        version: link:../../personas/media
+        version: link:../../personas
     devDependencies:
       '@types/node':
         specifier: 24.0.10
@@ -1049,62 +1019,6 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  packages/memory/extraction:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../contracts
-      '@locallab/storage-sqlite-core':
-        specifier: workspace:*
-        version: link:../../storage/sqlite/core
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@locallab/network-http':
-        specifier: workspace:*
-        version: link:../../network/http
-      '@locallab/providers':
-        specifier: workspace:*
-        version: link:../../providers
-      '@locallab/schema':
-        specifier: workspace:*
-        version: link:../../schema
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/memory/scope:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../contracts
-      '@locallab/memory-extraction':
-        specifier: workspace:*
-        version: link:../extraction
-      '@locallab/personas-library':
-        specifier: workspace:*
-        version: link:../../personas/library
-      '@locallab/storage-sqlite-core':
-        specifier: workspace:*
-        version: link:../../storage/sqlite/core
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
   packages/models:
     dependencies:
       '@locallab/contracts':
@@ -1158,106 +1072,39 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  packages/personas/bindings:
+  packages/personas:
     dependencies:
       '@locallab/contracts':
         specifier: workspace:*
-        version: link:../../contracts
+        version: link:../contracts
+      '@locallab/storage-sqlite-core':
+        specifier: workspace:*
+        version: link:../storage/sqlite/core
+      zod:
+        specifier: 4.1.12
+        version: 4.1.12
     devDependencies:
+      '@locallab/network-http':
+        specifier: workspace:*
+        version: link:../network/http
+      '@locallab/providers':
+        specifier: workspace:*
+        version: link:../providers
+      '@locallab/schema':
+        specifier: workspace:*
+        version: link:../schema
       '@types/node':
         specifier: 24.0.10
         version: 24.0.10
       tsx:
         specifier: 4.16.2
         version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/personas/generator:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../contracts
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
       typescript:
         specifier: 5.9.3
         version: 5.9.3
       vitest:
         specifier: 3.2.4
         version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
-
-  packages/personas/library:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../contracts
-      '@locallab/storage-sqlite-core':
-        specifier: workspace:*
-        version: link:../../storage/sqlite/core
-    devDependencies:
-      '@locallab/schema':
-        specifier: workspace:*
-        version: link:../../schema
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/personas/media:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../contracts
-      '@locallab/personas-bindings':
-        specifier: workspace:*
-        version: link:../bindings
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/personas/starter-pack:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../contracts
-      '@locallab/personas-library':
-        specifier: workspace:*
-        version: link:../library
-      '@locallab/storage-sqlite-core':
-        specifier: workspace:*
-        version: link:../../storage/sqlite/core
-    devDependencies:
-      '@locallab/schema':
-        specifier: workspace:*
-        version: link:../../schema
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
 
   packages/providers:
     dependencies:
@@ -1290,108 +1137,24 @@ importers:
         specifier: 3.2.4
         version: 3.2.4(@types/node@24.0.10)(tsx@4.16.2)
 
-  packages/remote/binary:
-    dependencies:
-      '@locallab/service-contracts':
-        specifier: workspace:*
-        version: link:../../service-contracts
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@locallab/relay':
-        specifier: workspace:*
-        version: link:../../../services/relay
-      '@locallab/remote-crypto':
-        specifier: workspace:*
-        version: link:../crypto
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/remote/client:
-    dependencies:
-      '@locallab/remote-crypto':
-        specifier: workspace:*
-        version: link:../crypto
-      '@locallab/service-contracts':
-        specifier: workspace:*
-        version: link:../../service-contracts
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@locallab/relay':
-        specifier: workspace:*
-        version: link:../../../services/relay
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/remote/crypto:
+  packages/remote:
     dependencies:
       '@locallab/contracts':
         specifier: workspace:*
-        version: link:../../contracts
+        version: link:../contracts
+      '@locallab/icloud':
+        specifier: workspace:*
+        version: link:../../modules/icloud
       '@locallab/service-contracts':
         specifier: workspace:*
-        version: link:../../service-contracts
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/remote/integration:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../contracts
-      '@locallab/remote-binary':
-        specifier: workspace:*
-        version: link:../binary
-      '@locallab/remote-client':
-        specifier: workspace:*
-        version: link:../client
-      '@locallab/remote-crypto':
-        specifier: workspace:*
-        version: link:../crypto
-      '@locallab/service-contracts':
-        specifier: workspace:*
-        version: link:../../service-contracts
-      '@locallab/sync-merge':
-        specifier: workspace:*
-        version: link:../../sync/core/merge
-      '@locallab/sync-transport':
-        specifier: workspace:*
-        version: link:../../sync/core/transport
+        version: link:../service-contracts
       zod:
         specifier: 4.1.12
         version: 4.1.12
     devDependencies:
       '@locallab/relay':
         specifier: workspace:*
-        version: link:../../../services/relay
+        version: link:../../services/relay
       '@types/node':
         specifier: 24.0.10
         version: 24.0.10
@@ -1549,153 +1312,6 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  packages/sync/core/composition:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../../contracts
-      '@locallab/remote-crypto':
-        specifier: workspace:*
-        version: link:../../../remote/crypto
-      '@locallab/service-contracts':
-        specifier: workspace:*
-        version: link:../../../service-contracts
-      '@locallab/sync-merge':
-        specifier: workspace:*
-        version: link:../merge
-      '@locallab/sync-preferences':
-        specifier: workspace:*
-        version: link:../../preferences
-      '@locallab/sync-transport':
-        specifier: workspace:*
-        version: link:../transport
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@locallab/sync-personas':
-        specifier: workspace:*
-        version: link:../../personas
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/sync/core/merge:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../../contracts
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/sync/core/transport:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../../contracts
-      '@locallab/remote-crypto':
-        specifier: workspace:*
-        version: link:../../../remote/crypto
-      '@locallab/service-contracts':
-        specifier: workspace:*
-        version: link:../../../service-contracts
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@locallab/sync-merge':
-        specifier: workspace:*
-        version: link:../merge
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/sync/icloud:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../contracts
-      '@locallab/icloud':
-        specifier: workspace:*
-        version: link:../../../modules/icloud
-      '@locallab/sync-merge':
-        specifier: workspace:*
-        version: link:../core/merge
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/sync/personas:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../contracts
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/sync/preferences:
-    dependencies:
-      '@locallab/contracts':
-        specifier: workspace:*
-        version: link:../../contracts
-      zod:
-        specifier: 4.1.12
-        version: 4.1.12
-    devDependencies:
-      '@types/node':
-        specifier: 24.0.10
-        version: 24.0.10
-      tsx:
-        specifier: 4.16.2
-        version: 4.16.2(patch_hash=o23nwp37d4zoftkzbsh2ytrnge)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
   packages/testkit:
     dependencies:
       '@locallab/contracts':
@@ -1809,9 +1425,9 @@ importers:
       '@locallab/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@locallab/remote-crypto':
+      '@locallab/remote':
         specifier: workspace:*
-        version: link:../../packages/remote/crypto
+        version: link:../../packages/remote
       '@locallab/service-contracts':
         specifier: workspace:*
         version: link:../../packages/service-contracts

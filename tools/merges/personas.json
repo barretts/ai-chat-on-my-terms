@@ -1,0 +1,18 @@
+{
+  "name": "@locallab/personas",
+  "dir": "packages/personas",
+  "compilerOptions": { "types": ["node"] },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run generator && tsx --test bindings/test/*.test.ts library/test/library.test.ts media/test/*.test.ts starter-pack/test/*.test.ts memory-extraction/test/*.test.ts memory-scope/test/*.test.ts"
+  },
+  "members": {
+    "@locallab/personas-bindings": "bindings",
+    "@locallab/personas-generator": "generator",
+    "@locallab/personas-library": "library",
+    "@locallab/personas-media": "media",
+    "@locallab/personas-starter-pack": "starter-pack",
+    "@locallab/memory-extraction": "memory-extraction",
+    "@locallab/memory-scope": "memory-scope"
+  }
+}

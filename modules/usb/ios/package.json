@@ -11,8 +11,8 @@
     "test": "tsx --test test/*.test.mts"
   },
   "dependencies": {
-    "@locallab/remote-crypto": "workspace:*",
-    "zod": "4.1.12"
+    "zod": "4.1.12",
+    "@locallab/remote": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "24.0.10",

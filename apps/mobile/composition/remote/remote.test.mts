@@ -5,8 +5,8 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { createPairingQrV1 } from "@locallab/remote-crypto";
-import { SyncTransport } from "@locallab/sync-transport";
+import { createPairingQrV1 } from "@locallab/remote/crypto";
+import { SyncTransport } from "@locallab/remote/sync-transport";
 import {
   EncryptedPayloadSchema,
   MAX_MEDIA_CHUNK_BYTES,

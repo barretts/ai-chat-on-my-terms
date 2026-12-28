@@ -7,7 +7,7 @@ import { type FirstRunMode } from "../../first-run-chat";
 import { type ChatPage, chatPageLabels } from "../navigation";
 import { type ChatProviderRegistration } from "../providers";
 import { createStyles } from "../styles";
-import { type PersonaRecord } from "@locallab/personas-library";
+import { type PersonaRecord } from "@locallab/personas/library";
 import {
   VisibleButton as Button,
   VisibleIconButton as IconButton,

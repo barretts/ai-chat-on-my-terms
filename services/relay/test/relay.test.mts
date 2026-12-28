@@ -15,7 +15,7 @@ import {
   sealPayload,
   type EncryptedPayload,
   type EncryptedRelayFrameV1,
-} from "@locallab/remote-crypto";
+} from "@locallab/remote/crypto";
 import {
   CLOSE_MESSAGE_TOO_BIG,
   createRelayServer,

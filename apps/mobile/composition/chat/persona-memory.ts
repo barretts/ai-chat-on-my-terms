@@ -1,17 +1,17 @@
 import {
   SQLitePersonaLibrary,
   type PersonaRunSnapshot,
-} from "@locallab/personas-library";
+} from "@locallab/personas/library";
 import {
   MemoryExtractionCoordinator,
   SQLiteMemoryStore,
   type MemoryPolicy,
   type MemoryPreferences,
-} from "@locallab/memory-extraction";
+} from "@locallab/personas/memory-extraction";
 import {
   SQLitePersonaMemoryScope,
   scopedMemoryPolicy,
-} from "@locallab/memory-scope";
+} from "@locallab/personas/memory-scope";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 
 /** The app migration runner creates the base optional tables before these stores open. */

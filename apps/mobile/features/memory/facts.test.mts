@@ -9,7 +9,7 @@ import type {
 import {
   SQLiteMemoryStore,
   type MemoryPolicy,
-} from "@locallab/memory-extraction";
+} from "@locallab/personas/memory-extraction";
 import { migrateSQLite } from "../../../../packages/schema/migrations/full";
 import {
   defaultRememberedFacts,

@@ -1,9 +1,9 @@
-import { readPersonaMemorySettings } from "@locallab/memory-scope";
+import { readPersonaMemorySettings } from "@locallab/personas/memory-scope";
 import {
   DEFAULT_PERSONA_APPEARANCE,
   type PersonaAppearance,
-} from "@locallab/personas-library";
-import { readPersonaModelSettings } from "@locallab/personas-bindings";
+} from "@locallab/personas/library";
+import { readPersonaModelSettings } from "@locallab/personas/bindings";
 import { personaProfileWithModel } from "../persona-bindings";
 import {
   fillTemplate,

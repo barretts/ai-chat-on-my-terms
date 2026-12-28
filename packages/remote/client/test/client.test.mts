@@ -25,7 +25,7 @@ import {
   mobileRouteTicketHash,
   verifyHelloProof,
   type OpeningChannel,
-} from "@locallab/remote-crypto";
+} from "../../crypto/src/index";
 import { type PairingQrV1 } from "@locallab/service-contracts/pairing";
 import {
   createPairingClient,
@@ -35,7 +35,7 @@ import {
   usablePairing,
   type PairingRecord,
   type PairingVault,
-} from "@locallab/remote-client";
+} from "../src/index";
 
 const fingerprint = `sha256:${"ab12cd34".repeat(8)}`;
 

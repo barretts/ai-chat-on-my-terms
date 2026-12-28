@@ -1,4 +1,7 @@
-import { MEMORY_LIMITS, type SavedMemory } from "@locallab/memory-extraction";
+import {
+  MEMORY_LIMITS,
+  type SavedMemory,
+} from "@locallab/personas/memory-extraction";
 
 /** No illustration sentence and no other fact is saved until someone stores one. */
 export function defaultRememberedFacts(): SavedMemory[] {

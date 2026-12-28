@@ -10,7 +10,7 @@ import {
   migrateSQLite,
   type SQLiteMigrationAdapter,
 } from "@locallab/schema/migrations";
-import { SQLitePersonaLibrary } from "@locallab/personas-library";
+import { SQLitePersonaLibrary } from "../../library/src/index";
 import {
   STARTER_TROPES,
   TROPE_PACK_SEED_KEY,

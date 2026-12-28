@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PERSONA_APPEARANCE } from "@locallab/personas-library";
+import { DEFAULT_PERSONA_APPEARANCE } from "@locallab/personas/library";
 import {
   CRAFTING_STATUS,
   GENERATOR_COPY,

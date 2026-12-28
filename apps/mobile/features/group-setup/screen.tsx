@@ -18,8 +18,8 @@ import type {
   PersonaGroupIntent,
   PersonaLibraryPort,
   PersonaRecord,
-} from "@locallab/personas-library";
-import { readPersonaModelSettings } from "@locallab/personas-bindings";
+} from "@locallab/personas/library";
+import { readPersonaModelSettings } from "@locallab/personas/bindings";
 import { ErrorNotice } from "../diagnostics/error-notice";
 import type { PersonaModelConnectionOption } from "../persona-bindings";
 import { modelOfferedInGroup } from "../personas/stage";

@@ -29,7 +29,7 @@ const READERS = [
   "apps/mobile/composition/chat/archives",
   "packages/backup",
   "packages/archives",
-  "packages/sync",
+  "packages/remote",
 ];
 
 export interface LocalStatement {

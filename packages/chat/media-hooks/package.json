@@ -13,8 +13,8 @@
     "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
-    "@locallab/personas-media": "workspace:*",
-    "@locallab/media": "workspace:*"
+    "@locallab/media": "workspace:*",
+    "@locallab/personas": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "24.0.10",

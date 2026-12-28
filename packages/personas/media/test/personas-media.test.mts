@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   PERSONA_MEDIA_SETTINGS_KEY,
   readPersonaMediaSettings,
-} from "@locallab/personas-bindings";
+} from "../../bindings/src/index";
 import {
   personaMediaPatch,
   resolvePersonaMediaBinding,

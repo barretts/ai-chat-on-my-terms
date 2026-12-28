@@ -5,7 +5,7 @@ import type {
   PersonaLibraryPort,
   PersonaRecord,
   PersonaSwitchIntent,
-} from "@locallab/personas-library";
+} from "@locallab/personas/library";
 import type { PersonaModelConnectionOption } from "../persona-bindings";
 import type { PersonaGenerateHandler } from "../persona-generator";
 import type { MemoryFeatureProps } from "../memory";

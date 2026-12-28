@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "expo-router";
 import { SQLiteGroupConfigStore } from "@locallab/groups/config";
-import type { PersonaGroupIntent } from "@locallab/personas-library";
+import type { PersonaGroupIntent } from "@locallab/personas/library";
 import { GroupSetupPanel } from "../../../features/group-setup/screen";
 import {
   groupModelChoices,

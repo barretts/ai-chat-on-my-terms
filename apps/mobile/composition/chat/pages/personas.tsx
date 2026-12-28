@@ -12,11 +12,11 @@ import { reloadStarterTropePack } from "../starter-pack-boot";
 import { useModelConnections } from "./groups";
 import { useChatShell } from "./shell";
 import { type FetchLike } from "@locallab/network-http";
-import { ProviderPersonaGenerator } from "@locallab/personas-generator";
+import { ProviderPersonaGenerator } from "@locallab/personas/generator";
 import {
   type PersonaGroupIntent,
   type PersonaRecord,
-} from "@locallab/personas-library";
+} from "@locallab/personas/library";
 import { type ComponentProps, useEffect, useState } from "react";
 import { Image } from "react-native";
 

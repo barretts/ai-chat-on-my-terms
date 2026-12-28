@@ -16,7 +16,7 @@ import { type VoiceStudioPersona } from "../../../features/voice/screen";
 import { mobileSpeech } from "../../../platform/speech";
 import { whisperTranscription } from "../../../platform/whisper";
 import { type ChatRuntime } from "../../runtime/create";
-import { type PersonaRecord } from "@locallab/personas-library";
+import { type PersonaRecord } from "@locallab/personas/library";
 import * as FileSystem from "expo-file-system/legacy";
 import {
   useCallback,

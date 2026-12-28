@@ -15,7 +15,7 @@ import { SQLiteConversationLibrary } from "@locallab/conversation-library";
 import { LibraryScreen } from "../../features/library/screen";
 import type { LibraryFeatureProps } from "../../features/library";
 import { ChatSettingsScreen } from "../../features/chat-settings/screen";
-import { SQLitePersonaLibrary } from "@locallab/personas-library";
+import { SQLitePersonaLibrary } from "@locallab/personas/library";
 import {
   activePromptId,
   profileWithPromptLibrary,

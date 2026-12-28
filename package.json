@@ -72,8 +72,7 @@
     "test:packages": "pnpm -r --workspace-concurrency=1 run test",
     "test:chat-integration": "pnpm --filter @locallab/chat-integration test",
     "typecheck:chat-integration": "pnpm --filter @locallab/chat-integration typecheck",
-    "test:personas": "pnpm --filter @locallab/personas-library test",
-    "test:memory-extraction": "pnpm --filter @locallab/memory-extraction test",
+    "test:personas": "pnpm --filter @locallab/personas test",
     "test:tools": "pnpm --filter @locallab/tools test",
     "test:audio-session": "pnpm --filter @locallab/audio-session test",
     "test:speech-system": "pnpm --filter @locallab/speech-system test"

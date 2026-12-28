@@ -1,9 +1,9 @@
-import type { PersonaAppearance } from "@locallab/personas-library";
+import type { PersonaAppearance } from "@locallab/personas/library";
 import {
   bundledAppearance,
   type GeneratedPersona,
   type PersonaGenerationResult,
-} from "@locallab/personas-generator";
+} from "@locallab/personas/generator";
 
 /**
  * Review-before-save is mandatory: a generated profile is only ever handed

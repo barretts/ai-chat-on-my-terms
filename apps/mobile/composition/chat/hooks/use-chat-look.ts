@@ -12,7 +12,7 @@ import { EntityIdSchema } from "@locallab/contracts/identity";
 import {
   DEFAULT_PERSONA_ID,
   type PersonaRecord,
-} from "@locallab/personas-library";
+} from "@locallab/personas/library";
 import {
   type Dispatch,
   type SetStateAction,

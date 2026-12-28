@@ -39,7 +39,7 @@ import { SQLiteGroupConfigStore } from "@locallab/groups/config";
 import {
   type PersonaGroupIntent,
   type PersonaRecord,
-} from "@locallab/personas-library";
+} from "@locallab/personas/library";
 import { useWorkspaceLayout } from "@locallab/ui-native-primitives";
 import {
   useGlobalSearchParams,

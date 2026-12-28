@@ -1,0 +1,33 @@
+{
+  "name": "@locallab/personas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./bindings": "./bindings/src/index.ts",
+    "./generator": "./generator/src/index.ts",
+    "./library": "./library/src/index.ts",
+    "./media": "./media/src/index.ts",
+    "./memory-extraction": "./memory-extraction/src/index.ts",
+    "./memory-scope": "./memory-scope/src/index.ts",
+    "./starter-pack": "./starter-pack/src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run generator && tsx --test bindings/test/*.test.ts library/test/library.test.ts media/test/*.test.ts starter-pack/test/*.test.ts memory-extraction/test/*.test.ts memory-scope/test/*.test.ts"
+  },
+  "dependencies": {
+    "@locallab/contracts": "workspace:*",
+    "@locallab/storage-sqlite-core": "workspace:*",
+    "zod": "4.1.12"
+  },
+  "devDependencies": {
+    "@locallab/network-http": "workspace:*",
+    "@locallab/providers": "workspace:*",
+    "@locallab/schema": "workspace:*",
+    "@types/node": "24.0.10",
+    "tsx": "4.16.2",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  }
+}

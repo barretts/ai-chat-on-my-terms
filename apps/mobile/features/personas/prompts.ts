@@ -1,7 +1,7 @@
 import {
   DEFAULT_PERSONA_APPEARANCE,
   type PersonaAppearance,
-} from "@locallab/personas-library";
+} from "@locallab/personas/library";
 import type { PersonaEditorDraft } from "./index";
 import {
   emptyStage,

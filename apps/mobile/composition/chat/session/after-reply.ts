@@ -20,11 +20,11 @@ import { type ProviderPort } from "@locallab/contracts/ports";
 import {
   ProviderMemoryExtractor,
   type MemoryPolicy,
-} from "@locallab/memory-extraction";
+} from "@locallab/personas/memory-extraction";
 import {
   type PersonaRecord,
   type PersonaRunSnapshot,
-} from "@locallab/personas-library";
+} from "@locallab/personas/library";
 
 export interface AfterReplyDeps {
   runtime: ChatRuntime;

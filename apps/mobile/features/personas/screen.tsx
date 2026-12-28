@@ -32,7 +32,7 @@ import {
   type PersonaGenerationDraft,
 } from "../persona-generator";
 import { PersonaGeneratorForm } from "../persona-generator/screen";
-import { readPersonaMemorySettings } from "@locallab/memory-scope";
+import { readPersonaMemorySettings } from "@locallab/personas/memory-scope";
 import { personaModelChoices } from "../persona-bindings";
 import { moveFaceCrop, type FaceCrop } from "./avatar";
 import {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { PersonaRecord } from "@locallab/personas-library";
+import type { PersonaRecord } from "@locallab/personas/library";
 import type { SecretStore } from "@locallab/security-secrets";
 import {
   CALL_PROMPT,

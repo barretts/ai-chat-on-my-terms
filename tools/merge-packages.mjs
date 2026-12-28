@@ -45,6 +45,13 @@ const devDependencies = {};
 const memberNames = new Set(members.map((member) => member.name));
 for (const member of members) {
   const manifest = JSON.parse(read(join(member.from, "package.json")));
+  // "." and any further subpaths the old package exported, with their files.
+  member.exports = Object.entries(
+    manifest.exports ?? { ".": manifest.main ?? "./src/index.ts" },
+  ).map(([key, target]) => ({
+    key,
+    target: typeof target === "string" ? target : target.default,
+  }));
   for (const [name, version] of Object.entries(manifest.dependencies ?? {}))
     if (!memberNames.has(name)) dependencies[name] = version;
   for (const [name, version] of Object.entries(manifest.devDependencies ?? {}))
@@ -91,7 +98,12 @@ write(
       type: "module",
       exports: Object.fromEntries(
         members
-          .map((member) => [`./${member.sub}`, `./${member.sub}/src/index.ts`])
+          .flatMap((member) =>
+            member.exports.map(({ key, target }) => [
+              `./${member.sub}${key.slice(1)}`,
+              `./${member.sub}/${target.replace(/^\.\//, "")}`,
+            ]),
+          )
           .sort(([a], [b]) => a.localeCompare(b)),
       ),
       scripts: spec.scripts,
@@ -138,21 +150,23 @@ let rewritten = 0;
 for (const file of sources) {
   const before = read(file);
   let after = before;
-  for (const member of members) {
-    const inside = file.startsWith(`${spec.dir}/`);
-    const target = inside
-      ? (() => {
-          const path = relative(
-            dirname(join(root, file)),
-            join(root, spec.dir, member.sub, "src/index"),
-          ).replaceAll("\\", "/");
-          return path.startsWith(".") ? path : `./${path}`;
-        })()
-      : `${spec.name}/${member.sub}`;
-    after = after
-      .replaceAll(`"${member.name}"`, `"${target}"`)
-      .replaceAll(`'${member.name}'`, `'${target}'`);
-  }
+  const inside = file.startsWith(`${spec.dir}/`);
+  for (const member of members)
+    for (const { key, target } of member.exports) {
+      const old = `${member.name}${key.slice(1)}`;
+      const next = inside
+        ? (() => {
+            const path = relative(
+              dirname(join(root, file)),
+              join(root, spec.dir, member.sub, target.replace(/\.tsx?$/, "")),
+            ).replaceAll("\\", "/");
+            return path.startsWith(".") ? path : `./${path}`;
+          })()
+        : `${spec.name}/${member.sub}${key.slice(1)}`;
+      after = after
+        .replaceAll(`"${old}"`, `"${next}"`)
+        .replaceAll(`'${old}'`, `'${next}'`);
+    }
   if (after !== before) {
     write(file, after);
     rewritten += 1;

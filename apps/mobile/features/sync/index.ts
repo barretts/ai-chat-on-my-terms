@@ -17,14 +17,17 @@ export {
   syncChoiceLabel,
   syncDataAllowed,
   syncPreferenceViews,
-} from "@locallab/sync-preferences";
+} from "@locallab/remote/sync-preferences";
 export type {
   PairSyncPreference,
   SyncChoice,
   SyncPreferenceRow,
   SyncPreferenceVault,
-} from "@locallab/sync-preferences";
-import type { SyncChoice, SyncPreferenceRow } from "@locallab/sync-preferences";
+} from "@locallab/remote/sync-preferences";
+import type {
+  SyncChoice,
+  SyncPreferenceRow,
+} from "@locallab/remote/sync-preferences";
 
 export interface SyncChoicePreview {
   choice: SyncChoice;

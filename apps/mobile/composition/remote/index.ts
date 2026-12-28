@@ -12,7 +12,7 @@
  * sha256 for a media transfer is supplied by the camera pipeline that
  * captured the bytes (expo-crypto on device), never node:crypto here.
  */
-import { createUuidV7 } from "@locallab/remote-crypto";
+import { createUuidV7 } from "@locallab/remote/crypto";
 import {
   EncryptedPayloadSchema,
   MAX_MEDIA_CHUNK_BYTES,

@@ -13,7 +13,7 @@
  * transactions hold; the raw statements here are read-only pre-checks plus
  * the tombstone delete on explicit reload.
  */
-import { PersonaLibraryError } from "@locallab/personas-library";
+import { PersonaLibraryError } from "../../library/src/index";
 import type { SQLiteDatabasePort } from "@locallab/storage-sqlite-core";
 import {
   STARTER_TROPES,

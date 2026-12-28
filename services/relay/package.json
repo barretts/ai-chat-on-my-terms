@@ -13,10 +13,10 @@
   },
   "dependencies": {
     "@locallab/contracts": "workspace:*",
-    "@locallab/remote-crypto": "workspace:*",
     "@locallab/service-contracts": "workspace:*",
     "ws": "7.5.13",
-    "zod": "4.1.12"
+    "zod": "4.1.12",
+    "@locallab/remote": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "24.0.10",

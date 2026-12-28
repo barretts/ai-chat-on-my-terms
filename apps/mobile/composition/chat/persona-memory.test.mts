@@ -9,8 +9,8 @@ import type {
 import { AdvancedChatEngine } from "@locallab/chat-engine-advanced";
 import type { ProviderPort } from "@locallab/contracts/ports";
 import type { RunEvent, RunRequest } from "@locallab/contracts/run-events";
-import { DEFAULT_PERSONA_ID } from "@locallab/personas-library";
-import { readEligibleMemoryTurn } from "@locallab/memory-extraction";
+import { DEFAULT_PERSONA_ID } from "@locallab/personas/library";
+import { readEligibleMemoryTurn } from "@locallab/personas/memory-extraction";
 import {
   BlobStore,
   SQLiteBlobCatalog,
