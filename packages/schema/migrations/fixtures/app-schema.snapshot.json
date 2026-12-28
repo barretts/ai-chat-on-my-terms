@@ -181,6 +181,12 @@
   },
   {
     "type": "table",
+    "name": "app_prefs",
+    "tableName": "app_prefs",
+    "sql": "CREATE TABLE app_prefs (scope TEXT NOT NULL, key TEXT NOT NULL, value_json TEXT NOT NULL CHECK (json_valid(value_json)), updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')), PRIMARY KEY (scope, key)) WITHOUT ROWID"
+  },
+  {
+    "type": "table",
     "name": "appearance_behavior",
     "tableName": "appearance_behavior",
     "sql": "CREATE TABLE appearance_behavior (scope TEXT PRIMARY KEY NOT NULL, doc TEXT NOT NULL)"

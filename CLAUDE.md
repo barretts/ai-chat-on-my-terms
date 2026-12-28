@@ -26,3 +26,4 @@ The Windows workstation rules are in `plans/POWERSHELL.md`. On macOS, scripts ne
 
 - Every table and index is created by a migration under `packages/schema` (`extensions/NNNN_name.sql` plus a register file, then `pnpm --filter @locallab/schema generate:embedded`). Migrations are immutable once committed and run when the database opens (`apps/mobile/platform/database-open.ts`).
 - Do not add `CREATE TABLE` or `CREATE INDEX` to application code. `apps/mobile/platform/schema-snapshot.test.mts` fails on a new one, and on an old one that no longer matches its migration. `docs/schema-inventory.md` lists the statements that stores still carry; that list only shrinks.
+- A new preference is a new key in `app_prefs`, through `apps/mobile/platform/app-prefs.ts`. Do not add a single-row preference table. An existing one moves to `app_prefs` when its feature is next changed, with a migration that copies its row.

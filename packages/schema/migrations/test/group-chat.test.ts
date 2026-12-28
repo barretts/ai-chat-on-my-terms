@@ -50,7 +50,7 @@ test("0009 is version 9 and registers after the archive migration", () => {
 test("fresh databases create the group room, settings, round and run tables", async () => {
   const database = new DatabaseSync(":memory:");
   try {
-    assert.equal(await migrateSQLite(adapter(database)), 12);
+    assert.equal(await migrateSQLite(adapter(database)), 13);
     const created = tables(database);
     for (const name of [
       "group_rooms",
@@ -101,7 +101,7 @@ test("upgraded databases gain group tables without touching core rows", async ()
     `);
     assert.equal(
       await applySQLiteMigrations(adapter(database), EMBEDDED_MIGRATIONS),
-      12,
+      13,
     );
     assert.equal(
       database.prepare("SELECT name FROM group_rooms WHERE id='r'").get()!.name,
@@ -217,7 +217,7 @@ test("0010 is version 10 and adds reply timing as a side table", async () => {
   const database = new DatabaseSync(":memory:");
   try {
     database.exec("PRAGMA foreign_keys = ON");
-    assert.equal(await migrateSQLite(adapter(database)), 12);
+    assert.equal(await migrateSQLite(adapter(database)), 13);
     const created = tables(database);
     assert.ok(created.group_room_prefs, "missing table group_room_prefs");
     assert.doesNotMatch(
