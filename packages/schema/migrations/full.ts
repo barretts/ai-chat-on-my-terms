@@ -7,6 +7,7 @@ import "../extensions/group-reply-timing-register.js";
 import "../extensions/adopt-local-tables-register.js";
 import "../extensions/connections-register.js";
 import "../extensions/app-prefs-register.js";
+import "../extensions/drop-old-connection-tables-register.js";
 
 export { migrateSQLite } from "./runner.js";
 export type { SQLiteMigrationAdapter } from "./runner.js";

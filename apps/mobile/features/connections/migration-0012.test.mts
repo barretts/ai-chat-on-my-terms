@@ -282,8 +282,11 @@ describe("migration 0012: one connections table", () => {
         "connection_catalog_imports_local",
       ];
       const before = oldTables.map((table) => dump(native, table));
-      expect(await migrateEmbeddedSQLite(mobileMigrationDatabase(db))).toBe(
-        EMBEDDED_MIGRATIONS.length,
+      // Up to 0012 only: 0014 later drops the old tables.
+      await applySQLiteMigrations(
+        mobileMigrationDatabase(db),
+        EMBEDDED_MIGRATIONS.slice(0, 12),
+        { baseline: EMBEDDED_CORE_BASELINE },
       );
 
       // Settings > Servers: the same rows in the same order. Only a server
@@ -332,8 +335,24 @@ describe("migration 0012: one connections table", () => {
       for (const without of [NO_ADAPTER, UNLINKED, NOT_YET_OFFERED])
         expect(await registry.get(without)).toBeUndefined();
 
-      // The old tables are left exactly as they were.
+      // 0012 leaves the old tables exactly as they were.
       expect(oldTables.map((table) => dump(native, table))).toEqual(before);
+      expect(native.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
+
+      // The rest of the chain drops them (0014) and changes nothing the
+      // app reads.
+      expect(await migrateEmbeddedSQLite(mobileMigrationDatabase(db))).toBe(
+        EMBEDDED_MIGRATIONS.length,
+      );
+      expect(
+        native
+          .prepare(
+            `SELECT name FROM sqlite_master WHERE name IN (${oldTables.map(() => "?").join(",")})`,
+          )
+          .all(...oldTables),
+      ).toEqual([]);
+      expect(await registry.list()).toEqual(expected);
+      expect((await registry.selected(CHAT_A))?.id).toBe(LOCAL);
       expect(native.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
     } finally {
       native.close();

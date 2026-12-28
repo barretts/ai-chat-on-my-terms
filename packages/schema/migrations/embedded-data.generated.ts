@@ -69,6 +69,11 @@ export const EMBEDDED_MIGRATIONS = [
     "version": 13,
     "name": "0013-app-prefs",
     "sql": "-- Immutable migration: one table for preferences.\n--\n-- Until now each preference got a table of its own with a single row\n-- (dozens of them). New preferences go here instead, read and written\n-- through apps/mobile/platform/app-prefs.ts. The existing single-row tables\n-- are not moved by this migration; each moves when its feature is next\n-- changed.\n--\n-- scope names the owner of the value: 'app' for the whole app, or the kind\n-- and id of what it belongs to (for example 'conversation:<id>').\n\nCREATE TABLE app_prefs (\n  scope TEXT NOT NULL,\n  key TEXT NOT NULL,\n  value_json TEXT NOT NULL CHECK (json_valid(value_json)),\n  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),\n  PRIMARY KEY (scope, key)\n) WITHOUT ROWID;\n"
+  },
+  {
+    "version": 14,
+    "name": "0014-drop-old-connection-tables",
+    "sql": "-- Immutable migration: removes the four tables that migration 0012 copied\n-- into `connections` and `connection_selections`. Nothing has read them\n-- since 0012.\n--\n-- Owner decision, 2026-12-28: drop them now rather than after one released\n-- build. A build older than 0012 cannot open this database in any case,\n-- because the migration runner refuses migrations it does not know.\n--\n-- The selections table goes first: it has a foreign key to the\n-- registrations table.\n\nDROP TABLE IF EXISTS chat_provider_selections;\nDROP TABLE IF EXISTS chat_provider_connections;\nDROP TABLE IF EXISTS connection_catalog_imports_local;\nDROP TABLE IF EXISTS provider_connections_local;\n"
   }
 ] as const satisfies readonly SQLiteMigrationEntry[];
 

@@ -245,9 +245,9 @@ test("core v1 chat migrates to optional records without changing IDs or message 
       "INSERT INTO messages (id, conversation_id, role, parts_json, sequence) VALUES ('message-unchanged', 'c', 'user', '[{\"type\":\"text\",\"text\":\"preserve\"}]', 0)",
     ).run();
 
-    // Chain is 0001-core .. 0013-app-prefs; see
+    // Chain is 0001-core .. 0014-drop-old-connection-tables; see
     // packages/schema/migrations/test/full.test.ts, which lists the chain.
-    assert.equal(await migrateSQLite(migrationPort(db)), 13);
+    assert.equal(await migrateSQLite(migrationPort(db)), 14);
     const preserved = db
       .prepare("SELECT id, parts_json FROM messages")
       .get() as {

@@ -127,14 +127,29 @@ describe("application schema", () => {
         baseline: EMBEDDED_CORE_BASELINE,
       });
       expect(readSchema(native)).toEqual(before);
-      // Later migrations only add: everything that was there is unchanged,
-      // and the result is the snapshot.
+      // Later migrations add tables and drop the four old connection
+      // tables (0014): everything else that was there is unchanged, and the
+      // result is the snapshot.
       expect(await migrateEmbeddedSQLite(db)).toBe(EMBEDDED_MIGRATIONS.length);
       const after = readSchema(native);
       const key = (row: { type: string; name: string }) =>
         `${row.type}:${row.name}`;
       const was = new Set(before.map(key));
-      expect(after.filter((row) => was.has(key(row)))).toEqual(before);
+      const now = new Set(after.map(key));
+      expect(
+        before
+          .filter((row) => !now.has(key(row)))
+          .map((row) => row.name)
+          .sort(),
+      ).toEqual([
+        "chat_provider_connections",
+        "chat_provider_selections",
+        "connection_catalog_imports_local",
+        "provider_connections_local",
+      ]);
+      expect(after.filter((row) => was.has(key(row)))).toEqual(
+        before.filter((row) => now.has(key(row))),
+      );
       expect(`${JSON.stringify(after, null, 2)}\n`).toBe(
         readFileSync(snapshotPath, "utf8"),
       );

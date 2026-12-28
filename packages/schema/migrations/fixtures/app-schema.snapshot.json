@@ -277,18 +277,6 @@
   },
   {
     "type": "table",
-    "name": "chat_provider_connections",
-    "tableName": "chat_provider_connections",
-    "sql": "CREATE TABLE chat_provider_connections (id TEXT PRIMARY KEY NOT NULL, registration_json TEXT NOT NULL CHECK(json_valid(registration_json)), updated_at TEXT NOT NULL)"
-  },
-  {
-    "type": "table",
-    "name": "chat_provider_selections",
-    "tableName": "chat_provider_selections",
-    "sql": "CREATE TABLE chat_provider_selections (conversation_id TEXT PRIMARY KEY NOT NULL, connection_id TEXT NOT NULL, FOREIGN KEY(conversation_id) REFERENCES conversations(id) ON DELETE CASCADE, FOREIGN KEY(connection_id) REFERENCES chat_provider_connections(id) ON DELETE RESTRICT)"
-  },
-  {
-    "type": "table",
     "name": "chat_view_state",
     "tableName": "chat_view_state",
     "sql": "CREATE TABLE chat_view_state (singleton INTEGER PRIMARY KEY CHECK(singleton=1), conversation_id TEXT REFERENCES conversations(id) ON DELETE SET NULL)"
@@ -310,12 +298,6 @@
     "name": "connection_active_target_local",
     "tableName": "connection_active_target_local",
     "sql": "CREATE TABLE connection_active_target_local (singleton INTEGER PRIMARY KEY CHECK (singleton = 1), target TEXT NOT NULL)"
-  },
-  {
-    "type": "table",
-    "name": "connection_catalog_imports_local",
-    "tableName": "connection_catalog_imports_local",
-    "sql": "CREATE TABLE connection_catalog_imports_local (connection_id TEXT PRIMARY KEY NOT NULL, imported_at TEXT NOT NULL)"
   },
   {
     "type": "table",
@@ -682,12 +664,6 @@
     "name": "probe",
     "tableName": "probe",
     "sql": "CREATE TABLE probe (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
-  },
-  {
-    "type": "table",
-    "name": "provider_connections_local",
-    "tableName": "provider_connections_local",
-    "sql": "CREATE TABLE provider_connections_local (id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL, host TEXT NOT NULL, credential_ref TEXT, header_refs_json TEXT NOT NULL, custom_headers_enabled INTEGER NOT NULL DEFAULT 0 CHECK (custom_headers_enabled IN (0, 1)), position INTEGER NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)"
   },
   {
     "type": "table",

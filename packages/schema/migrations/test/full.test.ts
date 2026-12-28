@@ -45,9 +45,10 @@ test("full migration chain registers and applies the versioned feature tables", 
         "0011-adopt-local-tables",
         "0012-connections",
         "0013-app-prefs",
+        "0014-drop-old-connection-tables",
       ],
     );
-    assert.equal(await migrateSQLite(adapter(database)), 13);
+    assert.equal(await migrateSQLite(adapter(database)), 14);
     assert.ok(
       database
         .prepare(
@@ -78,7 +79,7 @@ test("full migration chain registers and applies the versioned feature tables", 
           .get(name),
       );
     }
-    assert.equal(await migrateSQLite(adapter(database)), 13);
+    assert.equal(await migrateSQLite(adapter(database)), 14);
   } finally {
     database.close();
   }
